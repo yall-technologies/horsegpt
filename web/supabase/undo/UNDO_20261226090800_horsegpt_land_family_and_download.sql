@@ -1,4 +1,4 @@
--- Undo for migrations/20261226090800_horsegpt_land_family_and_download.sql: puts four functions back as they were and takes out the one it added.
+-- Undo for migrations/20261226090800_horsegpt_land_family_and_download.sql: puts four functions back as they were and takes out what it added.
 CREATE OR REPLACE FUNCTION horsegpt.my_data_export()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -244,4 +244,7 @@ begin
 exception when unique_violation or check_violation or invalid_parameter_value then return false;
 end $function$;
 
+drop trigger if exists horsegpt_land_owner_gone on auth.users;
+drop function if exists horsegpt.land_owner_gone();
+drop function if exists horsegpt.land_teen_lines(uuid);
 drop function if exists horsegpt.land_my_data(uuid);

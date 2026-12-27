@@ -196,6 +196,19 @@ $$;
 revoke all on function horsegpt.safe_agreement_answer(uuid, boolean, text) from public, anon, authenticated;
 grant execute on function horsegpt.safe_agreement_answer(uuid, boolean, text) to authenticated, service_role;
 
+-- An agreement waits only while its horse is pending. Move the horse to any other stage and the agreement is taken back, so a late yes can't undo what happened since.
+
+create function horsegpt.safe_stage_moved() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update horsegpt.safehaven_agreements set taken_back_at = now() where case_id = new.id and answer is null and taken_back_at is null;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.safe_stage_moved() from public, anon, authenticated;
+
+create trigger safehaven_cases_stage after update of stage on horsegpt.safehaven_cases for each row
+  when (new.stage is distinct from old.stage and new.stage <> 'pending') execute function horsegpt.safe_stage_moved();
+
 create function horsegpt.safe_agreement_back(p_agreement uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
 declare v_case uuid;
 begin
@@ -277,11 +290,13 @@ $$;
 revoke all on function horsegpt.safe_board_paid(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.safe_board_paid(uuid) to authenticated, service_role;
 
+-- Anyone can make a calendar item that names any row, so ticking one off changes the row only when the member ticking it may change that row by the app's own rule.
+
 create function horsegpt.safe_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
-  if new.source_table = 'safehaven_cases' then update horsegpt.safehaven_cases set check_done_at = now() where id = new.source_id;
-  else update horsegpt.safehaven_retirees set next_board_on = horsegpt.safe_next_board(next_board_on, board_day) where id = new.source_id; end if;
+  if new.source_table = 'safehaven_cases' then update horsegpt.safehaven_cases set check_done_at = now() where id = new.source_id and horsegpt.land_can(owner_id, farm_id, 'edit');
+  else update horsegpt.safehaven_retirees set next_board_on = horsegpt.safe_next_board(next_board_on, board_day) where id = new.source_id and horsegpt.land_can(owner_id, farm_id, 'edit'); end if;
   return null;
 end;
 $$;

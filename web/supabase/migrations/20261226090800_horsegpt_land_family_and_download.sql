@@ -1,4 +1,4 @@
--- Three promises kept for the land and ranch apps: a linked parent sees what a teen writes there, Download my data holds what these apps keep, and a retired horse goes along when two copies of a horse are put together.
+-- Four promises kept for the land and ranch apps: a linked parent sees what a teen writes there, Download my data holds what these apps keep, and a retired horse goes along when two copies of a horse are put together, and a household or a circle outlives the account that started it.
 
 create function horsegpt.land_my_data(p_me uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
@@ -119,6 +119,51 @@ begin
   || horsegpt.land_my_data(v_me);
 end $function$;
 
+-- What a teen writes in these apps, whole, and what other people wrote to them, only while the teen may read it. Homestead's lines are asked with the household rule, Open Ag's with the circle rule, pet sitting's with the sitter rule.
+
+create function horsegpt.land_teen_lines(p_teen uuid) returns table (kind text, at timestamptz, ref uuid, detail text) language plpgsql stable security definer set search_path = '' as $$
+declare v_mine uuid[] := array(select p.id from horsegpt.homestead_places p where p.owner_id = p_teen);
+        v_homes uuid[] := v_mine || array(select h.place_id from horsegpt.homestead_people h where h.user_id = p_teen and h.status = 'in' and horsegpt.home_fits(h.place_id, p_teen));
+begin
+  return query
+    select case when w.who = p_teen then 'group_message' else 'group_message_received' end, w.at, w.ref, left(coalesce(horsegpt.safe_name(w.who), 'A member') || ': ' || w.words, 500) from (
+      select l.owner_id as who, l.created_at as at, l.place_id as ref, 'Household list: ' || l.name as words from horsegpt.homestead_lists l where l.owner_id = p_teen or l.place_id = any (v_homes)
+      union all
+      -- Anyone in the household may change an item's words, so it counts from its last change.
+      select i.owner_id, i.updated_at, i.place_id, 'Household item: ' || concat_ws(' ', i.body, i.amount, i.aisle) from horsegpt.homestead_items i where i.owner_id = p_teen or i.place_id = any (v_homes)
+      union all
+      select m.owner_id, m.created_at, m.place_id, 'Household meal: ' || concat_ws(', ', m.dish, m.cook, m.needs) from horsegpt.homestead_meals m where m.owner_id = p_teen or m.place_id = any (v_homes)
+      union all
+      select c.owner_id, c.created_at, c.place_id, 'Household chore: ' || c.title from horsegpt.homestead_chores c where c.owner_id = p_teen or c.place_id = any (v_homes)
+      union all
+      -- Bills stay with the adults, so a teen reads them only in a household of their own.
+      select d.owner_id, d.created_at, d.place_id, 'Household date: ' || d.title from horsegpt.homestead_dates d where d.owner_id = p_teen or d.place_id = any (v_mine) or (d.place_id = any (v_homes) and d.kind <> 'bill')
+      union all
+      select r.owner_id, r.created_at, r.place_id, 'Household ride: ' || concat_ws(', ', r.title, r.pick_up_time, r.pick_up_place, r.drop_off_place, r.notes) from horsegpt.homestead_rides r
+       where r.owner_id = p_teen or (r.place_id = any (v_homes) and exists (select 1 from horsegpt.homestead_people h where h.id = r.rider_id and h.user_id = p_teen))
+      union all
+      select i.owner_id, i.created_at, i.circle_id, concat_ws(' ', i.title, i.body, i.url) from horsegpt.open_ag_circle_items i
+       where i.owner_id = p_teen or (exists (select 1 from horsegpt.open_ag_circle_people k where k.circle_id = i.circle_id and k.owner_id = p_teen) and horsegpt.ag_circle_fits(i.circle_id, p_teen) and not horsegpt.land_blocked(p_teen, i.owner_id))
+    ) w
+    union all
+    -- A lost pet's notice, which every member can read.
+    select 'post', a.lost_at, a.id, left('Lost pet: ' || concat_ws(', ', a.name, a.lost_place, a.lost_state, a.lost_note), 500)
+      from horsegpt.barnpets_animals a where a.owner_id = p_teen and a.lost_at is not null
+    union all
+    -- Pet sitting: what the owner tells the sitter, from the first day to the last, and what the sitter writes back.
+    select case when s.owner_id = p_teen then 'direct_message' else 'direct_message_received' end, s.created_at, s.id,
+           left(coalesce(horsegpt.safe_name(case when s.owner_id = p_teen then s.sitter_id else s.owner_id end), 'A member') || ': Pet sitting. '
+             || case when s.owner_id = p_teen or (now() at time zone s.tz)::date >= s.starts_on then concat_ws(' ', s.house_notes, s.reach_me) else '' end, 500)
+      from horsegpt.barnpets_sits s where s.owner_id = p_teen
+        or (s.sitter_id = p_teen and s.stopped_at is null and (now() at time zone s.tz)::date <= s.ends_on and not horsegpt.land_blocked(p_teen, s.owner_id))
+    union all
+    select case when c.logged_by = p_teen then 'direct_message' else 'direct_message_received' end, c.created_at, c.pet_id,
+           left(coalesce(horsegpt.safe_name(case when c.logged_by = p_teen then c.owner_id else c.logged_by end), 'A member') || ': ' || concat_ws(' ', c.title, c.notes), 500)
+      from horsegpt.barnpets_care c where c.logged_by <> c.owner_id and p_teen in (c.logged_by, c.owner_id);
+end;
+$$;
+revoke all on function horsegpt.land_teen_lines(uuid) from public, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION horsegpt.guardian_teen_activity(p_teen uuid, p_limit integer DEFAULT 100)
  RETURNS TABLE(kind text, at timestamp with time zone, ref uuid, detail text)
  LANGUAGE plpgsql
@@ -195,23 +240,8 @@ begin
              left(horsegpt.safe_name(case when p_teen = c.from_owner_id then c.to_owner_id else c.from_owner_id end) || ': ' || horsegpt.cash_dollars(c.amount_cents) || coalesce(', ' || c.note, ''), 500)
         from horsegpt.cash_transfers c where p_teen in (c.from_owner_id, c.to_owner_id) and c.accepted_at is not null and c.status = 'released'
       union all
-      -- What a teen shares in an Open Ag circle, and what the others in it share.
-      select case when i.owner_id = p_teen then 'group_message' else 'group_message_received' end, i.created_at, i.circle_id,
-             left(horsegpt.safe_name(i.owner_id) || ': ' || concat_ws(' ', i.title, i.body, i.url), 500)
-        from horsegpt.open_ag_circle_items i join horsegpt.open_ag_circle_people k on k.circle_id = i.circle_id and k.owner_id = p_teen
-      union all
-      -- A lost pet's notice, which every member can read.
-      select 'post', a.lost_at, a.id, left('Lost pet: ' || concat_ws(', ', a.name, a.lost_place, a.lost_state, a.lost_note), 500)
-        from horsegpt.barnpets_animals a where a.owner_id = p_teen and a.lost_at is not null
-      union all
-      -- Pet sitting: what the owner tells the sitter, and what the sitter writes back.
-      select case when s.owner_id = p_teen then 'direct_message' else 'direct_message_received' end, s.created_at, s.id,
-             left(horsegpt.safe_name(case when s.owner_id = p_teen then s.sitter_id else s.owner_id end) || ': Pet sitting. ' || concat_ws(' ', s.house_notes, s.reach_me), 500)
-        from horsegpt.barnpets_sits s where p_teen in (s.owner_id, s.sitter_id)
-      union all
-      select case when c.logged_by = p_teen then 'direct_message' else 'direct_message_received' end, c.created_at, c.pet_id,
-             left(horsegpt.safe_name(case when c.logged_by = p_teen then c.owner_id else c.logged_by end) || ': ' || concat_ws(' ', c.title, c.notes), 500)
-        from horsegpt.barnpets_care c where c.logged_by <> c.owner_id and p_teen in (c.logged_by, c.owner_id)
+      -- What a teen writes and reads in the land and ranch apps.
+      select l.kind, l.at, l.ref, l.detail from horsegpt.land_teen_lines(p_teen) l
      ) x) y where y.nth <= v_n order by y.at desc;
 end $function$;
 
@@ -312,3 +342,42 @@ begin
   return coalesce(v_now = p_to, false);
 exception when unique_violation or check_violation or invalid_parameter_value then return false;
 end $function$;
+
+-- When an account is deleted, what other people share with it goes on without it. A household goes to its longest standing other adult, with everything the leaver wrote in it, so nobody loses a list or a child's allowance. With no other adult it goes too. A circle goes to its longest standing other adult, and closes when there is none.
+
+create function horsegpt.land_owner_gone() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+declare r record; v_next uuid;
+begin
+  for r in select p.id, p.place_label from horsegpt.homestead_places p where p.owner_id = old.id loop
+    select h.user_id into v_next from horsegpt.homestead_people h where h.place_id = r.id and h.status = 'in' and h.role = 'adult' and h.user_id is not null and h.user_id <> old.id and not horsegpt.is_minor_account(h.user_id)
+     order by horsegpt.account_active(h.user_id) desc, h.created_at limit 1;
+    if v_next is null then delete from horsegpt.homestead_places where id = r.id; continue; end if;
+    perform set_config('horsegpt.land_hand_on', 'on', true);
+    update horsegpt.homestead_places set owner_id = v_next where id = r.id;
+    update horsegpt.homestead_people set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_lists set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_items set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_meals set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_chores set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_allowance set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_dates set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    update horsegpt.homestead_rides set owner_id = v_next where place_id = r.id and owner_id = old.id;
+    perform set_config('horsegpt.land_hand_on', 'off', true);
+    perform horsegpt.notify(v_next, 'calendar', 'household_yours', 'You look after ' || r.place_label || ' now', 'The person who started this household deleted their account, so it is yours. Nothing in it was lost.', '/homestead', null, 'homestead_places', r.id);
+  end loop;
+  for r in select c.id, c.circle_name, c.status from horsegpt.open_ag_circles c where c.owner_user_id = old.id loop
+    select p.owner_id into v_next from horsegpt.open_ag_circle_people p where p.circle_id = r.id and p.owner_id <> old.id and not horsegpt.is_minor_account(p.owner_id)
+     order by horsegpt.account_active(p.owner_id) desc, p.created_at limit 1;
+    if v_next is null then update horsegpt.open_ag_circles set status = 'closed' where id = r.id; continue; end if;
+    update horsegpt.open_ag_circles set owner_user_id = v_next where id = r.id;
+    update horsegpt.open_ag_circle_people set role = 'owner' where circle_id = r.id and owner_id = v_next;
+    if r.status = 'active' then
+      perform horsegpt.notify(v_next, 'account', 'circle_yours', 'You run the circle ' || r.circle_name || ' now', 'The person who made it deleted their account. You can close it, make a new code or take people out.', '/knowledge/open-ag/circles/' || r.id, null, 'open_ag_circles', r.id);
+    end if;
+  end loop;
+  return old;
+end;
+$$;
+revoke all on function horsegpt.land_owner_gone() from public, anon, authenticated;
+
+create trigger horsegpt_land_owner_gone before delete on auth.users for each row execute function horsegpt.land_owner_gone();

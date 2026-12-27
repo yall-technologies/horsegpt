@@ -27,9 +27,16 @@ create trigger open_ag_circle_people_guard before insert or update on horsegpt.o
 
 create trigger open_ag_circle_people_node after delete on horsegpt.open_ag_circle_people for each row execute function core.sync_node_trigger();
 
+-- Asked on every read and write, not only at joining: someone under 18 is in a circle only while a linked parent of theirs is in it.
+
+create function horsegpt.ag_circle_fits(p_circle uuid, p_user uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select not horsegpt.is_minor_account(p_user) or exists (select 1 from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.is_linked_parent(p.owner_id, p_user));
+$$;
+revoke all on function horsegpt.ag_circle_fits(uuid, uuid) from public, anon, authenticated;
+
 create function horsegpt.ag_circle_in(p_circle uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and (exists (select 1 from horsegpt.open_ag_circles c where c.id = p_circle and c.owner_user_id = (select auth.uid()))
-    or exists (select 1 from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and p.owner_id = (select auth.uid())));
+    or (exists (select 1 from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and p.owner_id = (select auth.uid())) and horsegpt.ag_circle_fits(p_circle, (select auth.uid()))));
 $$;
 revoke all on function horsegpt.ag_circle_in(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.ag_circle_in(uuid) to authenticated, service_role;
@@ -142,7 +149,7 @@ revoke all on function horsegpt.ag_circle_change(uuid, text) from public, anon, 
 grant execute on function horsegpt.ag_circle_change(uuid, text) to authenticated, service_role;
 
 create function horsegpt.ag_circle_names(p_circle uuid) returns table (user_id uuid, name text, role text, joined_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select p.owner_id, horsegpt.safe_name(p.owner_id), p.role, p.created_at from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.ag_circle_in(p_circle) order by p.created_at;
+  select p.owner_id, horsegpt.safe_name(p.owner_id), p.role, p.created_at from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.ag_circle_in(p_circle) and horsegpt.ag_circle_fits(p_circle, p.owner_id) order by p.created_at;
 $$;
 revoke all on function horsegpt.ag_circle_names(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.ag_circle_names(uuid) to authenticated, service_role;

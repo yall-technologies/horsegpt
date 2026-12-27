@@ -9,10 +9,12 @@ create trigger homestead_places_guard before insert or update on horsegpt.homest
 -- People first: every other household rule asks this table who someone is.
 
 create function horsegpt.home_role(p_place uuid) returns text language plpgsql stable security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_role text;
 begin
   if not horsegpt.is_member() then return null; end if;
-  return case when exists (select 1 from horsegpt.homestead_places p where p.id = p_place and p.owner_id = (select auth.uid())) then 'adult'
-    else (select h.role from horsegpt.homestead_people h where h.place_id = p_place and h.user_id = (select auth.uid()) and h.status = 'in' limit 1) end;
+  if exists (select 1 from horsegpt.homestead_places p where p.id = p_place and p.owner_id = v_me) then return 'adult'; end if;
+  select h.role into v_role from horsegpt.homestead_people h where h.place_id = p_place and h.user_id = v_me and h.status = 'in' limit 1;
+  return case when v_role is not null and horsegpt.home_fits(p_place, v_me) then v_role end;
 end;
 $$;
 revoke all on function horsegpt.home_role(uuid) from public, anon, authenticated;
@@ -61,6 +63,18 @@ create unique index homestead_people_once on horsegpt.homestead_people (place_id
 
 create policy homestead_places_home_see on horsegpt.homestead_places for select to authenticated using (horsegpt.home_role(id) is not null);
 
+-- Asked on every read and write, not only at joining: someone under 18 shares a household with an adult only while a linked parent of theirs is in it, and an adult is in a teen's household only while a linked parent of that teen is.
+
+create function horsegpt.home_fits(p_place uuid, p_user uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  with place as (select p.owner_id from horsegpt.homestead_places p where p.id = p_place),
+       who as (select o.owner_id as user_id from place o union select h.user_id from horsegpt.homestead_people h where h.place_id = p_place and h.status = 'in' and h.user_id is not null)
+  select case
+    when p_user = (select o.owner_id from place o) then true
+    when horsegpt.is_minor_account(p_user) then exists (select 1 from who w where horsegpt.is_linked_parent(w.user_id, p_user)) or not exists (select 1 from who w where not horsegpt.is_minor_account(w.user_id))
+    else not horsegpt.is_minor_account((select o.owner_id from place o)) or exists (select 1 from who w where horsegpt.is_linked_parent(w.user_id, (select o.owner_id from place o))) end;
+$$;
+revoke all on function horsegpt.home_fits(uuid, uuid) from public, anon, authenticated;
+
 -- An adult is asked and answers. A child under 13 can only be added by their own linked parent, and is in straight away.
 
 create function horsegpt.home_invite(p_place uuid, p_handle text, p_name text, p_role text) returns text language plpgsql volatile security definer set search_path = '' as $$
@@ -92,11 +106,13 @@ revoke all on function horsegpt.home_invite(uuid, text, text, text) from public,
 grant execute on function horsegpt.home_invite(uuid, text, text, text) to authenticated, service_role;
 
 create function horsegpt.home_answer(p_person uuid, p_yes boolean) returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_place uuid;
 begin
   update horsegpt.homestead_people set status = case when p_yes then 'in' else 'left' end, updated_at = now()
    where id = p_person and user_id = (select auth.uid()) and status in ('asked', 'in')
-     and not exists (select 1 from horsegpt.homestead_places p where p.id = place_id and p.owner_id = (select auth.uid()));
-  if not found then raise exception 'HG_NOT_FOUND: ask' using errcode = '22023'; end if;
+     and not exists (select 1 from horsegpt.homestead_places p where p.id = place_id and p.owner_id = (select auth.uid())) returning place_id into v_place;
+  if v_place is null then raise exception 'HG_NOT_FOUND: ask' using errcode = '22023'; end if;
+  if p_yes and not horsegpt.home_fits(v_place, (select auth.uid())) then raise exception 'HG_PARENT: their linked parent has to be in the household' using errcode = '42501'; end if;
 end;
 $$;
 revoke all on function horsegpt.home_answer(uuid, boolean) from public, anon, authenticated;
@@ -259,7 +275,7 @@ create trigger homestead_chores_guard before insert or update on horsegpt.homest
 create trigger homestead_chores_node after delete on horsegpt.homestead_chores for each row execute function core.sync_node_trigger();
 
 create function horsegpt.home_mine(p_person uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.homestead_people h where h.id = p_person and h.user_id = (select auth.uid()) and h.status = 'in');
+  select exists (select 1 from horsegpt.homestead_people h where h.id = p_person and h.user_id = (select auth.uid()) and h.status = 'in' and horsegpt.home_role(h.place_id) is not null);
 $$;
 revoke all on function horsegpt.home_mine(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.home_mine(uuid) to authenticated, service_role;
@@ -477,7 +493,7 @@ begin
   with who as (
     select p.owner_id as user_id from horsegpt.homestead_places p where p.id = v_place and not (v_chore and r ->> 'person_id' is not null)
     union
-    select h.user_id from horsegpt.homestead_people h where h.place_id = v_place and h.status = 'in' and h.user_id is not null
+    select h.user_id from horsegpt.homestead_people h where h.place_id = v_place and h.status = 'in' and h.user_id is not null and horsegpt.home_fits(v_place, h.user_id)
       and case when v_chore then coalesce(h.id = (r ->> 'person_id')::uuid, h.role = 'adult') when r ->> 'kind' = 'bill' then h.role = 'adult' else true end
   ), gone as (
     delete from horsegpt.calendar_events c where c.source_table = tg_table_name and c.source_id = v_id and c.status = 'open' and c.created_by not in (select w.user_id from who w)
@@ -514,12 +530,15 @@ $$;
 revoke all on function horsegpt.home_date_done(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.home_date_done(uuid) to authenticated, service_role;
 
+-- Anyone can make a calendar item that names any row, so ticking one off changes the row only when the member ticking it may change that row by the app's own rule.
+
 create function horsegpt.home_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
   if new.source_table = 'homestead_dates' then
-    if exists (select 1 from horsegpt.homestead_dates d where d.id = new.source_id and d.done_at is null) then perform horsegpt.home_date_next(new.source_id); end if;
-  elsif exists (select 1 from horsegpt.homestead_chores c where c.id = new.source_id and c.closed_at is null and c.done_at is null) then
+    if exists (select 1 from horsegpt.homestead_dates d where d.id = new.source_id and d.done_at is null and horsegpt.home_role(d.place_id) = 'adult') then perform horsegpt.home_date_next(new.source_id); end if;
+  elsif exists (select 1 from horsegpt.homestead_chores c where c.id = new.source_id and c.closed_at is null and c.done_at is null
+      and (horsegpt.home_role(c.place_id) = 'adult' or (horsegpt.home_role(c.place_id) = 'kid' and (c.person_id is null or horsegpt.home_mine(c.person_id))))) then
     perform horsegpt.home_chore_done(new.source_id);
   end if;
   return null;
@@ -580,12 +599,13 @@ insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role)
 
 create trigger homestead_places_owner_in after insert on horsegpt.homestead_places for each row execute function horsegpt.home_owner_in();
 
--- Someone who joins gets the household's open dates and chores on their calendar, and someone who leaves loses them.
+-- Someone who joins gets the household's open dates and chores on their calendar, and someone who leaves loses them. When the last linked parent of someone under 18 goes, they go too.
 
 create function horsegpt.home_people_moved() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 declare v_place uuid := case when tg_op = 'DELETE' then old.place_id else new.place_id end; v_user uuid := case when tg_op = 'DELETE' then old.user_id else new.user_id end;
 begin
   if v_user is null or not exists (select 1 from horsegpt.homestead_places p where p.id = v_place) then return null; end if;
+  update horsegpt.homestead_people h set status = 'left' where h.place_id = v_place and h.status = 'in' and h.user_id is not null and not horsegpt.home_fits(v_place, h.user_id);
   update horsegpt.homestead_dates set updated_at = now() where place_id = v_place and done_at is null;
   update horsegpt.homestead_chores set updated_at = now() where place_id = v_place and closed_at is null and done_at is null;
   return null;

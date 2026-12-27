@@ -22,6 +22,7 @@ drop function if exists horsegpt.home_mine(uuid);
 drop function if exists horsegpt.home_answer(uuid, boolean);
 drop function if exists horsegpt.home_invite(uuid, text, text, text);
 drop function if exists horsegpt.home_role(uuid);
+drop function if exists horsegpt.home_fits(uuid, uuid);
 delete from core.node_sources where home_table in ('homestead_people', 'homestead_lists', 'homestead_items', 'homestead_meals', 'homestead_chores', 'homestead_allowance', 'homestead_dates', 'homestead_rides');
 delete from horsegpt.setting_definitions where key in ('homestead_rows_per_day', 'homestead_people_max', 'homestead_soon_days', 'homestead_aisles');
 delete from horsegpt.system_settings where key in ('homestead_rows_per_day', 'homestead_people_max', 'homestead_soon_days', 'homestead_aisles');

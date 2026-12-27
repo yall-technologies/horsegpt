@@ -273,15 +273,18 @@ $$;
 revoke all on function horsegpt.acre_date_done(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.acre_date_done(uuid) to authenticated, service_role;
 
+-- Anyone can make a calendar item that names any row, so ticking one off changes the row only when the member ticking it may change that row by the app's own rule.
+
 create function horsegpt.acre_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
   if new.source_table = 'acrebook_dates' then
-    perform horsegpt.acre_date_done(d.id) from horsegpt.acrebook_dates d where d.id = new.source_id and d.done_at is null;
+    perform horsegpt.acre_date_done(d.id) from horsegpt.acrebook_dates d where d.id = new.source_id and d.done_at is null
+       and horsegpt.acre_can(d.parcel_id, 'edit') and (d.amount_cents is null or horsegpt.acre_can(d.parcel_id, 'money'));
   elsif new.source_table = 'acrebook_leases' then
-    update horsegpt.acrebook_leases set renew_done_at = now() where id = new.source_id;
+    update horsegpt.acrebook_leases set renew_done_at = now() where id = new.source_id and horsegpt.acre_can(parcel_id, 'money');
   else
-    update horsegpt.acrebook_rents set paid_on = (now() at time zone tz)::date, paid_cents = coalesce(paid_cents, amount_cents) where id = new.source_id and paid_on is null;
+    update horsegpt.acrebook_rents set paid_on = (now() at time zone tz)::date, paid_cents = coalesce(paid_cents, amount_cents) where id = new.source_id and paid_on is null and horsegpt.acre_can(parcel_id, 'money');
   end if;
   return null;
 end;

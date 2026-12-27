@@ -74,7 +74,7 @@ create table horsegpt.ranchwatch_readings (
   device_id uuid not null references horsegpt.ranchwatch_devices(id) on delete cascade,
   value numeric,
   state text check (state in ('open', 'shut', 'on', 'off')),
-  read_at timestamptz not null default now() check (read_at <= now() + interval '1 day'),
+  read_at timestamptz not null default now() check (read_at <= now() + interval '5 minutes'),
   came_from text not null default 'hand' check (came_from in ('hand', 'gadget')),
   note text check (char_length(note) <= 300),
   check (value is not null or state is not null),
@@ -209,7 +209,7 @@ revoke all on function horsegpt.ranch_reading_gone() from public, anon, authenti
 
 create trigger ranchwatch_readings_gone after delete on horsegpt.ranchwatch_readings for each row execute function horsegpt.ranch_reading_gone();
 
--- Opens an alert for each device the member can see that has been silent longer than it should, once for each silence. Runs when the page opens, so it needs no timer.
+-- Opens an alert for each device the member can see that has been silent longer than it should, once for each silence. Runs when the page opens.
 
 create function horsegpt.ranch_quiet_check() returns integer language plpgsql volatile security definer set search_path = '' as $$
 declare d record; v_n integer := 0;
@@ -224,6 +224,22 @@ end;
 $$;
 revoke all on function horsegpt.ranch_quiet_check() from public, anon, authenticated;
 grant execute on function horsegpt.ranch_quiet_check() to authenticated, service_role;
+
+-- The same look at every member's devices, so their owners are told without opening the page. Only the timed job calls it, a set number at a time and the longest silent first.
+
+create function horsegpt.ranch_quiet_run() returns integer language plpgsql volatile security definer set search_path = '' as $$
+declare d record; v_n integer := 0;
+begin
+  if not horsegpt.flag_on('ranch_quiet_timer') or not horsegpt.flag_on('app_ranchwatch') then return 0; end if;
+  for d in select x.id, x.name from horsegpt.ranchwatch_devices x where x.status = 'active' and x.quiet_hours is not null and x.last_at < now() - make_interval(hours => x.quiet_hours) and horsegpt.account_active(x.owner_id)
+    and not exists (select 1 from horsegpt.ranchwatch_alerts a where a.device_id = x.id and a.kind = 'quiet' and a.created_at > x.last_at) order by x.last_at limit horsegpt.setting_int('ranchwatch_quiet_batch') for update of x skip locked loop
+    perform horsegpt.ranch_alert_open(d.id, 'quiet', d.name || ' has gone quiet', null); v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+revoke all on function horsegpt.ranch_quiet_run() from public, anon, authenticated;
+grant execute on function horsegpt.ranch_quiet_run() to service_role;
 
 create function horsegpt.ranch_alert_handle(p_alert uuid, p_note text) returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
@@ -281,6 +297,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('ranchwatch_rows_per_day', '200', false, false, 'Counts devices and alerts typed by hand.', 'integer', 1, 10000, null, false, 'Devices and alerts a member can add in a day', 'RanchWatch', 'rows'),
   ('ranchwatch_readings_per_day', '500', false, false, 'Readings a gadget sends have their own limit.', 'integer', 1, 100000, null, false, 'Readings a member can type in a day', 'RanchWatch', 'readings'),
   ('ranchwatch_gadget_per_hour', '60', false, false, 'More than this are refused until the hour passes.', 'integer', 1, 3600, null, false, 'Readings one gadget can send in an hour', 'RanchWatch', 'readings'),
+  ('ranchwatch_quiet_batch', '500', false, false, 'The rest wait for the next run.', 'integer', 1, 10000, null, false, 'Quiet devices the timed job tells about in one run', 'RanchWatch', 'devices'),
   ('ranchwatch_shown', '60', false, false, 'The newest ones, on the device page and its line.', 'integer', 10, 1000, null, false, 'Readings shown for one device', 'RanchWatch', 'readings'),
   ('ranchwatch_fence_volts', '3000', false, false, 'A starting point. The member sets their own for their stock and fence.', 'integer', 100, 20000, null, false, 'Low voltage filled in for a new fence', 'RanchWatch', 'volts'),
   ('ranchwatch_tank_low_pct', '25', false, false, 'Share of the tank left when it counts as low.', 'integer', 1, 99, null, false, 'Low level filled in for a new tank', 'RanchWatch', '%')
@@ -288,7 +305,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'ranchwatch', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'
-  from horsegpt.system_settings where key in ('ranchwatch_rows_per_day', 'ranchwatch_readings_per_day', 'ranchwatch_gadget_per_hour', 'ranchwatch_shown', 'ranchwatch_fence_volts', 'ranchwatch_tank_low_pct');
+  from horsegpt.system_settings where key in ('ranchwatch_rows_per_day', 'ranchwatch_readings_per_day', 'ranchwatch_gadget_per_hour', 'ranchwatch_quiet_batch', 'ranchwatch_shown', 'ranchwatch_fence_volts', 'ranchwatch_tank_low_pct');
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('ranchwatch_devices', 'id', '{id}', 'device_sensor', 'ranch_device', null, 'name', 'owner_id', 'belongs_to', true, true, 'A tank, fence, gate, power source or other thing watched on a ranch'),

@@ -29,7 +29,8 @@ declare v_me uuid := (select auth.uid()); v_key text := coalesce(tg_argv[0], '')
         v_farm uuid := (to_jsonb(new) ->> 'farm_id')::uuid;
 begin
   new.updated_at := now();
-  if tg_op = 'UPDATE' then new.owner_id := old.owner_id; end if;
+  -- Only land_owner_gone turns this on, for the moment it hands a household to the next adult.
+  if tg_op = 'UPDATE' and coalesce(current_setting('horsegpt.land_hand_on', true), '') <> 'on' then new.owner_id := old.owner_id; end if;
   if v_me is null then return new; end if;
   if v_farm is not null and (tg_op = 'INSERT' or v_farm is distinct from (to_jsonb(old) ->> 'farm_id')::uuid)
      and not horsegpt.barn_can(v_farm, 'edit') then
@@ -47,7 +48,14 @@ end;
 $$;
 revoke all on function horsegpt.land_row_guard() from public, anon, authenticated;
 
--- One open calendar item for a row with a due date. It moves when the date moves, closes when the row closes, and goes when the row goes.
+-- Whether either of two members has blocked the other, whoever is asking.
+
+create function horsegpt.land_blocked(p_a uuid, p_b uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.blocks b where (b.blocker = p_a and b.blocked = p_b) or (b.blocker = p_b and b.blocked = p_a));
+$$;
+revoke all on function horsegpt.land_blocked(uuid, uuid) from public, anon, authenticated;
+
+-- One open calendar item for a row with a due date. Only the row owner's own item counts, so one a member made up about someone else's row is never filled in. It moves when the date moves, closes when the row closes, and goes when the row goes.
 
 create function horsegpt.land_due_sync() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 declare r jsonb := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
@@ -57,7 +65,7 @@ declare r jsonb := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(n
         v_farm uuid := case when tg_argv[4] = 'shared' then (r ->> 'farm_id')::uuid end;
 begin
   select c.id into v_open from horsegpt.calendar_events c
-   where c.source_table = tg_table_name and c.source_id = v_id and c.status = 'open' order by c.starts_at limit 1;
+   where c.source_table = tg_table_name and c.source_id = v_id and c.status = 'open' and c.created_by = (r ->> 'owner_id')::uuid order by c.starts_at limit 1;
   if v_open is not null and v_closed and tg_op <> 'DELETE' then
     update horsegpt.calendar_events set status = 'done', done_at = now(), done_by = (select auth.uid()) where id = v_open;
   elsif v_open is not null and (v_due is null or tg_op = 'DELETE') then
@@ -101,6 +109,8 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values ('app_open_ag', true, false, 'Open Ag circles: sharing checked finds with people who have the code. Off hides the circles and keeps every saved row.');
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values ('ranch_gadget_posts', false, false, 'Lets a member own gadget send readings to RanchWatch with its own key. Off refuses every gadget; readings typed by hand still work.');
+
+insert into horsegpt.feature_flags (key, enabled, touches_money, description) values ('ranch_quiet_timer', false, false, 'A timed job looks for RanchWatch devices that stopped reading and tells their owners. Turn it on only when the job is in the schedule: the device page then promises to tell the member.');
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values ('ai_land_tools', false, false, 'Lets the chat read and add to the land and ranch apps. Off until a real AI answer test passes.');
 

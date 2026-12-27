@@ -1,5 +1,6 @@
 -- Undo for migrations/20261226090600_horsegpt_safehaven.sql: takes out only what that file added.
 drop trigger if exists safehaven_cases_guard on horsegpt.safehaven_cases;
+drop trigger if exists safehaven_cases_stage on horsegpt.safehaven_cases;
 drop trigger if exists safehaven_cases_due on horsegpt.safehaven_cases;
 drop trigger if exists safe_calendar_done on horsegpt.calendar_events;
 drop policy if exists safehaven_cases_farm_see on horsegpt.safehaven_cases;
@@ -12,6 +13,7 @@ drop function if exists horsegpt.safe_calendar_done();
 drop function if exists horsegpt.safe_board_paid(uuid);
 drop function if exists horsegpt.safe_next_board(date, integer);
 drop function if exists horsegpt.safe_agreement_back(uuid);
+drop function if exists horsegpt.safe_stage_moved();
 drop function if exists horsegpt.safe_agreement_answer(uuid, boolean, text);
 drop function if exists horsegpt.safe_agreement_send(uuid, text, bigint, text);
 drop function if exists horsegpt.safe_case_can(uuid, text);

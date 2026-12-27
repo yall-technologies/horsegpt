@@ -1,6 +1,6 @@
 # The land and ranch apps: AcreBook, HayField, Homestead, RanchWatch, BarnPets, SafeHaven and Open Ag. Nine change files, run in this order before the code of this branch.
 bundle: 20261226_land_ranch
-branch: claude/project-thread-z06fr5
+branch: claude/project-thread-oqe2iy
 after_live_entry: "20261224199500"
 apply_in_order:
   - file: migrations/20261226090000_horsegpt_land_base.sql

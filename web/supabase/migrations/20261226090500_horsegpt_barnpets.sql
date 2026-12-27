@@ -61,7 +61,16 @@ create index barnpets_sits_sitter_id_idx on horsegpt.barnpets_sits (sitter_id);
 alter table horsegpt.barnpets_sits enable row level security;
 alter table horsegpt.barnpets_sits force row level security;
 
-create policy barnpets_sits_see on horsegpt.barnpets_sits for select to authenticated using (owner_id = (select auth.uid()) or (sitter_id = (select auth.uid()) and stopped_at is null and (now() at time zone tz)::date <= ends_on));
+create policy barnpets_sits_see on horsegpt.barnpets_sits for select to authenticated using (owner_id = (select auth.uid()) or (sitter_id = (select auth.uid()) and stopped_at is null and (now() at time zone tz)::date between starts_on and ends_on and not horsegpt.blocked_either(owner_id)));
+
+-- The house notes and the phone number stay shut until the first day. Until then the sitter gets the days and the pets from here.
+
+create function horsegpt.pet_sits_ahead() returns table (id uuid, owner_id uuid, sitter_id uuid, pet_ids uuid[], starts_on date, ends_on date) language sql stable security definer set search_path = '' as $$
+  select s.id, s.owner_id, s.sitter_id, s.pet_ids, s.starts_on, s.ends_on from horsegpt.barnpets_sits s
+   where horsegpt.is_member() and s.sitter_id = (select auth.uid()) and s.stopped_at is null and (now() at time zone s.tz)::date < s.starts_on and not horsegpt.blocked_either(s.owner_id) order by s.starts_on;
+$$;
+revoke all on function horsegpt.pet_sits_ahead() from public, anon, authenticated;
+grant execute on function horsegpt.pet_sits_ahead() to authenticated, service_role;
 
 
 create policy barnpets_sits_change on horsegpt.barnpets_sits for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
@@ -80,7 +89,7 @@ create trigger barnpets_sits_node after delete on horsegpt.barnpets_sits for eac
 create function horsegpt.pet_can(p_pet uuid, p_need text) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.barnpets_animals a where a.id = p_pet and (horsegpt.land_can(a.owner_id, a.farm_id, case when p_need = 'edit' then 'edit' else 'team' end)
     or (p_need = 'care' and horsegpt.is_member() and exists (select 1 from horsegpt.barnpets_sits s where s.sitter_id = (select auth.uid()) and s.owner_id = a.owner_id and a.id = any (s.pet_ids)
-        and s.stopped_at is null and (now() at time zone s.tz)::date between s.starts_on and s.ends_on))));
+        and s.stopped_at is null and (now() at time zone s.tz)::date between s.starts_on and s.ends_on and not horsegpt.blocked_either(s.owner_id)))));
 $$;
 revoke all on function horsegpt.pet_can(uuid, text) from public, anon, authenticated;
 grant execute on function horsegpt.pet_can(uuid, text) to authenticated, service_role;
@@ -217,10 +226,14 @@ $$;
 revoke all on function horsegpt.pet_care_log(uuid, text, text, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.pet_care_log(uuid, text, text, text, text) to authenticated, service_role;
 
+-- Anyone can make a calendar item that names any row, so ticking one off changes the row only when the member ticking it may change that row by the app's own rule.
+
 create function horsegpt.pet_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
-  perform horsegpt.pet_care_next(new.source_id, new.done_by);
+  if exists (select 1 from horsegpt.barnpets_care c where c.id = new.source_id and horsegpt.pet_can(c.pet_id, 'care')) then
+    perform horsegpt.pet_care_next(new.source_id, (select auth.uid()));
+  end if;
   return null;
 end;
 $$;
@@ -246,6 +259,19 @@ revoke all on function horsegpt.pet_sit_start(text, uuid[], date, date, text, te
 grant execute on function horsegpt.pet_sit_start(text, uuid[], date, date, text, text, text) to authenticated, service_role;
 
 revoke insert on horsegpt.barnpets_sits from authenticated;
+
+-- Who a member who saw a lost pet writes to: its owner, or the owner's linked parent when the message rules keep the two apart. Nobody when neither may be written to.
+
+create function horsegpt.pet_lost_contact(p_pet uuid) returns table (user_id uuid, is_parent boolean) language sql stable security definer set search_path = '' as $$
+  select c.user_id, c.is_parent from horsegpt.barnpets_animals a, lateral (
+      select a.owner_id as user_id, false as is_parent
+      union all select lp.user_id, true from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links lp on lp.link_id = g.guardian_link join horsegpt_lockbox.links lm on lm.link_id = g.minor_link
+        where lm.user_id = a.owner_id and horsegpt.is_minor_account(a.owner_id) and horsegpt.is_linked_parent(lp.user_id, a.owner_id)) c
+   where a.id = p_pet and a.lost_at is not null and a.found_at is null and a.status = 'active' and not horsegpt.blocked_either(a.owner_id) and horsegpt.dm_can_message(c.user_id) = 'ok'
+   order by c.is_parent limit 1;
+$$;
+revoke all on function horsegpt.pet_lost_contact(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.pet_lost_contact(uuid) to authenticated, service_role;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('barnpets_rows_per_day', '200', false, false, 'Counts pets, care and sits together.', 'integer', 1, 10000, null, false, 'Pet records a member can add in a day', 'BarnPets', 'rows'),

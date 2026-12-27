@@ -340,13 +340,15 @@ $$;
 revoke all on function horsegpt.hay_turn_done(uuid, date, numeric) from public, anon, authenticated;
 grant execute on function horsegpt.hay_turn_done(uuid, date, numeric) to authenticated, service_role;
 
+-- Anyone can make a calendar item that names any row, so ticking one off changes the row only when the member ticking it may change that row by the app's own rule.
+
 create function horsegpt.hay_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
   if new.source_table = 'hayfield_jobs' then
-    update horsegpt.hayfield_jobs set done_on = current_date where id = new.source_id and done_on is null;
-  else
-    insert into horsegpt.hayfield_water_logs (owner_id, water_id, on_date, hours) select coalesce(new.done_by, w.owner_id), w.id, current_date, w.turn_hours from horsegpt.hayfield_waters w where w.id = new.source_id;
+    update horsegpt.hayfield_jobs set done_on = current_date where id = new.source_id and done_on is null and horsegpt.hay_field_can(field_id, 'edit');
+  elsif horsegpt.hay_water_can(new.source_id, 'edit') then
+    insert into horsegpt.hayfield_water_logs (owner_id, water_id, on_date, hours) select (select auth.uid()), w.id, current_date, w.turn_hours from horsegpt.hayfield_waters w where w.id = new.source_id;
     update horsegpt.hayfield_waters set next_turn_on = horsegpt.hay_next_turn(next_turn_on, turn_every_days, current_date) where id = new.source_id;
   end if;
   return null;
