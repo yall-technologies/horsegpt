@@ -1,4 +1,6 @@
-import { StatBookPage, statBookMetadata } from "@features/results-standings/server";
+import { redirect } from "next/navigation";
 
-export const metadata = statBookMetadata;
-export default StatBookPage;
+/** StatBook's old address. The proxy sends it on; this keeps it working without the proxy. */
+export default function StatBookPage(): never {
+  redirect("/results");
+}

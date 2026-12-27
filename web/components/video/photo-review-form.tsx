@@ -9,6 +9,7 @@ import { requestReview, shrinkPhoto } from "./media";
 import type { HorseOption } from "./video-review-form";
 import { Photo } from "@core/ui";
 import { useHydrated } from "@core/ui/use-hydrated";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 // Hoof, saddle, conformation, body condition, breed and markings: guided photo slots, the horse, a
 // question, then ONE AI call with the photos (made smaller on the phone first).
@@ -94,7 +95,7 @@ export function PhotoReviewForm({ kind, horses, defaultHorse, askHorse = true }:
           <Field label="Horse" htmlFor={`${id}-horse`} hint={horses.length ? "The result is kept on this horse." : "Add a horse to keep results on its record."}>
             <Select id={`${id}-horse`} value={horse} onChange={(e) => setHorse(e.target.value)} disabled={busy}>
               <option value="">No horse picked</option>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </Select>
           </Field>
         )}

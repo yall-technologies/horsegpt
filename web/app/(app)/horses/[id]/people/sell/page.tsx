@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getLines, getOpenChange, getPageState } from "@/lib/data/page-people";
 import { SellForm } from "@/components/people/sell-form";
 import { ChangeStatus } from "@/components/people/change-status";
@@ -48,6 +49,7 @@ export default async function Sell({ params, searchParams }: {
       sub="Every selling owner and the buyer say yes. HorseGPT records the sale; it never handles money or sells shares.">
       <Flash msg={sp.msg} />
       {body}
+      <p><Link href={`${c.base}/sell/paper${c.q}`} className="inline-flex min-h-12 items-center font-semibold underline">Print a bill of sale to sign</Link></p>
     </SubPage>
   );
 }

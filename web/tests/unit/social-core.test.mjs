@@ -3,19 +3,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   appealText, initials, isAudience, isPostMediaType, isReaction, mediaKind, mediaName, messageBlockedReason, notificationHref,
-  ordinal, parseAudience, splitHandles, timeAgo, AUDIENCES, NOTIF_CATEGORIES, REACTIONS,
+  ordinal, parseAudience, splitText, timeAgo, AUDIENCES, NOTIF_CATEGORIES, REACTIONS,
 } from "../../lib/social-core.ts";
 
 const TEAM = "10000000-0000-4000-8000-000000000001";
 
-test("audience: the database's three values; a farm team carries its page id", () => {
-  assert.deepEqual(AUDIENCES.map((a) => a.value), ["everyone", "followers", "team"]);
-  assert.deepEqual(parseAudience("everyone"), { audience: "everyone", team: null });
-  assert.deepEqual(parseAudience("followers"), { audience: "followers", team: null });
-  assert.deepEqual(parseAudience(`team:${TEAM}`), { audience: "team", team: TEAM });
-  for (const bad of ["team", "team:nope", "members", "private", "", null, undefined, 5]) assert.equal(parseAudience(bad), null, String(bad));
+test("audience: who can see a post; a farm team, a list or a group carries its id", () => {
+  assert.deepEqual(AUDIENCES.map((a) => a.value), ["everyone", "followers", "friends", "list", "team", "only_me"]);
+  for (const plain of ["everyone", "followers", "friends", "only_me"]) assert.deepEqual(parseAudience(plain), { audience: plain, ref: null });
+  for (const named of ["team", "list", "group"]) assert.deepEqual(parseAudience(`${named}:${TEAM}`), { audience: named, ref: TEAM });
+  for (const bad of ["team", "team:nope", "list", "list:", "members", "private", "", null, undefined, 5]) assert.equal(parseAudience(bad), null, String(bad));
   assert.equal(isAudience(`team:${TEAM.toUpperCase()}`), true);
-  assert.equal(parseAudience(`team:${TEAM.toUpperCase()}`).team, TEAM);
+  assert.equal(parseAudience(`team:${TEAM.toUpperCase()}`).ref, TEAM);
 });
 
 test("reactions match post_reactions.kind and are plain words", () => {
@@ -78,5 +77,12 @@ test("small helpers", () => {
   assert.equal(timeAgo("2026-12-16T15:00:00Z", now), "3 h ago");
   assert.equal(timeAgo("2026-12-15T12:00:00Z", now), "Yesterday");
   assert.equal(timeAgo("not a date", now), "");
-  assert.deepEqual(splitHandles("thanks @cedar-draw!"), [{ text: "thanks " }, { text: "@cedar-draw", handle: true }, { text: "!" }]);
+});
+
+test("a post's words: @names, #tags and links become taps, and the full stop after a link stays outside it", () => {
+  assert.deepEqual(splitText("thanks @cedar-draw!"), [{ text: "thanks " }, { text: "@cedar-draw", is: "handle" }, { text: "!" }]);
+  assert.deepEqual(splitText("first run #barrels"), [{ text: "first run " }, { text: "#barrels", is: "topic" }]);
+  assert.deepEqual(splitText("see https://example.com/a?b=1."), [{ text: "see " }, { text: "https://example.com/a?b=1", is: "link" }, { text: "." }]);
+  assert.equal(splitText("javascript:alert(1)").some((p) => p.is), false);
+  for (const text of ["", "plain words", "mail me at dana@example.com", "#a @b https://x.co #c"]) assert.equal(splitText(text).map((p) => p.text).join(""), text);
 });

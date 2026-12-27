@@ -3,7 +3,7 @@ import { limitIn } from "@core/policy";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { findDuplicate, normalizeBreed } from "@/lib/horse-names";
+import { normalizeBreed } from "@/lib/horse-names";
 
 export type AddState = { error?: string };
 
@@ -26,79 +26,31 @@ export async function addRegistryHorse(_: AddState, form: FormData): Promise<Add
   const sb = await supabaseServer();
   const { data: existing } = await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1);
   if (!existing?.length) {
-    const { error } = await sb.from("animals").insert({
+    const { data: added, error } = await sb.from("animals").insert({
       name, registry_ref: ref, breed: normalizeBreed(clip(form.get("breed"), 60)), color: clip(form.get("color"), 40),
       sex: SEXES.includes(sex) ? sex : null, foal_year: year >= 1950 && year <= 2100 ? year : null,
-    });
-    if (error) return { error: "The horse wasn't added. Check your signal and try again." };
+    }).select("id").single();
+    if (error?.message.includes("HG_RATE_LIMIT")) return { error: `You've added ${limitIn(error.message) ?? "all the"} horses today, the daily limit. You can add more tomorrow.` };
+    if (error || !added) return { error: "The horse wasn't added. Check your signal and try again." };
+    // Also tie the horse to its registry record, which is how People finds it. A record belongs to one horse, so when
+    // another member's horse already holds it this adds nothing, and my own copy still opens for me.
+    await sb.from("horse_links").insert({ animal_id: added.id, registry_horse_id: ref, is_primary: true, matched_by: "user" });
   }
   revalidatePath("/horses");
   redirect(`/horses/${encodeURIComponent(ref)}?name=${encodeURIComponent(name)}&added=1`);
 }
 
-// ---------- Owner tools on a horse page: edit details, photo, files ----------
+// ---------- Owner tools on a horse page: files (details and photos are in features/my-horses) ----------
 // All writes go through the member's own session, so the database rules decide who may change what:
 // animals_update lets the owner and anyone the owners gave "Can edit"; uploads rows belong to whoever added them.
 
 const UUID = /^[0-9a-f-]{36}$/i;
-export type EditState = { error?: string; saved?: boolean };
 
 async function editableAnimal(id: string) {
   if (!UUID.test(id)) return null;
   const sb = await supabaseServer();
   const { data } = await sb.rpc("can_edit_animal", { p_animal: id });
   return data === true ? sb : null;
-}
-
-const SALE = ["not_for_sale", "for_sale", "for_lease", "sold", "leased"];
-
-export async function updateHorse(_: EditState, form: FormData): Promise<EditState> {
-  const me = await getMe();
-  if (!me) return { error: "Sign in again." };
-  const id = String(form.get("animal") ?? "");
-  const sb = await editableAnimal(id);
-  if (!sb) return { error: "Only this horse's owners and people with Can edit can change it." };
-  const name = clip(form.get("name"), 120);
-  if (!name) return { error: "Type the horse's name." };
-  const yearRaw = String(form.get("foal_year") ?? "").trim();
-  const year = yearRaw ? Number(yearRaw) : null;
-  if (year !== null && !(Number.isInteger(year) && year >= 1950 && year <= new Date().getFullYear() + 1)) return { error: "Type the year foaled as 4 digits, like 2019." };
-  const sex = String(form.get("sex") ?? "").toLowerCase();
-  const barnName = clip(form.get("barn_name"), 60);
-  // 2.98: the same horse twice on one account (typo or second copy) is caught before it saves.
-  const { data: mine } = await sb.from("animals").select("id,name,barn_name").eq("owner_id", me.userId).limit(500);
-  const dup = findDuplicate(mine ?? [], name, barnName, id);
-  if (dup) return { error: `You already have a horse called ${dup.barn_name || dup.name}. Use a different name, or open that horse instead.` };
-  const { error } = await sb.from("animals").update({
-    name, barn_name: barnName, breed: normalizeBreed(clip(form.get("breed"), 60)), color: clip(form.get("color"), 40),
-    sex: SEXES.includes(sex) ? sex : null, foal_year: year, sire: clip(form.get("sire"), 120), dam: clip(form.get("dam"), 120),
-    markings: clip(form.get("markings"), 300),
-    ...(SALE.includes(String(form.get("sale_status"))) ? { sale_status: String(form.get("sale_status")) } : {}),
-  }).eq("id", id);
-  if (error) return { error: "That didn't save. Check your signal and try again." };
-  revalidatePath("/horses", "layout");
-  // 2.101: on a phone the "Saved" line sat at the top of the form, under the keyboard, so a good save looked like nothing
-  // happened. Go back to the horse and say so there, where the new values show.
-  const back = String(form.get("back") ?? "");
-  if (/^\/horses\/[^?#]+(\?[^#]*)?$/.test(back) && !back.includes("..")) {
-    const [path, qs = ""] = back.split("?");
-    const q = new URLSearchParams(qs); q.set("msg", "edited");
-    redirect(`${path}?${q.toString()}`);
-  }
-  return { saved: true };
-}
-
-// The photo is already in the member's own folder of the "photos" bucket (sent straight from the phone).
-export async function setHorsePhoto(animalId: string, path: string): Promise<{ error?: string }> {
-  const me = await getMe();
-  if (!me) return { error: "Sign in again." };
-  if (!path.startsWith(`${me.userId}/horses/`) || path.length > 300) return { error: "That photo didn't upload. Try again." };
-  const sb = await editableAnimal(animalId);
-  if (!sb) return { error: "Only this horse's owners and people with Can edit can change its photo." };
-  const { error } = await sb.from("animals").update({ photo_path: path }).eq("id", animalId);
-  if (error) return { error: "The photo uploaded but didn't save to the horse. Try again." };
-  revalidatePath("/horses", "layout");
-  return {};
 }
 
 const FILE_KINDS = ["registration_certificate", "earnings_report", "coggins", "health_certificate", "vaccine_record", "vet_record",

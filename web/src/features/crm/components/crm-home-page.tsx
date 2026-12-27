@@ -14,7 +14,7 @@ export async function CrmHomePage() {
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <PageHeader title="Follow to CRM" sub="Follow a person, group, barn or horse. Horse follows roll up to the owner CRM."
-        action={<ButtonLink href="/crm/follow" variant="primary">Follow</ButtonLink>} />
+        action={<ButtonLink href="/people" variant="primary">Follow</ButtonLink>} />
       {phones && <PushToggle />}
       {rows.length === 0 ? <EmptyState title="No follows yet" body="Follow a page to open the subscribe sheet." /> : (
         <ul className="grid gap-2">
@@ -25,7 +25,7 @@ export async function CrmHomePage() {
           ))}
         </ul>
       )}
-      <ButtonLink href="/crm/export">Export audience</ButtonLink>
+      <ButtonLink href="/feed/contacts">Follower contacts</ButtonLink>
     </div>
   );
 }

@@ -8,12 +8,12 @@ import re
 import sys
 from pathlib import Path
 
+from policy_check import registry_text
+
 ROOT = Path(__file__).resolve().parents[1]
 MIG = ROOT / "web" / "supabase" / "migrations"
 UNDO = ROOT / "web" / "supabase" / "undo"
 FEATS = ROOT / "web" / "src" / "features"
-SETTINGS = ROOT / "web" / "src" / "core" / "policy" / "settings.ts"
-SWITCHES = ROOT / "web" / "src" / "core" / "policy" / "switches.ts"
 ADMIN = ROOT / "web" / "src" / "features"
 REBUILD = "20261221001600"
 EVERY_TABLE_A_NODE = "20261223076400"  # newer change files must connect each table they add
@@ -85,7 +85,7 @@ def manifest_problems() -> list[str]:
 
 def setting_problems() -> list[str]:
     found: list[str] = []
-    registry = SETTINGS.read_text() + SWITCHES.read_text()
+    registry = registry_text("settings.ts") + registry_text("switches.ts")
     admin_text = "\n".join(p.read_text() for p in ADMIN.rglob("*.ts*"))
     if "system_settings" not in admin_text:
         found.append("setting-no-editor: system_settings has no Admin Studio editor")
