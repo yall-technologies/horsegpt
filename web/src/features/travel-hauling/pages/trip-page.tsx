@@ -86,7 +86,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ id:
         people={people.rows.map((p) => ({ id: p.id, name: p.name, role: p.role, status: p.status, until: p.share_until }))} />
       <TripStopList tripId={trip.id} stops={stops.rows} failed={stops.failed} hand
         edit={{ rows: stops.rows, choices, findHref: `/travel/stops?${state ? `state=${state}&` : ""}trip=${trip.id}` }} />
-      <PapersSection trip={trip} backOn={trip.returnOn} />
+      <PapersSection trip={trip} />
       <Checklist tripId={trip.id} items={trip.checklist} />
       <PackingPick tripId={trip.id} />
 
