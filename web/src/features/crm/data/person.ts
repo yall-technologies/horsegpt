@@ -4,8 +4,8 @@ import { loadRows } from "@core/data/safe";
 import type { Person } from "../domain/person";
 import { everyone } from "./everyone";
 
-export type Kept = { id: string; page_id: string; member_id: string | null; name: string | null; phone: string | null; email: string | null; stage: string; tags: string[]; source: string; about: string | null; do_not_contact: boolean; next_on: string | null; next_what: string | null };
-const COLUMNS = "id,page_id,member_id,name,phone,email,stage,tags,source,about,do_not_contact,next_on,next_what";
+export type Kept = { id: string; page_id: string; member_id: string | null; name: string | null; phone: string | null; email: string | null; stage: string; tags: string[]; source: string; about: string | null; do_not_contact: boolean; next_on: string | null; next_what: string | null; hidden_at: string | null };
+const COLUMNS = "id,page_id,member_id,name,phone,email,stage,tags,source,about,do_not_contact,next_on,next_what,hidden_at";
 
 export async function keptRow(id: string) {
   const { sb } = await db();

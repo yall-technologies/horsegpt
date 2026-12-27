@@ -134,6 +134,7 @@ create table if not exists horsegpt.pro_stock_moves (
   page_id uuid not null references horsegpt.profiles (id) on delete cascade,
   stock_id uuid not null references horsegpt.pro_stock (id) on delete no action,
   qty numeric(12, 3) not null check (qty <> 0),
+  item text not null,
   why text not null check (why in ('got', 'used', 'sold', 'wasted', 'counted')),
   pro_horse_id uuid references horsegpt.pro_horses (id) on delete set null,
   horse_name text,
@@ -227,7 +228,7 @@ create or replace function horsegpt.pro_log_locked() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   -- Links to a removed horse, visit or member may go blank; everything the log says stays.
-  if tg_op = 'UPDATE' and (new.id, new.page_id, new.stock_id, new.qty, new.why, new.left_after, new.at) is not distinct from (old.id, old.page_id, old.stock_id, old.qty, old.why, old.left_after, old.at)
+  if tg_op = 'UPDATE' and (new.id, new.page_id, new.stock_id, new.item, new.qty, new.why, new.left_after, new.at) is not distinct from (old.id, old.page_id, old.stock_id, old.item, old.qty, old.why, old.left_after, old.at)
      and new.horse_name is not distinct from old.horse_name and new.witness is not distinct from old.witness and new.note is not distinct from old.note then return new; end if;
   if tg_op = 'DELETE' and not exists (select 1 from horsegpt.profiles p where p.id = old.page_id) then return old; end if;
   raise exception 'HG_LOG_LOCKED' using errcode = '42501';
@@ -458,7 +459,7 @@ begin
   return v_id;
 end $$;
 
--- One line in the log. The phone's own id keeps a line sent twice from counting twice. A controlled item needs the horse it went to, or a witness when it's wasted or recounted.
+-- One line in the log, with the item's name and lot as they are that day. The phone's own id keeps a line sent twice from counting twice. A controlled item needs the horse it went to, or a witness when it's wasted or recounted.
 create or replace function horsegpt.pro_stock_move(p_stock uuid, p_id uuid, p_why text, p_qty numeric, p_horse uuid default null, p_visit uuid default null, p_witness text default null, p_note text default null) returns numeric
 language plpgsql security definer set search_path = '' as $$
 declare s horsegpt.pro_stock%rowtype; v_left numeric; v_add numeric; v_horse text; v_wit text := nullif(btrim(coalesce(p_witness, '')), '');
@@ -479,8 +480,8 @@ begin
   v_add := case p_why when 'got' then p_qty when 'counted' then p_qty - v_left else -p_qty end;
   if v_add = 0 then return v_left; end if;
   if v_left + v_add < 0 then raise exception 'HG_NOT_ENOUGH' using errcode = '22023'; end if;
-  insert into horsegpt.pro_stock_moves (id, page_id, stock_id, qty, why, pro_horse_id, horse_name, visit_id, witness, note, left_after, by_user)
-  values (coalesce(p_id, gen_random_uuid()), s.page_id, s.id, v_add, p_why, p_horse, v_horse, (select v.id from horsegpt.pro_visits v where v.id = p_visit and v.page_id = s.page_id), v_wit, nullif(btrim(coalesce(p_note, '')), ''), v_left + v_add, (select auth.uid()));
+  insert into horsegpt.pro_stock_moves (id, page_id, stock_id, item, qty, why, pro_horse_id, horse_name, visit_id, witness, note, left_after, by_user)
+  values (coalesce(p_id, gen_random_uuid()), s.page_id, s.id, s.name || coalesce(', lot ' || s.lot, ''), v_add, p_why, p_horse, v_horse, (select v.id from horsegpt.pro_visits v where v.id = p_visit and v.page_id = s.page_id), v_wit, nullif(btrim(coalesce(p_note, '')), ''), v_left + v_add, (select auth.uid()));
   return v_left + v_add;
 end $$;
 

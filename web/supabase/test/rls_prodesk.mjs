@@ -72,6 +72,7 @@ await check("the drug log balances, needs a horse or a witness, and no line is e
   await asOwner(); await mustFail("update horsegpt.pro_stock_moves set qty = 1", [], /HG_LOG_LOCKED/); await mustFail("delete from horsegpt.pro_stock_moves", [], /HG_LOG_LOCKED/);
   await db.query("delete from horsegpt.pro_horses where id = $1", [h]); same(await val("select horse_name from horsegpt.pro_stock_moves where id = $1", [id]), "Sample Horse", "the name stays in the log");
   await enter(owner); await db.query("select horsegpt.pro_stock_save($1, $2, $3)", [pg, s, { name: "Sedative", controlled: false }]); same(await val("select controlled from horsegpt.pro_stock"), true, "can't be un-marked");
+  await db.query("select horsegpt.pro_stock_save($1, $2, $3)", [pg, s, { name: "Other Name", lot: "L2" }]); same((await db.query("select distinct item from horsegpt.pro_stock_moves")).rows, [{ item: "Sedative, lot L1" }], "older lines keep the name and lot they were written with");
   await asOwner(); await db.query("update horsegpt.feature_flags set enabled = false where key = 'drug_log'"); await enter(owner); same((await db.query("select * from horsegpt.pro_stock_list($1)", [pg])).rows, [], "hidden while off");
   await asOwner(); await db.query("delete from horsegpt.profiles where id = $1", [pg]); same(Number(await val("select count(*) from horsegpt.pro_stock_moves")), 0, "closing the page takes its log with it");
 });

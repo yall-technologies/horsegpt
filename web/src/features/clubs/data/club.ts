@@ -5,7 +5,7 @@ import { loadRows } from "@core/data/safe";
 import { ask } from "@core/desk/call";
 import { isId } from "@core/desk/form";
 
-export type Board = { leads: boolean; riders: number; asked: number; books_waiting: number; service_waiting: number; owed_cents: number };
+export type Board = { leads: boolean; inside: boolean; riders: number; asked: number; books_waiting: number; service_waiting: number; owed_cents: number };
 export type Office = { group_id: string; kind: string; org: string | null; county: string | null; season_from: string; season_to: string };
 export type Group = { id: string; name: string; slug: string };
 export type Club = { id: string; name: string; slug: string | null; me: string; board: Board; leads: boolean; office: Office | null };

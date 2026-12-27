@@ -1760,6 +1760,7 @@
    "do_not_contact",
    "next_on",
    "next_what",
+   "hidden_at",
    "created_by",
    "created_at",
    "updated_at"
@@ -4835,6 +4836,7 @@
    "page_id",
    "stock_id",
    "qty",
+   "item",
    "why",
    "pro_horse_id",
    "horse_name",
@@ -12648,6 +12650,14 @@
     "type": "uuid"
    }
   ],
+  "club_member_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "club_minutes_save": [
    {
     "args": [
@@ -12792,6 +12802,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "club_rider_out": [
+   {
+    "args": [
+     "p_rider"
+    ],
+    "required": [
+     "p_rider"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "club_rider_people": [
@@ -13374,7 +13396,8 @@
   "crm_drop": [
    {
     "args": [
-     "p_person"
+     "p_person",
+     "p_back"
     ],
     "required": [
      "p_person"
@@ -13400,6 +13423,30 @@
      "already",
      "unreadable"
     ]
+   }
+  ],
+  "crm_keep_words": [
+   {
+    "args": [
+     "p_person",
+     "p_page",
+     "p_why",
+     "p_name",
+     "p_phone",
+     "p_email",
+     "p_about"
+    ],
+    "required": [
+     "p_person",
+     "p_page",
+     "p_why",
+     "p_name",
+     "p_phone",
+     "p_email",
+     "p_about"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "crm_knows": [
@@ -20978,6 +21025,14 @@
     "type": "uuid"
    }
   ],
+  "my_clubs_in": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "my_clubs_seen": [
    {
     "args": [],
@@ -26636,6 +26691,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "site_page_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "site_public": [

@@ -4,7 +4,7 @@ import { ask } from "@core/desk/call";
 import { meetings } from "../data/meetings";
 import { money } from "../domain/format";
 import { whenText } from "../domain/when";
-import { ClubFrame, type ClubParams } from "./club-frame";
+import { ClubFrame, NotInside, type ClubParams } from "./club-frame";
 import { FamilyPart } from "./family-part";
 import { OfficeForm } from "./office-form";
 import { UpdateList } from "./update-list";
@@ -22,10 +22,10 @@ export async function ClubHomePage({ params }: ClubParams) {
         const b = club.board, next = coming[0], at = `/clubs/${club.id}`;
         return (
           <>
-            <Part id="next" title="Next meeting">
+            {!b.inside ? <NotInside /> : <Part id="next" title="Next meeting">
               {next ? <Rows><DoorRow href={`${at}/meetings/${next.id}`} icon="clock" title={next.title} words={`${whenText(next.starts_at, tz)}${next.place ? `. ${next.place}` : ""}`} /></Rows>
                 : <p className="text-muted">No meeting set. {club.leads ? "Add one on the Meetings tab." : "It shows here when a leader adds one."}</p>}
-            </Part>
+            </Part>}
             <FamilyPart group={club.id} coming={coming} />
             {club.leads && (
               <Part id="waiting" title="Waiting on you">
@@ -37,7 +37,7 @@ export async function ClubHomePage({ params }: ClubParams) {
                 </Rows>
               </Part>
             )}
-            <UpdateList group={club.id} campId={null} leads={club.leads} tz={tz} />
+            {b.inside && <UpdateList group={club.id} campId={null} leads={club.leads} tz={tz} />}
             <Part id="officers" title="Officers">
               {officers.rows.length === 0 ? <p className="text-muted">{club.leads ? "Name your officers on the Riders tab." : "No officers named yet."}</p>
                 : <Rows label="Officers">{officers.rows.map((o) => <li key={o.id} className="p-4 long-text"><strong>{o.title}:</strong> {o.name}</li>)}</Rows>}

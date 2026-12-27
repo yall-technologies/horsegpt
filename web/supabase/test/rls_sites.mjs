@@ -68,4 +68,22 @@ await check("reading an old page in is for the page's own people, counted by the
   await asOwner(); await db.query("update horsegpt.feature_flags set enabled = false where key = 'site_import'"); await enter(owner); await mustFail("select horsegpt.site_import_take($1)", [id], /HG_OFF/);
 });
 
+await check("a site shows no sale that has ended, nothing from a test account, and nothing of an account that isn't active", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]);
+  await asOwner(); await db.query("insert into horsegpt.listings (seller_id, profile_id, kind, title, status, expires_at) values ($1, $2, 'tack', 'Open saddle', 'active', now() + interval '5 days'), ($1, $2, 'tack', 'Ended saddle', 'active', now())", [owner, pg]); await db.query("update horsegpt.listings set expires_at = now() - interval '1 day' where title = 'Ended saddle'");
+  const helper = await member(), tester = await member(); await db.query("insert into horsegpt.animals (name, owner_id, farm_id, audience) values ('Open Horse', $1, $3, 'public'), ('Helper Horse', $2, $3, 'public')", [owner, helper, pg]);
+  await db.query("insert into horsegpt.listings (seller_id, profile_id, kind, title, status, expires_at) values ($1, $2, 'tack', 'Practice saddle', 'active', now() + interval '5 days')", [tester, pg]); await db.query("update horsegpt.accounts set is_test = true where user_id = $1", [tester]);
+  let s = await open(); same([s.sales.map((x) => x.title), s.horses.map((h) => h.name).sort()], [["Open saddle"], ["Helper Horse", "Open Horse"]], "what's open");
+  await asOwner(); await db.query("select set_config('horsegpt.allow_status_change', 'on', true)"); await db.query("update horsegpt.accounts set status = 'frozen' where user_id = $1", [helper]); s = await open(); same(s.horses.map((h) => h.name), ["Open Horse"], "a horse whose owner's account is not active");
+});
+
+await check("a page that changes hands takes its website along, and the last owner keeps nothing of it", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]); await asOwner(); const next = await member(); await db.query("update horsegpt.yallsify_sites set domain = 'ranch.example', domain_ok_at = now()");
+  await asOwner(); await db.query("alter table horsegpt.profiles disable trigger profiles_guard_owner"); await db.query("update horsegpt.profiles set owner_id = $2 where id = $1", [pg, next]); await db.query("alter table horsegpt.profiles enable trigger profiles_guard_owner"); 
+  const mine = async (u) => { await enter(u); return (await val("select horsegpt.my_data_export()")).websites.length; };
+  same([await mine(owner), await mine(next)], [0, 1], "download"); await enter(owner); await mustFail("select horsegpt.site_publish($1, false)", [id], /HG_NOT_YOURS/);
+  await lead(); await enter(owner); same(Number(await val("select count(*) from horsegpt.site_leads")), 0, "messages"); await enter(next); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'site_lead'")), 1, "told the new owner");
+  await service(); same(await val("select horsegpt.site_for_domain('ranch.example')"), null, "the own address has to be proven again");
+});
+
 await finish();

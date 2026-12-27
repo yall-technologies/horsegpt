@@ -112,6 +112,17 @@ comment on table horsegpt.site_news is 'A news post on a ranch website.';
 create trigger site_visits_node after delete on horsegpt.site_visits for each row execute function core.sync_node_trigger();
 comment on table horsegpt.site_visits is 'How many times a ranch website was opened on a day, and from where. Nothing about the visitor is kept.';
 
+-- A website belongs to its page: when the page changes hands, so does the website. An own web address was proven by the last owner, so it comes off.
+create or replace function horsegpt.site_page_moved() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.yallsify_sites s set owner_id = coalesce(new.owner_id, s.owner_id), published = s.published and new.owner_id is not null, domain = null, domain_key = null, domain_ok_at = null, updated_at = now() where s.page_id = new.id;
+  return null;
+end $$;
+create trigger site_page_moved after update of owner_id on horsegpt.profiles for each row when (old.owner_id is distinct from new.owner_id) execute function horsegpt.site_page_moved();
+revoke all on function horsegpt.site_page_moved() from public, anon, authenticated;
+grant execute on function horsegpt.site_page_moved() to service_role;
+
 create or replace function horsegpt.site_save(p_page uuid, p_site uuid, p jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_id uuid; v_owner uuid; v_max int := horsegpt.setting_int('sites_max', 5); v_blocks jsonb; v_slug text := lower(btrim(p ->> 'slug')); v_shows text[];
@@ -212,8 +223,8 @@ begin
   select p.slug, p.name, p.photo_path into pg from horsegpt.profiles p where p.id = s.page_id and p.hidden_at is null and p.visibility <> 'private' and not p.is_minor;
   if pg.slug is null then return null; end if;
   return jsonb_build_object('id', s.id, 'slug', s.slug, 'title', s.title, 'tagline', s.tagline, 'look', s.look, 'blocks', s.blocks, 'phone', s.phone, 'email', s.email, 'address', s.address, 'hours', s.hours, 'contact_form', s.contact_form, 'page_slug', pg.slug, 'page_name', pg.name,
-    'horses', case when 'horses' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select a.name, a.breed, a.sex, a.color, a.foal_year, a.sire, a.dam from horsegpt.animals a where a.farm_id = s.page_id and a.audience = 'public' and a.hidden_at is null order by a.name limit n) x) end,
-    'sales', case when 'sales' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select l.id, l.title, l.kind, l.price_cents, l.price_mode, l.breed, l.sex, l.foal_year, l.city, l.state, left(l.description, 300) as words from horsegpt.listings l where l.profile_id = s.page_id and l.status = 'active' and horsegpt.public_owner_ok(l.seller_id) order by l.created_at desc limit n) x) end,
+    'horses', case when 'horses' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select a.name, a.breed, a.sex, a.color, a.foal_year, a.sire, a.dam from horsegpt.animals a where a.farm_id = s.page_id and a.audience = 'public' and a.hidden_at is null and horsegpt.public_owner_ok(a.owner_id) and (not horsegpt.is_test_account(a.owner_id) or horsegpt.is_test_account(s.owner_id)) order by a.name limit n) x) end,
+    'sales', case when 'sales' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select l.id, l.title, l.kind, l.price_cents, l.price_mode, l.breed, l.sex, l.foal_year, l.city, l.state, left(l.description, 300) as words from horsegpt.listings l where l.profile_id = s.page_id and l.status = 'active' and l.expires_at > now() and horsegpt.public_owner_ok(l.seller_id) and (not horsegpt.is_test_account(l.seller_id) or horsegpt.is_test_account(s.owner_id)) order by l.created_at desc limit n) x) end,
     'offers', case when 'offers' = any (s.shows) and horsegpt.flag_on('page_offers') then (select coalesce(jsonb_agg(x), '[]') from (select o.title, o.details, o.kind, o.percent_off, o.amount_cents, o.ends_on from horsegpt.page_offers o where o.page_id = s.page_id and o.status = 'live' and not o.followers_only and o.starts_on <= current_date and (o.ends_on is null or o.ends_on >= current_date) order by o.ends_on nulls last limit n) x) end,
     'events', case when 'events' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select e.name, e.slug, e.kind, e.starts_on, e.ends_on, e.venue, e.city, e.state from horsegpt.events e where e.producer_profile_id = s.page_id and e.status in ('published', 'live') and e.hidden_at is null and coalesce(e.ends_on, e.starts_on) >= current_date order by e.starts_on limit n) x) end,
     'news', case when 'news' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select w.id, w.title, w.body, w.created_at from horsegpt.site_news w where w.site_id = s.id and w.shown order by w.created_at desc limit n) x) end,
@@ -255,6 +266,7 @@ begin
     if v_person is null then v_person := horsegpt.crm_save(l.page_id, null, jsonb_build_object('name', l.name, 'phone', l.phone, 'email', l.email, 'source', 'site')); 
       if not l.may_contact then update horsegpt.crm_people k set do_not_contact = true, about = 'Wrote from the website. Answer their message only: they didn''t say yes to more.' where k.id = v_person; end if;
     end if;
+    update horsegpt.crm_people k set hidden_at = null where k.id = v_person and k.hidden_at is not null;
     perform horsegpt.crm_note_add(v_person, 'note', left('From the website: ' || l.message, 2000), null, null);
   end if;
   update horsegpt.site_leads x set status = p_status, person_id = coalesce(v_person, x.person_id) where x.id = l.id;

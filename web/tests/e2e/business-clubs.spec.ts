@@ -59,6 +59,12 @@ test("a season: meeting, dues, a record book signed, service hours and a camp pl
   await page.getByRole("button", { name: "Add meeting" }).click();
   await expect(page.getByText("7:00 PM").first()).toBeVisible();
   await look(page, "club-meetings");
+  for (const path of ["", "/meetings", "/camps"]) {
+    await other.page.goto(`/clubs/${id}${path}`);
+    await expect(other.page.getByText(/open once a leader says yes/)).toBeVisible();
+    await expect(other.page.getByText("Monthly meeting")).toHaveCount(0);
+  }
+  await look(other.page, "club-not-inside");
   await parent.page.goto(`/clubs/${id}/meetings`);
   await parent.page.getByRole("link", { name: /Monthly meeting/ }).first().click();
   await parent.page.getByRole("button", { name: "Going", exact: true }).click();

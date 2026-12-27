@@ -3,7 +3,7 @@ import { ask, askOne } from "@core/desk/call";
 import type { Filters } from "../domain/filters";
 import type { Person } from "../domain/person";
 
-export type Board = { kept: number; due: number; new: number; talking: number; customer: number; past: number; tags: string[] };
+export type Board = { kept: number; due: number; new: number; talking: number; customer: number; past: number; tags: string[]; off: number };
 export const board = (page: string) => askOne<Board>("crm_board", { p_page: page });
 
 /** One screen of the list. total on each row is how many match in all. */

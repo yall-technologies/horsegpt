@@ -26,6 +26,8 @@ await check("a page's owner downloads their lists, a customer only their own par
   await db.query("insert into horsegpt.business_ai_questions (business_id, user_id, question, answer, answered_by) values ($1, $2, 'Open on Sunday?', 'Yes', $3)", [pg, buyer, owner]);
   const o = await mine(owner), b = await mine(buyer), s = await mine(stranger);
   same([o.pro_horses.length, o.contact_list.length, o.contact_list[0].about, "member_id" in o.contact_list[0], !!o.contact_list[0].name], [1, 1, "Pays late", false, true], "the owner's lists, a member by the name shown to them");
+  await asOwner(); const teen = await member({ first_name: "Sample", last_name: "Surname", is_18_plus: false, birth_date: birthDate(15) }); await db.query("insert into horsegpt.crm_people (page_id, member_id) values ($1, $2)", [pg, teen]);
+  same(JSON.stringify((await mine(owner)).contact_list).includes("Surname"), false, "a rider under 18 goes by the short name others see");
   same([b.questions_i_asked.length, "answered_by" in b.questions_i_asked[0], b.contact_list.length, b.pro_horses.length], [1, false, 0, 0], "the customer never gets what the page wrote about them");
   for (const k of ["pro_horses", "contact_list", "questions_i_asked", "club_riders", "websites", "website_messages"]) same(s[k], [], k);
 });

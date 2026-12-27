@@ -219,10 +219,10 @@ create table if not exists horsegpt.club_updates (
 create index if not exists club_updates_group_idx on horsegpt.club_updates (group_id, created_at desc);
 create index if not exists club_updates_camp_idx on horsegpt.club_updates (camp_id);
 
--- Clubs I lead: the owner and admins of the group, grown-ups only, because a leader opens children's health forms.
+-- Clubs I lead: the owner and admins of the group, grown-ups only, because a leader opens children's health forms. A group an admin has hidden has no leaders until it shows again.
 create or replace function horsegpt.my_led_clubs() returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  select m.group_id from horsegpt.group_members m where m.user_id = (select auth.uid()) and m.status = 'active' and m.role in ('owner', 'admin') and horsegpt.is_member() and horsegpt.is_confirmed_adult(m.user_id);
+  select m.group_id from horsegpt.group_members m join horsegpt.groups g on g.id = m.group_id and g.hidden_at is null where m.user_id = (select auth.uid()) and m.status = 'active' and m.role in ('owner', 'admin') and horsegpt.is_member() and horsegpt.is_confirmed_adult(m.user_id);
 $$;
 -- Every rider who is me, my child, or a teen I'm the linked parent of. This one rule is what keeps a rider's things with their family.
 create or replace function horsegpt.my_club_riders() returns setof uuid
@@ -231,11 +231,17 @@ language sql stable security definer set search_path = '' as $$
     or (r.guardian_id = (select auth.uid()) and r.child_id in (select c.child_id from horsegpt.my_children() c where c.moved_at is null))
     or (r.member_id is not null and horsegpt.is_minor_account(r.member_id) and horsegpt.is_linked_parent((select auth.uid()), r.member_id)));
 $$;
--- Clubs whose life I follow: I'm in the group, or a rider of mine is in the club.
+-- Clubs whose office I can open: I'm in the group, or a rider of mine is in the club or has asked.
 create or replace function horsegpt.my_clubs_seen() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   select m.group_id from horsegpt.group_members m where m.user_id = (select auth.uid()) and m.status = 'active' and horsegpt.is_member()
-  union select r.group_id from horsegpt.club_riders r where r.status = 'in' and r.id in (select horsegpt.my_club_riders());
+  union select r.group_id from horsegpt.club_riders r where r.status <> 'left' and r.id in (select horsegpt.my_club_riders());
+$$;
+-- Clubs whose meetings, camps and updates I read. They say where children will be and when, so a leader's yes comes first: I lead it, or a rider of my family is in it. Being in the group alone doesn't open them.
+create or replace function horsegpt.my_clubs_in() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select horsegpt.my_led_clubs()
+  union select r.group_id from horsegpt.club_riders r join horsegpt.groups g on g.id = r.group_id and g.hidden_at is null where r.status = 'in' and r.id in (select horsegpt.my_club_riders());
 $$;
 create or replace function horsegpt.club_leads(p_group uuid) returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -359,10 +365,10 @@ grant select on horsegpt.club_offices, horsegpt.club_officers, horsegpt.club_mee
 -- What the whole club reads.
 create policy club_offices_seen on horsegpt.club_offices for select to authenticated using (horsegpt.group_visible(group_id));
 create policy club_officers_seen on horsegpt.club_officers for select to authenticated using (group_id in (select horsegpt.my_clubs_seen()));
-create policy club_meetings_seen on horsegpt.club_meetings for select to authenticated using (group_id in (select horsegpt.my_clubs_seen()));
-create policy club_camps_seen on horsegpt.club_camps for select to authenticated using (group_id in (select horsegpt.my_led_clubs()) or (status <> 'draft' and group_id in (select horsegpt.my_clubs_seen())));
+create policy club_meetings_seen on horsegpt.club_meetings for select to authenticated using (group_id in (select horsegpt.my_clubs_in()));
+create policy club_camps_seen on horsegpt.club_camps for select to authenticated using (group_id in (select horsegpt.my_led_clubs()) or (status <> 'draft' and group_id in (select horsegpt.my_clubs_in())));
 create policy club_updates_seen on horsegpt.club_updates for select to authenticated using (group_id in (select horsegpt.my_led_clubs())
-  or (camp_id is null and group_id in (select horsegpt.my_clubs_seen()))
+  or (camp_id is null and group_id in (select horsegpt.my_clubs_in()))
   or exists (select 1 from horsegpt.club_camp_riders c where c.camp_id = club_updates.camp_id and c.status = 'in' and c.rider_id in (select horsegpt.my_club_riders())));
 -- What stays between a rider, their family and the leaders.
 create policy club_riders_seen on horsegpt.club_riders for select to authenticated using (group_id in (select horsegpt.my_led_clubs()) or id in (select horsegpt.my_club_riders()));
@@ -416,26 +422,49 @@ begin
   end if;
   if v_status = 'asked' and coalesce(v_was, 'left') = 'left' then
     perform horsegpt.club_leaders_tell(p_group, 'club_rider', k.first_name || ' would like to join the club', null, '/clubs/' || p_group || '/riders', v_id);
+    if p_child is null then
+      perform horsegpt.notify(w.who, 'messages', 'club_rider', k.first_name || ' asked to join ' || (select g.name from horsegpt.groups g where g.id = p_group), 'The club''s leaders can say yes. You can take them off any time.', '/clubs/' || p_group || '/rider/' || v_id, v_me, 'club_rider', v_id)
+        from horsegpt.member_and_parents(v_me) as w(who) where w.who <> v_me;
+    end if;
   end if;
   return v_id;
 end $$;
 
+-- Out of the club: their office goes, and a place at a camp that isn't over goes to the next one waiting.
+create or replace function horsegpt.club_rider_out(p_rider uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_camp uuid;
+begin
+  update horsegpt.club_riders set status = 'left' where id = p_rider;
+  delete from horsegpt.club_officers where rider_id = p_rider;
+  for v_camp in update horsegpt.club_camp_riders k set status = 'out' from horsegpt.club_camps c where c.id = k.camp_id and c.to_on >= current_date and k.rider_id = p_rider and k.status <> 'out' returning k.camp_id loop
+    perform horsegpt.club_camp_fill(v_camp);
+  end loop;
+end $$;
+-- Whoever leaves the group, or is taken out of it, takes their riders out of the club too.
+create or replace function horsegpt.club_member_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.status = 'active' and (tg_op = 'DELETE' or new.status <> 'active') and exists (select 1 from horsegpt.groups g where g.id = old.group_id) then
+    perform horsegpt.club_rider_out(r.id) from horsegpt.club_riders r where r.group_id = old.group_id and r.status <> 'left' and old.user_id in (r.member_id, r.guardian_id);
+  end if;
+  return null;
+end $$;
+create trigger club_member_gone after delete or update of status on horsegpt.group_members for each row execute function horsegpt.club_member_gone();
+
+-- A leader's yes answers a family's ask and nothing else. Once a rider is out, only the family can ask again.
 create or replace function horsegpt.club_rider_set(p_rider uuid, p_status text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_was text; v_group uuid; v_first text; v_camp uuid;
+declare v_was text; v_group uuid; v_first text;
 begin
   if p_status = 'in' then perform horsegpt.club_leads((select r.group_id from horsegpt.club_riders r where r.id = p_rider)); else perform horsegpt.club_rider_ok(p_rider); end if;
   if p_status not in ('in', 'left') then raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
   select r.status, r.group_id, r.first_name into v_was, v_group, v_first from horsegpt.club_riders r where r.id = p_rider for update;
-  update horsegpt.club_riders set status = p_status where id = p_rider;
-  if p_status = 'in' and v_was <> 'in' then
+  if p_status = 'left' then perform horsegpt.club_rider_out(p_rider); return; end if;
+  if v_was = 'left' then raise exception 'HG_FAMILY_ASKS' using errcode = '42501'; end if;
+  if v_was = 'asked' then
+    update horsegpt.club_riders set status = 'in' where id = p_rider;
     perform horsegpt.club_family_tell(p_rider, 'club_rider', v_first || ' is in ' || (select g.name from horsegpt.groups g where g.id = v_group), null, '/clubs/' || v_group || '/rider/' || p_rider, p_rider);
-  elsif p_status = 'left' then
-    delete from horsegpt.club_officers where rider_id = p_rider;
-    -- A place at a camp that isn't over goes to the next one waiting.
-    for v_camp in update horsegpt.club_camp_riders k set status = 'out' from horsegpt.club_camps c where c.id = k.camp_id and c.to_on >= current_date and k.rider_id = p_rider and k.status <> 'out' returning k.camp_id loop
-      perform horsegpt.club_camp_fill(v_camp);
-    end loop;
   end if;
 end $$;
 
@@ -468,13 +497,13 @@ language sql stable security definer set search_path = '' as $$
    where o.group_id = p_group and p_group in (select horsegpt.my_clubs_seen()) order by o.sort;
 $$;
 
--- Tells the club's families, in the app: every group member and every rider's parent.
+-- Tells the club's families, in the app: every rider's family and the leaders.
 create or replace function horsegpt.club_tell(p_group uuid, p_camp uuid, p_kind text, p_title text, p_body text, p_link text) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare r record; n int := 0;
 begin
   for r in select x.who from (
-             select m.user_id as who from horsegpt.group_members m where m.group_id = p_group and m.status = 'active' and p_camp is null
+             select m.user_id as who from horsegpt.group_members m where m.group_id = p_group and m.status = 'active' and p_camp is null and m.role in ('owner', 'admin') and horsegpt.is_confirmed_adult(m.user_id)
              union select w.who from horsegpt.club_riders k cross join lateral horsegpt.club_rider_people(k.id) as w(who)
                     where k.group_id = p_group and k.status = 'in' and (p_camp is null or exists (select 1 from horsegpt.club_camp_riders c where c.camp_id = p_camp and c.rider_id = k.id and c.status = 'in'))) x where x.who is not null loop
     if horsegpt.notify(r.who, 'messages', p_kind, p_title, p_body, p_link, (select auth.uid()), 'club', p_group) is not null then n := n + 1; end if;
@@ -721,7 +750,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 create or replace function horsegpt.club_camp_free(p_camp uuid) returns integer
 language sql stable security definer set search_path = '' as $$
-  select greatest(c.places - (select count(*) from horsegpt.club_camp_riders k where k.camp_id = c.id and k.status = 'in')::int, 0) from horsegpt.club_camps c where c.id = p_camp and c.group_id in (select horsegpt.my_clubs_seen());
+  select greatest(c.places - (select count(*) from horsegpt.club_camp_riders k where k.camp_id = c.id and k.status = 'in')::int, 0) from horsegpt.club_camps c where c.id = p_camp and c.group_id in (select horsegpt.my_clubs_in());
 $$;
 create or replace function horsegpt.club_camp_mark(p_camp uuid, p_rider uuid, p_paid date default null, p_day date default null, p_here boolean default null) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -786,7 +815,7 @@ end $$;
 
 create or replace function horsegpt.club_board(p_group uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select case when p_group in (select horsegpt.my_clubs_seen()) then jsonb_build_object('leads', p_group in (select horsegpt.my_led_clubs()), 'riders', (select count(*) from horsegpt.club_riders r where r.group_id = p_group and r.status = 'in'),
+  select case when p_group in (select horsegpt.my_clubs_seen()) then jsonb_build_object('leads', p_group in (select horsegpt.my_led_clubs()), 'inside', p_group in (select horsegpt.my_clubs_in()), 'riders', (select count(*) from horsegpt.club_riders r where r.group_id = p_group and r.status = 'in'),
     'asked', case when p_group in (select horsegpt.my_led_clubs()) then (select count(*) from horsegpt.club_riders r where r.group_id = p_group and r.status = 'asked') else 0 end,
     'books_waiting', case when p_group in (select horsegpt.my_led_clubs()) then (select count(*) from horsegpt.club_projects p where p.group_id = p_group and p.status = 'handed_in') else 0 end,
     'service_waiting', case when p_group in (select horsegpt.my_led_clubs()) then (select count(*) from horsegpt.club_entries e where e.group_id = p_group and e.kind = 'service' and e.checked_at is null and e.refused_at is null) else 0 end,
@@ -799,6 +828,12 @@ revoke all on function horsegpt.my_club_riders() from public, anon, authenticate
 grant execute on function horsegpt.my_club_riders() to authenticated, service_role;
 revoke all on function horsegpt.my_clubs_seen() from public, anon, authenticated;
 grant execute on function horsegpt.my_clubs_seen() to authenticated, service_role;
+revoke all on function horsegpt.my_clubs_in() from public, anon, authenticated;
+grant execute on function horsegpt.my_clubs_in() to authenticated, service_role;
+revoke all on function horsegpt.club_rider_out(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.club_rider_out(uuid) to service_role;
+revoke all on function horsegpt.club_member_gone() from public, anon, authenticated;
+grant execute on function horsegpt.club_member_gone() to service_role;
 revoke all on function horsegpt.club_leads(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.club_leads(uuid) to service_role;
 revoke all on function horsegpt.club_rider_people(uuid) from public, anon, authenticated;

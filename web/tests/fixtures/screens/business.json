@@ -156,7 +156,7 @@
       "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
       "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
       "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
-      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 12, 'got', 12, :member) on conflict do nothing"
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
     ],
     "address": "select '/pro/stock/5a3b1e00-0000-4000-8000-000000000003'"
   },
@@ -175,7 +175,7 @@
       "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
       "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
       "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
-      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 12, 'got', 12, :member) on conflict do nothing"
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
     ],
     "address": "select '/print/pro/label/5a3b1e00-0000-4000-8000-000000000003'"
   },
@@ -323,7 +323,7 @@
       "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
       "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
       "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
-      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 12, 'got', 12, :member) on conflict do nothing"
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
     ],
     "address": "select '/pro/stock?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
   },

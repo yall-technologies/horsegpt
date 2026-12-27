@@ -92,6 +92,15 @@ test("the contact list: add, note, bring in a file, join two, and message follow
   await page.getByRole("button", { name: "Make them one" }).click();
   await expect(page.getByText("sam@example.test").first()).toBeVisible();
   await look(page, "crm-person");
+  await page.getByText("Take off the list", { exact: true }).click();
+  await page.getByRole("button", { name: "Take them off" }).click();
+  await expect(page).toHaveURL(/\/crm\?page=/);
+  await page.getByRole("link", { name: "Taken off the list" }).click();
+  await expect(page.getByRole("heading", { name: "Sam Sample" })).toBeVisible();
+  await look(page, "crm-taken-off");
+  await page.goto(person);
+  await look(page, "crm-person-off");
+  await sendForm(page, "Put them back", "Their details");
   await page.goto(`/crm/message?page=${me.pageId}`);
   await page.getByLabel("Title").fill("Open barn on Saturday");
   await page.getByLabel("Your message").fill("Come see the new stalls from noon.");

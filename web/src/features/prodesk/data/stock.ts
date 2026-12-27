@@ -15,7 +15,7 @@ export async function stockPage(id: string): Promise<string | null> {
 /** An item's log, newest first, with who wrote each line. */
 export async function stockLog(stock: string) {
   const { sb } = await db();
-  const log = await loadRows<Move>(sb.from("pro_stock_moves").select("id,qty,why,horse_name,witness,note,left_after,by_user,at").eq("stock_id", stock).order("at", { ascending: false }));
+  const log = await loadRows<Move>(sb.from("pro_stock_moves").select("id,item,qty,why,horse_name,witness,note,left_after,by_user,at").eq("stock_id", stock).order("at", { ascending: false }));
   const who = [...new Set(log.rows.flatMap((m) => m.by_user ?? []))];
   const names = new Map(await Promise.all(who.map(async (u): Promise<[string, string]> => {
     const { data } = await sb.rpc("display_name_safe", { p_user: u });

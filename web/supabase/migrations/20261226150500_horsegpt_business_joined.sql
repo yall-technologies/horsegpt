@@ -184,7 +184,7 @@ begin
     'offers_i_saved', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id' - 'marked_by') from horsegpt.page_offer_uses x where x.user_id = v_me), '[]'),
     'questions_i_asked', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id' - 'answered_by') from horsegpt.business_ai_questions x where x.user_id = v_me), '[]'),
     'page_print_kits', coalesce((select jsonb_agg(to_jsonb(x)) from horsegpt.studio_promo_kits x where x.business_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
-    'contact_list', coalesce((select jsonb_agg(to_jsonb(x) - 'member_id' - 'created_by' || jsonb_build_object('name', coalesce(x.name, horsegpt.display_name(x.member_id)))) from horsegpt.crm_people x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
+    'contact_list', coalesce((select jsonb_agg(to_jsonb(x) - 'member_id' - 'created_by' || jsonb_build_object('name', coalesce(x.name, horsegpt.safe_name(x.member_id)))) from horsegpt.crm_people x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
     'contact_list_notes', coalesce((select jsonb_agg(to_jsonb(x) - 'created_by') from horsegpt.crm_notes x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
     'pro_office', coalesce((select jsonb_agg(to_jsonb(x)) from horsegpt.pro_desks x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
     'pro_horses', coalesce((select jsonb_agg(to_jsonb(x) - 'created_by') from horsegpt.pro_horses x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
@@ -208,7 +208,7 @@ begin
     'club_health_forms', coalesce((select jsonb_agg(to_jsonb(x) - 'filled_by') from horsegpt.club_health x where x.rider_id in (select horsegpt.my_club_riders())), '[]'),
     'club_pickup_people', coalesce((select jsonb_agg(to_jsonb(x) - 'added_by') from horsegpt.club_pickups x where x.rider_id in (select horsegpt.my_club_riders())), '[]'),
     'club_updates', coalesce((select jsonb_agg(to_jsonb(x) - 'written_by') from horsegpt.club_updates x where x.written_by = v_me), '[]'),
-    'websites', coalesce((select jsonb_agg(to_jsonb(x) - 'owner_id' - 'domain_key') from horsegpt.yallsify_sites x where x.owner_id = v_me), '[]'),
+    'websites', coalesce((select jsonb_agg(to_jsonb(x) - 'owner_id' - 'domain_key') from horsegpt.yallsify_sites x where (x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me) or (x.page_id is null and x.owner_id = v_me))), '[]'),
     'website_messages', coalesce((select jsonb_agg(to_jsonb(x) - 'visitor') from horsegpt.site_leads x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
     'website_news', coalesce((select jsonb_agg(to_jsonb(x) - 'created_by') from horsegpt.site_news x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'),
     'website_visits', coalesce((select jsonb_agg(to_jsonb(x)) from horsegpt.site_visits x where x.page_id in (select p.id from horsegpt.profiles p where p.owner_id = v_me)), '[]'));

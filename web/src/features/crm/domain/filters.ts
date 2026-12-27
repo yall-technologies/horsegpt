@@ -1,10 +1,13 @@
 import { isStage } from "./stages";
 
+/** Asks the database for the people taken off the list. They are kept and can be put back. */
+export const OFF = "off";
+
 export type ListQuery = { page?: string; q?: string; stage?: string; tag?: string; due?: string; n?: string };
 export type Filters = { q: string; stage: string | null; tag: string | null; due: boolean; n: number };
 
 export const readFilters = (query: ListQuery): Filters => ({
-  q: query.q?.trim() ?? "", stage: isStage(query.stage) ? query.stage : null, tag: query.tag || null,
+  q: query.q?.trim() ?? "", stage: isStage(query.stage) || query.stage === OFF ? query.stage : null, tag: query.tag || null,
   due: query.due === "1", n: Math.max(1, Math.floor(Number(query.n)) || 1),
 });
 

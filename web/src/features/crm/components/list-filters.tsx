@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
-import { listHref, type Filters } from "../domain/filters";
+import { listHref, OFF, type Filters } from "../domain/filters";
 import { STAGES } from "../domain/stages";
 
 const Pick = ({ href, on, children }: { href: string; on: boolean; children: string }) => (
@@ -9,7 +9,7 @@ const Pick = ({ href, on, children }: { href: string; on: boolean; children: str
 );
 
 /** Search, then the stage, follow-up and tag picks. Each pick is a link, so Back works. */
-export function ListFilters({ page, f, tags }: { page: string; f: Filters; tags: string[] }) {
+export function ListFilters({ page, f, tags, off }: { page: string; f: Filters; tags: string[]; off: number }) {
   return (
     <div className="grid gap-3">
       <form action="/crm" role="search" className="flex flex-wrap items-end gap-2">
@@ -27,6 +27,7 @@ export function ListFilters({ page, f, tags }: { page: string; f: Filters; tags:
       <ul aria-label="Follow-ups and tags" className="flex flex-wrap gap-2">
         <Pick href={listHref(page, f, { due: !f.due })} on={f.due}>Follow up now</Pick>
         {tags.map((t) => <Pick key={t} href={listHref(page, f, { tag: f.tag === t ? null : t })} on={f.tag === t}>{`Tag: ${t}`}</Pick>)}
+        {(off > 0 || f.stage === OFF) && <Pick href={listHref(page, f, { stage: f.stage === OFF ? null : OFF })} on={f.stage === OFF}>Taken off the list</Pick>}
       </ul>
     </div>
   );

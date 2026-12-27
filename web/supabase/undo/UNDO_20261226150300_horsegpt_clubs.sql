@@ -1,4 +1,6 @@
 -- Undo of 20261226150300_horsegpt_clubs.sql.
+drop trigger if exists club_member_gone on horsegpt.group_members;
+drop function if exists horsegpt.club_member_gone();
 drop trigger if exists club_child_changed on horsegpt_lockbox.child_riders;
 drop function if exists horsegpt.club_child_changed();
 delete from core.node_sources where home_table in ('club_offices', 'club_riders', 'club_officers', 'club_meetings', 'club_marks', 'club_dues', 'club_projects', 'club_entries', 'club_camps', 'club_camp_riders', 'club_health', 'club_pickups', 'club_updates');
@@ -52,6 +54,8 @@ drop function if exists horsegpt.club_office_save(uuid, text, text, text, date, 
 drop function if exists horsegpt.club_rider_ok(uuid, boolean);
 drop function if exists horsegpt.club_leads(uuid);
 drop function if exists horsegpt.my_clubs_seen();
+drop function if exists horsegpt.my_clubs_in();
+drop function if exists horsegpt.club_rider_out(uuid);
 drop function if exists horsegpt.my_club_riders();
 drop function if exists horsegpt.my_led_clubs();
 delete from horsegpt.setting_definitions where app_id = 'clubs' and key in ('club_kinds', 'club_project_kinds', 'club_riders_max', 'club_project_entries_max', 'club_camp_riders_max', 'club_service_goal_hours');

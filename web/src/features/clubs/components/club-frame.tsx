@@ -6,6 +6,8 @@ import { clubSwitches } from "../data/switches";
 
 export type ClubParams = { params: Promise<{ id: string }> };
 export type ClubTab = "home" | "riders" | "meetings" | "dues" | "service" | "camps";
+const INSIDE_TABS: readonly ClubTab[] = ["meetings", "camps"];
+export const NotInside = () => <p className="notice">Meetings, camps and updates open once a leader says yes to you or your child. Ask on the Riders tab.</p>;
 type On = Awaited<ReturnType<typeof clubSwitches>>;
 type Props = { id: string; tab: ClubTab; title: string; camps?: boolean; children: (club: Club, on: On) => Promise<ReactNode> };
 
@@ -23,6 +25,7 @@ export async function ClubFrame({ id, tab, title, camps, children }: Props) {
     <DeskFrame title={title} sub={club.name} back={{ href: "/clubs", label: "My clubs" }} tabs={{ label: "Club", current: tab, items }}>
       {camps && !on.camps ? <p className="notice">This part is switched off right now. What you saved is kept.</p>
         : !club.office && tab !== "home" ? <p className="notice">This group has no club office yet. A leader opens it from the Home tab.</p>
+        : club.office && !club.board.inside && INSIDE_TABS.includes(tab) ? <NotInside />
         : await children(club, on)}
     </DeskFrame>
   );

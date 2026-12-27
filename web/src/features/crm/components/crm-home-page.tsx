@@ -16,7 +16,7 @@ export async function CrmHomePage({ searchParams }: { searchParams: Promise<List
         return (
           <>
             {b ? <BoardNumbers b={b} page={page.id} /> : <p role="alert" className="error-box">Your numbers didn&rsquo;t load. Reload the page to try again.</p>}
-            <ListFilters page={page.id} f={f} tags={b?.tags ?? []} />
+            <ListFilters page={page.id} f={f} tags={b?.tags ?? []} off={b?.off ?? 0} />
             <Part id="people" title="People" action={on.download ? <a href={`/crm/file?page=${page.id}`} download className={buttonClass("secondary", "sm")}>Download as a spreadsheet</a> : undefined}>
               <PeopleList page={page.id} f={f} />
             </Part>

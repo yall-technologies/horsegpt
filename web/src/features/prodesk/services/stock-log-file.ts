@@ -8,7 +8,7 @@ import { timeIn } from "@/lib/care-dates";
 import { proStock, stockLog, stockPage } from "../data/stock";
 import { whyName } from "../domain/stock";
 
-const HEADS = ["Day", "Time", "What happened", "Change", "Unit", "Left after", "Horse", "Witness", "Note", "Written by"];
+const HEADS = ["Day", "Time", "Item", "What happened", "Change", "Unit", "Left after", "Horse", "Witness", "Note", "Written by"];
 
 /** One item's log as a spreadsheet, for the people who run its page. */
 export async function stockLogFile(_: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -17,6 +17,6 @@ export async function stockLogFile(_: Request, { params }: { params: Promise<{ i
   if (!item) return new Response("Not found", { status: 404 });
   const [log, tz] = await Promise.all([stockLog(id), getTz()]);
   if (log.state !== "ok") return new Response("The log didn't load. Try again.", { status: 503 });
-  const rows = log.rows.map((m) => [dayOf(m.at, tz), timeIn(m.at, tz), whyName(m.why), Number(m.qty), item.unit, Number(m.left_after), m.horse_name, m.witness, m.note, m.who]);
+  const rows = log.rows.map((m) => [dayOf(m.at, tz), timeIn(m.at, tz), m.item, whyName(m.why), Number(m.qty), item.unit, Number(m.left_after), m.horse_name, m.witness, m.note, m.who]);
   return csvFile(`log-${item.name}`, csvText(HEADS, rows));
 }

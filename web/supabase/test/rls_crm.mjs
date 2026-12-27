@@ -1,7 +1,7 @@
 // The contact list of a business page (20261226150100). Made-up people.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_crm.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { member, page } from "./harness/profiles_social-helpers.mjs";
+import { birthDate, member, page } from "./harness/profiles_social-helpers.mjs";
 import { enter, follow, same, setting, val } from "./harness/social-helpers.mjs";
 
 const list = async (uid, pg, args = "") => { await enter(uid); return (await db.query(`select * from horsegpt.crm_list($1${args})`, [pg])).rows; };
@@ -46,7 +46,7 @@ await check("the same phone or email typed twice is one person, merging keeps no
   const h = await val("select horsegpt.pro_horse_save($1, null, $2)", [pg, { name: "Sample Horse", person_id: b }]);
   await db.query("select horsegpt.crm_merge($1, $2)", [a, b]); same(await val("select person_id from horsegpt.pro_horses where id = $1", [h]), a, "their horse in ProDesk moves too");
   const r = (await list(owner, pg)); same([r.length, r[0].phone, r[0].email, r[0].do_not_contact], [1, "15550100100", "paper@example.test", true], "merged");
-  same(Number(await val("select count(*) from horsegpt.crm_notes where person_id = $1", [a])), 2, "both notes");
+  same(Number(await val("select count(*) from horsegpt.crm_notes where person_id = $1", [a])), 3, "both notes, and one for the second name");
 });
 
 await check("an import adds new people, skips ones already there, and says what it couldn't read", async () => {
@@ -66,6 +66,35 @@ await check("one message reaches followers in the app only, not the ones marked 
   await mustFail("select horsegpt.crm_broadcast($1, 'Again', 'Hi')", [pg], /HG_DAY_LIMIT/);
   same((await db.query("select channel, status, reached from horsegpt.crm_broadcasts")).rows, [{ channel: "in_app", status: "sent", reached: 1 }], "kept");
   for (const [u, n] of [[a, 1], [b, 0], [c, 0]]) { await enter(u); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'page_message'")), n, "told"); same(Number(await val("select count(*) from horsegpt.crm_broadcasts")), 0, "the page's own record"); }
+});
+
+const notes = async (person) => (await db.query("select body from horsegpt.crm_notes where person_id = $1 order by created_at, id", [person])).rows.map((r) => r.body).join(" | ");
+
+await check("two people made one keep both names, phones, emails and everything written about them", async () => {
+  const { owner, pg } = await shop(); const about = "a".repeat(1000);
+  const a = await save(owner, pg, { name: "Paper Person", phone: "5550100100", email: "one@example.test", about: "First" }), b = await save(owner, pg, { name: "P. Person", phone: "5550100101", email: "two@example.test", about });
+  await db.query("select horsegpt.crm_merge($1, $2)", [a, b]); const said = await notes(a);
+  for (const w of ["P. Person", "15550100101", "two@example.test", about]) same(said.includes(w), true, `kept: ${w.slice(0, 20)}`);
+  same((await db.query("select name, phone, email, about from horsegpt.crm_people")).rows, [{ name: "Paper Person", phone: "15550100100", email: "one@example.test", about: "First" }], "the one kept");
+  await asOwner(); const m = await member(); await follow(m, pg, "profile"); await share(m, pg); const k = await save(owner, pg, { member_id: m }), c = await save(owner, pg, { name: "By Hand", phone: "5550100102" });
+  await db.query("select horsegpt.crm_merge($1, $2)", [k, c]); same((await notes(k)).includes("15550100102"), true, "into a member, whose row holds no phone");
+});
+
+await check("somebody taken off the list is kept with their notes, stays out of the numbers, and comes back whole", async () => {
+  const { owner, pg } = await shop(); const { owner: other } = await shop(); const a = await save(owner, pg, { name: "Paper Person", phone: "5550100100", tags: ["ropers"] }); await db.query("select horsegpt.crm_note_add($1, 'note', 'Likes mornings')", [a]);
+  await db.query("select horsegpt.crm_drop($1)", [a]); same(await list(owner, pg), [], "off"); same((await list(owner, pg, ", null, 'off'")).map((r) => r.id), [a], "under taken off");
+  const b = await val("select horsegpt.crm_board($1)", [pg]); same([Number(b.kept), Number(b.off), b.tags], [0, 1, []], "numbers");
+  await enter(other); await mustFail("select horsegpt.crm_drop($1, true)", [a], /HG_NOT_YOURS/);
+  await enter(owner); await db.query("select horsegpt.crm_drop($1, true)", [a]); same((await list(owner, pg)).map((r) => [r.id, r.phone]), [[a, "15550100100"]], "put back");
+  await db.query("select horsegpt.crm_drop($1)", [a]); same(await save(owner, pg, { name: "Paper P.", phone: "555-010-0100", email: "p@example.test" }), a, "typed again, the same person");
+  const said = await notes(a); same([said.includes("Likes mornings"), said.includes("Name: Paper Person")], [true, true], "with their notes and the older name");
+});
+
+await check("a page's message skips followers under 18, and its link stays inside the app", async () => {
+  const { owner, pg } = await shop(); await asOwner(); const grown = await member(), teen = await member({ is_18_plus: false, birth_date: birthDate(15) }); await follow(grown, pg, "profile"); await follow(teen, pg, "profile");
+  await enter(owner); for (const link of ["/\\example.test", "//example.test", "https://example.test", "/a b"]) await mustFail("select horsegpt.crm_broadcast($1, 'Open house', 'Come by', $2)", [pg, link], /check constraint|HG_/);
+  same(Number(await val("select horsegpt.crm_broadcast($1, 'Open house', 'Come by', '/events')", [pg])), 1, "grown-ups only");
+  await enter(teen); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'page_message'")), 0, "the teen");
 });
 
 await finish();

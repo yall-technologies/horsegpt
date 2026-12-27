@@ -17,8 +17,8 @@ export async function MergePart({ kept, find }: { kept: Kept; find: string }) {
   return (
     <Fold title="Same person twice?" open={Boolean(find)}>
       <div className="grid gap-4">
-        <p>Both become one, kept under this name. Their notes move here and empty boxes are filled from the other. This can&rsquo;t be undone.</p>
-        {kept.member_id && <p className="text-muted">They have a HorseGPT account, so the other phone and email are not kept.</p>}
+        <p>Both become one, kept under this name. Their notes move here and empty boxes are filled from the other. A second name, phone or email goes in a note. This can&rsquo;t be undone.</p>
+        {kept.member_id && <p className="text-muted">They have a HorseGPT account, so the other phone and email go in a note.</p>}
         {(find || others.rows.length === OTHERS_SHOWN) && (
           <form action={`/crm/person/${kept.id}`} className="flex flex-wrap items-end gap-2">
             <div className="min-w-0 flex-1 basis-48"><TextField name="find" label="Find the other one by name" max={NAME_MAX} value={find} required /></div>

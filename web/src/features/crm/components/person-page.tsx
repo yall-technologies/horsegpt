@@ -5,7 +5,7 @@ import { keptRow, memberNow } from "../data/person";
 import { nameShown } from "../domain/person";
 import { ContactCard } from "./contact-card";
 import { CrmFrame } from "./crm-frame";
-import { DropPart } from "./drop-part";
+import { BackPart, DropPart } from "./drop-part";
 import { EditPersonForm } from "./edit-person-form";
 import { MergePart } from "./merge-part";
 import { NotesPart } from "./notes-part";
@@ -24,11 +24,16 @@ export async function PersonPage({ params, searchParams }: Props) {
     <CrmFrame asked={kept.page_id} tab="people" title={name} sub="One person on your contact list." back={{ href: `/crm?page=${kept.page_id}`, label: "Contact list" }} switcher={false}>
       {async () => (
         <>
+          {kept.hidden_at && <BackPart kept={kept} />}
           <ContactCard kept={kept} now={now} />
           <NotesPart kept={kept} />
-          <Part id="details" title="Their details"><EditPersonForm kept={kept} /></Part>
-          <MergePart kept={kept} find={find?.trim() ?? ""} />
-          <DropPart kept={kept} />
+          {!kept.hidden_at && (
+            <>
+              <Part id="details" title="Their details"><EditPersonForm kept={kept} /></Part>
+              <MergePart kept={kept} find={find?.trim() ?? ""} />
+              <DropPart kept={kept} />
+            </>
+          )}
         </>
       )}
     </CrmFrame>
