@@ -122,10 +122,9 @@ export async function reportSocialAction(_: FormState, form: FormData): Promise<
   if (!REPORT_REASONS.some(([v]) => v === reason)) return { error: "Pick a reason from the list." };
   const sb = await supabaseServer();
   try {
-    const args = { p_id: id, p_reason: reason, p_note: note || null };
-    const { error } = kind === "listing" ? await sb.rpc("report_ad", args)
-      : kind === "page_update" ? await sb.rpc("page_update_report", args)
-      : await sb.rpc("report_item", { p_kind: kind, ...args });
+    const { error } = kind === "listing" ? await sb.rpc("report_ad", { p_id: id, p_reason: reason, p_note: note || null })
+      : kind === "page_update" ? await sb.rpc("page_update_report", { p_id: id, p_reason: reason, p_note: note || null })
+      : await sb.rpc("report_item", { p_kind: kind, p_id: id, p_reason: reason, p_note: note || null });
     if (error) {
       const m = error.message ?? "";
       if (m.includes("HG_REPORT_LIMIT")) return { error: "You've sent all the reports you can today. You can send more tomorrow, or email support@horsegpt.com." };

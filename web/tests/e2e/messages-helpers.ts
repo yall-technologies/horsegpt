@@ -13,16 +13,20 @@ export async function another(browser: Browser, tag: string): Promise<Member> {
   const ctx = await browser.newContext();
   return join(await ctx.newPage(), tag, () => ctx.close());
 }
+/** The first message between two members, who follow each other from here on. Returns the chat's id; the writer has it open. */
+export async function firstMessage(page: Page, from: string, to: string, words: string): Promise<string> {
+  await sql(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'member', $2), ($2, 'member', $1) on conflict do nothing`, [from, to]);
+  await page.goto(`/messages/new?to=${to}`);
+  await page.getByLabel(/Message to/).fill(words);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  return page.url().split("/").pop()!;
+}
 /** Two members who follow each other, with one message sent, both looking at the chat. */
 export async function pair(page: Page, browser: Browser) {
   const a = await join(page, "writer");
   const b = await another(browser, "reader");
-  await sql(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'member', $2), ($2, 'member', $1) on conflict do nothing`, [a.id, b.id]);
-  await a.page.goto(`/messages/new?to=${b.id}`);
-  await a.page.getByLabel(/Message to/).fill("Can you bring the blue halter?");
-  await a.page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(a.page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
-  const chat = a.page.url().split("/").pop()!;
+  const chat = await firstMessage(a.page, a.id, b.id, "Can you bring the blue halter?");
   await b.page.goto(`/messages/${chat}`);
   await expect(b.page.getByText("Can you bring the blue halter?")).toBeVisible();
   return { a, b, chat };
