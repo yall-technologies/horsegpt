@@ -14,13 +14,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HOUR_MS = 3_600_000;
 
 /** The seller's saved account, opened at Stripe the first time. Two taps at once ask with one key and save one account. */
-async function accountFor(row: string): Promise<string> {
+async function accountFor(row: string, svc: NonNullable<ReturnType<typeof supabaseService>>): Promise<string> {
   const saved = await sellerAccount(row);
   if (saved) return saved;
   const country = (await liveText("seller_country")).toUpperCase();
   const idempotencyKey = `hg-seller-${row}-${Math.floor(Date.now() / HOUR_MS)}`;
   const made = await stripe<StripeAccount>("POST", "/accounts", newSeller(row, country), idempotencyKey);
-  const kept = await supabaseService()!.rpc("svc_seller_save", { p_row: row, p_account: made.id });
+  const kept = await svc.rpc("svc_seller_save", { p_row: row, p_account: made.id });
   if (kept.error || !kept.data) throw new Error(kept.error?.message ?? "the account was not saved");
   return kept.data as string;
 }
@@ -37,13 +37,14 @@ export async function sellerOpenRoute(req: Request) {
   const who = child ? `child=${child}` : "";
   const back = (problem?: string) => NextResponse.redirect(new URL(`/pay/seller?${[who, problem && `problem=${problem}`].filter(Boolean).join("&")}`, origin), 303);
   if (!(await getMe())) return NextResponse.redirect(new URL("/sign-in?next=/pay/seller", origin), 303);
-  if (!stripeReady() || !supabaseService()) return back("off");
+  const svc = supabaseService();
+  if (!stripeReady() || !svc) return back("off");
 
   const open = await (await supabaseServer()).rpc("seller_signup_open", { p_child: child, p_again: again });
   if (open.error) return back(sellerProblem(open.error.message));
   const row = open.data as string;
   try {
-    const account = await accountFor(row);
+    const account = await accountFor(row, svc);
     // Stripe also sends people back when it has closed the account. Ask first, so nobody goes round in circles.
     if (again) {
       await syncSeller(account);
