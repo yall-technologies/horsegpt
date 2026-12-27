@@ -26085,6 +26085,18 @@
     "type": "uuid"
    }
   ],
+  "on_deck_tell": [
+   {
+    "args": [
+     "p_entry"
+    ],
+    "required": [
+     "p_entry"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "on_follow": [
    {
     "args": [],
@@ -27535,6 +27547,14 @@
      "purse_cents",
      "paid_out_cents"
     ]
+   }
+  ],
+  "producer_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "producer_season_report": [

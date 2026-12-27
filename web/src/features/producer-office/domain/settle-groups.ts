@@ -5,7 +5,7 @@ export type SettleGroup = { title: string; rows: { key: string; label: string; c
 const GROUPS: [string, [string, string][]][] = [
   ["Coming in", [["fees", "Entry fees charged"], ["extras", "Stalls and extras charged"], ["taken", "Cash, checks and your own card reader"], ["card", "Card payments made online"]]],
   ["Going out", [["purses", "Purses for all classes"], ["added", "Added money inside those purses"], ["won", "Winnings in official results"], ["paid", "Prize money written down as paid"],
-    ["refunds", "Refunds"], ["expenses", "Expenses"], ["corrections", "Corrections and other lines"]]],
+    ["refunds", "Refunds"], ["credits", "Credit given, less credit used here"], ["expenses", "Expenses"], ["corrections", "Corrections and other lines"]]],
   ["Still open", [["left_to_collect", "Fees and extras still to collect"], ["left_to_pay", "Prize money still to hand over"], ["unclaimed", "Checks not cashed for a long time"],
     ["purse_gap", "Purse money not in official results"]]],
   ["What the office keeps", [["office_keeps", "Office keeps"], ["in_hand", "Money the book says you have"]]],

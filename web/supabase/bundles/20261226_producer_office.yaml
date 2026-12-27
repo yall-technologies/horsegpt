@@ -1,4 +1,4 @@
-# The Producer Office app. Seven change files, run in this order before the code of this branch, and after the Events and Entries app.
+# The Producer Office app. Eight change files, run in this order before the code of this branch, and after the Events and Entries app.
 bundle: 20261226_producer_office
 branch: claude/project-thread-jexbid
 after_live_entry: "20261226202950"
@@ -24,4 +24,7 @@ apply_in_order:
   - file: migrations/20261226203600_horsegpt_event_notices.sql
     does: Adds a notice from the office to its riders, with a copy to the linked parent of a child, and the office's day. Changes no saved row.
     undo: undo/UNDO_20261226203600_horsegpt_event_notices.sql
-undo_in_order: [20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000]
+  - file: migrations/20261226203900_horsegpt_producer_joined.sql
+    does: "The Producer Office together with Events and Entries, in ten functions the two share: refunds and credit on the money sheet, what a copied show and a later go keep, one notice for one draw, a paired timer's runs, handed-over entries, and download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226203900_horsegpt_producer_joined.sql
+undo_in_order: [20261226203900, 20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000]
