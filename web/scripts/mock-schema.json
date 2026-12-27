@@ -6379,6 +6379,7 @@
    "id",
    "shop_id",
    "member_id",
+   "tied_to",
    "client_id",
    "name",
    "email",
@@ -27872,6 +27873,18 @@
      "since",
      "total"
     ]
+   }
+  ],
+  "store_money_must": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "store_must": [

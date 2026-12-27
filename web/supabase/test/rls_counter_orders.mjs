@@ -1,6 +1,6 @@
 // CounterTop, orders (20261227020400 and 020500): special orders, delivery days, My store, repeat orders, barn links and the timed part.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_counter_orders.mjs
-import { check, finish } from "./harness/rls-harness.mjs";
+import { asOwner, check, finish } from "./harness/rls-harness.mjs";
 import { assert, block, call, family, flag, lines, member, nope, one, q, row, run, service, told } from "./harness/market-helpers.mjs";
 import { account, day, order, owed, stock, store } from "./harness/counter-helpers.mjs";
 
@@ -73,6 +73,32 @@ await check("Delivery day: order of stops, the photo only the two sides see, a m
   assert((await call(await member(), "select * from horsegpt.store_day($1, $2)", [w.shop, today])).length === 0, "a stranger sees no addresses");
   await run(w.owner, "store_order_cancel", ids[2]);
   assert(!(await row("store_stops", stops[2])), "calling it off takes it off the day");
+});
+
+await check("Under 18: linked parents read what the store wrote, in the same words, missed and delivered", async () => {
+  const w = await store();
+  const { parent, teen } = await family();
+  const id = await order(w, 2, { zone: await zone(w), ship_to: ADDRESS });
+  await asOwner();
+  await q("update horsegpt.shop_orders set buyer_id = $2 where id = $1", [id, teen]);
+  const stop = await run(w.owner, "store_stop_add", w.shop, await day(), id, null, null);
+  const said = async (who, words) => (await q("select body from horsegpt.notifications where user_id = $1 and ref_id = $2 and strpos(body, $3) > 0", [who, id, words])).map((n) => n.body);
+  const same = async (words, why) => {
+    const [child, adult] = [await said(teen, words), await said(parent, words)];
+    assert(child.length === 1 && adult.length === 1 && child[0] === adult[0], why);
+  };
+  await run(w.owner, "store_stop_missed", stop, "Call me on 555 0100");
+  await same("Call me on 555 0100", "missed: the same words");
+  await run(w.owner, "store_stop_done", stop, null, "Stacked by the door");
+  await same("Stacked by the door", "delivered: the same words");
+});
+
+await check("Picking a store back and forth tells its owner once a person", async () => {
+  const w = await store();
+  const second = await store();
+  for (let i = 0; i < 5; i++) for (const s of [second, w]) await run(w.buyer, "store_pick", s.shop, true);
+  assert((await told(w.owner, "store_member")) === 1, "once at the first store");
+  assert((await told(second.owner, "store_member")) === 2, "at the second: its own buyer and this one, once each");
 });
 
 await check("My store: the list shows who left themselves on it, and blocks hold", async () => {

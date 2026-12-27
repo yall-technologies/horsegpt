@@ -145,13 +145,24 @@ test("feed running low becomes an order to my store, then an invoice in Money", 
   await expect(paper).toContainText("Sample Ranch");
   await shot(b, "statement");
 
+  // An account with charges stays with its own member, even when somebody else picked the store.
+  const next = await other(browser, "ctnext");
+  await sql("insert into horsegpt.store_members (user_id, shop_id) values ($1, $2)", [next.id, s.shop]);
+  await page.goto(`/counter/accounts/${account}`, { waitUntil: "networkidle" });
+  const change = await open(page, "Change this account");
+  await expect(change.getByText("so it can't go to somebody else")).toBeVisible();
+  await expect(change.getByLabel("Their HorseGPT account").locator("option")).toHaveCount(2);
+  await shot(page, "account-kept");
+  await next.ctx.close();
+
   // A stranger sees none of it.
   const stranger = await other(browser, "ctstranger");
   await stranger.page.goto(`/counter/accounts/${account}`, { waitUntil: "networkidle" });
   await expect(stranger.page.getByText("Sample Ranch")).toHaveCount(0);
   await stranger.page.goto(`/shop/${s.shop}`, { waitUntil: "networkidle" });
   await expect(stranger.page.getByRole("heading", { name: "People who shop here" })).toBeVisible();
-  await expect(stranger.page.getByRole("list", { name: "People who shop here" }).getByRole("listitem")).toHaveCount(1);
+  await expect(stranger.page.getByRole("list", { name: "People who shop here" }).getByRole("listitem")).toHaveCount(2);
+  await expect(stranger.page.getByText("The store always sees that you picked it.")).toBeVisible();
   await shot(stranger.page, "store-page");
   await stranger.ctx.close();
   await buyer.ctx.close();

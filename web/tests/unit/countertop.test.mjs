@@ -78,5 +78,8 @@ test("every refusal the database gives has plain words", () => {
     assert.ok(said && !said.includes("HG_"), code);
   }
   assert.equal(counterProblem("HG_ZONE_MIN: $50.00 or more"), "The smallest order the store delivers there is $50.00.");
+  assert.match(counterProblem("HG_NOT_ALLOWED: house account money needs money access to the business page"), /^Payments, credits and statements need/);
+  assert.match(counterProblem("HG_ANSWERED: this account has somebody else's charges, open a new one"), /Open a new account/);
+  assert.equal(counterProblem("HG_ANSWERED: they already have an account here"), "They already have an account here.");
   assert.equal(counterProblem(undefined), null);
 });

@@ -48,6 +48,8 @@ create table horsegpt.store_accounts (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null references horsegpt.shops (id) on delete cascade,
   member_id uuid references auth.users (id) on delete set null,
+  -- whose charges these are, kept while there is anything on the account, also after they are taken off it or close their own account
+  tied_to uuid,
   client_id uuid references horsegpt.money_clients (id) on delete set null,
   name text not null check (char_length(btrim(name)) between 2 and 120),
   email text check (char_length(email) <= 200),

@@ -12,9 +12,17 @@ begin
   return a;
 end $$;
 
+-- One rule for everything that changes what an account owes: a store tied to a page that keeps books needs the money right there. Asked before anything else.
+create function horsegpt.store_money_must(p_shop uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+declare v_page uuid := (select p.id from horsegpt.shops s join horsegpt.profiles p on p.id = s.profile_id where s.id = p_shop and p.kind in ('farm', 'business'));
+begin
+  if v_page is not null and not horsegpt.barn_can(v_page, 'money') then raise exception 'HG_NOT_ALLOWED: house account money needs money access to the business page' using errcode = '42501'; end if;
+end $$;
+
 create function horsegpt.store_account_save(p_shop uuid, p_account uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid := p_account; v_member uuid := nullif(p ->> 'member_id', '')::uuid; v_limit numeric := horsegpt.market_num(p ->> 'limit_cents'); v_terms numeric := horsegpt.market_num(p ->> 'terms_days'); v_max integer := horsegpt.setting_int('store_accounts_max', 2000); v_was horsegpt.store_accounts%rowtype;
+declare v_id uuid := p_account; v_member uuid := nullif(p ->> 'member_id', '')::uuid; v_limit numeric := horsegpt.market_num(p ->> 'limit_cents'); v_terms numeric := horsegpt.market_num(p ->> 'terms_days'); v_max integer := horsegpt.setting_int('store_accounts_max', 2000); v_was horsegpt.store_accounts%rowtype; v_used boolean := false;
 begin
   perform horsegpt.store_must(p_shop);
   if not horsegpt.flag_on('store_house_accounts') then raise exception 'HG_OFF: house accounts' using errcode = '22023'; end if;
@@ -23,6 +31,9 @@ begin
   if v_id is not null then
     v_was := horsegpt.store_account_mine(v_id);
     if v_was.shop_id <> p_shop then raise exception 'HG_NOT_FOUND: account' using errcode = '22023'; end if;
+    v_used := exists (select 1 from horsegpt.store_entries e where e.account_id = v_id) or exists (select 1 from horsegpt.store_specials x where x.account_id = v_id);
+    -- the next person would read everything the last one bought. Taking them off and putting them back is fine
+    if v_used and v_member is not null and v_member <> coalesce(v_was.member_id, v_was.tied_to) then raise exception 'HG_ANSWERED: this account has somebody else''s charges, open a new one' using errcode = '22023'; end if;
   end if;
   -- a member is only tied to an account at a store they picked themselves
   if v_member is not null and v_member is distinct from v_was.member_id then
@@ -34,7 +45,7 @@ begin
     if (select count(*) from horsegpt.store_accounts a where a.shop_id = p_shop and a.closed_at is null) >= v_max then raise exception 'HG_RATE_LIMIT: % house accounts in a store', v_max using errcode = '54000'; end if;
     insert into horsegpt.store_accounts (shop_id, name) values (p_shop, btrim(p ->> 'name')) returning id into v_id;
   end if;
-  update horsegpt.store_accounts a set name = btrim(p ->> 'name'), member_id = v_member, email = nullif(left(btrim(coalesce(p ->> 'email', '')), 200), ''), phone = nullif(left(btrim(coalesce(p ->> 'phone', '')), 40), ''), address = nullif(left(btrim(coalesce(p ->> 'address', '')), 300), ''),
+  update horsegpt.store_accounts a set name = btrim(p ->> 'name'), member_id = v_member, tied_to = coalesce(v_member, case when v_used then coalesce(a.member_id, a.tied_to) end), email = nullif(left(btrim(coalesce(p ->> 'email', '')), 200), ''), phone = nullif(left(btrim(coalesce(p ->> 'phone', '')), 40), ''), address = nullif(left(btrim(coalesce(p ->> 'address', '')), 300), ''),
     limit_cents = v_limit::bigint, terms_days = v_terms::int, exempt_reason = nullif(left(btrim(coalesce(p ->> 'exempt_reason', '')), 120), ''), exempt_form = nullif(left(btrim(coalesce(p ->> 'exempt_form', '')), 120), ''), exempt_until = nullif(p ->> 'exempt_until', '')::date,
     note = nullif(left(btrim(coalesce(p ->> 'note', '')), 1000), ''), closed_at = case when coalesce((p ->> 'closed')::boolean, false) then coalesce(a.closed_at, now()) end where a.id = v_id;
   update horsegpt.money_clients c set name = a.name, email = a.email, phone = a.phone, address = a.address from horsegpt.store_accounts a where a.id = v_id and c.id = a.client_id;
@@ -76,6 +87,7 @@ create function horsegpt.store_account_pay(p_account uuid, p_kind text, p_cents 
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.store_accounts%rowtype := horsegpt.store_account_mine(p_account);
 begin
+  perform horsegpt.store_money_must(a.shop_id);
   if p_kind is null or p_kind not in ('payment', 'credit') or (p_kind = 'payment' and (p_how is null or p_how not in ('cash', 'check', 'card', 'other'))) then raise exception 'HG_BAD_KIND: how they paid' using errcode = '22023'; end if;
   if p_cents is null or p_cents not between 1 and 10000000000 then raise exception 'HG_BAD_NUMBER: how much?' using errcode = '22023'; end if;
   insert into horsegpt.store_entries (account_id, kind, cents, paid_how, what, created_by)
@@ -89,11 +101,12 @@ end $$;
 -- Takes back a payment or credit written down by mistake, while none of it has been used on a statement. After that it is taken off the statement in Money.
 create function horsegpt.store_entry_undo(p_entry uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare e horsegpt.store_entries%rowtype;
+declare e horsegpt.store_entries%rowtype; a horsegpt.store_accounts%rowtype;
 begin
   select * into e from horsegpt.store_entries where id = p_entry;
   if e.id is null then raise exception 'HG_NOT_FOUND: entry' using errcode = '22023'; end if;
-  perform horsegpt.store_account_mine(e.account_id);
+  a := horsegpt.store_account_mine(e.account_id);
+  perform horsegpt.store_money_must(a.shop_id);
   if e.kind = 'charge' or e.voided or e.used_cents > 0 or e.order_id is not null or exists (select 1 from horsegpt.client_invoices i where i.id = e.invoice_id and i.status <> 'void') then raise exception 'HG_BAD_STEP: this is already on a statement' using errcode = '22023'; end if;
   update horsegpt.store_entries set voided = true where id = e.id;
 end $$;
@@ -103,9 +116,9 @@ create function horsegpt.store_statement_make(p_account uuid)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.store_accounts%rowtype := horsegpt.store_account_mine(p_account); s horsegpt.shops%rowtype; v_client uuid; v_inv uuid; v_lines jsonb; v_ids uuid[]; v_terms integer; i horsegpt.client_invoices%rowtype;
 begin
+  perform horsegpt.store_money_must(a.shop_id);
   select * into s from horsegpt.shops where id = a.shop_id;
-  if s.profile_id is null then raise exception 'HG_NO_PAGE: tie the shop to a business page first, so statements have books to go in' using errcode = '22023'; end if;
-  if not horsegpt.barn_can(s.profile_id, 'money') then raise exception 'HG_NOT_ALLOWED: statements need money access to the business page' using errcode = '42501'; end if;
+  if not exists (select 1 from horsegpt.profiles p where p.id = s.profile_id and p.kind in ('farm', 'business')) then raise exception 'HG_NO_PAGE: tie the shop to a business page first, so statements have books to go in' using errcode = '22023'; end if;
   select array_agg(e.id), jsonb_agg(jsonb_build_object('description', to_char(e.on_day, 'Mon FMDD') || ', ' || lower(left(e.what, 1)) || substr(e.what, 2) || coalesce(': ' || left((select string_agg(l.qty || ' x ' || l.title, ', ') from horsegpt.shop_order_lines l where l.order_id = e.order_id), 120), ''), 'qty', 1, 'unit_cents', e.cents) order by e.on_day, e.created_at)
     into v_ids, v_lines from (select x.* from horsegpt.store_entries x left join horsegpt.client_invoices c on c.id = x.invoice_id where x.account_id = a.id and x.kind = 'charge' and not x.voided and (c.id is null or c.status = 'void') order by x.on_day, x.created_at limit 500) e;
   if v_ids is null then raise exception 'HG_EMPTY: nothing new to bill' using errcode = '22023'; end if;
@@ -160,5 +173,5 @@ returns table (sales integer, taken_cents bigint, account_cents bigint, tax_cent
          (select coalesce(jsonb_agg(r), '[]'::jsonb) from (select x.exempt_reason reason, sum(x.items_cents - x.off_cents)::bigint cents from o x where x.exempt_reason is not null group by 1 order by 2 desc) r) from o;
 $$;
 
-revoke all on function horsegpt.store_account_mine(uuid), horsegpt.store_account_save(uuid, uuid, p jsonb), horsegpt.store_apply(uuid), horsegpt.store_account_pay(uuid, text, bigint, text, text), horsegpt.store_entry_undo(uuid), horsegpt.store_statement_make(uuid), horsegpt.store_accounts_list(uuid), horsegpt.store_statements(uuid), horsegpt.store_account_lines(uuid), horsegpt.store_numbers(uuid, date, date) from public, anon, authenticated;
+revoke all on function horsegpt.store_account_mine(uuid), horsegpt.store_money_must(uuid), horsegpt.store_account_save(uuid, uuid, p jsonb), horsegpt.store_apply(uuid), horsegpt.store_account_pay(uuid, text, bigint, text, text), horsegpt.store_entry_undo(uuid), horsegpt.store_statement_make(uuid), horsegpt.store_accounts_list(uuid), horsegpt.store_statements(uuid), horsegpt.store_account_lines(uuid), horsegpt.store_numbers(uuid, date, date) from public, anon, authenticated;
 grant execute on function horsegpt.store_account_save(uuid, uuid, p jsonb), horsegpt.store_account_pay(uuid, text, bigint, text, text), horsegpt.store_entry_undo(uuid), horsegpt.store_statement_make(uuid), horsegpt.store_accounts_list(uuid), horsegpt.store_statements(uuid), horsegpt.store_account_lines(uuid), horsegpt.store_numbers(uuid, date, date) to authenticated;

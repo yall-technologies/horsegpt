@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { batches } from "@core/data/batches";
 import { db, loaded, type Loaded } from "@core/data/db";
 import { myShop, shopProducts, type Shop } from "@features/marketplace/server";
 import { LIST_MAX } from "../config/limits";
@@ -20,9 +21,9 @@ export const myStore = cache(async (): Promise<{ store: Store | null; failed: bo
 async function rowsOf<T>(table: string, column: string, value: string | string[]): Promise<Loaded<T>> {
   const { sb, userId } = await db();
   if (!userId || !value.length) return { rows: [], failed: false };
-  const q = sb.from(table).select("*").limit(LIST_MAX);
-  const { data, error } = await (Array.isArray(value) ? q.in(column, value) : q.eq(column, value));
-  return loaded((data ?? []) as T[], error, table);
+  const read = () => sb.from(table).select("*").limit(LIST_MAX);
+  const parts = await Promise.all(Array.isArray(value) ? batches(value).map((some) => read().in(column, some)) : [read().eq(column, value)]);
+  return loaded(parts.flatMap((p) => (p.data ?? []) as T[]), parts.find((p) => p.error)?.error ?? null, table);
 }
 const byName = <T extends { name: string }>(r: Loaded<T>): Loaded<T> => ({ ...r, rows: [...r.rows].sort((a, b) => a.name.localeCompare(b.name)) });
 

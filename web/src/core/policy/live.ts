@@ -1,4 +1,5 @@
 import "server-only";
+import { batches } from "@core/data/batches";
 import { supabaseService } from "@core/supabase/service";
 import { SETTINGS } from "./settings";
 import { SettingMissing, liveValues, textIn, type Live } from "./live-values";
@@ -22,9 +23,10 @@ async function load(): Promise<Live> {
   const sb = supabaseService();
   if (!sb) throw new SettingMissing("settings: no server key");
   const keys = (Object.keys(SETTINGS) as (keyof Settings)[]).filter((k) => LIVE_KINDS.has(SETTINGS[k].kind));
-  const { data, error } = await sb.from("system_settings").select("key, value").in("key", keys);
+  const parts = await Promise.all(batches(keys).map((some) => sb.from("system_settings").select("key, value").in("key", some)));
+  const error = parts.find((p) => p.error)?.error;
   if (error) throw new SettingMissing(`settings: ${error.message}`);
-  const values = liveValues((data ?? []) as { key: string; value: unknown }[]);
+  const values = liveValues(parts.flatMap((p) => (p.data ?? []) as { key: string; value: unknown }[]));
   cache = { at: Date.now(), values };
   return values;
 }

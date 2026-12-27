@@ -13,7 +13,9 @@ begin
   v_new := not exists (select 1 from horsegpt.store_members m where m.user_id = v_me and m.shop_id = p_shop);
   insert into horsegpt.store_members (user_id, shop_id, shown) values (v_me, p_shop, coalesce(p_shown, true))
   on conflict (user_id) do update set shop_id = excluded.shop_id, shown = excluded.shown, created_at = case when v_new then now() else horsegpt.store_members.created_at end;
-  if v_new then perform horsegpt.notify(s.owner_id, 'messages', 'store_member', horsegpt.safe_name(v_me) || ' picked your store', s.name, '/counter/accounts', v_me, 'shop', p_shop) from horsegpt.shops s where s.id = p_shop; end if;
+  -- the owner hears of a person once, however often they go back and forth
+  if v_new then perform horsegpt.notify(s.owner_id, 'messages', 'store_member', horsegpt.safe_name(v_me) || ' picked your store', s.name, '/counter/accounts', v_me, 'shop', p_shop) from horsegpt.shops s
+    where s.id = p_shop and not exists (select 1 from horsegpt.notifications n where n.user_id = s.owner_id and n.actor = v_me and n.kind = 'store_member' and n.ref_id = p_shop); end if;
 end $$;
 
 -- Who picked this store. The store sees everyone; other members see those who left themselves on the list.

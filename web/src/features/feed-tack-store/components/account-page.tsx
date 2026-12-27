@@ -40,7 +40,7 @@ async function One({ r, id, statement }: { r: Ready; id: string; statement?: str
         {papers.failed ? <NotLoaded what="The statements" /> : <StatementList rows={papers.rows} base={base} today={r.today} />}
       </Part>
       <Part id="lines" title="Charges and payments">{lines.failed ? <NotLoaded what="The charges" /> : <EntryList rows={lines.rows} today={r.today} store />}</Part>
-      <MoreBox title="Change this account"><AccountForm shop={r.shop.id} a={a} people={people.rows} reasons={choices(reasons)} usualDays={r.setup.terms_days ?? usual} /></MoreBox>
+      <MoreBox title="Change this account"><AccountForm shop={r.shop.id} a={a} used={count > 0} people={people.rows} reasons={choices(reasons)} usualDays={r.setup.terms_days ?? usual} /></MoreBox>
     </>
   );
 }

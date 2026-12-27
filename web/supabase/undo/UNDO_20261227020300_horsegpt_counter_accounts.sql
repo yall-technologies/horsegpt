@@ -7,6 +7,7 @@ drop function if exists
   horsegpt.store_accounts_list(uuid),
   horsegpt.store_apply(uuid),
   horsegpt.store_entry_undo(uuid),
+  horsegpt.store_money_must(uuid),
   horsegpt.store_numbers(uuid,date,date),
   horsegpt.store_statement_make(uuid),
   horsegpt.store_statements(uuid) cascade;

@@ -1,6 +1,6 @@
 // CounterTop, house accounts (20261227020300): who reads them, payments, credits and statements that are invoices in Money.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_counter_accounts.mjs
-import { check, finish } from "./harness/rls-harness.mjs";
+import { asOwner, check, finish } from "./harness/rls-harness.mjs";
 import { assert, call, member, nope, one, product, q, row, run, shop } from "./harness/market-helpers.mjs";
 import { account, key, order, owed, sell, store } from "./harness/counter-helpers.mjs";
 
@@ -136,5 +136,62 @@ await check("Tax-free buyers: on the account until the form runs out", async () 
   assert(o.tax_cents === 0 && o.exempt_reason === "Farm or ranch use", "no tax");
   await account(w, { id: a, exempt_reason: "Farm or ranch use", exempt_until: "2020-01-01" });
   assert((await row("shop_orders", await order(w, 1, { account: true }))).tax_cents === 145, "the form ran out");
+});
+
+await check("An account with charges is never handed to somebody else; its own member comes off and goes back on", async () => {
+  const w = await store();
+  const next = await member();
+  await run(next, "store_pick", w.shop, true);
+  const swap = (id) => nope(w.owner, /HG_ANSWERED: this account has/, "store_account_save", w.shop, id, { name: "Sample Ranch", member_id: next });
+  const a = await account(w);
+  await account(w, { id: a, member_id: next });
+  await account(w, { id: a });
+  await sell(w, 1, { account: a });
+  await bill(w, a);
+  await swap(a);
+  await account(w, { id: a, member_id: "" });
+  await swap(a);
+  assert((await call(next, "select * from horsegpt.store_statements($1)", [a])).length === 0 && (await call(next, "select * from horsegpt.store_account_lines($1)", [a])).length === 0, "the next person reads nothing");
+  await account(w, { id: a });
+  assert((await call(w.buyer, "select * from horsegpt.store_statements($1)", [a])).length === 1, "put back, they read their own again");
+  await asOwner();
+  await q("delete from horsegpt.store_members where user_id = $1", [w.buyer]);
+  await q("update horsegpt.store_accounts set member_id = null where id = $1", [a]);
+  await swap(a);
+  const paper = await account(w, { member_id: "", name: "Paper account" });
+  await sell(w, 1, { account: paper });
+  await account(w, { id: paper, member_id: next, name: "Paper account" });
+  assert((await call(next, "select * from horsegpt.store_account_lines($1)", [paper])).length === 1, "an account nobody was tied to can get its first member");
+  const other = await store();
+  const special = await account(other);
+  await run(other.owner, "store_special_save", other.shop, null, { account: special, what: "Sample saddle pad", price_cents: "10000" });
+  await run(next, "store_pick", other.shop, true);
+  await nope(other.owner, /HG_ANSWERED: this account has/, "store_account_save", other.shop, special, { name: "Sample Ranch", member_id: next });
+});
+
+await check("Payments, credits, taking one back and statements ask for the money right first, before and after a statement", async () => {
+  const w = await store();
+  const helper = await member();
+  await asOwner();
+  await q("insert into horsegpt.org_members (profile_id, user_id, role, status) values ($1, $2, 'admin', 'active')", [w.page, helper]);
+  const a = await account(w);
+  await sell(w, 1, { account: a }, helper);
+  await pay(w, a, 100);
+  const held = await one("select id from horsegpt.store_entries where account_id = $1 and kind = 'payment'", [a]);
+  const refused = async () => {
+    const no = /HG_NOT_ALLOWED: house account money/;
+    await nope(helper, no, "store_account_pay", a, "payment", 100, "cash", null);
+    await nope(helper, no, "store_account_pay", a, "credit", 100, null, null);
+    await nope(helper, no, "store_account_pay", a, "nonsense", 0, null, null);
+    await nope(helper, no, "store_entry_undo", held.id);
+    await nope(helper, no, "store_statement_make", a);
+  };
+  await refused();
+  await bill(w, a);
+  await refused();
+  assert((await owed(a)) === 1900, "nothing was written down");
+  await asOwner();
+  await q("insert into horsegpt.barn_members (barn_id, user_id, role, can_see_money, accepted_at) values ($1, $2, 'staff', true, now())", [w.page, helper]);
+  assert(Number(await run(helper, "store_account_pay", a, "payment", 900, "cash", null)) === 1000, "with the right, it is written down");
 });
 await finish();

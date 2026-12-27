@@ -129,10 +129,11 @@ begin
   return v_n;
 end $$;
 
+-- What the store writes to a buyer under 18, their linked parents read too, in the same words.
 -- Left at the gate, with a photo; or nobody could be reached, with why. A missed stop goes back in the pile for another day.
 create function horsegpt.store_stop_done(p_stop uuid, p_proof text, p_note text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare t horsegpt.store_stops%rowtype := horsegpt.store_stop_mine(p_stop); o horsegpt.shop_orders%rowtype; v_proof text := nullif(btrim(coalesce(p_proof, '')), ''); v_name text;
+declare t horsegpt.store_stops%rowtype := horsegpt.store_stop_mine(p_stop); o horsegpt.shop_orders%rowtype; v_proof text := nullif(btrim(coalesce(p_proof, '')), ''); v_name text; v_said text;
 begin
   if t.done_at is not null then raise exception 'HG_BAD_STEP: already delivered' using errcode = '22023'; end if;
   if v_proof is not null and (v_proof not like (select auth.uid())::text || '/%' or char_length(v_proof) > 300) then raise exception 'HG_LISTING_PHOTO: upload photos to your own folder first' using errcode = '22023'; end if;
@@ -141,17 +142,21 @@ begin
   select s.name into v_name from horsegpt.shops s where s.id = o.shop_id;
   update horsegpt.shop_orders set status = case when o.deal_id is null then 'done' else 'sent' end where id = o.id and status in ('new', 'ready', 'sent');
   update horsegpt.tradingpost_orders set handed_at = coalesce(handed_at, now()) where id = o.deal_id;
-  perform horsegpt.notify(o.buyer_id, 'messages', 'shop_order', 'Your order was delivered', v_name || ', order ' || o.number || coalesce('. ' || nullif(left(btrim(coalesce(p_note, '')), 500), ''), ''), '/my-store', (select auth.uid()), 'shop_order', o.id);
-  if horsegpt.is_minor_account(o.buyer_id) then perform horsegpt.market_tell_parents(o.buyer_id, 'Your child''s order was delivered', '/market/parent', o.id, v_name || ', order ' || o.number); end if;
+  v_said := v_name || ', order ' || o.number || coalesce('. ' || nullif(left(btrim(coalesce(p_note, '')), 500), ''), '');
+  perform horsegpt.notify(o.buyer_id, 'messages', 'shop_order', 'Your order was delivered', v_said, '/my-store', (select auth.uid()), 'shop_order', o.id);
+  if horsegpt.is_minor_account(o.buyer_id) then perform horsegpt.market_tell_parents(o.buyer_id, 'Your child''s order was delivered', '/market/parent', o.id, v_said); end if;
 end $$;
 create function horsegpt.store_stop_missed(p_stop uuid, p_why text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare t horsegpt.store_stops%rowtype := horsegpt.store_stop_mine(p_stop);
+declare t horsegpt.store_stops%rowtype := horsegpt.store_stop_mine(p_stop); o horsegpt.shop_orders%rowtype; v_said text;
 begin
   if t.done_at is not null then raise exception 'HG_BAD_STEP: already delivered' using errcode = '22023'; end if;
   if char_length(btrim(coalesce(p_why, ''))) < 2 then raise exception 'HG_EMPTY: say why' using errcode = '22023'; end if;
   update horsegpt.store_stops set missed = left(btrim(p_why), 300) where id = t.id;
-  perform horsegpt.notify(o.buyer_id, 'messages', 'shop_order', 'We couldn''t deliver your order today', s.name || ', order ' || o.number || ': ' || left(btrim(p_why), 300), '/my-store', (select auth.uid()), 'shop_order', o.id) from horsegpt.shop_orders o join horsegpt.shops s on s.id = o.shop_id where o.id = t.order_id;
+  select * into o from horsegpt.shop_orders where id = t.order_id;
+  select s.name || ', order ' || o.number || ': ' || left(btrim(p_why), 300) into v_said from horsegpt.shops s where s.id = o.shop_id;
+  perform horsegpt.notify(o.buyer_id, 'messages', 'shop_order', 'We couldn''t deliver your order today', v_said, '/my-store', (select auth.uid()), 'shop_order', o.id);
+  if horsegpt.is_minor_account(o.buyer_id) then perform horsegpt.market_tell_parents(o.buyer_id, 'Your child''s order couldn''t be delivered today', '/market/parent', o.id, v_said); end if;
 end $$;
 
 create function horsegpt.store_day(p_shop uuid, p_day date)

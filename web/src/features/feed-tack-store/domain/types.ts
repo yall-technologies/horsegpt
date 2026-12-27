@@ -6,7 +6,7 @@ export type PlaceStock = { place_id: string; variant_id: string; qty: number };
 export type Zone = { id: string; name: string; fee_cents: number; min_cents: number; days: number[]; gone: boolean };
 export type AccountRow = { id: string; name: string; member: string | null; phone: string | null; owed_cents: number; not_billed_cents: number; limit_cents: number | null; late: boolean; over: boolean; exempt: boolean; closed: boolean };
 export type Account = {
-  id: string; shop_id: string; member_id: string | null; name: string; email: string | null; phone: string | null; address: string | null; limit_cents: number | null;
+  id: string; shop_id: string; member_id: string | null; tied_to: string | null; name: string; email: string | null; phone: string | null; address: string | null; limit_cents: number | null;
   terms_days: number | null; exempt_reason: string | null; exempt_form: string | null; exempt_until: string | null; note: string | null; closed_at: string | null;
 };
 export type Entry = {

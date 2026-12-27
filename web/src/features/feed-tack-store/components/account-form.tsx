@@ -6,16 +6,17 @@ import { saveAccount } from "../actions/save-account";
 import { FIELD } from "../config/limits";
 import type { Account, StoreMember } from "../domain/types";
 
-type Props = { shop: string; a?: Account; people: StoreMember[]; member?: string; reasons: string[]; usualDays: number };
-/** Opening a house account, or changing one. A member can only be tied to it after they picked this store themselves. */
-export function AccountForm({ shop, a, people, member, reasons, usualDays }: Props) {
+type Props = { shop: string; a?: Account; used?: boolean; people: StoreMember[]; member?: string; reasons: string[]; usualDays: number };
+/** Opening a house account, or changing one. A member can only be tied to it after they picked this store themselves, and an account with charges is never handed to somebody else. */
+export function AccountForm({ shop, a, used, people, member, reasons, usualDays }: Props) {
   const at = a?.id ?? member ?? "new", who = a?.member_id ?? member ?? "", person = people.find((p) => p.user_id === who);
-  const free = people.filter((p) => !p.account_id || p.user_id === who);
+  const theirs = used ? a?.member_id ?? a?.tied_to : null;
+  const free = people.filter((p) => theirs ? p.user_id === theirs : !p.account_id || p.user_id === who);
   return (
     <ActionForm action={saveAccount} submit={a ? "Save account" : "Open the account"} hidden={{ shop, ...(a ? { account: a.id } : {}) }} className="gap-4">
       <Field label="Name on the account" htmlFor={`name-${at}`}><TextInput id={`name-${at}`} name="name" required maxLength={FIELD.line} defaultValue={a?.name ?? person?.name} /></Field>
       {(free.length > 0 || who) && (
-        <Field label="Their HorseGPT account" htmlFor={`member-${at}`} hint="Only people who picked your store show here. They can then see what they owe and charge orders.">
+        <Field label="Their HorseGPT account" htmlFor={`member-${at}`} hint={theirs ? "This account has charges on it, so it can't go to somebody else. Open a new account for them." : "Only people who picked your store show here. They can then see what they owe and charge orders."}>
           <Select id={`member-${at}`} name="member" defaultValue={who}><option value="">Not tied to anyone</option>{who && !person && <option value={who}>The member tied to it now</option>}{free.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</Select>
         </Field>
       )}
