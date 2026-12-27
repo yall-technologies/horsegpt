@@ -2,6 +2,7 @@ import "server-only";
 import type { supabaseService } from "@core/supabase/service";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { recordTicketOrder } from "./record-ticket-order";
+import { sellerChargePaid } from "./seller-charge-paid";
 
 // Card ticket sales: save the order (webhook and return page both call recordTicketOrder; the database keys on the
 // Checkout session id, so repeats change nothing) and mark it refunded when Stripe refunds the charge.
@@ -14,7 +15,9 @@ export async function handleTicketEvent(svc: Svc, event: Event): Promise<string 
   if (event.type === "checkout.session.completed") {
     const v = ticketOrderFromSession(obj as TicketSession);
     if (!v.ok) return v.reason === "not_ticket" ? null : `ticket_${v.reason}`;
-    return `ticket_${await recordTicketOrder(svc, v.order)}`;
+    const saved = await recordTicketOrder(svc, v.order);
+    await sellerChargePaid(svc, obj as TicketSession);
+    return `ticket_${saved}`;
   }
   if (event.type === "charge.refunded") {
     const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : null;

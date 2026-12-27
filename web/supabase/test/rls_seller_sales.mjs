@@ -3,27 +3,15 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { check, finish } from "./harness/rls-harness.mjs";
-import { call, flag, member, nope, one, q, run } from "./harness/market-helpers.mjs";
+import { flag, member, nope, q, run } from "./harness/market-helpers.mjs";
 import { pressGive } from "./harness/gift-doors.mjs";
 import { pressLearn } from "./harness/learn-doors.mjs";
 import { changed, CLEARED, clearedSeller, on, says } from "./harness/seller-helpers.mjs";
+import { sells } from "./harness/seller-sells.mjs";
 import { stripeHas } from "./harness/stripe-doors.mjs";
 
 const NO_GIFTS = "Card gifts are paused for this fundraiser. Nothing was charged.";
 const CHECKOUT = "https://checkout.stripe.test/pay";
-/** Everything one member sells: a card ticket at their event, a paid course, a paid video, a monthly membership and a fundraiser of their page. */
-async function sells(owner) {
-  await q("insert into horsegpt.producer_applications (user_id, org_name, status) values ($1, 'Sample Productions', 'approved')", [owner]);
-  const [{ id: event }] = await call(owner, "insert into horsegpt.events (name, slug, starts_on, status) values ('Sample Show', $1, current_date + 3, 'published') returning id", [`sample-${randomUUID()}`]);
-  const ticket = (await one("insert into horsegpt.event_ticket_types (event_id, name, price_cents, sale) values ($1, 'Day pass', 1500, 'stripe') returning id", [event])).id;
-  const course = (await one("insert into horsegpt.learn_courses (title, slug, author_id, status) values ('Sample course', $1, $2, 'published') returning id", [`sample-${randomUUID()}`, owner])).id;
-  const video = (await one("insert into horsegpt.learn_videos (title, provider, video_key, author_id, status) values ('Sample video', 'youtube', 'abcdefghijk', $1, 'published') returning id", [owner])).id;
-  await q("insert into horsegpt.learn_prices (item_kind, item_id, creator_id, access, price_cents) values ('course', $1, $3, 'paid', 1500), ('video', $2, $3, 'paid', 500)", [course, video, owner]);
-  await q("insert into horsegpt.learn_creator_plans (creator_id, monthly_cents) values ($1, 900)", [owner]);
-  const page = (await one("insert into horsegpt.profiles (owner_id, kind, name, slug) values ($1, 'farm', 'Sample Barn', $2) returning id", [owner, `sample-${randomUUID()}`])).id;
-  const gift = (await one("insert into horsegpt.fundraisers (profile_id, created_by, title, story, goal_cents) values ($1, $2, 'Sample hay fund', 'Hay for the winter.', 100000) returning id", [page, owner])).id;
-  return { ticket, course, video, creator: owner, gift };
-}
 const asks = async (buyer, things) => Promise.all(Object.entries(things).map(([kind, id]) => run(buyer, "sale_takes_cards", kind, id)));
 /** Presses every Learn button and gives to the fundraiser. Answers where each one went, and how many checkouts Stripe was asked for. */
 async function pressAll(buyer, { course, video, creator, gift }) {

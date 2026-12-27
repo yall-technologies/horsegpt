@@ -22,6 +22,8 @@ export { stripeWebhookRoute } from "./services/stripe-webhook-route";
 export { stripeConnectWebhookRoute } from "./services/stripe-connect-webhook-route";
 export { sellerOpenRoute } from "./services/seller-open-route";
 export { saleTakesCards } from "./services/sale-takes-cards";
+export { openSellerCheckout } from "./services/open-seller-checkout";
+export { sellerChargePaid } from "./services/seller-charge-paid";
 export { staffSellerView } from "./services/staff-seller-view";
 export { startSellerOver } from "./services/start-seller-over";
 export { SellerPage } from "./components/seller-page";

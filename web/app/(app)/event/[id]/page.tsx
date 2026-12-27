@@ -17,7 +17,7 @@ import { dollars } from "@/lib/auction";
 import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@core/config/tz";
-import { recordTicketOrder, saleTakesCards } from "@features/plans-billing/server";
+import { recordTicketOrder, saleTakesCards, sellerChargePaid } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
@@ -135,6 +135,7 @@ async function paidNote(session: string | undefined, eventId: string): Promise<s
     const svc = supabaseService();
     if (v.ok && svc) {
       await recordTicketOrder(svc, v.order);
+      await sellerChargePaid(svc, s);
       return "Test payment received and your ticket is saved in My tickets. Your receipt comes from Stripe (test mode: no real money moved).";
     }
     return "Test payment received. Your receipt comes from Stripe (test mode: no real money moved).";

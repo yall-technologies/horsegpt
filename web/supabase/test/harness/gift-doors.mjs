@@ -4,11 +4,12 @@ import { asMe } from "./stripe-doors.mjs";
 
 const BILLING = "../../../src/features/plans-billing/";
 const { saleTakesCards } = await import(`${BILLING}services/sale-takes-cards.ts`);
+const { openSellerCheckout } = await import(`${BILLING}services/open-seller-checkout.ts`);
 const { parseDollars } = await import("../../../lib/community.ts");
 const member = () => globalThis.stripeDoors.asMember;
 const kept = ({ data, error }) => (error ? { ok: false, error: error.message } : { ok: true, id: data });
 globalThis.giftDoors = {
-  saleTakesCards, parseDollars,
+  saleTakesCards, openSellerCheckout, parseDollars,
   giftPaymentsReady: () => true,
   createGiftCheckout: (o) => globalThis.stripeDoors.stripe("POST", "/checkout/sessions", o),
   getFundraiser: async (id) => ({ rows: [{ id, title: "Sample hay fund" }] }),
@@ -25,7 +26,7 @@ const STAND_INS = {
   "@/lib/community": give("parseDollars") + none(["DISCIPLINES", "isState", "parseHands", "splitList"]),
   "@/lib/data/community-board": give("getFundraiser, startDonation, setDonationSession")
     + none(["createFundraiser", "createListing", "deleteFundraiser", "deleteListing", "enquire", "myId", "myPages", "ownPhoto", "updateFundraiser", "updateListing"]),
-  "@features/plans-billing/server": give("saleTakesCards, giftPaymentsReady, createGiftCheckout"),
+  "@features/plans-billing/server": give("saleTakesCards, openSellerCheckout, giftPaymentsReady, createGiftCheckout"),
 };
 registerHooks({
   resolve: (name, ctx, next) => (name in STAND_INS ? { url: `data:text/javascript,${encodeURIComponent(STAND_INS[name])}`, shortCircuit: true } : next(name, ctx)),
