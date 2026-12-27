@@ -291,10 +291,18 @@ revoke all on function horsegpt.acre_calendar_done() from public, anon, authenti
 create trigger acre_calendar_done after update of status on horsegpt.calendar_events for each row
   when (new.status = 'done' and old.status = 'open' and new.source_table in ('acrebook_dates', 'acrebook_leases', 'acrebook_rents')) execute function horsegpt.acre_calendar_done();
 
+-- Members can't read Admin's settings themselves, so this hands over the one number the rent dates need.
+
+create function horsegpt.acre_rents_ahead() returns integer language sql stable security definer set search_path = '' as $$
+  select horsegpt.setting_int('acrebook_rents_ahead');
+$$;
+revoke all on function horsegpt.acre_rents_ahead() from public, anon, authenticated;
+grant execute on function horsegpt.acre_rents_ahead() to authenticated, service_role;
+
 -- Writes the rent dates a lease still owes, up to the number Admin allows ahead. A lease that began long ago starts from last month, not from its first year. Paid rows are never touched; unpaid ones after today follow the lease.
 
 create function horsegpt.acre_rent_schedule(p_lease uuid) returns integer language plpgsql volatile security invoker set search_path = '' as $$
-declare l horsegpt.acrebook_leases; v_step interval; v_due date; v_cents bigint; v_ahead integer := horsegpt.setting_int('acrebook_rents_ahead'); v_n integer := 0; v_name text; i integer := 0;
+declare l horsegpt.acrebook_leases; v_step interval; v_due date; v_cents bigint; v_ahead integer := horsegpt.acre_rents_ahead(); v_n integer := 0; v_name text; i integer := 0;
 begin
   select * into l from horsegpt.acrebook_leases where id = p_lease;
   if not found then raise exception 'HG_NOT_FOUND: lease' using errcode = '22023'; end if;

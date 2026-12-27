@@ -7,6 +7,7 @@ delete from horsegpt.calendar_events where source_table in ('acrebook_dates', 'a
 drop table if exists horsegpt.acrebook_photos, horsegpt.acrebook_values, horsegpt.acrebook_dates, horsegpt.acrebook_rents, horsegpt.acrebook_leases cascade;
 alter table horsegpt.acrebook_parcels drop column if exists farm_id, drop column if exists acres, drop column if exists parcel_number, drop column if exists county, drop column if exists state, drop column if exists address, drop column if exists land_use, drop column if exists owner_name, drop column if exists owner_contact, drop column if exists owner_source, drop column if exists owner_source_url, drop column if exists owner_checked_on, drop column if exists notes, drop column if exists updated_at;
 drop function if exists horsegpt.acre_rent_schedule(uuid);
+drop function if exists horsegpt.acre_rents_ahead();
 drop function if exists horsegpt.acre_calendar_done();
 drop function if exists horsegpt.acre_date_done(uuid);
 drop function if exists horsegpt.acre_can(uuid, text);

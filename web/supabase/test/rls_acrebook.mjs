@@ -2,7 +2,7 @@
 import { finish } from "./harness/rls-harness.mjs";
 import { add, as, asOwner, assert, check, db, farmPeople, one, ownRules, refused, rows, signedIn, tableRules } from "./harness/land-helpers.mjs";
 
-const parcel = (p, farm) => one("insert into horsegpt.acrebook_parcels (owner_id, parcel_label, farm_id) values (auth.uid(), 'Test place', $1) returning *", [farm]);
+const parcel = (p, farm) => one("insert into horsegpt.acrebook_parcels (owner_id, parcel_label, kind, farm_id) values (auth.uid(), 'Test place', 'ranch', $1) returning *", [farm]);
 const onLand = (table, values) => async (p, farm) => add(table, { parcel_id: (await parcel(p, farm)).id, ...values });
 const lease = onLand("acrebook_leases", { other_name: "Test Renter", starts_on: "2026-01-01", rent_cents: 120000 });
 const rent = async (p, farm) => { const l = await lease(p, farm); return add("acrebook_rents", { lease_id: l.id, parcel_id: l.parcel_id, label: "Test rent", due_on: "2027-01-01", amount_cents: 120000 }); };
