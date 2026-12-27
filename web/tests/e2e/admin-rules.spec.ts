@@ -59,8 +59,9 @@ test("the Owner finds a rule by its words, changes it, and puts the older value 
     await fits(page);
     await last.getByText("Put this older value back").click();
     await decide(last, "Put it back");
+    // The saved value first: the line on the page also has a date, which can hold the same digit.
+    await expect.poll(() => valueOf(KEY)).toBe(before);
     await expect(page.getByText(/^Now: /)).toContainText(before);
-    expect(await valueOf(KEY)).toBe(before);
     await goAdmin(page, "/admin/settings?q=zebra+crossing");
     await expect(page.getByText("No rule has those words")).toBeVisible();
   } finally { await setTo(KEY, before); }
