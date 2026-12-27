@@ -22,12 +22,12 @@ screens:
     /admin/ai-accounts: []
     /admin/answer-test: ["No reported answers", "No runs yet", "the screen goes on below this picture"]
     /admin/claims: ["No open disputes.", "Nothing here", "No claims in this list.", "None waiting."]
-    /admin/data-requests: []
-    /admin/invites: ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-bac823e3@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-e0bfabb1@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-0fed84db@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-598ef3e9@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "the screen goes on below this picture"]
+    /admin/data-requests: ["No requests here"]
+    /admin/invites: ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "the screen goes on below this picture", "kid-1810acba@example.test\tSetup\tNot used yet\tDec 27, 2026\tDec 27, 2026\t—", "kid-398a1268@example.test\tSetup\tNot used yet\tDec 27, 2026\tDec 27, 2026\t—", "noage-92df2654@example.test\tSetup\tNot used yet\tDec 27, 2026\tDec 27, 2026\t—", "noage-ba34d9b4@example.test\tSetup\tNot used yet\tDec 27, 2026\tDec 27, 2026\t—"]
     /admin/knowledge: ["No sources loaded yet", "Every search found something"]
     /admin/members/[no]: ["Nobody invited this member (they joined at setup).", "None yet.", "None."]
     /admin/reports: ["No open reports", "None waiting.", "No decisions yet."]
-    /admin/support/[id]: []
+    /admin/support/[id]: ["Horse not found"]
     /ai: ["Nothing yet", "opens another screen: /ai/activity"]
     /ai/activity: ["Nothing yet"]
     /ai/do/[id]: []
@@ -81,8 +81,8 @@ screens:
     /event/tickets: ["No tickets yet"]
     /events: ["No upcoming events yet"]
     /events/[slug]: ["No venue map posted.", "No posts yet."]
-    /events/[slug]/manage: []
-    /events/[slug]/watch: []
+    /events/[slug]/manage: ["opens another screen: /event/2d52abbe-95c0-4e91-967e-3472d81d72b8/manage", "opens another screen: /event/be2cbba8-80a4-487a-90eb-3f5aaea5d78d/manage"]
+    /events/[slug]/watch: ["No video yet", "opens another screen: /event/2d52abbe-95c0-4e91-967e-3472d81d72b8", "opens another screen: /event/be2cbba8-80a4-487a-90eb-3f5aaea5d78d"]
     /fan: ["No events to play yet"]
     /feed: []
     /feed/[id]: ["No comments yet. Be the first to say something."]
@@ -105,8 +105,8 @@ screens:
     /health/coggins: []
     /health/first-aid/[slug]: []
     /health/medicine: ["No plans in progress", "No medicine has been given lately, so there is nothing to wait out."]
-    /health/shots: []
-    /help: []
+    /health/shots: ["No Coggins test on file.", "No egg count on file. Ask your vet for a fecal egg count: it sorts your horse into low, moderate or high shedder and sets how often to deworm.", "No fecal egg count on file."]
+    /help: ["No signal"]
     /herd: ["No stock yet", "opens another screen: /stock"]
     /horse/[slug]: ["Nobody has claimed this horse. Everything here is public record. No contact details are shown.", "No offspring on file."]
     /horses: []
@@ -221,7 +221,7 @@ screens:
     /rules: []
     /rules/[key]: []
     /rules/medication: []
-    /rules/patterns: []
+    /rules/patterns: ["No saved patterns yet. Save a class pattern from a show bill, a photo of the posted pattern, or a link."]
     /safety: []
     /sales: ["No price\tOut", "No price"]
     /sales/catalogs: []
@@ -248,23 +248,23 @@ screens:
     /tools: []
     /tools/calculators/[slug]: []
     /tools/payout: []
-    /travel: []
+    /travel: ["No trips coming up"]
     /travel/haul: ["No open posts yet"]
-    /travel/roadside: []
-    /travel/stops: []
+    /travel/roadside: ["No emergency contacts saved yet. Add one now, before you need it."]
+    /travel/stops: ["No stops yet"]
     /travel/stops/new: []
-    /travel/stops/review: []
+    /travel/stops/review: ["Only reviewers can see this page"]
     /travel/trips/[id]: []
     /travel/trips/new: []
     /u/[handle]: ["No posts yet."]
     /uploads: []
     /uploads/[id]: ["Not on your horse list yet?"]
-    /vet: ["Nothing logged today. Open a patient below to log an exam or treatment.", "No visits by you yet", "No unpaid bills from Sample Horse Farm. See all bills", "No horses shared with you yet"]
+    /vet: ["Nothing logged today. Open a patient below to log an exam or treatment.", "No visits by you yet", "No unpaid bills from Sample Horse Farm. See all bills", "No horses shared with you yet", "This page is for vets"]
     /vet/[horseId]: ["No health visits on Sample yet."]
     /vet/vault: ["No details yet", "Nothing due in the next 30 days", "opens another screen: /care"]
     /video: ["No looks yet"]
     /video/new/[kind]: []
-    /wiki: []
+    /wiki: ["Nothing saved here yet"]
 saas_commit: f0caa2d26951d5302628736b2297760f6e46e494
 saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDa1Ti2ksKR22ikjcdn4, also_built_by: [session_01VXTDZxyRNFLMD7HJM7Ge9B, session_01VXTDa1LFoqSV9eaNUaSP6h, session_01VXTDZwj8Mw5mo3YbLRLqLX, session_01VXTDa1Y2Ur9CfnQmxanwdm] }
 saas_checks:
@@ -273,7 +273,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072928995"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52097052679/job/161089037485"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072928995"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
@@ -368,7 +368,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52097052679/job/161089037485"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230"}
@@ -497,5 +497,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072928995", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161073968950", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161073969061", "https://github.com/yall-technologies/horsegpt/actions/runs/52092062197/job/161073003925", "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065307/job/161072928737", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065338/job/161072928860"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072929230", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161072928995", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161073968950", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065365/job/161073969061", "https://github.com/yall-technologies/horsegpt/actions/runs/52092062197/job/161073003925", "https://github.com/yall-technologies/horsegpt/actions/runs/52097052679/job/161089037485", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065307/job/161072928737", "https://github.com/yall-technologies/horsegpt/actions/runs/52092065338/job/161072928860"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-small-fixes-looks.txt"}
