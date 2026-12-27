@@ -1,0 +1,18 @@
+# FarmFund: farm loans, grants, disaster help, scholarships, a loss log and loan payments. Four change files, run in this order after Money's and before the code of this branch.
+bundle: 20261227_farmfund
+branch: claude/project-thread-9nsbad
+after_live_entry: "20261226000600"
+apply_in_order:
+  - file: migrations/20261227040000_horsegpt_farmfund_rules.sql
+    does: Adds the app's numbers, lists, words and its switch as Admin settings, and the assistant's program lookup, which starts off. Changes no saved row.
+    undo: undo/UNDO_20261227040000_horsegpt_farmfund_rules.sql
+  - file: migrations/20261227040100_horsegpt_farmfund_programs.sql
+    does: Adds the program list with 14 programs read from their official pages, a member's own answers to a program's questions, and the save step only an admin can use.
+    undo: undo/UNDO_20261227040100_horsegpt_farmfund_programs.sql
+  - file: migrations/20261227040200_horsegpt_farmfund_applications.sql
+    does: Adds applications with their list of papers, and the loss log with its photos. Their dates go on the member's calendar.
+    undo: undo/UNDO_20261227040200_horsegpt_farmfund_applications.sql
+  - file: migrations/20261227040300_horsegpt_farmfund_loans.sql
+    does: Adds loans and their payment days. Marking a payment made writes its interest in Money. Also keeps a barn's papers with the barn when a person leaves. Changes no saved row.
+    undo: undo/UNDO_20261227040300_horsegpt_farmfund_loans.sql
+undo_in_order: [20261227040300, 20261227040200, 20261227040100, 20261227040000]

@@ -10,4 +10,3 @@ export { LossPage } from "./components/loss-page";
 export { LoansPage } from "./components/loans-page";
 export { LoanPage } from "./components/loan-page";
 export { AdminProgramsPage, adminProgramsMetadata } from "./components/admin-programs-page";
-export { findPrograms } from "./services/find-programs";

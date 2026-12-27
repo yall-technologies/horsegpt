@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Sheet } from "@/components/care/sheet";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { useSubmit } from "@/components/health/use-submit";
 import { Note } from "@/components/riding/dialog";
 import { boxAmount, SaveForm, type HorseChoice } from "@features/money";
@@ -33,7 +34,7 @@ export function LossSheet({ barnId, loss, today, choices }: { barnId: string | n
         </div>
         <Field label="What was lost" htmlFor={`${id}-what`}><TextArea id={`${id}-what`} name="what" required maxLength={BOXES.what} defaultValue={loss?.what ?? ""} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Horse" htmlFor={`${id}-horse`}><Select id={`${id}-horse`} name="horse" defaultValue={loss?.horseId ?? ""}><option value="">No single horse</option>{choices.horses.map((h) => <option key={h.id} value={h.id} data-no-translate>{h.name}</option>)}</Select></Field>
+          <Field label="Horse" htmlFor={`${id}-horse`}><Select id={`${id}-horse`} name="horse" defaultValue={loss?.horseId ?? ""}><option value="">No single horse</option><HorseOptions horses={choices.horses} /></Select></Field>
           <Field label="How many" htmlFor={`${id}-many`}><TextInput id={`${id}-many`} name="how_many" inputMode="numeric" autoComplete="off" defaultValue={loss?.howMany ?? ""} /></Field>
           <Field label="Weight of each (lb)" htmlFor={`${id}-weight`}><TextInput id={`${id}-weight`} name="weight" inputMode="numeric" autoComplete="off" defaultValue={loss?.weightLb ?? ""} /></Field>
           <Field label="What it was worth ($)" htmlFor={`${id}-worth`}><TextInput id={`${id}-worth`} name="worth" inputMode="decimal" autoComplete="off" defaultValue={boxAmount(loss?.worthCents)} /></Field>

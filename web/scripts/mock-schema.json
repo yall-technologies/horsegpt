@@ -2308,6 +2308,124 @@
    "created_at",
    "updated_at"
   ],
+  "fund_application_items": [
+   "id",
+   "application_id",
+   "created_by",
+   "label",
+   "part",
+   "done",
+   "position",
+   "created_at"
+  ],
+  "fund_applications": [
+   "id",
+   "created_by",
+   "barn_id",
+   "program_id",
+   "name",
+   "status",
+   "due_on",
+   "sent_on",
+   "asked_cents",
+   "given_cents",
+   "applicant",
+   "statement",
+   "notes",
+   "parts",
+   "created_at",
+   "updated_at"
+  ],
+  "fund_checks": [
+   "id",
+   "user_id",
+   "program_id",
+   "answers",
+   "updated_at"
+  ],
+  "fund_loan_payments": [
+   "id",
+   "loan_id",
+   "created_by",
+   "n",
+   "due_on",
+   "interest_cents",
+   "principal_cents",
+   "left_cents",
+   "paid_on",
+   "expense_id"
+  ],
+  "fund_loans": [
+   "id",
+   "created_by",
+   "barn_id",
+   "asset_id",
+   "application_id",
+   "name",
+   "lender",
+   "owed_cents",
+   "rate_pct",
+   "every",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "fund_loss_photos": [
+   "id",
+   "loss_id",
+   "created_by",
+   "file_path",
+   "file_name",
+   "created_at"
+  ],
+  "fund_losses": [
+   "id",
+   "created_by",
+   "barn_id",
+   "program_id",
+   "kind",
+   "cause",
+   "happened_on",
+   "until_on",
+   "what",
+   "animal_id",
+   "how_many",
+   "weight_lb",
+   "worth_cents",
+   "place",
+   "witness",
+   "told_on",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "fund_programs": [
+   "id",
+   "program_key",
+   "name",
+   "agency",
+   "kind",
+   "who",
+   "states",
+   "summary",
+   "pays",
+   "max_cents",
+   "link",
+   "source_url",
+   "checked_on",
+   "questions",
+   "papers",
+   "due_words",
+   "due_on",
+   "due_month",
+   "due_day",
+   "after_loss",
+   "loss_kinds",
+   "sort_order",
+   "active",
+   "updated_by",
+   "updated_at"
+  ],
   "fundraiser_donations": [
    "id",
    "fundraiser_id",
@@ -7762,6 +7880,22 @@
      "home_table",
      "claim_status"
     ]
+   }
+  ],
+  "admin_fund_program": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "admin_hide_event": [
@@ -13886,6 +14020,316 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "fund_application_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_application_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "fund_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "fund_barn_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "fund_calendar": [
+   {
+    "args": [
+     "p_table",
+     "p_id",
+     "p_by",
+     "p_barn",
+     "p_kind",
+     "p_title",
+     "p_due",
+     "p_days"
+    ],
+    "required": [
+     "p_table",
+     "p_id",
+     "p_by",
+     "p_barn",
+     "p_kind",
+     "p_title",
+     "p_due",
+     "p_days"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_check_save": [
+   {
+    "args": [
+     "p_program",
+     "p_answers"
+    ],
+    "required": [
+     "p_program",
+     "p_answers"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_every_months": [
+   {
+    "args": [
+     "p_every"
+    ],
+    "required": [
+     "p_every"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "fund_loan_calendar": [
+   {
+    "args": [
+     "p_loan"
+    ],
+    "required": [
+     "p_loan"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_loan_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_loan_pay": [
+   {
+    "args": [
+     "p_payment",
+     "p_paid_on",
+     "p_paid_how"
+    ],
+    "required": [
+     "p_payment"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_loan_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "fund_loan_unpay": [
+   {
+    "args": [
+     "p_payment"
+    ],
+    "required": [
+     "p_payment"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_loss_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_loss_due": [
+   {
+    "args": [
+     "p_program",
+     "p_happened"
+    ],
+    "required": [
+     "p_program",
+     "p_happened"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "fund_loss_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "fund_next_due": [
+   {
+    "args": [
+     "p_program"
+    ],
+    "required": [
+     "p_program"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "fund_packet_set": [
+   {
+    "args": [
+     "p_id",
+     "p_applicant",
+     "p_statement",
+     "p_parts"
+    ],
+    "required": [
+     "p_id",
+     "p_applicant",
+     "p_statement",
+     "p_parts"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_paper_add": [
+   {
+    "args": [
+     "p_application",
+     "p_label"
+    ],
+    "required": [
+     "p_application",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "fund_paper_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_paper_tick": [
+   {
+    "args": [
+     "p_id",
+     "p_done"
+    ],
+    "required": [
+     "p_id",
+     "p_done"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_photo_add": [
+   {
+    "args": [
+     "p_loss",
+     "p_path",
+     "p_name"
+    ],
+    "required": [
+     "p_loss",
+     "p_path",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "fund_photo_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fund_word": [
+   {
+    "args": [
+     "p_setting",
+     "p_key"
+    ],
+    "required": [
+     "p_setting",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "fundraiser_donors": [

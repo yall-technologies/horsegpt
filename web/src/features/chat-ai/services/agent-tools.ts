@@ -3,9 +3,9 @@ import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { z } from "zod";
 import { listHorses, callName } from "@/lib/data/care";
 import { searchEvents, getEventPage } from "@/lib/data/events";
-import { findPrograms } from "@features/farm-funding/server";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { cardHref } from "./card-href";
+import { findPrograms } from "./find-programs";
 import { propose } from "./propose";
 
 const BARE_4 = 4;

@@ -59,6 +59,6 @@ export const AGENT_ACTIONS = {
 } satisfies Record<string, AnyAgentAction>;
 
 export type AgentKey = keyof typeof AGENT_ACTIONS;
-/** Actions the AI hears of only once Admin has switched them on. */
-export const STARTS_OFF: string[] = Object.values<AnyAgentAction>(AGENT_ACTIONS).filter((a) => a.startsOff).map((a) => a.key);
+/** What the AI hears of only once Admin has switched it on: actions that say so, and the farm program lookup. */
+export const STARTS_OFF: string[] = [...Object.values<AnyAgentAction>(AGENT_ACTIONS).filter((a) => a.startsOff).map((a) => a.key), "find_programs"];
 export const isAgentKey = (k: string): k is AgentKey => k in AGENT_ACTIONS;
