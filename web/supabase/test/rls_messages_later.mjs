@@ -1,5 +1,6 @@
 // Database tests for messages set for later: the timed jobs send them once, near their time, by the rules of that moment.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_messages_later.mjs
+import pg from "pg";
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
 import { assert, one, count, member, linkParent, page } from "./harness/profiles_social-helpers.mjs";
 import { flag, follow, friends, groupOf, rows, setting, teenAccount } from "./harness/messages-helpers.mjs";
@@ -184,4 +185,47 @@ await check("the watch on timed jobs notices messages nobody sends", async () =>
   assert((await one(`select state from horsegpt.job_watch where job_name = 'send-later'`)).state === "ok", "still late");
 });
 
+// Real connections at the same instant: this part has to save, so it cleans up after itself.
+{
+  const name = "two rounds at the same instant send each message once, and a member opening Messages meanwhile doesn't send it again";
+  const more = [];
+  let people = [], group = null, ok = true, words = "";
+  try {
+    await db.query("begin");
+    const a = await (async () => { await asOwner(); return member(); })(), b = await (async () => { await asOwner(); return member(); })();
+    people = [a, b].map((x) => x.id ?? x);
+    group = await groupOf(a, b);
+    const ids = [];
+    for (let i = 0; i < 24; i += 1) ids.push(await set(a, group, `Overlap ${i}`, i === 0 ? "daily" : "none"));
+    await asOwner();
+    await db.query(`update horsegpt_lockbox.msg_later set due_at = now() - interval '1 minute' where id = any($1)`, [ids]);
+    await db.query("commit");
+    for (let i = 0; i < 3; i += 1) { const c = new pg.Client({ connectionString: process.env.DATABASE_URL }); await c.connect(); await c.query("set lock_timeout = '5s'"); more.push(c); }
+    const [first, second, reader] = more;
+    for (const c of more) await c.query("begin");
+    for (const c of [first, second]) await c.query("set local role service_role");
+    const n1 = Number((await first.query("select horsegpt.msg_later_round() n")).rows[0].n);
+    // The first round has sent them but hasn't finished. The second starts, and so does the one that runs when a member has Messages open.
+    const waiting = second.query("select horsegpt.msg_later_round() n");
+    const n3 = Number((await reader.query("select horsegpt.msg_later_run() n")).rows[0].n);
+    await new Promise((r) => setTimeout(r, 300));
+    await first.query("commit");
+    const n2 = Number((await waiting).rows[0].n);
+    await second.query("commit"); await reader.query("commit");
+    assert(n1 === 24 && n2 === 0 && n3 === 0, `rounds sent ${n1}, ${n2}, ${n3}`);
+    // Eight at once on fresh ones, as fast as they go.
+    await db.query("begin"); await asOwner();
+    await db.query(`update horsegpt_lockbox.msg_later set status = 'waiting', due_at = now() - interval '1 minute', body = body || ' again' where id = any($1)`, [ids]);
+    await db.query("commit");
+    for (let i = 0; i < 5; i += 1) { const c = new pg.Client({ connectionString: process.env.DATABASE_URL }); await c.connect(); await c.query("set lock_timeout = '5s'"); more.push(c); }
+    await Promise.all(more.map((c, i) => c.query(i % 2 ? "select horsegpt.msg_later_run(100)" : "select horsegpt.msg_later_round()")));
+    const { rows: twice } = await db.query(`select body, count(*)::int n from horsegpt_lockbox.group_messages where group_id = $1 and body like 'Overlap %' group by body`, [group]);
+    assert(twice.length === 48 && twice.every((r) => r.n === 1), `${twice.length} messages, ${JSON.stringify(twice.filter((r) => r.n !== 1))}`);
+  } catch (e) { ok = false; words = e.message; }
+  for (const c of more) await c.end().catch(() => {});
+  await db.query("rollback").catch(() => {});
+  if (group) await db.query("delete from horsegpt.groups where id = $1", [group]);
+  if (people.length) await db.query("delete from auth.users where id = any($1)", [people]);
+  await check(name, async () => assert(ok, words));
+}
 await finish();
