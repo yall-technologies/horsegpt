@@ -14,6 +14,7 @@ export async function setSwitchAction(_: { error?: string; done?: string }, f: F
   if (!reasonOk(reason, min)) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("admin_set_flag", { p_key: key, p_enabled: enabled, p_note: reason });
+  if (error?.message.includes("HG_NOT_READY")) return { error: `This can't be switched on yet: ${error.message.replace(/^.*HG_NOT_READY:\s*/, "")}.` };
   if (error) return { error: "The switch didn't save. Try again." };
   revalidatePath("/admin/switches");
   revalidatePath("/studio/switches");

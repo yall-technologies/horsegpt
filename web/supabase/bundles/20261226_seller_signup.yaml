@@ -1,0 +1,11 @@
+# Seller payment sign-up: Stripe's own sign-up for people who sell, their account saved once, and card sales closed until Stripe clears them.
+# Not run live. Waits for the owner's go by name. Goes after the seller notices (20261226151000, 20261226152000) and the
+# Marketplace (20261225210000 to 20261225210400), and before the app code that calls it.
+bundle: 20261226_seller_signup
+branch: claude/project-thread-ez5nj3
+after_live_entry: "20261226152000"
+apply_in_order:
+  - file: migrations/20261226153000_horsegpt_seller_signup.sql
+    does: "One switch that starts off, four Admin settings, ten columns, one unique rule and one index on pay_accounts, and the sign-up's functions. svc_seller_account_known also knows accounts that were set aside. A shop order by card, and a parent's yes to one, now need a seller Stripe has cleared. One new question, sale_takes_cards, asks the same for event tickets, paid Learn and gifts to fundraisers. Staff can let a seller whose Stripe account was closed start over, with a logged reason. Changes no saved row."
+    undo: undo/UNDO_20261226153000_horsegpt_seller_signup.sql
+undo_in_order: [20261226153000]

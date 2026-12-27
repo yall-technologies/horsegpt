@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer, type Me } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
+import { closeStoppedSalesSoon } from "@features/plans-billing/server";
 
 // Admin: the signed-in admin check, overview counts, members, invites and the audit log.
 // Every read returns { rows, state }: "missing" when the table or function isn't built yet (screens show
@@ -162,7 +163,9 @@ const plainError = (e: { code?: string; message?: string }, notBuilt: string): W
 export async function setMemberStatus(userId: string, status: MemberStatus, reason: string): Promise<Write> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("admin_set_member_status", { p_user: userId, p_status: status, p_reason: reason });
-  return error ? plainError(error, "Putting accounts on hold isn't switched on yet. Nothing changed.") : { ok: true };
+  if (error) return plainError(error, "Putting accounts on hold isn't switched on yet. Nothing changed.");
+  if (status !== "active") closeStoppedSalesSoon();
+  return { ok: true };
 }
 
 export async function correctInviter(userId: string, newInviter: string | null, reason: string): Promise<Write> {

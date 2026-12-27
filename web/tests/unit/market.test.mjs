@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   activeFilterCount, ageLabel, ageOf, alertFilters, checkAd, cleanAd, describeFilters, detailPairs, draftAd, EMPTY_FILTERS, factsLine, filtersFromAlert,
   filtersToQuery, isFeatured, marketHref, newSince, nextStatuses, parseFilters, priceLabel, priceModesFor, priceToCents, ratingLabel, readDetails,
-  searchArgs, sinceWords, tabOf,
+  findArgs, pointFromAlert, sinceWords, tabOf,
 } from "../../lib/market/core.ts";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
@@ -33,14 +33,39 @@ test("filters go back into a short address and survive a round trip", () => {
   assert.equal(activeFilterCount(f), 1);
 });
 
-test("searchArgs turns dollars into cents and pages into offsets", () => {
-  const a = searchArgs(parseFilters({ min: "1000", max: "2500", page: "2", breed: "Paint" }), 24);
-  assert.equal(a.p_min_cents, 100000);
-  assert.equal(a.p_max_cents, 250000);
-  assert.equal(a.p_offset, 24);
-  assert.equal(a.p_breed, "Paint");
-  assert.equal(a.p_q, null);
-  assert.equal(a.p_sort, "featured");
+test("findArgs keeps whole dollars, turns pages into offsets and only sends what is set", () => {
+  const a = findArgs(parseFilters({ min: "1000", max: "2500", page: "2", breed: "Paint" }), 24).p;
+  assert.deepEqual(a, { breed: "Paint", minPrice: 1000, maxPrice: 2500, sort: "featured", limit: 24, offset: 24 });
+});
+
+test("findArgs: distance needs a point, nearest without one falls back to newest", () => {
+  const f = parseFilters({ near: "76086", miles: "50", sort: "near" });
+  const without = findArgs(f).p;
+  assert.equal(without.sort, "new");
+  assert.equal("miles" in without || "lat" in without, false);
+  const with_ = findArgs(f, 24, { lat: 32.7, lng: -97.8 }).p;
+  assert.deepEqual([with_.sort, with_.miles, with_.lat, with_.lng], ["near", 50, 32.7, -97.8]);
+});
+
+test("the newer filters are read, sent and described", () => {
+  const f = parseFilters({ color: "sorrel", sire: "Dash", cond: "Good", min_h: "16", max_h: "14", video: "1", records: "1", dropped: "1", following: "1", sold: "1", kind: "feed", group: "not-an-id" });
+  assert.deepEqual([f.minHeight, f.maxHeight], [14, 16]);
+  assert.equal(f.group, "");
+  const p = findArgs(f).p;
+  assert.deepEqual([p.kind, p.color, p.sire, p.condition, p.video, p.records, p.dropped, p.following, p.sold], ["feed", "sorrel", "Dash", "Good", "true", "true", "true", "true", "true"]);
+  assert.equal(activeFilterCount(f), 9);
+  assert.match(describeFilters(f), /Hay and feed · Sold · sorrel · Sire or dam Dash · Good/);
+  assert.deepEqual(parseFilters(Object.fromEntries(new URLSearchParams(filtersToQuery(f)))), f);
+});
+
+test("a saved distance search keeps its point and reads back", () => {
+  const f = parseFilters({ near: "Weatherford, TX", miles: "250", video: "1", cond: "Fair" });
+  const saved = JSON.parse(JSON.stringify(alertFilters(f, { lat: 32.76, lng: -97.79 })));
+  assert.deepEqual(pointFromAlert(saved), { lat: 32.76, lng: -97.79 });
+  const back = filtersFromAlert(saved);
+  assert.deepEqual([back.near, back.miles, back.video, back.condition], ["Weatherford, TX", 250, true, "Fair"]);
+  assert.equal(pointFromAlert(alertFilters(f)), null);
+  assert.equal(pointFromAlert(null), null);
 });
 
 test("saved searches keep filters, not the page, and read back the same", () => {

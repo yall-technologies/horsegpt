@@ -17,7 +17,7 @@ import { dollars } from "@/lib/auction";
 import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@core/config/tz";
-import { recordTicketOrder } from "@features/plans-billing/server";
+import { recordTicketOrder, saleTakesCards, sellerChargePaid } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
@@ -135,6 +135,7 @@ async function paidNote(session: string | undefined, eventId: string): Promise<s
     const svc = supabaseService();
     if (v.ok && svc) {
       await recordTicketOrder(svc, v.order);
+      await sellerChargePaid(svc, s);
       return "Test payment received and your ticket is saved in My tickets. Your receipt comes from Stripe (test mode: no real money moved).";
     }
     return "Test payment received. Your receipt comes from Stripe (test mode: no real money moved).";
@@ -158,6 +159,8 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
     );
   }
   const stripeOn = stripeTestReady(process.env.STRIPE_SECRET_KEY);
+  const byCard = v.tickets.rows.find((t) => t.sale === "stripe"); // one answer for all: they have the same producer
+  const cardsOk = stripeOn && byCard ? await saleTakesCards("ticket", byCard.id) : false;
   return (
     <>
     {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note} <Link href="/event/tickets" className="underline">See My tickets</Link></p>}
@@ -167,7 +170,7 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
         <section aria-labelledby="tix-h" className="grid gap-3">
           <h2 id="tix-h">Tickets</h2>
           {!v.tickets.rows.length ? <p className="text-[15.5px] text-muted">No tickets listed. Ask the producer about entry for spectators.</p> : (
-            <ul className="grid gap-3">{v.tickets.rows.map((t) => <li key={t.id}><Ticket t={t} stripeOn={stripeOn} /></li>)}</ul>
+            <ul className="grid gap-3">{v.tickets.rows.map((t) => <li key={t.id}><Ticket t={t} stripeOn={stripeOn} cardsOk={cardsOk} /></li>)}</ul>
           )}
         </section>
       </div>
@@ -197,7 +200,7 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
   );
 }
 
-function Ticket({ t, stripeOn }: { t: TicketType; stripeOn: boolean }) {
+function Ticket({ t, stripeOn, cardsOk }: { t: TicketType; stripeOn: boolean; cardsOk: boolean }) {
   return (
     <article className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -212,7 +215,8 @@ function Ticket({ t, stripeOn }: { t: TicketType; stripeOn: boolean }) {
         </a>
       )}
       {t.sale === "link" && <p className="text-[14px] text-muted">Sold by the producer&apos;s own ticket site, not HorseGPT.</p>}
-      {t.sale === "stripe" && (stripeOn ? (
+      {t.sale === "stripe" && stripeOn && !cardsOk && <p className="text-[15px]">The producer can&rsquo;t take cards right now. Buy at the gate, or ask them.</p>}
+      {t.sale === "stripe" && (!stripeOn || cardsOk) && (stripeOn ? (
         <ActForm action={buyTicketAction} hidden={{ ticket: t.id }} submit={<>Pay by card<span className="sr-only">: {t.name}</span></>} inline>
           <label className="sr-only" htmlFor={`q-${t.id}`}>How many</label>
           <select id={`q-${t.id}`} name="qty" defaultValue="1" className="input min-h-12 w-24">{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</select>

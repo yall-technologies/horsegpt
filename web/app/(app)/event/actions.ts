@@ -8,6 +8,9 @@ import { isPinKind, stripeTestReady, ticketProblems, videoLink, type TicketSale 
 import { parseTiming } from "@/lib/timing-import";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
+import { formEncode } from "@features/plans-billing";
+import { openSellerCheckout, saleTakesCards } from "@features/plans-billing/server";
+import { ticketCheckoutParams } from "@/lib/event-tickets";
 import {
   addClass, addPin, addStream, addTicket, applyProducer, createEvent, deletePin, deleteStream, deleteTicket, discardUpload, getEvent, getTicket,
   publishTiming, removeStagedRow, saveVisitInfo, setEventStatus, setMapPath, setSaved, setStreamLive, stageTiming, updateEvent, uploadMedia,
@@ -100,6 +103,8 @@ export async function toggleSaveAction(eventId: string, on: boolean): Promise<{ 
 }
 
 // ---------- tickets and visit info ----------
+const NO_CARDS = "The producer can't take cards right now. Buy at the gate, or ask them.";
+const NOT_STARTED = "Card checkout didn't start. Try again in a minute.";
 
 export async function addTicketAction(_: ActResult, f: FormData): Promise<ActResult> {
   const id = uuid(str(f, "event"));
@@ -147,32 +152,22 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
   const qty = Math.min(10, Math.max(1, Number(str(f, "qty", 2)) || 1));
   const { userId } = await db();
   if (!userId) return { ok: false, message: "Sign in to buy a ticket." };
+  if (!(await saleTakesCards("ticket", t.id))) return { ok: false, message: NO_CARDS };
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-  const body = new URLSearchParams({
-    mode: "payment",
-    "line_items[0][quantity]": String(qty),
-    "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][unit_amount]": String(t.price_cents),
-    "line_items[0][price_data][product_data][name]": t.name,
-    "metadata[event_id]": t.event_id,
-    "metadata[ticket_id]": t.id,
-    "metadata[kind]": "event_ticket",
-    "metadata[buyer_id]": userId,
-    "metadata[qty]": String(qty),
-    "metadata[ticket_name]": t.name.slice(0, 120),
-    client_reference_id: userId,
-    success_url: `${origin}/event/${t.event_id}?tab=visit&paid={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/event/${t.event_id}?tab=visit`,
-  });
+  const page = ticketCheckoutParams({ ticketId: t.id, eventId: t.event_id, name: t.name, priceCents: t.price_cents, qty, buyerId: userId }, origin);
+  // While seller sign-up is on, the producer's own Stripe account is paid. Off, the sale goes on below as always.
+  const toSeller = await openSellerCheckout({ kind: "ticket", sale: t.id, buyer: userId, qty, page: () => page });
+  if (toSeller && "url" in toSeller) redirect(toSeller.url);
+  if (toSeller) return { ok: false, message: toSeller.problem === "no_cards" ? NO_CARDS : NOT_STARTED };
   let url: string | null = null;
   try {
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store",
+      method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" }, body: formEncode(page), cache: "no-store",
     });
     url = res.ok ? ((await res.json()) as { url?: string }).url ?? null : null;
   } catch { url = null; }
-  if (!url) return { ok: false, message: "Card checkout didn't start. Try again in a minute." };
+  if (!url) return { ok: false, message: NOT_STARTED };
   redirect(url);
 }
 

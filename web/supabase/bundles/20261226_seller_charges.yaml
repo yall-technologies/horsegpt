@@ -1,0 +1,10 @@
+# Card payments go to the seller's own Stripe account. Goes after the seller sign-up (20261226_seller_signup) and before the app code that calls it.
+# Not run live. Waits for the owner's go by name. The switch stays off, and this file refuses to let it on yet.
+bundle: 20261226_seller_charges
+branch: claude/project-thread-mxnc6e
+after_live_entry: "20261226153000"
+apply_in_order:
+  - file: migrations/20261226154000_horsegpt_seller_charges.sql
+    does: "One new table (seller_charges), five Admin settings, two of them the owner's open questions left empty, two columns on creator_earnings and two on pay_accounts. seller_signup can't be switched on until both questions are answered and refunds, payments the bank takes back, late payments and stopping Learn renewals are built, and the timer that closes a stopped seller's card pages (/api/cron/seller-pages, every minute) is listed in web/vercel.json and seen running. A Learn sale paid to the creator's own account is kept as paid out. Changes no saved row."
+    undo: undo/UNDO_20261226154000_horsegpt_seller_charges.sql
+undo_in_order: [20261226154000]

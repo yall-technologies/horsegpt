@@ -9,6 +9,7 @@ export {
 export * from "./domain/learn-pay";
 export { StripeError } from "./domain/stripe-error";
 export type { CheckoutSession } from "./domain/gift-checkout-session";
+export { giftCheckoutParams } from "./domain/gift-checkout-params";
 export { PLAN_KEYS, type MyPlan, type PlanKey } from "./domain/my-plan";
 export { RENEWAL_TERMS_VERSION } from "./config/renewal-terms";
 export { retryPayment } from "./actions/retry-payment";

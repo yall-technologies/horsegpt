@@ -5,6 +5,7 @@ import { getMember, inviteChain, invitesMadeBy, memberNames, reportsAbout, repor
 import { REASON_LABEL } from "@features/trust-safety";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { Section, StatusBadge, day } from "./bits";
+import { MemberSeller } from "./member-seller";
 import { MemberShares } from "./member-shares";
 import { ReasonForm } from "./reason-form";
 import { correctInviterAction } from "../services/correct-inviter-action";
@@ -82,6 +83,7 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
           </Section>
 
           <MemberShares userId={a.user_id} status={a.status} />
+          <MemberSeller userId={a.user_id} />
 
           <Section id="reports" title="Reports">
             <div className="grid gap-4 md:grid-cols-2">

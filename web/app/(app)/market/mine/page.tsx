@@ -4,7 +4,11 @@ import { myLeads, myListings } from "@/lib/data/market";
 import { INQUIRY_LABEL, isFeatured, LEAD_STATUSES, nextStatuses, priceLabel, sinceLabel, sinceWords, STATUS_LABEL, usd, type LeadStatus } from "@/lib/market/core";
 import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { Failed, MarketNav, NotOn, Notice, PhotoBox } from "@/components/market/bits";
-import { MySales } from "@features/marketplace/server";
+import { MineAdTools, MineStillForSale, MySales, type MineNumbers, type MinePrivate } from "@features/marketplace/server";
+import { getTz } from "@core/config/tz";
+import { db } from "@core/data/db";
+import { readLiveFlag } from "@core/policy/live-flag";
+import { myGroups } from "@/lib/data/groups";
 import { FeatureForm, LeadStatusForm, StatusButtons } from "@/components/market/forms";
 
 export const metadata: Metadata = { title: "My ads" };
@@ -12,10 +16,19 @@ export const metadata: Metadata = { title: "My ads" };
 const TONE: Record<string, "ok" | "warn" | "neutral" | "teal"> = { active: "ok", pending: "warn", sold: "teal", draft: "neutral", withdrawn: "neutral", expired: "neutral" };
 
 // The seller's side: my ads (status, views, questions), the leads they bring, and featuring an ad.
-export default async function MyAdsPage({ searchParams }: { searchParams: Promise<{ tab?: string; saved?: string; featured?: string }> }) {
+export default async function MyAdsPage({ searchParams }: { searchParams: Promise<{ tab?: string; saved?: string; featured?: string; ask?: string; done?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab === "leads" ? "leads" : "ads";
-  const [ads, leads] = await Promise.all([myListings(), myLeads()]);
+  const { sb } = await db();
+  const [boardsOn, timeZone] = await Promise.all([readLiveFlag("market_group_boards"), getTz()]);
+  const [ads, leads, numbers, secrets, onBoards, groups] = await Promise.all([
+    myListings(), myLeads(), sb.rpc("my_ad_numbers"), sb.from("listing_private").select("listing_id, min_offer_cents, auto_reply, note"),
+    sb.from("listing_groups").select("listing_id, group_id"), boardsOn ? myGroups() : Promise.resolve(null),
+  ]);
+  const byAd = new Map(((numbers.data ?? []) as MineNumbers[]).map((n) => [n.listing_id, n]));
+  const secretBy = new Map(((secrets.data ?? []) as MinePrivate[]).map((p) => [p.listing_id, p]));
+  const boards = (onBoards.data ?? []) as { listing_id: string; group_id: string }[];
+  const myBoards = groups ? groups.rows.filter((g) => g.my_status === "active").map(({ id, name }) => ({ id, name })) : null;
   const perAd = new Map<string, number>();
   for (const q of leads.rows) perAd.set(q.listing_id, (perAd.get(q.listing_id) ?? 0) + 1);
   const newLeads = leads.rows.filter((q) => (q.lead_status ?? "new") === "new").length;
@@ -27,6 +40,8 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
       {sp.saved === "draft" && <div className="mb-3"><Notice tone="gold">Draft saved. Publish it when you&rsquo;re ready.</Notice></div>}
       {sp.saved === "photos" && <div className="mb-3"><Notice tone="gold">Your ad is saved as a draft. One of its photos is already in another member&rsquo;s ad, so HorseGPT staff will look at both and let you know. To go live now, use different photos.</Notice></div>}
       {sp.featured && <div className="mb-3"><Notice>Thanks. Your ad is featured as soon as the payment goes through.</Notice></div>}
+      <div className="mb-3 empty:hidden"><MineStillForSale ad={ads.rows.find((a) => a.id === sp.ask)} asked={Boolean(sp.ask)} done={sp.done} /></div>
+      {numbers.error && <p role="alert" className="mb-3">Some numbers didn&rsquo;t load. Refresh to try again.</p>}
       <MySales />
       <nav aria-label="My ads sections" className="mb-4 flex gap-2">
         {([["ads", `Ads (${ads.rows.length})`], ["leads", `Questions and leads${newLeads ? ` (${newLeads} new)` : ""}`]] as const).map(([k, l]) => (
@@ -48,16 +63,17 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={TONE[a.status] ?? "neutral"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
-                      {isFeatured(a.featured_until) && <Badge tone="gold">Featured until {new Date(a.featured_until!).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</Badge>}
+                      {isFeatured(a.featured_until) && <Badge tone="gold">Featured until {new Date(a.featured_until!).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })}</Badge>}
                     </div>
                     <h2 className="text-[18px] long-text"><Link href={`/market/${a.id}`} className="text-ink">{a.title}</Link></h2>
-                    <p className="text-[15px] text-muted num">{priceLabel(a.price_cents, a.price_mode, a.kind)} · {a.views.toLocaleString()} views · {perAd.get(a.id) ?? 0} questions · posted {sinceWords(a.created_at)}</p>
+                    <p className="text-[15px] text-muted num">{priceLabel(a.price_cents, a.price_mode, a.kind)} · {a.views.toLocaleString()} views · {perAd.get(a.id) ?? 0} messages · posted {sinceWords(a.created_at)}</p>
                     <div className="flex flex-wrap gap-2">
                       <ButtonLink href={`/market/${a.id}/edit`} size="sm" icon="pencil">Edit</ButtonLink>
                       {(perAd.get(a.id) ?? 0) > 0 && <ButtonLink href="/market/mine?tab=leads" size="sm" variant="ghost">See questions</ButtonLink>}
                     </div>
-                    <StatusButtons id={a.id} options={nextStatuses(a.status)} />
+                    <StatusButtons id={a.id} options={nextStatuses(a.status)} taken={Boolean(byAd.get(a.id)?.taken)} />
                     {a.status === "active" && !isFeatured(a.featured_until) && <div><FeatureForm id={a.id} title={a.title} /></div>}
+                    <MineAdTools ad={a} numbers={byAd.get(a.id)} secret={secretBy.get(a.id)} groups={myBoards} onGroups={new Set(boards.filter((b) => b.listing_id === a.id).map((b) => b.group_id))} />
                   </div>
                 </li>
               ))}

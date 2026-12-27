@@ -11,7 +11,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { stripeReady } from "@features/plans-billing/server";
-import { listMyBills, pageNames, type Invoice } from "@/lib/data/invoices";
+import { billsPayHorseGpt, listMyBills, pageNames, pagesTakingCards, type Invoice } from "@/lib/data/invoices";
 import { dueWords, isOpen, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
 
@@ -20,6 +20,7 @@ export const metadata: Metadata = { title: "Bills" };
 const PROBLEM: Record<string, string> = {
   gone: "That bill isn't on your account.", not_open: "That bill isn't waiting for payment.", off: "Online payment isn't switched on yet. Pay the sender directly.",
   empty: "That bill has nothing to pay.", failed: "Checkout didn't start. Try again in a minute.",
+  no_cards: "They can't be paid by card right now. Pay them directly.",
 };
 
 // Bills made out to me by a barn or a vet. Pay by card (Stripe Checkout, TEST mode) once the sender has sent them.
@@ -28,8 +29,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const tz = await getTz();
   const today = todayIn(tz);
   const bills = await listMyBills();
-  const names = await pageNames(bills.rows.map((b) => b.barnId));
   const open = bills.rows.filter((b) => isOpen(b.status));
+  const [names, cards, toUs] = await Promise.all([pageNames(bills.rows.map((b) => b.barnId)), pagesTakingCards(open.map((b) => b.barnId)), billsPayHorseGpt()]);
   const paid = bills.rows.filter((b) => b.status === "paid");
   const online = stripeReady();
   const from = (b: Invoice) => names.get(b.barnId) ?? "Your barn";
@@ -42,7 +43,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       {sp.problem && <p role="alert" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"><Icon name="alert" className="mt-0.5 text-error" />{PROBLEM[sp.problem] ?? "That didn't work."}</p>}
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Card payments are in test mode.</p>
-        <p className="text-[15px]">Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Paying barn owners directly needs Stripe Connect, which isn&apos;t built yet.</p>
+        <p className="text-[15px]">{toUs ? <>Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Sending it to your barn&apos;s own bank isn&apos;t open yet.</> : <>Use the Stripe test card 4242 4242 4242 4242. No real money moves.</>}</p>
       </Card>
       {bills.state === "missing" ? <NotSwitchedOn what="Bills" /> : bills.state === "error" ? <ErrorState title="Your bills didn't load." body="It may be a weak signal. Reload the page to try again." /> : bills.rows.length === 0 ? (
         <EmptyState icon="doc" title="No bills" body="When a barn or vet sends you a bill, it shows up here, and you can pay it by card." />
@@ -63,7 +64,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                       </div>
                       <p className="text-[15px] text-muted">{dueWords({ status: st, dueOn: b.dueOn, paidOn: b.paidOn }, today, longDate)}{b.notes ? ` · ${b.notes}` : ""}</p>
                       <ul className="grid gap-1 text-[15px]">{b.lines.map((l) => <li key={l.id} className="flex gap-3"><span className="long-text min-w-0 flex-1">{l.description}</span><span className="num">{money(l.cents)}</span></li>)}</ul>
-                      {online ? (
+                      {!cards.has(b.barnId) ? <p className="text-[15px] text-muted">They can&apos;t be paid by card right now. Pay them directly.</p> : online ? (
                         <form method="post" action="/api/billing/invoice-checkout">
                           <input type="hidden" name="invoice" value={b.id} />
                           <Button type="submit" variant="primary" className="w-full md:w-auto" aria-label={`Pay ${money(b.totalCents)} to ${from(b)}`}>Pay {money(b.totalCents)}</Button>

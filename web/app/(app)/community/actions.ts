@@ -7,7 +7,8 @@ import {
   createFundraiser, createListing, deleteFundraiser, deleteListing, enquire, getFundraiser, myId, myPages, ownPhoto,
   setDonationSession, startDonation, updateFundraiser, updateListing, type Done, type ListingInput,
 } from "@/lib/data/community-board";
-import { createGiftCheckout, giftPaymentsReady } from "@features/plans-billing/server";
+import { giftCheckoutParams } from "@features/plans-billing";
+import { createGiftCheckout, giftPaymentsReady, openSellerCheckout, saleTakesCards } from "@features/plans-billing/server";
 
 // Every write from the community screens. Form actions return a plain-words result the form shows (and reads out).
 export type FormResult = { ok: boolean; message: string } | null;
@@ -90,6 +91,8 @@ export async function fundraiserStatusAction(_: FormResult, f: FormData): Promis
   return said(d, close ? "Closed. No new gifts can come in. The page stays up with the thank-you." : "Open again for gifts.");
 }
 
+const NO_CARD_GIFTS = "Card gifts are paused for this fundraiser. Nothing was charged.";
+const NO_CHECKOUT = "Checkout didn't open. Nothing was charged. Try again in a minute.";
 export async function donateAction(_: FormResult, f: FormData): Promise<FormResult> {
   if (!giftPaymentsReady()) return bad("Payments aren't switched on yet. Nothing was charged.");
   const id = uuid(str(f, "id"));
@@ -99,16 +102,22 @@ export async function donateAction(_: FormResult, f: FormData): Promise<FormResu
   if (!cents || cents < 100 || cents > 1_000_000) return bad("Pick an amount between $1 and $10,000.");
   const fr = (await getFundraiser(id)).rows[0];
   if (!fr) return bad("This fundraiser isn't here any more.");
+  if (!(await saleTakesCards("gift", id))) return bad(NO_CARD_GIFTS);
   const gift = await startDonation(id, cents, str(f, "show_name") === "yes", orNull(str(f, "message", 300)));
   if (!gift.ok) return bad(gift.error);
   const base = await origin();
-  const session = await createGiftCheckout({
+  const page = (giftId: string) => ({
     amountCents: cents, name: `Gift to ${fr.title}`,
-    successUrl: `${base}/community/fundraisers/${id}/thanks?gift=${gift.id}&session_id={CHECKOUT_SESSION_ID}`,
+    successUrl: `${base}/community/fundraisers/${id}/thanks?gift=${giftId}&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${base}/community/fundraisers/${id}?canceled=1`,
-    metadata: { donation_id: gift.id, fundraiser_id: id },
+    metadata: { donation_id: giftId, fundraiser_id: id },
   });
-  if (!session?.url) return bad("Checkout didn't open. Nothing was charged. Try again in a minute.");
+  // While seller sign-up is on, the gift goes to the page owner's own Stripe account. Off, it goes on below as always.
+  const toSeller = await openSellerCheckout({ kind: "gift", sale: gift.id, buyer: (await myId()) ?? "", page: (giftId) => giftCheckoutParams(page(giftId)) });
+  if (toSeller && "problem" in toSeller) return bad(toSeller.problem === "no_cards" ? NO_CARD_GIFTS : NO_CHECKOUT);
+  if (toSeller) redirect(toSeller.url);
+  const session = await createGiftCheckout(page(gift.id));
+  if (!session?.url) return bad(NO_CHECKOUT);
   const set = await setDonationSession(gift.id, session.id);
   if (!set.ok) return bad(set.error);
   redirect(session.url);

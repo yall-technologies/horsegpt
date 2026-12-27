@@ -1,5 +1,6 @@
 import "server-only";
 import type { supabaseService } from "@core/supabase/service";
+import { sellerChargePaid } from "./seller-charge-paid";
 import { stripe } from "./stripe-request";
 import {
   judgeLearnSession, periodEndIso, sessionInvoiceId, sessionPaymentIntent, sessionSubscriptionId, type LearnSession, type SessionVerdict,
@@ -21,6 +22,7 @@ export async function applyLearnSession(svc: Svc, session: LearnSession, signedI
       p_payment_intent: sessionPaymentIntent(session), p_livemode: Boolean(session.livemode),
     });
     if (error) throw new Error(`purchase paid: ${error.message}`);
+    await sellerChargePaid(svc, session);
     return { verdict, result: String(data) };
   }
   let sub = session.subscription;
@@ -33,5 +35,6 @@ export async function applyLearnSession(svc: Svc, session: LearnSession, signedI
     p_subscription: subId, p_period_end: periodEndIso(typeof sub === "object" ? sub : null), p_session: session_id, p_livemode: Boolean(session.livemode),
   });
   if (error) throw new Error(`membership paid: ${error.message}`);
+  await sellerChargePaid(svc, session);
   return { verdict, result: String(data) };
 }

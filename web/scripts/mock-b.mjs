@@ -90,6 +90,7 @@ const allowed = (u, k) => u !== ME && cardOf(u, k) && (k === "buddy" || (mode !=
 const entryInfo = (e) => ({ entry_id: e.id, horse_name: e.horse_name, rider: e.rider });
 function rpc(fn, b) {
   switch (fn) {
+    case "sale_takes_cards": return true; // as while seller sign-up is off
     case "fundraiser_progress": return (b.p_ids ?? []).map(progress);
     case "fundraiser_donors": return T.fundraiser_donations.filter((d) => d.fundraiser_id === b.p_fundraiser && d.status === "paid")
       .sort((x, y) => y.paid_at.localeCompare(x.paid_at)).map((d) => ({ id: d.id, name: d.show_name ? name(d.donor_id) : null, amount_cents: d.amount_cents, message: d.message, paid_at: d.paid_at, mine: d.donor_id === ME }));

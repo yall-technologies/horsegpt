@@ -11,7 +11,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { barnTeam, myBarns } from "@/lib/data/barn-team";
-import { barnHorses, listBarnInvoices, listBoardPlans, listUnbilledExpenses } from "@/lib/data/invoices";
+import { barnHorses, billsPayHorseGpt, listBarnInvoices, listBoardPlans, listUnbilledExpenses } from "@/lib/data/invoices";
 import { dueWords, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
 
@@ -23,7 +23,7 @@ const TONE = { draft: "neutral", sent: "teal", overdue: "danger", paid: "ok", vo
 export default async function BarnBilling() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const mine = await myBarns();
+  const [mine, toUs] = await Promise.all([myBarns(), billsPayHorseGpt()]);
   const barns = mine.rows.filter((b) => b.can_see_money);
   const barn = barns[0];
   const months = [0, 1, 2].map((n) => { const d = new Date(`${today.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); const v = `${d.toISOString().slice(0, 7)}-01`; return { value: v, label: monthTitle(v) }; });
@@ -42,7 +42,8 @@ export default async function BarnBilling() {
       <BarnTabs current="billing" />
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Online payments are in test mode.</p>
-        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>
+        <p className="text-[15px]">{toUs ? <>Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Sending it to your own bank isn&apos;t open yet. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</> : <>No real money moves, so nothing reaches your bank yet. Use &quot;Mark paid (cash or check)&quot; for money you actually receive.</>}</p>
+        <p><Link href="/pay/seller" className="inline-flex min-h-11 items-center font-semibold">See my card payments</Link></p>
       </Card>
       {mine.state === "missing" ? <NotSwitchedOn what="Billing" /> : mine.state === "error" ? <ErrorState title="Your barns didn't load." body="It may be a weak signal. Reload the page to try again." /> : !barn ? (
         <EmptyState icon="farm" title="No barn with billing yet" body={<>Billing is for the owner of a farm or business page, or a manager with money access. Set one up on your <Link href="/profiles">profiles page</Link>.</>} />

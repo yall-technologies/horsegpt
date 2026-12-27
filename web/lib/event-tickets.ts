@@ -13,6 +13,20 @@ export type TicketOrderInput = {
 
 export type TicketVerdict = { ok: true; order: TicketOrderInput } | { ok: false; reason: "not_ticket" | "live_mode" | "not_paid" | "wrong_event" | "bad_data" };
 
+export type TicketSale = { ticketId: string; eventId: string; name: string; priceCents: number; qty: number; buyerId: string };
+
+/** The card page for a ticket. The braces stay literal: Stripe fills in the session id. */
+export function ticketCheckoutParams(t: TicketSale, origin: string): Record<string, unknown> {
+  return {
+    mode: "payment",
+    line_items: [{ quantity: t.qty, price_data: { currency: "usd", unit_amount: t.priceCents, product_data: { name: t.name } } }],
+    metadata: { event_id: t.eventId, ticket_id: t.ticketId, kind: "event_ticket", buyer_id: t.buyerId, qty: String(t.qty), ticket_name: t.name.slice(0, 120) },
+    client_reference_id: t.buyerId,
+    success_url: `${origin}/event/${t.eventId}?tab=visit&paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/event/${t.eventId}?tab=visit`,
+  };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isTicketSession = (s: TicketSession | null | undefined) => s?.metadata?.kind === "event_ticket";

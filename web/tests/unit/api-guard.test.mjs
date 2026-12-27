@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   "app/.well-known/apple-app-site-association/route.ts",
   "app/.well-known/assetlinks.json/route.ts",
   "app/api/cron/reminders/route.ts",
+  "app/api/cron/seller-pages/route.ts", // checks the timer's secret
   "app/api/push/send/route.ts", // checks the scheduler's secret
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
@@ -65,7 +66,7 @@ test("every route handler is public on purpose or checks the signed-in member", 
     const src = readFileSync(file, "utf8");
     if (PUBLIC.has(rel)) continue;
     const guarded = /getMe\(|requireApiMember\(|requireApiAdmin\(|requireAdmin\(|\bme\(/.test(src)
-      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport/.test(src);
+      || /checkoutRoute|portalRoute|sellerOpenRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport/.test(src);
     assert.equal(guarded, true, `${rel} has no auth check`);
   }
 });
@@ -86,7 +87,7 @@ test("proxy refuses signed-out member API calls with 401 and leaves webhook, cro
   const src = readFileSync(join(ROOT, "proxy.ts"), "utf8");
   assert.match(src, /PUBLIC_API/);
   assert.match(src, /status: 401/);
-  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share"]) {
+  for (const bit of ["stripe", "reminders", "seller-pages", "calendar-feed", "care-share"]) {
     assert.equal(src.includes(bit), true, bit);
   }
 });

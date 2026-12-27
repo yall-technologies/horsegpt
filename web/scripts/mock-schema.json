@@ -694,7 +694,8 @@
    "terms",
    "buyer_premium_pct",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "video_url"
   ],
   "audit_log": [
    "id",
@@ -1506,7 +1507,9 @@
    "payout_id",
    "paid_out_at",
    "created_at",
-   "payee_id"
+   "payee_id",
+   "seller_charge_id",
+   "card_cost_cents"
   ],
   "crewpay_runs": [
    "id",
@@ -1683,7 +1686,16 @@
    "renews_on",
    "signed_at",
    "order_id",
-   "created_at"
+   "created_at",
+   "title",
+   "body",
+   "terms",
+   "liens",
+   "visit_id",
+   "owner_signed",
+   "owner_signed_at",
+   "other_signed",
+   "other_signed_at"
   ],
   "delegates": [
    "owner_id",
@@ -3428,7 +3440,10 @@
    "kind",
    "payload",
    "status",
-   "created_at"
+   "created_at",
+   "tries",
+   "next_try_at",
+   "last_error"
   ],
   "learn_affiliate_earnings": [
    "id",
@@ -3667,7 +3682,9 @@
    "label",
    "filters",
    "created_at",
-   "last_matched_at"
+   "last_matched_at",
+   "how_often",
+   "last_sent_at"
   ],
   "listing_feature_orders": [
    "id",
@@ -3678,6 +3695,12 @@
    "status",
    "stripe_session_id",
    "paid_at",
+   "created_at"
+  ],
+  "listing_groups": [
+   "id",
+   "listing_id",
+   "group_id",
    "created_at"
   ],
   "listing_inquiries": [
@@ -3703,11 +3726,48 @@
    "review",
    "created_at"
   ],
+  "listing_price_changes": [
+   "id",
+   "listing_id",
+   "old_cents",
+   "new_cents",
+   "created_at"
+  ],
+  "listing_private": [
+   "id",
+   "listing_id",
+   "min_offer_cents",
+   "auto_reply",
+   "note",
+   "updated_at"
+  ],
+  "listing_questions": [
+   "id",
+   "listing_id",
+   "asked_by",
+   "body",
+   "answer",
+   "answered_at",
+   "hidden_at",
+   "created_at"
+  ],
+  "listing_reports": [
+   "id",
+   "listing_id",
+   "reporter",
+   "reason",
+   "note",
+   "status",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
   "listing_saves": [
    "user_id",
    "listing_id",
    "created_at",
-   "row_uuid"
+   "row_uuid",
+   "note"
   ],
   "listings": [
    "id",
@@ -3741,7 +3801,23 @@
    "created_at",
    "updated_at",
    "big_live_at",
-   "owner_page_slug"
+   "owner_page_slug",
+   "audience",
+   "live_at",
+   "bumped_at",
+   "nudged_at",
+   "checked_at",
+   "hidden_at",
+   "hidden_by",
+   "held_at",
+   "parent_ok",
+   "drop_from_cents",
+   "dropped_at",
+   "sold_cents",
+   "sold_at",
+   "hide_sold_price",
+   "lat",
+   "lng"
   ],
   "management_areas": [
    "code",
@@ -3754,6 +3830,85 @@
    "calendar_items",
    "active",
    "row_uuid"
+  ],
+  "market_case_notes": [
+   "id",
+   "order_id",
+   "by_user",
+   "staff",
+   "body",
+   "created_at"
+  ],
+  "market_notices": [
+   "id",
+   "user_id",
+   "kind",
+   "about",
+   "detail",
+   "created_at"
+  ],
+  "market_offers": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "seller_id",
+   "from_buyer",
+   "amount_cents",
+   "deposit_cents",
+   "note",
+   "status",
+   "answers",
+   "too_low",
+   "sent_at",
+   "expires_at",
+   "answered_at",
+   "created_at"
+  ],
+  "market_payments": [
+   "id",
+   "order_id",
+   "payer_id",
+   "amount_cents",
+   "currency",
+   "stripe_session_id",
+   "payment_intent",
+   "status",
+   "refunded_at",
+   "created_at"
+  ],
+  "market_saver_prices": [
+   "id",
+   "listing_id",
+   "amount_cents",
+   "expires_at",
+   "created_at"
+  ],
+  "market_visits": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "seller_id",
+   "kind",
+   "starts_at",
+   "ends_at",
+   "who",
+   "note",
+   "status",
+   "answer",
+   "created_at"
+  ],
+  "market_wants": [
+   "id",
+   "user_id",
+   "title",
+   "body",
+   "filters",
+   "state",
+   "status",
+   "closes_at",
+   "last_sent_at",
+   "created_at",
+   "updated_at"
   ],
   "match_candidates": [
    "id",
@@ -4160,7 +4315,19 @@
    "stripe_account_id",
    "onboarding_gate",
    "payouts_held",
-   "created_at"
+   "created_at",
+   "stripe_state",
+   "stripe_needs",
+   "stripe_due_at",
+   "stripe_asked_at",
+   "parent_asked_at",
+   "opened_by",
+   "opened_at",
+   "stripe_past",
+   "opens_on",
+   "opens",
+   "payout_wait_on",
+   "payout_wait_days"
   ],
   "pay_intents": [
    "id",
@@ -5426,6 +5593,28 @@
    "household_key",
    "created_at"
   ],
+  "seller_charges": [
+   "id",
+   "kind",
+   "item_id",
+   "sale_id",
+   "buyer_id",
+   "seller_id",
+   "stripe_account",
+   "costs_paid_by",
+   "qty",
+   "amount_cents",
+   "cut_cents",
+   "card_cost_cents",
+   "currency",
+   "state",
+   "session_id",
+   "payment_intent",
+   "subscription_id",
+   "expires_at",
+   "created_at",
+   "paid_at"
+  ],
   "seller_reviews": [
    "id",
    "seller_id",
@@ -5521,6 +5710,105 @@
    "status",
    "created_at",
    "revoked_at"
+  ],
+  "shop_codes": [
+   "id",
+   "shop_id",
+   "code",
+   "percent_off",
+   "cents_off",
+   "ends_at",
+   "uses_max",
+   "uses",
+   "off",
+   "created_at"
+  ],
+  "shop_order_lines": [
+   "id",
+   "order_id",
+   "product_id",
+   "variant_id",
+   "title",
+   "qty",
+   "taken",
+   "price_cents"
+  ],
+  "shop_orders": [
+   "id",
+   "shop_id",
+   "number",
+   "buyer_id",
+   "buyer_name",
+   "sold_by",
+   "kind",
+   "status",
+   "paid",
+   "pay_how",
+   "pickup",
+   "ship_to",
+   "carrier",
+   "tracking",
+   "note",
+   "items_cents",
+   "off_cents",
+   "ship_cents",
+   "total_cents",
+   "code_id",
+   "deal_id",
+   "offline_key",
+   "placed_at",
+   "sold_at",
+   "created_at"
+  ],
+  "shop_products": [
+   "id",
+   "shop_id",
+   "title",
+   "body",
+   "category",
+   "photos",
+   "options_name",
+   "status",
+   "search",
+   "created_at",
+   "updated_at"
+  ],
+  "shop_reorders": [
+   "id",
+   "user_id",
+   "product_id",
+   "every_days",
+   "next_on",
+   "created_at"
+  ],
+  "shop_variants": [
+   "id",
+   "product_id",
+   "label",
+   "price_cents",
+   "stock",
+   "sku",
+   "place",
+   "gone",
+   "low_told_at"
+  ],
+  "shops": [
+   "id",
+   "owner_id",
+   "profile_id",
+   "name",
+   "about",
+   "logo_path",
+   "pickup_note",
+   "how_to_pay",
+   "returns_note",
+   "pickup",
+   "ships",
+   "ship_cents",
+   "free_ship_cents",
+   "open",
+   "next_no",
+   "created_at"
   ],
   "show_day_plans": [
    "id",
@@ -6101,7 +6389,26 @@
    "released_by",
    "problem_at",
    "problem_by",
-   "problem_reason"
+   "problem_reason",
+   "done_at",
+   "cancelled_at",
+   "kind",
+   "offer_id",
+   "lot_id",
+   "deposit_cents",
+   "terms",
+   "deposit_at",
+   "sent_money_at",
+   "got_money_at",
+   "handed_at",
+   "got_item_at",
+   "cancelled_by",
+   "cancel_asked_at",
+   "cancel_asked_by",
+   "cancel_reason",
+   "staff_asked_at",
+   "refund_due_at",
+   "refund_reason"
   ],
   "training_logs": [
    "id",
@@ -6535,7 +6842,8 @@
    "status",
    "attempts",
    "next_retry_at",
-   "created_at"
+   "created_at",
+   "account"
   ],
   "wiki_dirty": [
    "sk",
@@ -6931,6 +7239,32 @@
     "type": "trigger"
    }
   ],
+  "ad_cleared": [
+   {
+    "args": [
+     "p_seller",
+     "p_ok"
+    ],
+    "required": [
+     "p_seller",
+     "p_ok"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ad_content": [
+   {
+    "args": [
+     "l"
+    ],
+    "required": [
+     "l"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "ad_photo_check_on": [
    {
     "args": [],
@@ -6996,6 +7330,14 @@
      "listing_id",
      "owner_id"
     ]
+   }
+  ],
+  "ad_up_days": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "add_business_days": [
@@ -8063,6 +8405,32 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_seller_start_over": [
+   {
+    "args": [
+     "p_user",
+     "p_reason"
+    ],
+    "required": [
+     "p_user",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_seller_view": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "admin_set_ai_account_key": [
@@ -9805,6 +10173,18 @@
     "type": "uuid"
    }
   ],
+  "bill_takes_cards": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "billing_cancel_on_account_delete": [
    {
     "args": [],
@@ -10609,6 +10989,30 @@
     "type": "boolean"
    }
   ],
+  "can_see_shop": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "can_see_shop_order": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_see_upload": [
    {
     "args": [
@@ -10947,6 +11351,20 @@
      "assignees",
      "record_kind"
     ]
+   }
+  ],
+  "case_note_quiet": [
+   {
+    "args": [
+     "p_order",
+     "p_by"
+    ],
+    "required": [
+     "p_order",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "cash_account": [
@@ -12023,6 +12441,52 @@
     "type": "integer"
    }
   ],
+  "commission_park": [
+   {
+    "args": [
+     "p_key",
+     "p_payload",
+     "p_tries",
+     "p_error"
+    ],
+    "required": [
+     "p_key",
+     "p_payload",
+     "p_tries",
+     "p_error"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "commission_park_spent": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "commission_run_again": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "commission_wait": [
+   {
+    "args": [
+     "p_tries"
+    ],
+    "required": [
+     "p_tries"
+    ],
+    "returns": "value",
+    "type": "interval"
+   }
+  ],
   "community_name": [
    {
     "args": [
@@ -12327,6 +12791,37 @@
     "required": [],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "deal_paper_sign": [
+   {
+    "args": [
+     "p_paper",
+     "p_name",
+     "p_words"
+    ],
+    "required": [
+     "p_paper",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "deal_paper_terms": [
+   {
+    "args": [
+     "p_paper",
+     "p_terms",
+     "p_liens"
+    ],
+    "required": [
+     "p_paper",
+     "p_terms",
+     "p_liens"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "directory_holder": [
@@ -14704,7 +15199,23 @@
     "type": "trigger"
    }
   ],
+  "guard_listing_minor": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_log_rider": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_lot_ad": [
    {
     "args": [],
     "required": [],
@@ -14760,6 +15271,30 @@
     "type": "trigger"
    }
   ],
+  "guard_quiet_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_refund_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_sale_host": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_saved_alerts": [
    {
     "args": [],
@@ -14768,7 +15303,31 @@
     "type": "trigger"
    }
   ],
+  "guard_seller_account": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_seller_answers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_seller_review": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_seller_switch": [
    {
     "args": [],
     "required": [],
@@ -14979,6 +15538,31 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "guardian_teen_market": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "title",
+     "link",
+     "sub",
+     "state",
+     "cents",
+     "who",
+     "wrote",
+     "note",
+     "answer"
+    ]
    }
   ],
   "guardian_update_child": [
@@ -15898,6 +16482,18 @@
     "type": "boolean"
    }
   ],
+  "in_market_deal": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ingest_tick": [
    {
     "args": [
@@ -15922,6 +16518,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "inquiry_quiet": [
+   {
+    "args": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "required": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "inventory_low": [
@@ -16276,6 +16886,18 @@
    }
   ],
   "is_minor_account": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_my_child": [
    {
     "args": [
      "p_user"
@@ -17169,6 +17791,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "lane4_outbox_wait": [
+   {
+    "args": [
+     "p_id",
+     "p_error"
+    ],
+    "required": [
+     "p_id",
+     "p_error"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "lane4_pool_guard": [
@@ -18465,6 +19101,32 @@
     "type": "uuid"
    }
   ],
+  "listing_first_reply": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "listing_groups_set": [
+   {
+    "args": [
+     "p_listing",
+     "p_groups"
+    ],
+    "required": [
+     "p_listing",
+     "p_groups"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "listing_has_chip": [
    {
     "args": [
@@ -18503,6 +19165,20 @@
     "type": "boolean"
    }
   ],
+  "listing_open_to": [
+   {
+    "args": [
+     "p_listing",
+     "p_user"
+    ],
+    "required": [
+     "p_listing",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "listing_owner_page_set": [
    {
     "args": [
@@ -18534,6 +19210,20 @@
     ]
    }
   ],
+  "listing_parent_answer": [
+   {
+    "args": [
+     "p_listing",
+     "p_yes"
+    ],
+    "required": [
+     "p_listing",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "listing_photo_visible": [
    {
     "args": [
@@ -18544,6 +19234,146 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "listing_private_save": [
+   {
+    "args": [
+     "p_listing",
+     "p"
+    ],
+    "required": [
+     "p_listing",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_question_answer": [
+   {
+    "args": [
+     "p_question",
+     "p_answer"
+    ],
+    "required": [
+     "p_question",
+     "p_answer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_question_ask": [
+   {
+    "args": [
+     "p_listing",
+     "p_body"
+    ],
+    "required": [
+     "p_listing",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "listing_question_drop": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_questions_list": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "answer",
+     "asked_name",
+     "mine",
+     "can_answer",
+     "can_drop",
+     "created_at"
+    ]
+   }
+  ],
+  "listing_report": [
+   {
+    "args": [
+     "p_listing",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_listing",
+     "p_reason",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_report_decide": [
+   {
+    "args": [
+     "p_listing",
+     "p_keep",
+     "p_reason"
+    ],
+    "required": [
+     "p_listing",
+     "p_keep",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_reports_open": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "listing_id",
+     "title",
+     "seller",
+     "hidden",
+     "reports",
+     "reasons",
+     "notes",
+     "first_at"
+    ]
+   }
+  ],
+  "listing_section": [
+   {
+    "args": [
+     "p_kind",
+     "p_details"
+    ],
+    "required": [
+     "p_kind",
+     "p_details"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "listing_shared_records": [
@@ -18563,6 +19393,20 @@
      "title",
      "on_date"
     ]
+   }
+  ],
+  "listing_touch": [
+   {
+    "args": [
+     "p_listing",
+     "p_what"
+    ],
+    "required": [
+     "p_listing",
+     "p_what"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "live_class_board": [
@@ -18608,6 +19452,18 @@
     "type": "trigger"
    }
   ],
+  "lot_ad_ok": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "luhn_ok": [
    {
     "args": [
@@ -18649,6 +19505,317 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "market_acts_for": [
+   {
+    "args": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "required": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_ad_fits": [
+   {
+    "args": [
+     "l",
+     "f",
+     "p_user"
+    ],
+    "required": [
+     "l",
+     "f",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_alerts_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_buy": [
+   {
+    "args": [
+     "p_listing",
+     "p_special",
+     "p_seen"
+    ],
+    "required": [
+     "p_listing",
+     "p_special"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_case_close": [
+   {
+    "args": [
+     "p_order",
+     "p_words"
+    ],
+    "required": [
+     "p_order",
+     "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_case_list": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "by_name",
+     "mine",
+     "staff",
+     "created_at"
+    ]
+   }
+  ],
+  "market_case_move": [
+   {
+    "args": [
+     "p_order",
+     "p_sorted"
+    ],
+    "required": [
+     "p_order",
+     "p_sorted"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_case_say": [
+   {
+    "args": [
+     "p_order",
+     "p_body",
+     "p_open"
+    ],
+    "required": [
+     "p_order",
+     "p_body",
+     "p_open"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_cancel": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_deal_open": [
+   {
+    "args": [
+     "p_listing",
+     "p_buyer",
+     "p_cents",
+     "p_kind",
+     "p_offer",
+     "p_lot",
+     "p_deposit",
+     "p_terms"
+    ],
+    "required": [
+     "p_listing",
+     "p_buyer",
+     "p_cents",
+     "p_kind",
+     "p_offer",
+     "p_lot",
+     "p_deposit",
+     "p_terms"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_deal_reopen": [
+   {
+    "args": [
+     "p_listing",
+     "p_status"
+    ],
+    "required": [
+     "p_listing",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_sold": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_step": [
+   {
+    "args": [
+     "p_order",
+     "p_step"
+    ],
+    "required": [
+     "p_order",
+     "p_step"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_deals_list": [
+   {
+    "args": [
+     "p_order",
+     "p_cases"
+    ],
+    "required": [
+     "p_order",
+     "p_cases"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "listing_id",
+     "title",
+     "photo_path",
+     "horse_id",
+     "amount_cents",
+     "deposit_cents",
+     "terms",
+     "status",
+     "side",
+     "other_id",
+     "other_name",
+     "other_minor",
+     "created_at",
+     "deposit_at",
+     "sent_money_at",
+     "got_money_at",
+     "handed_at",
+     "got_item_at",
+     "done_at",
+     "cancelled_at",
+     "cancel_reason",
+     "cancel_asked_at",
+     "cancel_asked_mine",
+     "quiet",
+     "released_at",
+     "problem_at",
+     "problem_mine",
+     "problem_reason",
+     "staff_asked_at",
+     "refund_due_at",
+     "refund_reason",
+     "paper_id",
+     "paper_status",
+     "reviewed",
+     "handover"
+    ]
+   }
+  ],
+  "market_fee_bps": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "title",
+     "price_cents",
+     "price_mode",
+     "breed",
+     "sex",
+     "color",
+     "foal_year",
+     "city",
+     "state",
+     "photo_path",
+     "featured",
+     "saved",
+     "seller_label",
+     "created_at",
+     "category",
+     "was_cents",
+     "sold_at",
+     "has_video",
+     "shares_records",
+     "miles",
+     "total_count"
+    ]
+   }
+  ],
+  "market_hand_over": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "market_listing": [
@@ -18704,6 +19871,251 @@
     ]
    }
   ],
+  "market_may_buy": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "row",
+    "type": "horsegpt.listings"
+   }
+  ],
+  "market_miles": [
+   {
+    "args": [
+     "a_lat",
+     "a_lng",
+     "b_lat",
+     "b_lng"
+    ],
+    "required": [
+     "a_lat",
+     "a_lng",
+     "b_lat",
+     "b_lng"
+    ],
+    "returns": "value",
+    "type": "double precision"
+   }
+  ],
+  "market_minute_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_num": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "market_offer_answer": [
+   {
+    "args": [
+     "p_offer",
+     "p_answer",
+     "p_cents",
+     "p_note"
+    ],
+    "required": [
+     "p_offer",
+     "p_answer",
+     "p_cents",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_offer_make": [
+   {
+    "args": [
+     "p_listing",
+     "p_cents",
+     "p_note",
+     "p_deposit"
+    ],
+    "required": [
+     "p_listing",
+     "p_cents",
+     "p_note",
+     "p_deposit"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_offer_parent": [
+   {
+    "args": [
+     "p_offer",
+     "p_yes"
+    ],
+    "required": [
+     "p_offer",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_offer_tell": [
+   {
+    "args": [
+     "p_offer"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_offers_list": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "listing_id",
+     "title",
+     "photo_path",
+     "asking_cents",
+     "amount_cents",
+     "deposit_cents",
+     "note",
+     "status",
+     "mine",
+     "from_buyer",
+     "my_turn",
+     "other_label",
+     "expires_at",
+     "created_at",
+     "order_id"
+    ]
+   }
+  ],
+  "market_paper_fill": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_paper_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_paper_words": [
+   {
+    "args": [
+     "p_key",
+     "p"
+    ],
+    "required": [
+     "p_key",
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_parent_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "what",
+     "id",
+     "listing_id",
+     "title",
+     "cents",
+     "child",
+     "at"
+    ]
+   }
+  ],
+  "market_quiet": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_quiet_line": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_quiet_me": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_refund_done": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "market_search": [
    {
     "args": [
@@ -18745,12 +20157,126 @@
     ]
    }
   ],
+  "market_special_send": [
+   {
+    "args": [
+     "p_listing",
+     "p_cents"
+    ],
+    "required": [
+     "p_listing",
+     "p_cents"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_tell_parents": [
+   {
+    "args": [
+     "p_minor",
+     "p_title",
+     "p_link",
+     "p_ref",
+     "p_body"
+    ],
+    "required": [
+     "p_minor",
+     "p_title",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "market_tick": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "market_usual_price": [
+   {
+    "args": [
+     "p_kind",
+     "p_details",
+     "p_breed",
+     "p_sex",
+     "p_foal_year"
+    ],
+    "required": [
+     "p_kind",
+     "p_details",
+     "p_breed",
+     "p_sex",
+     "p_foal_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "low_cents",
+     "middle_cents",
+     "high_cents"
+    ]
+   }
+  ],
+  "market_visit_answer": [
+   {
+    "args": [
+     "p_visit",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_visit",
+     "p_answer",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_visit_ask": [
+   {
+    "args": [
+     "p_listing",
+     "p"
+    ],
+    "required": [
+     "p_listing",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_visits_list": [
+   {
+    "args": [
+     "p_kids"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "listing_id",
+     "title",
+     "kind",
+     "starts_at",
+     "ends_at",
+     "who",
+     "note",
+     "status",
+     "answer",
+     "mine",
+     "other_label",
+     "paper_id"
+    ]
    }
   ],
   "match_record_veto": [
@@ -19295,6 +20821,27 @@
      "kind",
      "expense_cents",
      "income_cents"
+    ]
+   }
+  ],
+  "my_ad_numbers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "listing_id",
+     "saves",
+     "questions",
+     "offers",
+     "best_cents",
+     "waiting",
+     "can_top",
+     "still",
+     "parent_ok",
+     "held",
+     "taken"
     ]
    }
   ],
@@ -20074,6 +21621,14 @@
      "note",
      "updated_at"
     ]
+   }
+  ],
+  "note_price_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "note_set": [
@@ -21966,6 +23521,28 @@
     "type": "boolean"
    }
   ],
+  "record_market_payment": [
+   {
+    "args": [
+     "p_session",
+     "p_order",
+     "p_payer",
+     "p_cents",
+     "p_currency",
+     "p_intent"
+    ],
+    "required": [
+     "p_session",
+     "p_order",
+     "p_payer",
+     "p_cents",
+     "p_currency",
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -22210,6 +23787,18 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "refund_market_payment": [
+   {
+    "args": [
+     "p_intent"
+    ],
+    "required": [
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "refund_ticket_order": [
@@ -23387,6 +24976,20 @@
     "type": "uuid"
    }
   ],
+  "sale_takes_cards": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [
@@ -23474,6 +25077,163 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "seller_answer": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "seller_charge_good": [
+   {
+    "args": [
+     "c"
+    ],
+    "required": [
+     "c"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "seller_charge_view": [
+   {
+    "args": [
+     "c"
+    ],
+    "required": [
+     "c"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "seller_cleared": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "seller_holder_ok": [
+   {
+    "args": [
+     "p_user",
+     "p_by"
+    ],
+    "required": [
+     "p_user",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "seller_of": [
+   {
+    "args": [
+     "p_child"
+    ],
+    "required": [
+     "p_child"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_of_sale": [
+   {
+    "args": [
+     "p_kind",
+     "p_item"
+    ],
+    "required": [
+     "p_kind",
+     "p_item"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_parts_missing": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "seller_row_of": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_signup_ask": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "seller_signup_open": [
+   {
+    "args": [
+     "p_child",
+     "p_again"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_signup_view": [
+   {
+    "args": [
+     "p_child"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "seller_stuck": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "seller_switch_problem": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "service_affiliate_events_since": [
@@ -24130,6 +25890,353 @@
      "owner_name",
      "expires_at"
     ]
+   }
+  ],
+  "shop_add_lines": [
+   {
+    "args": [
+     "p_order",
+     "p_lines"
+    ],
+    "required": [
+     "p_order",
+     "p_lines"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_basket": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "code_id"
+    ]
+   }
+  ],
+  "shop_booth_sale": [
+   {
+    "args": [
+     "p_shop",
+     "p_key",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_key",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_booth_undo": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_code_save": [
+   {
+    "args": [
+     "p_shop",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "shop_id",
+     "shop_name",
+     "title",
+     "category",
+     "photo_path",
+     "low_cents",
+     "high_cents",
+     "sold_out",
+     "ships",
+     "total"
+    ]
+   }
+  ],
+  "shop_follow_deal": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "shop_is_mine": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "shop_numbers": [
+   {
+    "args": [
+     "p_shop",
+     "p_days"
+    ],
+    "required": [
+     "p_shop",
+     "p_days"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "online_cents",
+     "booth_cents",
+     "orders",
+     "to_do",
+     "best"
+    ]
+   }
+  ],
+  "shop_order_move": [
+   {
+    "args": [
+     "p_order",
+     "p_to",
+     "p_carrier",
+     "p_tracking"
+    ],
+    "required": [
+     "p_order",
+     "p_to",
+     "p_carrier",
+     "p_tracking"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_order_parent": [
+   {
+    "args": [
+     "p_order",
+     "p_yes"
+    ],
+    "required": [
+     "p_order",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_order_place": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_order_start": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_orders_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "number",
+     "shop_id",
+     "shop_name",
+     "kind",
+     "status",
+     "paid",
+     "pay_how",
+     "buyer",
+     "pickup",
+     "ship_to",
+     "carrier",
+     "tracking",
+     "note",
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "deal_id",
+     "deal_problem",
+     "sold_at",
+     "lines"
+    ]
+   }
+  ],
+  "shop_product_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_product",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_product",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_put_back": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_reminders_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "shop_reorder_set": [
+   {
+    "args": [
+     "p_product",
+     "p_days"
+    ],
+    "required": [
+     "p_product",
+     "p_days"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_save": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_stock_set": [
+   {
+    "args": [
+     "p_variant",
+     "p_stock"
+    ],
+    "required": [
+     "p_variant",
+     "p_stock"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_take_stock": [
+   {
+    "args": [
+     "p_order",
+     "p_strict"
+    ],
+    "required": [
+     "p_order",
+     "p_strict"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_takes_cards": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "show_day_steps": [
@@ -25771,6 +27878,179 @@
     ]
    }
   ],
+  "svc_seller_account": [
+   {
+    "args": [
+     "p_row",
+     "p_by"
+    ],
+    "required": [
+     "p_row"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_account_known": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_seller_charge_closed": [
+   {
+    "args": [
+     "p_charge"
+    ],
+    "required": [
+     "p_charge"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_seller_charge_open": [
+   {
+    "args": [
+     "p_kind",
+     "p_sale",
+     "p_buyer",
+     "p_qty"
+    ],
+    "required": [
+     "p_kind",
+     "p_sale",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "svc_seller_charge_paid": [
+   {
+    "args": [
+     "p_charge",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_subscription"
+    ],
+    "required": [
+     "p_charge",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_subscription"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_charge_saved": [
+   {
+    "args": [
+     "p_charge",
+     "p_session"
+    ],
+    "required": [
+     "p_charge",
+     "p_session"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_seller_charges_to_close": [
+   {
+    "args": [
+     "p_most",
+     "p_skip"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "session_id"
+    ]
+   }
+  ],
+  "svc_seller_opened": [
+   {
+    "args": [
+     "p_row"
+    ],
+    "required": [
+     "p_row"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_save": [
+   {
+    "args": [
+     "p_row",
+     "p_account",
+     "p_by"
+    ],
+    "required": [
+     "p_row",
+     "p_account",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_status": [
+   {
+    "args": [
+     "p_account",
+     "p_row",
+     "p_by",
+     "p_state",
+     "p_needs",
+     "p_due",
+     "p_asked",
+     "p_reason"
+    ],
+    "required": [
+     "p_account",
+     "p_row",
+     "p_by",
+     "p_state",
+     "p_needs",
+     "p_due",
+     "p_asked",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_wait_set": [
+   {
+    "args": [
+     "p_account",
+     "p_days"
+    ],
+    "required": [
+     "p_account",
+     "p_days"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "svc_source_upsert": [
    {
     "args": [
@@ -26089,6 +28369,26 @@
     "type": "void"
    }
   ],
+  "tell_staff": [
+   {
+    "args": [
+     "p_kind",
+     "p_key",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_kind",
+     "p_key",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "tell_tie_waiting": [
    {
     "args": [],
@@ -26295,6 +28595,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "tradingpost_refund": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "tradingpost_release": [
@@ -26752,6 +29066,76 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "want_answer": [
+   {
+    "args": [
+     "p_want",
+     "p_listing",
+     "p_body"
+    ],
+    "required": [
+     "p_want",
+     "p_listing",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "want_close": [
+   {
+    "args": [
+     "p_id",
+     "p_found"
+    ],
+    "required": [
+     "p_id",
+     "p_found"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "want_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "wants_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "body",
+     "filters",
+     "state",
+     "status",
+     "mine",
+     "by_label",
+     "created_at",
+     "closes_at",
+     "my_ads",
+     "ads"
+    ]
    }
   ],
   "watch_history_clear": [
