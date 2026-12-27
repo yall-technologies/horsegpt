@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CallVetProvider } from "@/components/health/call-vet";
 import { FootChart, FootLogForm } from "@/components/health/foot-log";
 import { GrazingHelper } from "@/components/health/grazing-helper";
 import { LaminitisChecker } from "@/components/health/laminitis-checker";
@@ -9,14 +10,14 @@ import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
-import { ENDO_GUIDE, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, footFlags, obelFor, testReminder } from "@/lib/laminitis";
+import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, footFlags, obelFor, testReminder } from "@/lib/laminitis";
 import { getTz } from "@core/config/tz";
 
 import { need } from "@core/data/need";
 import { HorseOptions } from "@/components/horses/horse-options";
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 
-const TONE = { low: "ok", watch: "warn", high: "warn", now: "danger" } as const;
+const TONE = { none: "neutral", low: "neutral", watch: "warn", high: "warn", now: "danger" } as const;
 
 export default async function LaminitisPage({ searchParams }: { searchParams: Promise<{ horse?: string }> }) {
   const sp = await searchParams;
@@ -26,12 +27,13 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const horse = horses.find((h) => h.id === sp.horse) ?? horses[0] ?? null;
   const [checks, logs] = horse ? await Promise.all([listLaminitisChecks(horse.id), listFootLogs(horse.id)]) : [{ rows: [], state: "ok" as const }, { rows: [], state: "ok" as const }];
   const lastTest = checks.rows.map((c) => c.endocrineTestedOn).filter((d): d is string => !!d).sort().pop() ?? null;
-  const atRisk = checks.rows.some((c) => c.risks.length > 0 || c.level !== "low");
-  const reminder = horse ? testReminder(lastTest, today, atRisk || checks.rows.length === 0) : null;
+  // Only a blood test date quiets this. A saved check never does: an empty one proves nothing, and any tick is a reason to ask.
+  const reminder = horse ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
+  const leftOut = logsNew[0] ? feetLeftOut(logsNew[0].feet) : [];
   return (
-    <>
+    <CallVetProvider feet={flags.some((f) => f.level === "call")}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
@@ -53,7 +55,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
               <FootChart logs={logs.rows} />
               <div className="grid gap-2">
                 {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
-                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): nothing stronger or warmer than normal.</p>}
+                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): <span>{FEET_CALM}</span></p>}
+                {leftOut.length > 0 && <p className="rounded-[12px] border border-line bg-card p-3"><span className="font-semibold">Not fully checked:</span> {leftOut.map((f, i) => <span key={f}>{i > 0 && ", "}<span>{f}</span></span>)}</p>}
               </div>
             </div>
           )}
@@ -104,7 +107,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
           <ul className="grid gap-2 pl-1">{LAMINITIS_NUMBER_SOURCES.map((s) => <li key={s.supports} className="text-[15px]">{s.supports}. <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a> <span className="text-muted">({s.status})</span></li>)}</ul>
         </details>
       </section>
-    </>
+    </CallVetProvider>
   );
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import type { TagView } from "../domain/tag-view";
 
@@ -12,6 +13,6 @@ export async function openTag(token: string): Promise<{ view: TagView; photoUrl:
   if (error) return "down";
   if (!data) return null;
   const view = data as TagView;
-  const link = view.photo ? await svc.storage.from("photos").createSignedUrl(view.photo, PHOTO_SECONDS) : null;
+  const link = view.photo && plainPath(view.photo) ? await svc.storage.from("photos").createSignedUrl(view.photo, PHOTO_SECONDS) : null;
   return { view, photoUrl: link?.data?.signedUrl ?? null };
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import { printOfImage } from "./print-of-image";
 
@@ -9,6 +10,7 @@ type Service = NonNullable<ReturnType<typeof supabaseService>>;
 
 // The row goes in first: from then on the member can't swap the file, so what is read is what buyers see.
 async function readOne(sb: Service, p: AdPhoto) {
+  if (!plainPath(p.path)) return;
   const { error } = await sb.from("listing_photo_hashes").upsert(p, { onConflict: "path", ignoreDuplicates: true });
   if (error) return;
   const { data } = await sb.storage.from(BUCKET).download(p.path);

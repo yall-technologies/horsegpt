@@ -210,9 +210,10 @@ await check("members write photos only in their own folder", async () => {
   await as("authenticated", a);
   await db.query(`insert into storage.objects (bucket_id, name) values ('photos', $1)`, [`${a}/me.jpg`]);
   await mustFail(`insert into storage.objects (bucket_id, name) values ('photos', $1)`, [`${b}/fake.jpg`], /row-level security/);
+  await db.query(`update horsegpt.accounts set photo_path = $2 where user_id = $1`, [a, `${a}/me.jpg`]);
   await as("authenticated", b);
   const seen = await db.query(`select count(*)::int n from storage.objects where bucket_id = 'photos'`);
-  if (seen.rows[0].n !== 1) throw new Error("member cannot view another member's photo");
+  if (seen.rows[0].n !== 1) throw new Error("member cannot view another member's profile photo");
   const del = await db.query(`delete from storage.objects where name = $1`, [`${a}/me.jpg`]);
   if (del.rowCount !== 0) throw new Error("B deleted A's photo");
 });

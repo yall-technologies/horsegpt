@@ -1,0 +1,12 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/small-test-change
+roadmap_item: S-4-02-04
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in process proof covers it"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "68c13a107fcf6c29be8abfaab54fa978a92137ac"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DSNSJXSXdg8KjiLsBj6m8UF", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "verdict": "VERIFIED for commit 68c13a107fcf6c29be8abfaab54fa978a92137ac", "signs": ["web/scripts/rls-test/part-1.mjs"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DRzehyF3192rqy1XSADMpWp", "commit": "68c13a107fcf6c29be8abfaab54fa978a92137ac"}]}
