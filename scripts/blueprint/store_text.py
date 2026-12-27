@@ -64,7 +64,7 @@ DESCRIPTION: dict[str, str] = {
     "acrebook": "See ranch, pasture and arena parcels on one map.",
     "hayfield": "Track hay lots from standing grass to stored bales.",
     "homestead": "Keep ranch house and home places on the graph.",
-    "barnpets": "Barn dogs, cats and other companions on the same animal UUID.",
+    "barnpets": "Dogs, cats and small animals: shots, a sitter's care sheet and a lost pet list.",
     "safehaven": "Rescue intake, holds and placement for horses that need a home.",
     "ranchwatch": "Tanks, fences, gates, power and fuel, with one list of what needs a look.",
     "barnkit": "Tack, tools and barn gear checked in and out.",

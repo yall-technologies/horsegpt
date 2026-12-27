@@ -4,6 +4,7 @@ import { todayIn } from "@/lib/care-dates";
 import { landRights } from "@/lib/data/land-rights";
 import { memberNames } from "@/lib/data/member-names";
 import { getTz } from "@core/config/tz";
+import { getLang } from "@core/i18n/server";
 import { db } from "@core/data/db";
 import { openFiles } from "@core/data/keep-file";
 import { loadRows } from "@core/data/safe";
@@ -15,7 +16,7 @@ import { COLS, type Care, type Pet, type Private } from "./rows";
 /** One pet. Anyone allowed to see its page gets the page; its care and private notes come back only for its people and a sitter during the sit. */
 export const loadPet = cache(async (id: string) => {
   if (!isUuid(id)) return null;
-  const [{ sb }, tz, rights, kinds] = await Promise.all([db(), getTz(), landRights(), loadKinds()]);
+  const [{ sb }, tz, lang, rights, kinds] = await Promise.all([db(), getTz(), getLang(), landRights(), loadKinds()]);
   const [pet, own, care, may] = await Promise.all([
     loadRows<Pet>(sb.from("barnpets_animals").select(COLS.pet).eq("id", id).limit(1)),
     loadRows<Private>(sb.from("barnpets_private").select(COLS.private).eq("pet_id", id).limit(1)),
@@ -27,7 +28,7 @@ export const loadPet = cache(async (id: string) => {
   const [photos, names] = await Promise.all([openFiles([p.photo_path]), memberNames([p.owner_id, ...care.rows.map((c) => c.logged_by)])]);
   const due = care.rows.filter((c) => !c.closed_at && c.next_due_on).sort((a, b) => String(a.next_due_on).localeCompare(String(b.next_due_on)));
   return {
-    p, today: todayIn(tz), tz, kinds, photo: p.photo_path ? photos.get(p.photo_path) ?? null : null, names, mine: p.owner_id === rights.me, me: rights.me, mayEdit: rights.may(p), mayCare: may.data === true,
+    p, today: todayIn(tz), tz, lang, kinds, photo: p.photo_path ? photos.get(p.photo_path) ?? null : null, names, mine: p.owner_id === rights.me, me: rights.me, mayEdit: rights.may(p), mayCare: may.data === true,
     own: own.rows[0] ?? null, due, history: care.rows.filter((c) => c.done_on), failed: own.state === "error" || care.state === "error" || Boolean(may.error),
   };
 });

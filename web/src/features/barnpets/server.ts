@@ -1,3 +1,6 @@
 import "server-only";
 export { HomePage, homeMetadata } from "./components/home-page";
-export { loadHome } from "./services/load-home";
+export { NewPetPage, newPetMetadata } from "./components/new-pet-page";
+export { PetPage, petMetadata } from "./components/pet-page";
+export { LostPage, lostMetadata } from "./components/lost-page";
+export { SittingPage, sittingMetadata } from "./components/sitting-page";
