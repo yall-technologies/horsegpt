@@ -274,7 +274,7 @@ grant execute on function horsegpt.fund_application_save(uuid, jsonb), horsegpt.
   horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
-  ('fund_applications', 'id', '{id}', 'financial_ledger_entry', 'fund_application', null, null, 'created_by', 'belongs_to', true, true, 'An application for a loan, grant or scholarship, made a node when first looked up'),
+  ('fund_applications', 'id', '{id}', 'financial_ledger_entry', 'fund_application', null, null, 'created_by', 'belongs_to', true, true, 'An application for a farm help program, made a node when first looked up'),
   ('fund_application_items', 'id', '{id}', 'financial_ledger_entry', 'fund_application_item', null, null, 'created_by', 'belongs_to', true, true, 'A paper an application needs, made a node when first looked up'),
   ('fund_losses', 'id', '{id}', 'financial_ledger_entry', 'fund_loss', null, null, 'created_by', 'belongs_to', true, true, 'A loss from a disaster, made a node when first looked up'),
   ('fund_loss_photos', 'id', '{id}', 'financial_ledger_entry', 'fund_loss_photo', null, null, 'created_by', 'belongs_to', true, true, 'A photo that proves a loss, made a node when first looked up')

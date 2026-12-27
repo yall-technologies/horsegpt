@@ -18,6 +18,6 @@ export function ahead(l: Pick<Loan, "payments">) {
 export type LoanChoices = { debts: { id: string; name: string; loanId: string | null }[]; applications: { id: string; name: string }[] };
 /** The last payment, when it is bigger than the one before it: what was typed as the payment didn't pay the loan off in time. */
 export function bigLast(l: Pick<Loan, "payments">): Payment | null {
-  const left = l.payments.filter((p) => !p.paidOn), last = left.at(-1), before = left.at(-2);
+  const [last, before] = l.payments.filter((p) => !p.paidOn).reverse();
   return last && before && totalOf(last) > totalOf(before) + ROUNDING_CENTS ? last : null;
 }

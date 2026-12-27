@@ -14116,6 +14116,46 @@
     "type": "integer"
    }
   ],
+  "fund_file_free": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "fund_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "fund_horse_ok": [
+   {
+    "args": [
+     "p_animal",
+     "p_by",
+     "p_barn"
+    ],
+    "required": [
+     "p_animal",
+     "p_by",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "fund_loan_calendar": [
    {
     "args": [

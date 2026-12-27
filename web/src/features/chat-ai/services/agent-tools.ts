@@ -35,7 +35,7 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
     }),
     find_programs: tool({
       description: "Look up farm loans, grants, disaster programs and youth scholarships HorseGPT lists, with their dates and official pages. Use for questions about farm money help. Never say the member qualifies.",
-      inputSchema: z.object({ kind: z.enum(["loan", "grant", "disaster", "scholarship"]).optional(), state: z.string().length(2).optional().describe("Two-letter state") }),
+      inputSchema: z.object({ kind: z.enum(["loan", "cost_share", "disaster", "scholarship"]).optional(), state: z.string().length(2).optional().describe("Two-letter state") }),
       execute: (ask) => findPrograms(ask),
     }),
     find_show: tool({

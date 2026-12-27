@@ -10,7 +10,7 @@ apply_in_order:
     does: Adds the program list with 14 programs read from their official pages, a member's own answers to a program's questions, and the save step only an admin can use.
     undo: undo/UNDO_20261227040100_horsegpt_farmfund_programs.sql
   - file: migrations/20261227040200_horsegpt_farmfund_applications.sql
-    does: Adds applications with their list of papers, and the loss log with its photos. Their dates go on the member's calendar. Two storage rules: a loss photo opens for everyone who handles those books, and its file stays while a loss holds it.
+    does: Adds applications with their list of papers, and the loss log with its photos. Their dates go on the member's calendar. Adds two storage rules, so a loss photo opens for everyone who handles those books, and its file stays while a loss holds it.
     undo: undo/UNDO_20261227040200_horsegpt_farmfund_applications.sql
   - file: migrations/20261227040300_horsegpt_farmfund_loans.sql
     does: Adds loans and their payment days. Marking a payment made writes its interest in Money. Also keeps a barn's papers with the barn when a person leaves. Changes no saved row.

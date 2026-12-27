@@ -1,5 +1,5 @@
 // The programs FarmFund lists, and how a member's answers sit beside them. The agency decides; this only says what may fit.
-export const KINDS = { loan: "Loan", grant: "Grant or cost share", disaster: "Disaster help", scholarship: "Scholarship" } as const;
+export const KINDS = { loan: "Loan", cost_share: "Grant or cost share", disaster: "Disaster help", scholarship: "Scholarship" } as const;
 export type ProgramKind = keyof typeof KINDS;
 export const KIND_KEYS = Object.keys(KINDS) as ProgramKind[];
 export const WHO = { anyone: "Anyone", youth: "Youth" } as const;

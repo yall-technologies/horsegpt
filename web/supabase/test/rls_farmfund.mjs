@@ -163,7 +163,7 @@ await check("only an admin changes a program, with a record of it, and a hidden 
   await mustFail(`select horsegpt.admin_fund_program($1, '{"link":"javascript:alert(1)"}', 'x')`, [id], /check constraint/);
   await db.query(`select horsegpt.admin_fund_program($1, '{"active":false,"program_key":"other"}', 'Closed for the year')`, [id]);
   eq(await one(`select program_key, active from horsegpt.fund_programs where id = $1`, [id]), { program_key: "fsa_operating", active: false }, "hidden, same key");
-  await db.query(`select horsegpt.admin_fund_program(null, '{"program_key":"tx_grant","name":"Sample grant","agency":"Sample office","kind":"grant","summary":"x","link":"https://example.com","source_url":"https://example.com","states":["TX"]}', 'New')`);
+  await db.query(`select horsegpt.admin_fund_program(null, '{"program_key":"tx_grant","name":"Sample grant","agency":"Sample office","kind":"cost_share","summary":"x","link":"https://example.com","source_url":"https://example.com","states":["TX"]}', 'New')`);
   await asOwner();
   eq(await cnt(`select count(*) n from horsegpt.audit_log where action = 'fund_program.save'`), 2, "both on record");
   await as("authenticated", w.O.id);
