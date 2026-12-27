@@ -33,6 +33,7 @@ const WORDS: readonly [string, (m: string) => string][] = [
   ["HG_TOO_LATE", (m) => `A message can be changed for ${limit(m)} minutes after sending. You can still delete it.`],
   ["HG_TOO_MANY_FILES", (m) => `One message holds up to ${limit(m)} files.`],
   ["HG_PIN_LIMIT", (m) => `You can pin up to ${limit(m)}. Unpin one first.`],
+  ["HG_SCHED_LATE", () => "Its time had passed by too long, so it wasn't sent."],
   ["HG_LATER_LIMIT", (m) => `You have ${limit(m)} waiting already. Cancel one first.`],
   ["HG_REPLY_LIMIT", (m) => `A page keeps up to ${limit(m)} replies. Remove one first.`],
   ["HG_BAD_TIME", (m) => `Pick a time in the next ${limit(m)} days.`],

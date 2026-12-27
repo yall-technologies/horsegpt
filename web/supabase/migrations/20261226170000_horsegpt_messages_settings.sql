@@ -14,6 +14,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('pinned_messages_max', '10'::jsonb, false, true, 'How many messages can be pinned in one chat.', 'integer', 1, 50, null, false, 'Pinned messages in a chat', 'Messages', 'messages'),
   ('scheduled_messages_max', '25'::jsonb, false, true, 'How many scheduled messages and reminders one member can have waiting.', 'integer', 1, 200, null, false, 'Scheduled messages waiting', 'Messages', 'messages'),
   ('scheduled_days_max', '365'::jsonb, false, true, 'How far ahead a message or reminder can be set.', 'integer', 1, 730, null, false, 'Schedule ahead', 'Messages', 'days'),
+  ('scheduled_late_hours', '24'::jsonb, false, true, 'A message set for later that is this far past its time is not sent any more, and its sender is told. One that repeats waits for its next time.', 'integer', 1, 168, null, false, 'Too late to send', 'Messages', 'hours'),
   ('poll_options_max', '10'::jsonb, false, true, 'How many choices a poll or lines a checklist can have.', 'integer', 2, 20, null, false, 'Poll choices', 'Messages', 'choices'),
   ('request_messages_max', '3'::jsonb, false, true, 'How many messages someone can send before the other person accepts.', 'integer', 1, 50, null, false, 'Messages before an answer', 'Messages', 'messages'),
   ('new_chat_care_days', '7'::jsonb, false, true, 'How many days a new chat shows the short safety note.', 'integer', 0, 60, null, false, 'Safety note in new chats', 'Messages', 'days'),
@@ -29,7 +30,7 @@ select s.key, 'messages', s.category, s.value_kind, jsonb_build_object('min', s.
   from horsegpt.system_settings s
  where s.key in ('message_length_max', 'message_files_max', 'message_file_mb_max', 'voice_note_seconds_max', 'messages_shown_at_once',
    'message_refresh_seconds', 'message_edit_minutes', 'typing_shows_seconds', 'online_shows_minutes', 'pinned_chats_max', 'pinned_messages_max',
-   'scheduled_messages_max', 'scheduled_days_max', 'poll_options_max', 'request_messages_max', 'new_chat_care_days', 'chat_alert_people_max',
+   'scheduled_messages_max', 'scheduled_days_max', 'scheduled_late_hours', 'poll_options_max', 'request_messages_max', 'new_chat_care_days', 'chat_alert_people_max',
    'page_updates_per_day', 'page_new_chats_per_day', 'page_saved_replies_max', 'page_auto_reply_hours')
 on conflict (key) do nothing;
 

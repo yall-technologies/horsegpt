@@ -7,7 +7,7 @@ import { follow, friends, groupOf, rows, send, teenAccount } from "./harness/mes
 
 const mine = async (who) => (await rows(who, `select horsegpt.my_data_export() as x`))[0].x;
 // Not a member's own: when a chat last changed, and what is kept for a linked parent or for staff.
-const NOT_A_MEMBERS = ["msg_beat", "msg_removed", "minor_chats_left"];
+const NOT_A_MEMBERS = ["msg_beat", "msg_later_timer", "msg_removed", "minor_chats_left"];
 
 await check("every table Messages added is in the download, or listed as not a member's own", async () => {
   await asOwner();

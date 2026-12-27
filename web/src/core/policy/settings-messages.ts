@@ -17,6 +17,7 @@ export const MESSAGES_SETTINGS = {
   pinned_messages_max: { table: S, kind: "integer", owner: "messages", min: 1, max: 50 },
   scheduled_messages_max: { table: S, kind: "integer", owner: "messages", min: 1, max: 200 },
   scheduled_days_max: { table: S, kind: "integer", owner: "messages", min: 1, max: 730 },
+  scheduled_late_hours: { table: S, kind: "integer", owner: "messages", min: 1, max: 168 },
   poll_options_max: { table: S, kind: "integer", owner: "messages", min: 2, max: 20 },
   request_messages_max: { table: S, kind: "integer", owner: "messages", min: 1, max: 50 },
   new_chat_care_days: { table: S, kind: "integer", owner: "messages", min: 0, max: 60 },

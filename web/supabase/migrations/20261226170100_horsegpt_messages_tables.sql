@@ -99,6 +99,14 @@ create table if not exists horsegpt_lockbox.msg_later (
 );
 create index if not exists msg_later_due_idx on horsegpt_lockbox.msg_later (due_at) where status = 'waiting';
 create index if not exists msg_later_link_idx on horsegpt_lockbox.msg_later (link_id, due_at);
+-- One row: when the site's timed jobs last sent what was due. The screens say from this whether a message goes out on time or waits for someone to open Messages.
+create table if not exists horsegpt_lockbox.msg_later_timer (
+  id uuid primary key default gen_random_uuid(),
+  only_one boolean not null default true unique check (only_one),
+  ran_at timestamptz
+);
+comment on table horsegpt_lockbox.msg_later_timer is 'When the timed jobs last sent the messages set for later. No member data.';
+insert into horsegpt_lockbox.msg_later_timer default values on conflict (only_one) do nothing;
 
 create table if not exists horsegpt_lockbox.msg_votes (
   id uuid primary key default gen_random_uuid(),
@@ -191,6 +199,8 @@ alter table horsegpt_lockbox.msg_saved enable row level security;
 alter table horsegpt_lockbox.msg_saved force row level security;
 alter table horsegpt_lockbox.msg_later enable row level security;
 alter table horsegpt_lockbox.msg_later force row level security;
+alter table horsegpt_lockbox.msg_later_timer enable row level security;
+alter table horsegpt_lockbox.msg_later_timer force row level security;
 alter table horsegpt_lockbox.msg_votes enable row level security;
 alter table horsegpt_lockbox.msg_votes force row level security;
 alter table horsegpt_lockbox.msg_prefs enable row level security;
@@ -211,6 +221,7 @@ revoke all on horsegpt_lockbox.msg_state,
   horsegpt_lockbox.msg_edits,
   horsegpt_lockbox.msg_saved,
   horsegpt_lockbox.msg_later,
+  horsegpt_lockbox.msg_later_timer,
   horsegpt_lockbox.msg_votes,
   horsegpt_lockbox.msg_prefs,
   horsegpt_lockbox.msg_beat,

@@ -33,6 +33,7 @@ drop table if exists horsegpt_lockbox.msg_beat;
 drop table if exists horsegpt_lockbox.msg_prefs;
 drop table if exists horsegpt_lockbox.msg_votes;
 drop table if exists horsegpt_lockbox.msg_later;
+drop table if exists horsegpt_lockbox.msg_later_timer;
 -- The kept copies of deleted messages stay: that table was live before this app.
 alter table horsegpt_lockbox.msg_removed drop column if exists earlier;
 drop table if exists horsegpt_lockbox.msg_saved;

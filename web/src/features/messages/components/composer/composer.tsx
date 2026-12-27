@@ -5,7 +5,7 @@ import { useOnHydrated } from "@core/ui/use-on-hydrated";
 import { ICON } from "../../config/ui";
 import { readDraft, saveDraft } from "../../domain/outbox";
 import { namedIn } from "../../domain/text-parts";
-import type { ChatCard, ChatHead, ChatMessage, ChatPerson, ChatRules, PageReply, SendExtra } from "../../domain/types";
+import type { ChatCard, ChatHead, ChatMessage, ChatPerson, RoomRules, PageReply, SendExtra } from "../../domain/types";
 import { useChatFiles } from "../../hooks/use-chat-files";
 import { useTypingNote } from "../../hooks/use-typing-note";
 import { useVoiceNote } from "../../hooks/use-voice-note";
@@ -16,7 +16,7 @@ import { ReplyingTo } from "./replying-to";
 import { VoiceBar } from "./voice-bar";
 
 type Props = {
-  head: ChatHead; me: string; rules: ChatRules; people: ChatPerson[]; replies: PageReply[]; replyTo: ChatMessage | null; onNoReply: () => void;
+  head: ChatHead; me: string; rules: RoomRules; people: ChatPerson[]; replies: PageReply[]; replyTo: ChatMessage | null; onNoReply: () => void;
   onSend: (body: string, extra: Omit<SendExtra, "client">) => void;
 };
 const EVERYONE = "@everyone";

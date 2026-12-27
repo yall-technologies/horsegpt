@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@core/ui";
-import type { ChatHead, ChatMessage, ChatPerson, ChatRules, PageReply, Pulse, SendExtra } from "../../domain/types";
+import type { ChatHead, ChatMessage, ChatPerson, RoomRules, PageReply, Pulse, SendExtra } from "../../domain/types";
 import { whyClosed } from "../../domain/error-text";
 import { useChat } from "../../hooks/use-chat";
 import { useOutbox } from "../../hooks/use-outbox";
@@ -17,7 +17,7 @@ import { ClosedNote } from "./closed-note";
 import { RequestBar } from "./request-bar";
 
 type Props = {
-  head: ChatHead; me: string; rules: ChatRules; people: ChatPerson[]; replies: PageReply[]; list: ChatMessage[]; failed: boolean; pulse: Pulse; jumped: boolean; startAgain: ReactNode;
+  head: ChatHead; me: string; rules: RoomRules; people: ChatPerson[]; replies: PageReply[]; list: ChatMessage[]; failed: boolean; pulse: Pulse; jumped: boolean; startAgain: ReactNode;
 };
 
 export function ChatRoom({ head, me, rules, people, replies, list: first, failed, pulse: firstPulse, jumped, startAgain }: Props) {

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Dialog } from "@/components/riding/dialog";
-import type { CardKind, ChatCard, ChatRules, PageReply } from "../../domain/types";
+import type { CardKind, ChatCard, RoomRules, PageReply } from "../../domain/types";
 import { LaterForm } from "../later/later-form";
 import { MenuLine } from "../parts/menu-line";
 import { CardPicker } from "./card-picker";
@@ -9,7 +9,7 @@ import { PlaceForm } from "./place-form";
 import { PollForm } from "./poll-form";
 
 type Props = {
-  open: boolean; onClose: () => void; rules: ChatRules; chat: string; replies: PageReply[]; text: string; onFiles: (f: File[]) => void; onCard: (c: Partial<ChatCard>) => void; onWords: (w: string) => void;
+  open: boolean; onClose: () => void; rules: RoomRules; chat: string; replies: PageReply[]; text: string; onFiles: (f: File[]) => void; onCard: (c: Partial<ChatCard>) => void; onWords: (w: string) => void;
 };
 type Step = CardKind | "later" | "replies" | null;
 const TITLE: Record<Exclude<Step, null>, string> = {
@@ -48,7 +48,7 @@ export function AttachSheet({ open, onClose, rules, chat, replies, text, onFiles
         {step === "animal" || step === "event" || step === "profile" ? <CardPicker kind={step} onPick={(p) => card({ kind: step, id: p.id, title: p.title })} /> : null}
         {step === "place" ? <PlaceForm onPick={card} /> : null}
         {step === "poll" || step === "checklist" ? <PollForm kind={step} max={rules.pollChoices} onPick={card} /> : null}
-        {step === "later" ? <LaterForm chat={chat} kind="send" body={text} days={rules.laterDays} onDone={() => { onWords(""); close(); }} /> : null}
+        {step === "later" ? <LaterForm chat={chat} kind="send" body={text} days={rules.laterDays} state={rules.laterState} onDone={() => { onWords(""); close(); }} /> : null}
         {step === "replies" ? <div className="grid gap-1">{replies.map((r) => <MenuLine key={r.id} icon="bookmark" onClick={() => { setStep(null); onWords(r.body); }}>{r.label}</MenuLine>)}</div> : null}
       </Dialog>
     </>

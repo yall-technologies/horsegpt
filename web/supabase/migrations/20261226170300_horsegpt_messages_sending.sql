@@ -479,28 +479,107 @@ create or replace function horsegpt.msg_later_cancel(p_id uuid) returns void lan
   update horsegpt_lockbox.msg_later set status = 'cancelled', done_at = now() where id = p_id and link_id = horsegpt_lockbox.my_link() and status in ('waiting', 'failed');
 $$;
 
--- Sends what is due. Any open Messages screen asks for this, and a timed job can too; each row is locked, so two askers never send it twice.
+-- Sends what is due, and answers how many it dealt with. The site's timed jobs ask every 5 minutes, and any open Messages screen asks too.
+-- Each row is locked while it is sent, so two askers never send it twice. The rules are asked again at this moment (_msg_put).
+-- One that is far past its time is not sent: "see you at 8" helps nobody two days later. A reminder still comes, however late.
 create or replace function horsegpt.msg_later_run(p_limit int default 20) returns int language plpgsql security definer set search_path = '' as $$
-declare r record; v_who uuid; v_n int := 0; v_next timestamptz;
+declare r record; v_who uuid; v_n int := 0; v_due timestamptz; v_next timestamptz; v_late boolean;
 begin
   if not horsegpt.flag_on('message_schedule') then return 0; end if;
   for r in select * from horsegpt_lockbox.msg_later l where l.status = 'waiting' and l.due_at <= now() order by l.due_at limit greatest(1, least(coalesce(p_limit, 20), 100)) for update skip locked loop
     v_who := horsegpt.user_of_link(r.link_id);
+    -- Of the times a repeating one has missed, only the newest counts.
+    v_due := r.due_at; v_next := r.due_at;
+    while v_next <= now() and r.repeats <> 'none' loop v_due := v_next; v_next := v_next + case r.repeats when 'daily' then interval '1 day' when 'weekly' then interval '7 days' else interval '1 month' end; end loop;
+    v_late := r.kind = 'send' and v_due < now() - make_interval(hours => horsegpt.setting_int('scheduled_late_hours', 24));
     begin
+      if v_late then raise exception 'HG_SCHED_LATE: too long past its time'; end if;
       if r.kind = 'send' then perform horsegpt._msg_put(v_who, r.chat, r.body, jsonb_build_object('reply_to', r.message_id));
       else perform horsegpt.notify(v_who, 'messages', 'message_reminder', 'Reminder: ' || left(r.body, 150), null, '/messages/' || r.chat || coalesce('?m=' || r.message_id, ''), null, 'thread', r.chat); end if;
-      v_next := r.due_at;
-      while v_next <= now() and r.repeats <> 'none' loop v_next := v_next + case r.repeats when 'daily' then interval '1 day' when 'weekly' then interval '7 days' else interval '1 month' end; end loop;
-      update horsegpt_lockbox.msg_later set status = case when r.repeats = 'none' then 'done' else 'waiting' end, due_at = v_next, done_at = now() where id = r.id;
-      v_n := v_n + 1;
+      update horsegpt_lockbox.msg_later set status = case when r.repeats = 'none' then 'done' else 'waiting' end, due_at = v_next, why = null, done_at = now() where id = r.id;
     exception when others then
-      update horsegpt_lockbox.msg_later set status = 'failed', why = left(sqlerrm, 200), done_at = now() where id = r.id;
+      update horsegpt_lockbox.msg_later set status = case when v_late and r.repeats <> 'none' then 'waiting' else 'failed' end,
+             due_at = case when v_late then v_next else r.due_at end, why = left(sqlerrm, 200), done_at = now() where id = r.id;
       perform horsegpt.notify(v_who, 'messages', 'message_not_sent', 'A scheduled message did not send', null, '/messages/later', null, 'message_later', r.id);
     end;
+    v_n := v_n + 1;
   end loop;
   return v_n;
 end $$;
-grant execute on function horsegpt.msg_later_run(int) to service_role;
+
+-- The timed jobs' own door: the same work, and it notes that the schedule is running.
+create or replace function horsegpt.msg_later_round(p_limit int default 100) returns int language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt_lockbox.msg_later_timer set ran_at = now() where only_one;
+  return horsegpt.msg_later_run(p_limit);
+end $$;
+-- What the screens may promise. timed: it goes out by itself. waits: the schedule isn't running, so it goes out when someone opens Messages. off: Admin's switch is off and nothing goes out.
+create or replace function horsegpt.msg_later_state() returns text language sql stable security definer set search_path = '' as $$
+  select case when not horsegpt.flag_on('message_schedule') then 'off'
+              when exists (select 1 from horsegpt_lockbox.msg_later_timer t where t.ran_at > now() - make_interval(mins => 5 + horsegpt.setting_int('job_late_minutes', 15))) then 'timed'
+              else 'waits' end;
+$$;
+revoke all on function horsegpt.msg_later_round(int), horsegpt.msg_later_state() from public, anon, authenticated;
+grant execute on function horsegpt.msg_later_run(int), horsegpt.msg_later_round(int) to service_role;
+grant execute on function horsegpt.msg_later_state() to authenticated;
+
+-- The watch on timed jobs (20261225139920) also looks at messages set for later. Only the last line is new.
+create or replace function horsegpt.job_work_left()
+returns table (job_name text, label text, every_minutes integer, waiting_since timestamptz, drops_after interval, mark uuid)
+language sql stable security definer set search_path = '' as $$
+  select 'care-reminders', 'Care reminders', 5,
+    (select min(n.due_at) from horsegpt.care_notifications n where n.status = 'pending' and n.due_at <= now()), null::interval, null::uuid
+  union all select 'booking-reminders', 'Booking reminders', 60,
+    (select min(greatest(b.starts_at - interval '24 hours', b.updated_at)) from horsegpt.offer_bookings b
+      where b.status = 'confirmed' and b.reminded_at is null and b.starts_at between now() and now() + interval '24 hours'), interval '24 hours', null
+  union all select 'daily-reminders', 'Invite and profile reminders', 1440,
+    least((select min(greatest(i.expires_at - interval '3 days', i.created_at)) from horsegpt.invite_links i
+            where i.used_at is null and i.revoked_at is null and i.expiry_reminded_at is null and i.created_by is not null
+              and i.expires_at between now() and now() + interval '3 days'),
+          (select min(a.remind_at) from horsegpt.add_later a where a.done_at is null and a.remind_at <= now() and a.reminded_at is null)), interval '3 days', null
+  union all select 'sales-closing', 'Closing ended auctions and ads', 1,
+    least((select min(l.ends_at) from horsegpt.auction_lots l join horsegpt.auctions a on a.id = l.auction_id
+            where l.status = 'open' and a.status = 'live' and l.ends_at <= now()),
+          (select min(s.expires_at) from horsegpt.listings s where s.status = 'active' and s.expires_at <= now())), null, null
+  union all select 'results-publishing', 'Publishing results on time', 10,
+    (select min(u.publish_at) from horsegpt.result_uploads u where u.status = 'confirmed' and u.publish_at <= now()), null, null
+  union all select 'chat-clean-up', 'Clearing old chat data', 60,
+    least((select min(c.updated_at) + interval '1 day' from horsegpt_lockbox.conversations c where c.is_temporary and c.updated_at < now() - interval '1 day'),
+          (select min(q.asked_at) + interval '2 days' from horsegpt_lockbox.question_log q where q.asked_at < now() - interval '2 days'),
+          (select min(a.expires_at) + interval '1 day' from horsegpt.answer_cache a where a.expires_at < now() - interval '1 day')), null, null
+  union all select 'limit-clean-up', 'Clearing old limit counts', 60,
+    (select min(h.hit_at) + interval '1 day' from horsegpt_lockbox.rate_hits h where h.hit_at < now() - interval '1 day'), null, null
+  union all select 'search-index', 'Updating the search index', 10,
+    case when k.kept then w.waiting_since when exists (select 1 from horsegpt.wiki_dirty) then now() end, null,
+    case when k.kept then w.mark else (select d.row_uuid from horsegpt.wiki_dirty d limit 1) end
+    from (select 1) one left join horsegpt.job_watch w on w.job_name = 'search-index'
+    cross join lateral (select exists (select 1 from horsegpt.wiki_dirty d where d.row_uuid = w.mark) as kept) k
+  union all select 'closed-accounts', 'Removing closed accounts', 1440,
+    (select min(a.reactivate_until) from horsegpt.accounts a where a.status = 'closed' and a.reactivate_until <= now()), null, null
+    where coalesce((select (s.value #>> '{}')::boolean from horsegpt.system_settings s where s.key = 'delete_closed_accounts'), false)
+  union all select 'paper-reading', 'Reading uploaded papers', 5,
+    case when horsegpt.setting_int('upload_reader_batch') > 0 and not horsegpt.flag_on('stop_ai') then
+      (select min(j.created_at) from horsegpt.extraction_jobs j where j.status = 'queued' or (j.status = 'running' and j.started_at < now() - interval '15 minutes')) end, null, null
+  union all select 'emails', 'Reminder and notice emails', 5,
+    case when horsegpt.member_emails_on() then
+      -- A job that runs but has no key for the email service has never begun: that counts as waiting since it first ran.
+      least((select e.asked_at from horsegpt_lockbox.email_start e where e.started_at is null),
+            (select min(b.due_at) from horsegpt.svc_reminder_emails(1000) b),
+            (select min(n.created_at + make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5)))
+               from horsegpt.notifications n join auth.users u on u.id = n.user_id and u.email is not null
+               join horsegpt.accounts a on a.user_id = n.user_id and a.status = 'active'
+              where n.email_state = 'pending' and n.read_at is null and n.created_at > horsegpt.email_cutoff()
+                and n.created_at <= now() - make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5)))) end,
+    now() - horsegpt.email_cutoff(), null
+  union all select 'rule-pages', 'Looking at rule-book pages', 60,
+    (select min(p.next_check) from horsegpt.rulebook_watch_pages p join horsegpt.ingest_scrapers s on s.slug = 'rulebook_watch' and s.enabled
+      where p.active and p.next_check <= now()), null, null
+  union all select 'phone-alerts', 'Alerts on phones', 1,
+    case when horsegpt.phone_alerts_on() then (select min(q.next_at) from horsegpt_lockbox.push_queue q where q.next_at <= now()) end, null, null
+  union all select 'send-later', 'Messages set for later', 5,
+    case when horsegpt.flag_on('message_schedule') then
+      (select min(l.due_at) from horsegpt_lockbox.msg_later l where l.status = 'waiting' and l.due_at <= now()) end, null, null
+$$;
 
 -- Who may call them
 revoke all on function horsegpt._msg_words(jsonb, jsonb), horsegpt._msg_files(uuid, uuid, jsonb), horsegpt._msg_card(jsonb), horsegpt._msg_tell(uuid, uuid, text, uuid[], boolean), horsegpt._msg_put(uuid, uuid, text, jsonb, boolean), horsegpt.msg_send(uuid, text, jsonb), horsegpt.msg_react(uuid, text), horsegpt.msg_edit(uuid, text), horsegpt.msg_delete(uuid), horsegpt.msg_mark(uuid, text, boolean), horsegpt.msg_vote(uuid, int, boolean), horsegpt.msg_close_poll(uuid), horsegpt.msg_set(uuid, text, text), horsegpt.msg_prefs_save(boolean, boolean, text), horsegpt.msg_later_add(uuid, text, text, timestamptz, text, uuid), horsegpt.msg_later_list(uuid), horsegpt.msg_later_cancel(uuid), horsegpt.msg_later_run(int) from public, anon, authenticated;

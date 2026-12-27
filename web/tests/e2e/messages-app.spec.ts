@@ -62,18 +62,37 @@ test("a vote is counted for both people", async ({ page, browser }) => {
   await b.close();
 });
 
-test("a message set for later goes out when it is due", async ({ page, browser }) => {
+test("a message set for later goes out by the timed job with Messages closed, and the screen says when it can't", async ({ page, browser }) => {
   const { a, b, chat } = await pair(page, browser);
-  await add(a.page);
-  await a.page.getByRole("button", { name: "Send a message later" }).click();
-  await a.page.getByRole("textbox", { name: "Message", exact: true }).last().fill("Leaving in ten minutes");
-  await a.page.getByRole("button", { name: "Set to send" }).click();
-  await expect(a.page.getByText(/It sends by itself/)).toBeVisible();
-  await a.page.goto("/messages/later");
-  await expect(a.page.getByText("Leaving in ten minutes")).toBeVisible();
+  const setOne = async (words: string, promise: RegExp) => {
+    await a.page.goto(`/messages/${chat}`);
+    await add(a.page);
+    await a.page.getByRole("button", { name: "Send a message later" }).click();
+    await a.page.getByRole("textbox", { name: "Message", exact: true }).last().fill(words);
+    await a.page.getByRole("button", { name: "Set to send" }).click();
+    await expect(a.page.getByRole("status").filter({ hasText: promise })).toBeVisible();
+    await a.page.goto("/messages/later");
+    await expect(a.page.getByText(words)).toBeVisible();
+  };
+  // The schedule isn't running: no promise of a time, and the next person who opens Messages sends it.
+  await sql(`update horsegpt_lockbox.msg_later_timer set ran_at = null`);
+  await setOne("Leaving in ten minutes", /goes out the next time anyone opens Messages/);
+  await expect(a.page.getByText(/Timed sending isn't running right now/)).toBeVisible();
   await checkA11y(a.page, "send-later");
   await sql(`update horsegpt_lockbox.msg_later set due_at = now() - interval '1 minute' where chat = $1`, [chat]);
   await expect(b.page.getByText("Leaving in ten minutes")).toBeVisible({ timeout: 15_000 });
+
+  // The schedule runs: both leave Messages, and it still goes out, once.
+  await sql(`select horsegpt.msg_later_round()`);
+  await setOne("Trailer is loaded", /It sends by itself within a few minutes/);
+  await expect(a.page.getByText(/Timed sending isn't running/)).toHaveCount(0);
+  for (const who of [a, b]) await who.page.goto("/today");
+  await sql(`update horsegpt_lockbox.msg_later set due_at = now() - interval '1 minute' where chat = $1 and status = 'waiting'`, [chat]);
+  for (let i = 0; i < 2; i += 1) await sql(`select horsegpt.msg_later_round()`);
+  const [n] = await sql<{ n: string }>(`select count(*) n from horsegpt_lockbox.dm_messages where thread_id = $1 and body = 'Trailer is loaded'`, [chat]);
+  expect(Number(n.n)).toBe(1);
+  await b.page.goto(`/messages/${chat}`);
+  await expect(b.page.getByText("Trailer is loaded")).toBeVisible();
   await b.close();
 });
 

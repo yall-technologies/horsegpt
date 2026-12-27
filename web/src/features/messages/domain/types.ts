@@ -31,6 +31,8 @@ export type Pulse = { changed_at: string | null; typing: string[]; other_read_at
 export type ChatUpdate = { pulse: Pulse; messages?: ChatMessage[]; canSend?: string };
 export type FoundMessage = { id: string; chat: string; kind: ChatKind; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };
 export type LaterItem = { id: string; chat: string; title: string; kind: "send" | "remind"; body: string; due_at: string; repeats: Repeats; status: string; why: string | null };
+/** timed: goes out by itself. waits: goes out when someone opens Messages. off: the switch in Admin is off. */
+export type LaterState = "timed" | "waits" | "off";
 export type Repeats = "none" | "daily" | "weekly" | "monthly";
 export type PageUpdate = { id: string; page_id: string; page_name: string; slug: string; body: string; mine: boolean; fresh: boolean; created_at: string };
 export type MyPage = { id: string; name: string; slug: string; waiting: number };
@@ -46,6 +48,8 @@ export type ChatRules = {
   length: number; files: number; fileMb: number; voiceSeconds: number; shown: number; refreshSeconds: number; editMinutes: number; pollChoices: number; laterDays: number; careDays: number;
   voice: boolean; polls: boolean; later: boolean; mute: boolean;
 };
+/** What an open chat goes by: Admin's rules, and whether messages set for later go out on time. */
+export type RoomRules = ChatRules & { laterState: LaterState };
 export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: string };
 export type SavedMessage = { id: string; chat: string; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };
 export type ChildChat = { chat: string; kind: ChatKind; title: string; last_at: string | null; messages: number; left_at: string | null };

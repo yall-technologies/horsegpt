@@ -9,6 +9,7 @@ import { chatMessages } from "../../services/chat-messages";
 import { chatPulse } from "../../services/chat-pulse";
 import { chatPeople } from "../../services/people";
 import { pageReplies } from "../../services/page-replies";
+import { laterState } from "../../services/later-state";
 import { chatRules } from "../../services/rules";
 import { rows } from "../../services/rows";
 import { ChatList } from "../inbox/chat-list";
@@ -21,7 +22,8 @@ const AFTER_MS = 1;
 export async function ChatScreen({ head, me, at, home = "/messages" }: { head: ChatHead; me: string; at?: string; home?: string }) {
   const many = head.kind === "group" || head.kind === "barn";
   const jump = at && !Number.isNaN(Date.parse(at)) ? new Date(Date.parse(at) + AFTER_MS).toISOString() : null;
-  const rules = await chatRules();
+  const [admin, later] = await Promise.all([chatRules(), laterState()]);
+  const rules = { ...admin, laterState: later };
   const [pulse, messages, side, people, replies, handle, cash, warn] = await Promise.all([
     chatPulse(head.chat), chatMessages(head.chat, { before: jump, limit: rules.shown, cover: head.covers_contacts }), listChats(),
     many ? chatPeople(head.chat) : [], head.my_page && head.page_id ? pageReplies(head.page_id) : [], head.kind === "direct" ? memberHandle(head.other_id) : null,

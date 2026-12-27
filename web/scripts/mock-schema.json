@@ -22430,6 +22430,16 @@
     ]
    }
   ],
+  "msg_later_round": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "msg_later_run": [
    {
     "args": [
@@ -22438,6 +22448,14 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "msg_later_state": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "msg_list": [
