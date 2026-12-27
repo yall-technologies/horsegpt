@@ -1,0 +1,20 @@
+-- Undo of 20261227040200_horsegpt_farmfund_applications.sql. Applications, losses and their photo lines go for good; the files stay in storage.
+delete from horsegpt.calendar_events where source_table in ('fund_applications', 'fund_losses');
+drop function if exists horsegpt.fund_photo_drop(uuid);
+drop function if exists horsegpt.fund_photo_add(uuid, text, text);
+drop function if exists horsegpt.fund_loss_drop(uuid);
+drop function if exists horsegpt.fund_loss_save(uuid, jsonb);
+drop function if exists horsegpt.fund_application_drop(uuid);
+drop function if exists horsegpt.fund_paper_drop(uuid);
+drop function if exists horsegpt.fund_paper_tick(uuid, boolean);
+drop function if exists horsegpt.fund_paper_add(uuid, text);
+drop function if exists horsegpt.fund_packet_set(uuid, text, text, text[]);
+drop function if exists horsegpt.fund_application_save(uuid, jsonb);
+drop function if exists horsegpt.fund_loss_due(uuid, date);
+drop function if exists horsegpt.fund_next_due(uuid);
+drop table if exists horsegpt.fund_loss_photos;
+drop table if exists horsegpt.fund_losses;
+drop table if exists horsegpt.fund_application_items;
+drop table if exists horsegpt.fund_applications;
+drop function if exists horsegpt.fund_calendar(text, uuid, uuid, uuid, text, text, date, integer);
+delete from core.node_sources where home_table in ('fund_loss_photos', 'fund_losses', 'fund_application_items', 'fund_applications');
