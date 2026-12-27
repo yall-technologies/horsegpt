@@ -38,7 +38,7 @@ async function Body() {
   const pins = h.devices.flatMap((d): LandPin[] => (d.lat !== null && d.lng !== null
     ? [{ id: d.id, label: d.name, lat: Number(d.lat), lng: Number(d.lng), href: `/ranch/watch/${d.id}`, tone: looksWrong(lookOf(d, h.now)) ? "red" : "teal" }] : []));
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader title="RanchWatch" sub="Tanks, fences, gates, power and fuel, and one list of what needs a look." action={<ButtonLink href="/ranch/watch/new" variant="primary" icon="plus">Add something to watch</ButtonLink>} />
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       <section className="grid gap-3" aria-labelledby="look"><h2 id="look">Needs a look</h2>

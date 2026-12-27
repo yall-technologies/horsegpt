@@ -2851,6 +2851,7 @@
    "title",
    "due_on",
    "repeats",
+   "on_day",
    "amount_cents",
    "done_at",
    "last_done_on",
@@ -15987,7 +15988,23 @@
     ]
    }
   ],
+  "home_owner_in": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "home_people_cap": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "home_people_moved": [
    {
     "args": [],
     "required": [],

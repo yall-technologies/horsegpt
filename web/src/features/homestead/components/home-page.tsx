@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MEAL, wordOf } from "../config/limits";
+import { answersFor } from "../services/answers-for";
 import type { House } from "../services/load-house";
-import { loadChores, loadDates, loadMeals } from "../services/load-parts";
+import { loadChores } from "../services/load-chores";
+import { loadDates } from "../services/load-dates";
+import { loadMeals } from "../services/load-meals";
 import { NotLoaded } from "./bits";
 import { ChoreRow } from "./chore-row";
 import { DateRow, DriveRow, RideRow } from "./date-rows";
@@ -12,13 +15,13 @@ export const homeMetadata: Metadata = { title: "Homestead" };
 const More = ({ href, children }: { href: string; children: string }) => <Link href={href} className="inline-flex min-h-12 items-center justify-self-start font-semibold underline">{children}</Link>;
 
 async function Week({ h }: { h: House }) {
-  const [d, c, m] = await Promise.all([loadDates(h, true), loadChores(h), loadMeals(h)]);
+  const [d, c, m, may] = await Promise.all([loadDates(h, true), loadChores(h), loadMeals(h), answersFor(h)]);
   const chores = c.chores.filter((x) => x.due_on <= h.today && (h.adult || x.person_id === null || x.person_id === h.self?.id)), tonight = m.meals.filter((x) => x.on_date === h.today);
   return (
     <>
       {(d.failed || c.failed || m.failed) && <NotLoaded />}
       <section className="grid gap-3" aria-labelledby="chores"><h2 id="chores">Chores to do now</h2>
-        {chores.length === 0 ? <p className="text-muted">No chores are waiting.</p> : <ul className="grid gap-3">{chores.map((x) => <ChoreRow key={x.id} c={x} h={h} />)}</ul>}
+        {chores.length === 0 ? <p className="text-muted">No chores are waiting.</p> : <ul className="grid gap-3">{chores.map((x) => <ChoreRow key={x.id} c={x} h={h} checks={x.person_id ? may.has(x.person_id) : h.adult} />)}</ul>}
         <More href={homeHref(h, "/chores")}>All chores</More>
       </section>
       <section className="grid gap-3" aria-labelledby="eat"><h2 id="eat">On the table today</h2>

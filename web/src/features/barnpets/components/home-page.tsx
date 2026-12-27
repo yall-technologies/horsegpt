@@ -36,7 +36,7 @@ async function Body() {
   const h = await loadPets();
   if (!h) return null;
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <div><PageHeader title="BarnPets" sub="Your dogs, cats and small animals: their shots, their sitter's sheet and help when one is lost." action={<ButtonLink href="/pets/new" variant="primary" icon="plus">Add a pet</ButtonLink>} /><PetTabs current="pets" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       {h.pets.length === 0 ? <EmptyState icon="heart" title="No pets yet" body="Add a dog, a cat or any other animal. Only a name is needed to start." action={{ label: "Add your first pet", href: "/pets/new" }} /> : (

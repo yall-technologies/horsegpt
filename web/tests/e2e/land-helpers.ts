@@ -46,6 +46,6 @@ export async function removeTwice(page: Page, label: string, sure: string, where
   await where.getByRole("button", { name: label }).first().click();
   await where.getByRole("button", { name: sure }).first().click();
 }
-/** Nothing sticks out past the right edge of the screen. */
+/** The app's own screen is no wider than the phone, inside the part that scrolls too. Rows made to slide sideways, like tabs, are fine. */
 export const fits = async (page: Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.locator("main").first().evaluate((el) => el.scrollWidth - el.clientWidth), "how much wider than the screen it is").toBeLessThanOrEqual(1);

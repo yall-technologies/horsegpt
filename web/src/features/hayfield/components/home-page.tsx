@@ -40,7 +40,7 @@ async function Body() {
   if (!h) return null;
   const hay = hayOnHand(h.lots), names = new Map(h.fields.map((f) => [f.id, f.name]));
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <div><PageHeader title="HayField" sub="Your fields, the work on them, grazing, hay and water." action={<ButtonLink href="/hay/fields/new" variant="primary" icon="plus">Add a field</ButtonLink>} /><HayTabs current="fields" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       {h.fields.length === 0 ? <EmptyState icon="sun" title="No fields yet" body="Add a hay field or a pasture. Draw it on the map and the acres fill in." action={{ label: "Add your first field", href: "/hay/fields/new" }} /> : <Fields h={h} />}

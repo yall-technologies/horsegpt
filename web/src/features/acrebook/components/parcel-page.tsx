@@ -33,7 +33,7 @@ async function Body({ id }: { id: string }) {
   if (!d) notFound();
   const { p } = d, corners = cornersOf(p.map_json), photos = laidOut(d);
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href="/acres">Land</BackLink>
       <PageHeader title={p.parcel_label} sub={facts(wordOf(LAND_USE, p.land_use), p.acres !== null && acresWords(Number(p.acres)), p.status !== "active" && "From before")} />
       {d.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}

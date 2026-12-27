@@ -52,7 +52,7 @@ async function Body() {
   const shapes = h.parcels.map((p): LandShape => ({ id: p.id, label: p.parcel_label, corners: cornersOf(p.map_json), href: `/acres/${p.id}` })).filter((s) => s.corners.length);
   const acres = h.parcels.reduce((t, p) => t + Number(p.acres ?? 0), 0);
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <div><PageHeader title="AcreBook" sub="Your land, its leases and rent, tax dates and what it's worth." action={<ButtonLink href="/acres/new" variant="primary" icon="plus">Add land</ButtonLink>} /><AcreTabs current="land" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       {h.parcels.length === 0 ? <EmptyState icon="pin" title="No land yet" body="Add a place you own, lease or look after. Draw it on the map and the acres fill in." action={{ label: "Add your first land", href: "/acres/new" }} /> : (

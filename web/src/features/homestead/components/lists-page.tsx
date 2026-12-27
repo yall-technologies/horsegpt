@@ -10,7 +10,7 @@ import { closeList } from "../actions/close-list";
 import { FIELD, LIST_KIND, wordOf } from "../config/limits";
 import { byAisle } from "../domain/home-days";
 import type { House } from "../services/load-house";
-import { loadLists } from "../services/load-parts";
+import { loadLists } from "../services/load-lists";
 import type { HomeList, Item } from "../services/rows";
 import { CARD, NotLoaded, Remove } from "./bits";
 import { HouseShell, type HomeProps } from "./house-shell";

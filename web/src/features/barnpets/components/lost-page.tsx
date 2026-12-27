@@ -22,7 +22,7 @@ async function Body({ asked }: { asked?: string }) {
   if (!h) return null;
   const today = todayIn(tz);
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <div><PageHeader title="Lost pets" sub="Pets members are looking for. Seen one? Open its page and tell the owner." /><PetTabs current="lost" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       <form className="flex flex-wrap items-end gap-3" action="/pets/lost"><StateSelect any="Every state" defaultValue={state} /><Button type="submit" variant="secondary">Show</Button></form>

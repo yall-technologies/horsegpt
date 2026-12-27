@@ -7,7 +7,7 @@ import { saveRide } from "../actions/save-ride";
 import { DATE_KIND, FIELD, REPEATS } from "../config/limits";
 import { answersFor } from "../services/answers-for";
 import type { House } from "../services/load-house";
-import { loadDates } from "../services/load-parts";
+import { loadDates } from "../services/load-dates";
 import { NotLoaded, PickPerson } from "./bits";
 import { DateRow, DriveRow, RideRow } from "./date-rows";
 import { HouseShell, type HomeProps } from "./house-shell";
@@ -47,7 +47,7 @@ async function Dates({ h }: { h: House }) {
   return (
     <>
       {d.failed && <NotLoaded />}
-      <section className="grid gap-3" aria-labelledby="rides"><h2 id="rides">Rides</h2>
+      <section className="grid gap-3" aria-labelledby="rides"><h2 id="rides">Rides and pickups</h2>
         {h.adult && <MoreBox title="Add a ride"><RideForm h={h} may={may} /></MoreBox>}
         {d.rides.length + d.drives.length === 0 ? <p className="text-muted">No rides coming up.</p> : <ul className="grid gap-3">{d.rides.map((r) => <RideRow key={r.id} r={r} h={h} may={may.has(r.rider_id)} />)}{d.drives.map((x) => <DriveRow key={x.ride_id} d={x} h={h} />)}</ul>}</section>
       <section className="grid gap-3" aria-labelledby="dates"><h2 id="dates">{h.adult ? "Dates and bills" : "Dates"}</h2>

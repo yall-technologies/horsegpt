@@ -26,7 +26,7 @@ async function Body({ id }: { id: string }) {
   if (!d) notFound();
   const { f, mayEdit, today, jobs, lots, state } = d, corners = cornersOf(f.map_json);
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href="/hay">Fields</BackLink>
       <PageHeader title={f.name} sub={facts(FIELD_USE[f.field_use as keyof typeof FIELD_USE], f.acres !== null && acresWords(Number(f.acres)), f.crop, f.status === "retired" && "Not in use")} />
       <StateBadges state={state} today={today} />

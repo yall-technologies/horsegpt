@@ -15,7 +15,7 @@ async function Body({ asked }: { asked?: string }) {
   const kind = KINDS.find((k) => k === asked);
   if (!kind) {
     return (
-      <div className="mx-auto grid max-w-3xl gap-6">
+      <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
         <BackLink href="/ranch/watch">RanchWatch</BackLink>
         <PageHeader title="What do you want to watch?" />
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -26,7 +26,7 @@ async function Body({ asked }: { asked?: string }) {
   }
   const [choices, rules] = await Promise.all([loadChoices(), loadRules()]);
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href="/ranch/watch/new">Pick something else</BackLink>
       <PageHeader title={KIND[kind].label} sub="Only the name is needed. You can fill in the rest later." />
       <DeviceForm kind={kind} choices={choices} rules={rules} />

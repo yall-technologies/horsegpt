@@ -54,7 +54,7 @@ async function Body() {
   const h = await loadSitting();
   if (!h) return null;
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <div><PageHeader title="Pet sitting" sub="Let someone see the care sheet while you're away. It closes by itself after the last day." /><PetTabs current="sitting" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       {h.theirs.length > 0 && <section className="grid gap-3" aria-labelledby="theirs"><h2 id="theirs">Pets you&apos;re looking after</h2><ul className="grid gap-3">{h.theirs.map((s) => <OneSit key={s.id} s={s} h={h} given={false} />)}</ul></section>}

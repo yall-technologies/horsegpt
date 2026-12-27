@@ -39,7 +39,7 @@ async function Body({ id }: { id: string }) {
   if (!one) notFound();
   const { p } = one;
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href="/pets">BarnPets</BackLink>
       <PageHeader title={petName(p)} sub={p.name ? p.pet_kind : undefined} />
       {one.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}

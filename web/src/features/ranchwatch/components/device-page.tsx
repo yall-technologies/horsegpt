@@ -43,7 +43,7 @@ async function Body({ id }: { id: string }) {
   if (!one) notFound();
   const { d, tz } = one;
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href="/ranch/watch">RanchWatch</BackLink>
       <PageHeader title={d.name} sub={d.status === "active" ? KIND[kindOf(d.kind)].label : "Not watched any more"} />
       {one.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}

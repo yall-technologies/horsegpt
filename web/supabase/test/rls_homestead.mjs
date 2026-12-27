@@ -101,6 +101,16 @@ await check("a driver who doesn't answer for the child gets the day, never the p
   await signedIn(p.stranger); assert(await rows("select * from horsegpt.home_my_drives()") === 0, "a stranger has drives");
 });
 
+await check("a chore, a ride or a date can't be put on someone in another household, and asking twice tells them once", async () => {
+  const p = await household(), q = await household(); await signedIn(p.owner);
+  await refused("insert into horsegpt.homestead_rides (place_id, rider_id, driver_id, title, on_date) values ($1, $2, $3, 'x', current_date)", [p.place, p.id.owner, q.id.adult], /foreign key/);
+  for (const t of ["homestead_chores", "homestead_dates"]) await refused(`insert into horsegpt.${t} (place_id, person_id, title, due_on) values ($1, $2, 'x', current_date)`, [p.place, q.id.adult], /foreign key/);
+  await asOwner(); const h = await handled(p.asked); await signedIn(p.owner); await invite(p.place, h, "adult"); await invite(p.place, h, "adult");
+  await asOwner(); assert(await rows("select 1 from horsegpt.notifications where user_id = $1 and kind = 'household_ask'", [p.asked]) === 1, "told more than once");
+  await signedIn(p.owner); const r = await ride(p, p.id.owner, { driver_id: p.tot }); await db.query("delete from horsegpt.homestead_people where id = $1", [p.tot]);
+  assert((await one("select driver_id from horsegpt.homestead_rides where id = $1", [r.id])).driver_id === null, "the ride went with its driver");
+});
+
 await check("a date done comes round again by its own step, and only an adult marks it", async () => {
   const p = await household(); await signedIn(p.owner); const d = await add("homestead_dates", { place_id: p.place, kind: "bill", title: "Power", due_on: "2027-01-31", on_day: 31, repeats: "month" });
   await signedIn(p.teen); await refused("select horsegpt.home_date_done($1)", [d.id], /HG_NOT_FOUND/);

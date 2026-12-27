@@ -27,7 +27,7 @@ export function RideRow({ r, h, may = false }: { r: Ride; h: House; may?: boolea
   return (
     <li className={CARD}>
       <p className="font-semibold long-text">{r.title}</p>
-      <p className="text-[15px] text-muted"><Facts parts={[<span key="who">Ride</span>, h.nameOf.get(r.rider_id), <Day key="day" on={r.on_date} today={h.today} />, r.pick_up_time]} /></p>
+      <p className="text-[15px] text-muted"><Facts parts={[<span key="who">Car ride</span>, h.nameOf.get(r.rider_id), <Day key="day" on={r.on_date} today={h.today} />, r.pick_up_time]} /></p>
       {driver && <Where label="Driving:">{driver}</Where>}
       {r.pick_up_place && <Where label="Pick up:">{r.pick_up_place}</Where>}
       {r.drop_off_place && <Where label="Drop off:">{r.drop_off_place}</Where>}

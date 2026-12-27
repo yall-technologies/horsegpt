@@ -53,6 +53,10 @@ create trigger homestead_people_guard before insert or update on horsegpt.homest
 
 create trigger homestead_people_node after delete on horsegpt.homestead_people for each row execute function core.sync_node_trigger();
 
+-- Chores, dates, rides and allowance point at a person of the same household, so nobody can put a ride or a chore on someone in a household they aren't in.
+
+create unique index homestead_people_in_place on horsegpt.homestead_people (place_id, id);
+
 create unique index homestead_people_once on horsegpt.homestead_people (place_id, user_id) where user_id is not null;
 
 create policy homestead_places_home_see on horsegpt.homestead_places for select to authenticated using (horsegpt.home_role(id) is not null);
@@ -60,7 +64,7 @@ create policy homestead_places_home_see on horsegpt.homestead_places for select 
 -- An adult is asked and answers. A child under 13 can only be added by their own linked parent, and is in straight away.
 
 create function horsegpt.home_invite(p_place uuid, p_handle text, p_name text, p_role text) returns text language plpgsql volatile security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_who uuid := horsegpt.land_member_by_handle(p_handle); v_parent boolean; v_status text; v_id uuid;
+declare v_me uuid := (select auth.uid()); v_who uuid := horsegpt.land_member_by_handle(p_handle); v_parent boolean; v_status text; v_id uuid; v_was text;
 begin
   if coalesce(horsegpt.home_role(p_place), '') <> 'adult' then raise exception 'HG_NOT_YOURS: only an adult of this household can add people' using errcode = '42501'; end if;
   if v_who is null or v_who = v_me then raise exception 'HG_NO_MEMBER: nobody by that name' using errcode = '22023'; end if;
@@ -73,10 +77,12 @@ begin
     raise exception 'HG_PARENT: their linked parent has to be in the household' using errcode = '42501'; end if;
   if horsegpt.is_minor_account(v_who) and p_role <> 'kid' then raise exception 'HG_BAD_VALUE: role' using errcode = '22023'; end if;
   v_status := case when v_parent then 'in' else 'asked' end;
+  select h.status into v_was from horsegpt.homestead_people h where h.place_id = p_place and h.user_id = v_who;
   insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role, status) values (v_me, p_place, v_who, btrim(p_name), p_role, v_status)
     on conflict (place_id, user_id) where user_id is not null do update set status = case when homestead_people.status = 'in' then 'in' else excluded.status end, name = excluded.name
     returning id, status into v_id, v_status;
-  if v_status = 'asked' then
+  -- Asking again while the first ask is still open doesn't tell them twice.
+  if v_status = 'asked' and v_was is distinct from 'asked' then
     perform horsegpt.notify(v_who, 'calendar', 'household_ask', horsegpt.display_name(v_me) || ' asked you to join their household', 'You would share lists, meals, chores and dates.', '/homestead', v_me, 'homestead_people', v_id);
   end if;
   return v_status;
@@ -211,7 +217,7 @@ create table horsegpt.homestead_chores (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   place_id uuid not null references horsegpt.homestead_places(id) on delete cascade,
-  person_id uuid references horsegpt.homestead_people(id) on delete set null,
+  person_id uuid,
   title text not null check (char_length(btrim(title)) between 1 and 120),
   due_on date not null,
   every_days integer check (every_days between 1 and 365),
@@ -221,14 +227,15 @@ create table horsegpt.homestead_chores (
   closed_at timestamptz,
   tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (place_id, person_id) references horsegpt.homestead_people (place_id, id) on delete set null (person_id)
 );
 
 create index homestead_chores_owner_idx on horsegpt.homestead_chores (owner_id);
 
 create index homestead_chores_place_id_idx on horsegpt.homestead_chores (place_id);
 
-create index homestead_chores_person_id_idx on horsegpt.homestead_chores (person_id);
+create index homestead_chores_person_id_idx on horsegpt.homestead_chores (person_id, place_id);
 
 create index homestead_chores_done_by_idx on horsegpt.homestead_chores (done_by);
 
@@ -275,20 +282,21 @@ create table horsegpt.homestead_allowance (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   place_id uuid not null references horsegpt.homestead_places(id) on delete cascade,
-  person_id uuid not null references horsegpt.homestead_people(id) on delete cascade,
+  person_id uuid not null,
   chore_id uuid references horsegpt.homestead_chores(id) on delete set null,
   title text not null check (char_length(btrim(title)) between 1 and 160),
   amount_cents bigint not null check (amount_cents between -100000000 and 100000000),
   on_date date not null default current_date,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (place_id, person_id) references horsegpt.homestead_people (place_id, id) on delete cascade
 );
 
 create index homestead_allowance_owner_idx on horsegpt.homestead_allowance (owner_id);
 
 create index homestead_allowance_place_id_idx on horsegpt.homestead_allowance (place_id);
 
-create index homestead_allowance_person_id_idx on horsegpt.homestead_allowance (person_id);
+create index homestead_allowance_person_id_idx on horsegpt.homestead_allowance (person_id, place_id);
 
 create index homestead_allowance_chore_id_idx on horsegpt.homestead_allowance (chore_id);
 
@@ -355,7 +363,7 @@ create table horsegpt.homestead_dates (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   place_id uuid not null references horsegpt.homestead_places(id) on delete cascade,
-  person_id uuid references horsegpt.homestead_people(id) on delete set null,
+  person_id uuid,
   kind text not null default 'birthday' check (kind in ('birthday', 'anniversary', 'bill', 'repair', 'appointment', 'school', 'other')),
   title text not null check (char_length(btrim(title)) between 1 and 160),
   due_on date not null,
@@ -367,14 +375,15 @@ create table horsegpt.homestead_dates (
   notes text check (char_length(notes) <= 1000),
   tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (place_id, person_id) references horsegpt.homestead_people (place_id, id) on delete set null (person_id)
 );
 
 create index homestead_dates_owner_idx on horsegpt.homestead_dates (owner_id);
 
 create index homestead_dates_place_id_idx on horsegpt.homestead_dates (place_id);
 
-create index homestead_dates_person_id_idx on horsegpt.homestead_dates (person_id);
+create index homestead_dates_person_id_idx on horsegpt.homestead_dates (person_id, place_id);
 
 alter table horsegpt.homestead_dates enable row level security;
 alter table horsegpt.homestead_dates force row level security;
@@ -399,8 +408,8 @@ create table horsegpt.homestead_rides (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   place_id uuid not null references horsegpt.homestead_places(id) on delete cascade,
-  rider_id uuid not null references horsegpt.homestead_people(id) on delete cascade,
-  driver_id uuid references horsegpt.homestead_people(id) on delete set null,
+  rider_id uuid not null,
+  driver_id uuid,
   title text not null check (char_length(btrim(title)) between 1 and 120),
   on_date date not null,
   pick_up_time text check (char_length(pick_up_time) <= 20),
@@ -409,16 +418,18 @@ create table horsegpt.homestead_rides (
   notes text check (char_length(notes) <= 500),
   done_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (place_id, rider_id) references horsegpt.homestead_people (place_id, id) on delete cascade,
+  foreign key (place_id, driver_id) references horsegpt.homestead_people (place_id, id) on delete set null (driver_id)
 );
 
 create index homestead_rides_owner_idx on horsegpt.homestead_rides (owner_id);
 
 create index homestead_rides_place_id_idx on horsegpt.homestead_rides (place_id);
 
-create index homestead_rides_rider_id_idx on horsegpt.homestead_rides (rider_id);
+create index homestead_rides_rider_id_idx on horsegpt.homestead_rides (rider_id, place_id);
 
-create index homestead_rides_driver_id_idx on horsegpt.homestead_rides (driver_id);
+create index homestead_rides_driver_id_idx on horsegpt.homestead_rides (driver_id, place_id);
 
 alter table horsegpt.homestead_rides enable row level security;
 alter table horsegpt.homestead_rides force row level security;
