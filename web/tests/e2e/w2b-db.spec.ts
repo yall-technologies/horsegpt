@@ -44,6 +44,7 @@ test("feed plans: change an amount (shows as new), then switch feeds slowly", as
   await page.getByRole("button", { name: /^Change Coastal hay for Pepper, Morning/ }).click();
   await dlg.getByLabel("Amount").fill("4");
   await dlg.getByRole("button", { name: "Save change" }).click();
+  await expect(dlg).toHaveCount(0);
   await page.goto("/barn/feed");
   await expect(page.getByText(/NEW: 1 flakes more hay|NEW: 1 flake(s)? more/).first()).toBeVisible();
   await page.goto("/barn/feed?view=switch");
