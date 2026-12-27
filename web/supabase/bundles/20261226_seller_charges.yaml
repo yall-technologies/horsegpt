@@ -1,7 +1,7 @@
 # Card payments go to the seller's own Stripe account. Goes after the seller sign-up (20261226_seller_signup) and before the app code that calls it.
 # Not run live. Waits for the owner's go by name. The switch stays off, and this file refuses to let it on yet.
 bundle: 20261226_seller_charges
-branch: claude/project-thread-3zsi9b
+branch: claude/project-thread-hhvask
 after_live_entry: "20261226153000"
 apply_in_order:
   - file: migrations/20261226154000_horsegpt_seller_charges.sql
