@@ -22,11 +22,11 @@ export function ClassFields({ k, tz, p, registries }: { k?: Klass; tz: string; p
         <Field label="Added money ($)" htmlFor={`${p}-added`}><TextInput id={`${p}-added`} name="added" inputMode="decimal" defaultValue={dollars(k?.added_money_cents)} placeholder="0" /></Field>
         <Field label="Payback (%)" htmlFor={`${p}-payback`}><TextInput id={`${p}-payback`} name="payback" inputMode="decimal" defaultValue={k?.payback_pct?.toString() ?? "100"} /></Field>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-5">
         <Field label="Places paid per division" htmlFor={`${p}-places`}><TextInput id={`${p}-places`} name="places" inputMode="numeric" defaultValue={k?.places_paid?.toString() ?? "4"} /></Field>
         <Field label="Division split (seconds)" htmlFor={`${p}-split`}><TextInput id={`${p}-split`} name="d_split" inputMode="decimal" defaultValue={k?.d_split?.toString() ?? "0.5"} /></Field>
         <Field label="Horses per rider (optional)" htmlFor={`${p}-max`}><TextInput id={`${p}-max`} name="max_horses" inputMode="numeric" defaultValue={k?.max_horses_per_rider?.toString() ?? ""} /></Field>
-        <Field label="Starts" htmlFor={`${p}-start`}><TextInput id={`${p}-start`} name="starts_at" type="datetime-local" defaultValue={localInput(k?.starts_at, tz)} /></Field>
+        <Field label="Starts" htmlFor={`${p}-start`} className="col-span-2 min-w-0"><TextInput id={`${p}-start`} name="starts_at" type="datetime-local" defaultValue={localInput(k?.starts_at, tz)} /></Field>
       </div>
       <ClassRuleFields k={k} p={p} registries={registries} />
       <label className="flex min-h-12 items-start gap-3">

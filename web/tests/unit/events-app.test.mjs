@@ -120,6 +120,8 @@ test("riders ahead: scratches aren't counted and a posted time wins over a guess
   assert.equal(d.guessAt, "2027-01-08T12:02:00.000Z");
   const [p] = myDraws({ entries: [{ ...entry, ride_at: "2027-01-08T15:00:00Z" }], live, classes: [] }, 60, now);
   assert.deepEqual([p.guessAt, p.postedAt], [null, "2027-01-08T15:00:00Z"]);
+  const [u] = myDraws({ entries: [entry], live: live.map((l) => ({ ...l, board: [{ slot: "up_now", draw_position: entry.draw_position }] })), classes: [] }, 60, now);
+  assert.deepEqual([d.upNow, u.upNow, u.ahead, u.guessAt], [false, true, 0, null]);
 });
 test("volunteer hours count only shifts that are over", () => {
   const s = (a, b) => ({ starts_at: `2027-01-08T${a}:00Z`, ends_at: `2027-01-08T${b}:00Z` });

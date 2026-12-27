@@ -18,7 +18,7 @@ export async function SeasonBudget({ year, spent }: { year: number; spent: numbe
         <div className="grid gap-3 rounded-[14px] border border-line bg-card p-4">
           <p className="num">Entries: <strong>{money(spent)}</strong>{cents !== null && <> of {money(cents)}</>}</p>
           {sums && <>
-            <progress className="h-3 w-full accent-teal" max={DOLLAR} value={sums.percent} aria-label={`${sums.percent}% of your budget used`} />
+            <progress className="h-3 w-full appearance-none overflow-hidden rounded-full bg-line [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-teal [&::-moz-progress-bar]:bg-teal" max={DOLLAR} value={sums.percent} aria-label={`${sums.percent}% of your budget used`} />
             <p className="font-semibold num">{sums.over > 0 ? `You're ${money(sums.over)} over` : `You have ${money(sums.left)} left`}</p>
           </>}
           <EventForm key={String(cents)} action={saveBudgetAction} hidden={{ year: String(year) }} submit={cents === null ? "Set budget" : "Change budget"} variant="secondary" size="sm">

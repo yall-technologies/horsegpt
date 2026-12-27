@@ -27,13 +27,13 @@ export const EventRuleFields = ({ d, covers = [], grounds = [] }: { d?: Partial<
 /** The show office's fields for who can enter a class. A full class starts a waiting list on its own. */
 export const ClassRuleFields = ({ k, p, registries = [] }: { k?: Partial<ClassRuleRow>; p: string; registries?: string[] }) => (
   <>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-4">
       <Field label="Most entries (optional)" htmlFor={`${p}-limit`}><TextInput id={`${p}-limit`} name="entry_limit" inputMode="numeric" defaultValue={k?.entry_limit?.toString() ?? ""} /></Field>
       <Field label="Youngest age (optional)" htmlFor={`${p}-minage`}><TextInput id={`${p}-minage`} name="min_age" inputMode="numeric" defaultValue={k?.min_age?.toString() ?? ""} /></Field>
       <Field label="Oldest age (optional)" htmlFor={`${p}-maxage`}><TextInput id={`${p}-maxage`} name="max_age" inputMode="numeric" defaultValue={k?.max_age?.toString() ?? ""} /></Field>
       <Field label="Membership needed (optional)" htmlFor={`${p}-member`}><TextInput id={`${p}-member`} name="needs_membership" maxLength={RULE_LENGTHS.membership} defaultValue={k?.needs_membership ?? ""} /></Field>
     </div>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+    <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-3">
       <Choice id={`${p}-registry`} name="registry" label="Registry" any="Any registry" choices={registries} value={k?.registry} />
       <Field label="Youngest horse (optional)" htmlFor={`${p}-minhorse`}><TextInput id={`${p}-minhorse`} name="min_horse_age" inputMode="numeric" defaultValue={k?.min_horse_age?.toString() ?? ""} /></Field>
       <Field label="Oldest horse (optional)" htmlFor={`${p}-maxhorse`}><TextInput id={`${p}-maxhorse`} name="max_horse_age" inputMode="numeric" defaultValue={k?.max_horse_age?.toString() ?? ""} /></Field>

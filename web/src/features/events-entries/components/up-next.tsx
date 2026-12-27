@@ -17,7 +17,9 @@ export function UpNext({ draws, tz, soon }: { draws: MyDraw[]; tz: string; soon:
             <span className="grid h-14 min-w-14 place-items-center rounded-[12px] bg-ink px-2 text-[22px] font-bold text-white num"><span className="sr-only">Draw </span>#{d.draw}</span>
             <div className="min-w-0">
               <p className="font-semibold long-text">{d.className}{d.horse ? ` · ${d.horse}` : ""}</p>
-              {d.done ? <p className="flex items-center gap-1.5 text-[15px]"><Icon name="check" size={16} className="text-ok" />Done</p> : (
+              {d.done && <p className="flex items-center gap-1.5 text-[15px]"><Icon name="check" size={16} className="text-ok" />Done</p>}
+              {d.upNow && <p className="text-[15.5px] font-semibold">You&apos;re up now</p>}
+              {!d.done && !d.upNow && (
                 <p className="text-[15.5px]">{d.ahead !== null && <strong>{ahead(d.ahead)}. </strong>}{d.postedAt ? `Posted for ${when(d.postedAt, tz)}` : d.guessAt ? `About ${clock(d.guessAt, tz)}, our guess` : "No time posted"}</p>
               )}
             </div>
