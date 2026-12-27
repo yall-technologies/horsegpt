@@ -194,7 +194,7 @@ begin
   elsif r.kind = 'pass' then
     if n.paid_how = 'card' then update horsegpt.entry_requests set card_cents = n.fee_cents where id = r.id; end if;
     update horsegpt.entries set entrant_id = r.to_user, rider_profile_id = null, animal_id = r.to_animal, registry_horse_id = null, horse_name = left(v_name, 120), horse_reg_number = r.to_reg_number,
-           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, terms_agreed_at = r.to_agreed_at, paid_how = case when paid_how is not null then 'office' end where id = n.id;
+           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, terms_agreed_at = r.to_agreed_at, notes = null, paid_how = case when paid_how is not null then 'office' end where id = n.id;
     perform horsegpt.event_office_charge(r.event_id, r.to_user);
     -- the office charge goes with entries: it leaves with the last one, while entries are still open
     if not exists (select 1 from horsegpt.entries x where x.event_id = r.event_id and x.entrant_id = r.from_user and x.status not in ('scratched', 'cancelled'))

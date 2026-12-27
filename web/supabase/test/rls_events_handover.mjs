@@ -25,7 +25,7 @@ for (const [who, adultGives] of [["an adult hands to a teen", true], ["a teen ha
     const s = await show(); const [adult, teen] = [await member(), await teenager()];
     await (teenFollows ? follow(teen, adult) : follow(adult, teen));
     const [from, to] = adultGives ? [adult, teen] : [teen, adult];
-    const [id] = await send(from, s, [line(s, "text me tonight")]);
+    const [id] = await send(from, s, [line(s, "text me tonight", { notes: "text me privately" })]);
     await close(s);
     for (const yes of [false, true]) { // asking again after a no is no way around it
       await signIn(from);
@@ -45,6 +45,7 @@ for (const [who, adultGives] of [["an adult hands to a teen", true], ["a teen ha
     await signIn(s.owner); must((await one(...answer(open.id, true))).r === "yes", "done");
     must((await listed(from, s)).horse_name === null, "still not after it is done");
     must((await listed(to, s)).horse_name === mine.horse_name, "the new person reads their own");
+    must((await one(`select notes from horsegpt.entries where id = $1`, [id])).notes === null, "the first person's note to the office stays behind");
   });
 }
 await check("with a linked parent and a follow, or between adults, the note goes along both ways", async () => {
