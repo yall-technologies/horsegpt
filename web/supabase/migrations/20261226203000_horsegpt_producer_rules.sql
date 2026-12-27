@@ -1,5 +1,5 @@
 -- Every number, list and switch the producer's office goes by, as Admin settings at their starting values. Adds rows only.
--- Undo: supabase/undo/UNDO_20261226010000_horsegpt_producer_rules.sql
+-- Undo: supabase/undo/UNDO_20261226203000_horsegpt_producer_rules.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('producer_draw_gap', '5'::jsonb, false, false, 'How far apart a draw keeps one rider''s horses to start with. The office can change it for each class.', 'integer', 1, 50, null, false, 'Runs between one rider''s horses', 'Producer office', 'runs'),
   ('producer_run_seconds', '60'::jsonb, false, false, 'The pace a draw starts with to work out ride times.', 'integer', 5, 3600, null, false, 'Seconds for each run', 'Producer office', 'seconds'),

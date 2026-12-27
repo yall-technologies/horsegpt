@@ -1,4 +1,4 @@
--- Undo of 20261226010100_horsegpt_payout_rules.sql. Put the older web version back first.
+-- Undo of 20261226203100_horsegpt_payout_rules.sql. Put the older web version back first.
 -- Extra rounds and side pots made with this app stay as ordinary classes.
 drop trigger if exists classes_rework on horsegpt.classes;
 drop trigger if exists entries_runs_follow on horsegpt.entries;

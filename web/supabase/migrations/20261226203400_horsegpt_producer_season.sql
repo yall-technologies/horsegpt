@@ -1,5 +1,5 @@
 -- Doing it again next year: copy an event, class lists to start from, a points series with its own standings, and awards.
--- Additive. Undo: supabase/undo/UNDO_20261226010400_horsegpt_producer_season.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226203400_horsegpt_producer_season.sql
 
 create table if not exists horsegpt.event_templates (
   id uuid primary key default gen_random_uuid(),

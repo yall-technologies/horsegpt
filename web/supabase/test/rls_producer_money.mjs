@@ -1,4 +1,4 @@
-// Producer office money: payout rules, ties, empty divisions, rounds and pots, who else is paid, checks and the settlement (20261226010100, 010300).
+// Producer office money: payout rules, ties, empty divisions, rounds and pots, who else is paid, checks and the settlement (20261226203100, 203300).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_producer_money.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";

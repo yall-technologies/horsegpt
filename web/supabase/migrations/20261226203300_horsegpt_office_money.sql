@@ -1,5 +1,5 @@
 -- Paying riders and closing the books: one check per person across classes, what is claimed or voided, a settlement that balances to the cent, and who was paid enough for tax paperwork.
--- Records only. No money moves in the app. Additive. Undo: supabase/undo/UNDO_20261226010300_horsegpt_office_money.sql
+-- Records only. No money moves in the app. Additive. Undo: supabase/undo/UNDO_20261226203300_horsegpt_office_money.sql
 
 create table if not exists horsegpt.payout_checks (
   id uuid primary key default gen_random_uuid(),

@@ -1,6 +1,6 @@
 -- The draw and the day of the show: a draw that can be proven fair, moves that are written down, friends drawn together, ride times,
 -- back numbers, scratch reasons, several judges, on-deck notices and the announcer's list.
--- Additive. Undo: supabase/undo/UNDO_20261226010200_horsegpt_draw_day.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226203200_horsegpt_draw_day.sql
 
 alter table horsegpt.classes add column if not exists draw_gap integer check (draw_gap between 1 and 50);
 alter table horsegpt.classes add column if not exists pace_seconds integer check (pace_seconds between 5 and 3600);

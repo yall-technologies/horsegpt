@@ -1,5 +1,5 @@
 -- One notice to everyone entered, a copy to the parent of a child, and a day's summary for the office. In the app only.
--- Additive. Undo: supabase/undo/UNDO_20261226010600_horsegpt_event_notices.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226203600_horsegpt_event_notices.sql
 create table if not exists horsegpt.event_blasts (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references horsegpt.events (id) on delete cascade,

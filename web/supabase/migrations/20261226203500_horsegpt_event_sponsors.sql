@@ -1,5 +1,5 @@
 -- Sponsors of an event: spots a producer offers, members asking for one, offers people at the show can claim, honest counts of who saw what, and thank-you notes.
--- No money moves in the app. Additive. Undo: supabase/undo/UNDO_20261226010500_horsegpt_event_sponsors.sql
+-- No money moves in the app. Additive. Undo: supabase/undo/UNDO_20261226203500_horsegpt_event_sponsors.sql
 
 alter table horsegpt.event_sponsors add column if not exists class_id uuid references horsegpt.classes (id) on delete set null;
 alter table horsegpt.event_sponsors add column if not exists gives_for text check (gives_for in ('added_money', 'entry_fees', 'award', 'other'));

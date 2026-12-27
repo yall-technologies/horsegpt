@@ -1,4 +1,4 @@
--- Undo of 20261226010200_horsegpt_draw_day.sql. Put the older web version back first.
+-- Undo of 20261226203200_horsegpt_draw_day.sql. Put the older web version back first.
 CREATE OR REPLACE FUNCTION horsegpt.producer_draw_class(p_class uuid, p_min_gap integer DEFAULT 3, p_seconds_per_run integer DEFAULT NULL::integer, p_drag_every integer DEFAULT NULL::integer, p_drag_minutes integer DEFAULT 10)
  RETURNS integer
  LANGUAGE plpgsql

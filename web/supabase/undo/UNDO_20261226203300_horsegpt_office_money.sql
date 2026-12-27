@@ -1,4 +1,4 @@
--- Undo of 20261226010300_horsegpt_office_money.sql. Put the older web version back first.
+-- Undo of 20261226203300_horsegpt_office_money.sql. Put the older web version back first.
 CREATE OR REPLACE FUNCTION horsegpt.result_correct(p_result uuid, p_changes jsonb)
  RETURNS uuid
  LANGUAGE plpgsql

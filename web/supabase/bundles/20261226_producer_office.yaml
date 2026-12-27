@@ -1,27 +1,27 @@
 # The Producer Office app. Seven change files, run in this order before the code of this branch, and after the Events and Entries app.
 bundle: 20261226_producer_office
-branch: claude/project-thread-ez2mmt
-after_live_entry: "20261225180450"
+branch: claude/project-thread-jexbid
+after_live_entry: "20261226202950"
 apply_in_order:
-  - file: migrations/20261226010000_horsegpt_producer_rules.sql
+  - file: migrations/20261226203000_horsegpt_producer_rules.sql
     does: Adds the app's numbers, lists and switches as Admin settings. The AI helpers start off. Changes no saved row.
-    undo: undo/UNDO_20261226010000_horsegpt_producer_rules.sql
-  - file: migrations/20261226010100_horsegpt_payout_rules.sql
+    undo: undo/UNDO_20261226203000_horsegpt_producer_rules.sql
+  - file: migrations/20261226203100_horsegpt_payout_rules.sql
     does: Adds payout rules with their source, side pots, short gos and carry-overs, prize shares, and works out payouts to the cent with ties and empty divisions. Rewrites two older functions, class_purse and class_finalize, with the same inputs. Marks a class that changed after it was worked out, and sets a scratched entry's run aside, with one trigger each on classes and entries. Changes no saved row.
-    undo: undo/UNDO_20261226010100_horsegpt_payout_rules.sql
-  - file: migrations/20261226010200_horsegpt_draw_day.sql
+    undo: undo/UNDO_20261226203100_horsegpt_payout_rules.sql
+  - file: migrations/20261226203200_horsegpt_draw_day.sql
     does: Adds the draw with room between a rider's horses, ride times, moves with a log, friends drawn together, back numbers, judges' scores, and the announcer and big-screen lists. Rewrites two older functions, producer_draw_class and office_save_run, with the same inputs. Changes no saved row.
-    undo: undo/UNDO_20261226010200_horsegpt_draw_day.sql
-  - file: migrations/20261226010300_horsegpt_office_money.sql
+    undo: undo/UNDO_20261226203200_horsegpt_draw_day.sql
+  - file: migrations/20261226203300_horsegpt_office_money.sql
     does: Adds a record of checks and cash paid to winners, the show's settlement and the tax paperwork list. No money moves in the app. Rewrites three older functions, result_correct, producer_event_report and producer_season_report, with the same inputs. Changes no saved row.
-    undo: undo/UNDO_20261226010300_horsegpt_office_money.sql
-  - file: migrations/20261226010400_horsegpt_producer_season.sql
+    undo: undo/UNDO_20261226203300_horsegpt_office_money.sql
+  - file: migrations/20261226203400_horsegpt_producer_season.sql
     does: Adds class lists to start an event from, copying an event, points series and awards. Changes no saved row.
-    undo: undo/UNDO_20261226010400_horsegpt_producer_season.sql
-  - file: migrations/20261226010500_horsegpt_event_sponsors.sql
+    undo: undo/UNDO_20261226203400_horsegpt_producer_season.sql
+  - file: migrations/20261226203500_horsegpt_event_sponsors.sql
     does: Adds sponsor spots, offers, counts and thank-you notes. No money moves in the app, and children under 13 see none of it. Changes no saved row.
-    undo: undo/UNDO_20261226010500_horsegpt_event_sponsors.sql
-  - file: migrations/20261226010600_horsegpt_event_notices.sql
+    undo: undo/UNDO_20261226203500_horsegpt_event_sponsors.sql
+  - file: migrations/20261226203600_horsegpt_event_notices.sql
     does: Adds a notice from the office to its riders, with a copy to the linked parent of a child, and the office's day. Changes no saved row.
-    undo: undo/UNDO_20261226010600_horsegpt_event_notices.sql
-undo_in_order: [20261226010600, 20261226010500, 20261226010400, 20261226010300, 20261226010200, 20261226010100, 20261226010000]
+    undo: undo/UNDO_20261226203600_horsegpt_event_notices.sql
+undo_in_order: [20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000]

@@ -1,4 +1,4 @@
-// Producer office, the day of the show: the draw, moves, friends, ride times, back numbers, scratches, notices, the announcer and the big screen (20261226010200).
+// Producer office, the day of the show: the draw, moves, friends, ride times, back numbers, scratches, notices, the announcer and the big screen (20261226203200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_producer_draw.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { member } from "./harness/screen_gaps-helpers.mjs";

@@ -1,4 +1,4 @@
--- Undo of 20261226010500_horsegpt_event_sponsors.sql. Put the older web version back first.
+-- Undo of 20261226203500_horsegpt_event_sponsors.sql. Put the older web version back first.
 delete from core.node_sources where home_table in ('sponsor_slots', 'sponsor_asks', 'sponsor_offers', 'sponsor_offer_claims', 'sponsor_counts', 'event_thanks');
 drop table if exists horsegpt.event_thanks;
 drop table if exists horsegpt.sponsor_counts;

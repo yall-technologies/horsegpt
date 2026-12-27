@@ -1,4 +1,4 @@
-// Producer office: what happens to placings and pay when something changes after a class was worked out (20261226010100 to 010300).
+// Producer office: what happens to placings and pay when something changes after a class was worked out (20261226203100 to 203300).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_producer_changes.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";

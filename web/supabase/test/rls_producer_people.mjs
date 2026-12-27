@@ -1,4 +1,4 @@
-// Producer office, everyone around the show: templates, copies, series, awards, sponsors, offers, thank-you notes, notices with the parent's copy, and the office's day (20261226010400 to 010600).
+// Producer office, everyone around the show: templates, copies, series, awards, sponsors, offers, thank-you notes, notices with the parent's copy, and the office's day (20261226203400 to 010600).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_producer_people.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { admin, member } from "./harness/screen_gaps-helpers.mjs";

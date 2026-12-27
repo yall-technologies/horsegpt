@@ -1,5 +1,5 @@
 -- Payout rules as rows instead of code: which places are paid, how a purse is split, division gaps, office-charge limits, side pots, rounds, and money to the cent.
--- Additive. Undo: supabase/undo/UNDO_20261226010100_horsegpt_payout_rules.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226203100_horsegpt_payout_rules.sql
 
 create table if not exists horsegpt.payout_rules (
   id uuid primary key default gen_random_uuid(),

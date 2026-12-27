@@ -1,4 +1,4 @@
--- Undo of 20261226010400_horsegpt_producer_season.sql. Put the older web version back first.
+-- Undo of 20261226203400_horsegpt_producer_season.sql. Put the older web version back first.
 delete from core.node_sources where home_table in ('event_templates', 'event_series', 'event_series_shows', 'event_awards');
 drop table if exists horsegpt.event_awards;
 drop table if exists horsegpt.event_series_shows;
