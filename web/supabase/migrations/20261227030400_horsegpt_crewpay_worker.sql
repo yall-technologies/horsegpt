@@ -203,17 +203,18 @@ end $function$;
 -- A member's account is deleted: the crew records they typed for a barn go to the barn's owner. What they kept for themselves goes with them.
 create function horsegpt.crew_barn_handover()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare t text;
 begin
-  foreach t in array array['crew_setup', 'crew_housing', 'crew_applicants', 'crew_runs'] loop
-    execute format('update horsegpt.%I x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = $1 and p.owner_id <> $1', t) using old.id;
-  end loop;
-  foreach t in array array['crew_terms', 'crew_paper_marks', 'crew_stays', 'crew_agreements', 'crew_credits'] loop
-    execute format('update horsegpt.%I x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = $1 and p.owner_id <> $1', t) using old.id;
-  end loop;
-  foreach t in array array['crew_references', 'crew_offers'] loop
-    execute format('update horsegpt.%I x set created_by = p.owner_id from horsegpt.crew_applicants a join horsegpt.profiles p on p.id = a.barn_id where a.id = x.applicant_id and x.created_by = $1 and p.owner_id <> $1', t) using old.id;
-  end loop;
+  update horsegpt.crew_setup x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_housing x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_applicants x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_runs x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_terms x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_paper_marks x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_stays x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_agreements x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_credits x set created_by = p.owner_id from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where c.id = x.crew_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_references x set created_by = p.owner_id from horsegpt.crew_applicants a join horsegpt.profiles p on p.id = a.barn_id where a.id = x.applicant_id and x.created_by = old.id and p.owner_id <> old.id;
+  update horsegpt.crew_offers x set created_by = p.owner_id from horsegpt.crew_applicants a join horsegpt.profiles p on p.id = a.barn_id where a.id = x.applicant_id and x.created_by = old.id and p.owner_id <> old.id;
   return old;
 end $$;
 create trigger horsegpt_crew_handover before delete on auth.users for each row execute function horsegpt.crew_barn_handover();

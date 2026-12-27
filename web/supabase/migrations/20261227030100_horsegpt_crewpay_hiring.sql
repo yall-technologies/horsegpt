@@ -6,13 +6,22 @@ create function horsegpt.crew_hire_can(p_owner uuid, p_barn uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and case when p_barn is null then p_owner = (select auth.uid()) else horsegpt.barn_can(p_barn, 'manage') end;
 $$;
--- The top number of rows one member adds to one list in a day, from Admin.
+-- The top number of rows one member adds to one list in a day, from Admin. Each list is written out, because the live tool refuses SQL built at run time. The last five come in the next file.
 create function horsegpt.crew_row_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_max int := horsegpt.setting_int('crewpay_rows_per_day'); n int;
 begin
   if (select auth.uid()) is null then return new; end if;
-  execute format('select count(*) from horsegpt.%I x where x.created_by = $1 and x.created_at > now() - interval ''1 day''', tg_table_name) into n using new.created_by;
+  if tg_table_name = 'crew_applicants' then select count(*) into n from horsegpt.crew_applicants x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_references' then select count(*) into n from horsegpt.crew_references x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_offers' then select count(*) into n from horsegpt.crew_offers x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_paper_marks' then select count(*) into n from horsegpt.crew_paper_marks x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_housing' then select count(*) into n from horsegpt.crew_housing x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_stays' then select count(*) into n from horsegpt.crew_stays x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_agreements' then select count(*) into n from horsegpt.crew_agreements x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  elsif tg_table_name = 'crew_credits' then select count(*) into n from horsegpt.crew_credits x where x.created_by = new.created_by and x.created_at > now() - interval '1 day';
+  else raise exception 'HG_NO_LIMIT: % has no daily limit written', tg_table_name using errcode = '22023';
+  end if;
   if n >= v_max then raise exception 'HG_RATE_LIMIT: % rows a day', v_max using errcode = '22023'; end if;
   return new;
 end $$;
