@@ -27,6 +27,8 @@ function PolicyFields({ policy, barnId, choices }: Props) {
     <Field label={label} htmlFor={`${id}-${name}`}><TextInput id={`${id}-${name}`} name={name} type="date" defaultValue={value ?? ""} /></Field>
   );
   const goneKind = policy && !choices.kinds.some((k) => k.key === policy.kind) ? policy.kind : null;
+  // A page its owner closed can't be read, so it isn't in the list. It stays on the policy until the member picks something else.
+  const closedAgent = policy?.agentPageId && !choices.agents.some((a) => a.id === policy.agentPageId) ? policy.agentPageId : null;
   return (
     <SaveForm action={policySaveAction} name={policy ? "Change this policy" : "Add a policy"} label={policy ? "Save changes" : "Add policy"}>
       {policy ? <input type="hidden" name="id" value={policy.id} /> : barnId && <input type="hidden" name="barn" value={barnId} />}
@@ -60,6 +62,7 @@ function PolicyFields({ policy, barnId, choices }: Props) {
           <Field label="Agent on HorseGPT" htmlFor={`${id}-agent-page`}>
             <Select id={`${id}-agent-page`} name="agent_page" defaultValue={policy?.agentPageId ?? ""}>
               <option value="">Not on the list</option>
+              {closedAgent && <option value={closedAgent}>The agent you picked (page closed)</option>}
               {choices.agents.map((a) => <option key={a.id} value={a.id}>{a.place ? `${a.name}, ${a.place}` : a.name}</option>)}
             </Select>
           </Field>

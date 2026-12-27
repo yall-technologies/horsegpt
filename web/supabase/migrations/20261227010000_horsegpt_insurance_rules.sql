@@ -16,6 +16,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('insurance_value_years', '3'::jsonb, false, false, 'How many years of sales the value check looks at.', 'integer', 1, 20, null, false, 'Years of sales in a value check', 'Insurance', 'years'),
   ('insurance_value_gap_percent', '25'::jsonb, false, false, 'How far the insured value can be from the middle sale price before the member is told to look at it.', 'integer', 5, 90, null, false, 'Gap that asks for a look', 'Insurance', 'percent'),
   ('insurance_quotes_per_day', '10'::jsonb, false, false, 'How many quote requests one member can send in a day.', 'integer', 0, 200, null, false, 'Quote requests a day', 'Insurance', 'requests'),
+  ('insurance_agent_tells_per_day', '10'::jsonb, false, false, 'How many times in a day one member can tell an insurance agent that something happened.', 'integer', 0, 200, null, false, 'Notices to agents a day', 'Insurance', 'notices'),
   ('insurance_paper_reads_day', '10'::jsonb, false, false, 'How many policy pages one member can have read in a day.', 'integer', 0, 1000, null, false, 'Policy pages read a day', 'Insurance', 'pages'),
   ('insurance_advice_note', to_jsonb('HorseGPT keeps your papers in order. It does not sell insurance or give legal, tax or insurance advice. Your policy decides what is covered and how fast you must call.'::text), false, false, 'The line shown on every insurance screen.', 'text', null, null, 600, false, 'Words on insurance screens', 'Insurance', null)
 on conflict (key) do nothing;
@@ -23,7 +24,7 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'insurance', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('insurance_kinds', 'insurance_covers', 'insurance_carriers', 'insurance_notice_hours', 'insurance_clock_kinds', 'insurance_clock_words', 'insurance_clock_back_days', 'insurance_clock_remind_hours', 'insurance_packet_back_days', 'insurance_packet_items_max', 'insurance_packet_link_days', 'insurance_value_min_sales', 'insurance_value_years', 'insurance_value_gap_percent', 'insurance_quotes_per_day', 'insurance_paper_reads_day', 'insurance_advice_note')
+  from horsegpt.system_settings s where s.key in ('insurance_kinds', 'insurance_covers', 'insurance_carriers', 'insurance_notice_hours', 'insurance_clock_kinds', 'insurance_clock_words', 'insurance_clock_back_days', 'insurance_clock_remind_hours', 'insurance_packet_back_days', 'insurance_packet_items_max', 'insurance_packet_link_days', 'insurance_value_min_sales', 'insurance_value_years', 'insurance_value_gap_percent', 'insurance_quotes_per_day', 'insurance_agent_tells_per_day', 'insurance_paper_reads_day', 'insurance_advice_note')
 on conflict (key) do nothing;
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values

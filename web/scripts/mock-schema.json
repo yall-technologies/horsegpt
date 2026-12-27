@@ -5974,6 +5974,7 @@
    "created_by",
    "kind",
    "ref_id",
+   "from_horse",
    "happened_on",
    "title",
    "words",
@@ -12420,6 +12421,14 @@
     "type": "void"
    }
   ],
+  "cover_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "cover_by_link": [
    {
     "args": [
@@ -12432,6 +12441,38 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "cover_care_open": [
+   {
+    "args": [
+     "p_user",
+     "p_record",
+     "p_horse"
+    ],
+    "required": [
+     "p_user",
+     "p_record",
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cover_care_sendable": [
+   {
+    "args": [
+     "p_user",
+     "p_record",
+     "p_horse"
+    ],
+    "required": [
+     "p_user",
+     "p_record",
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "cover_claim_mine": [
@@ -12521,6 +12562,24 @@
     "type": "trigger"
    }
   ],
+  "cover_item_mine": [
+   {
+    "args": [
+     "p_claim",
+     "p_kind",
+     "p_ref",
+     "p_horse"
+    ],
+    "required": [
+     "p_claim",
+     "p_kind",
+     "p_ref",
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "cover_link_make": [
    {
     "args": [
@@ -12555,6 +12614,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "cover_own_horses": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name"
+    ]
    }
   ],
   "cover_owns": [

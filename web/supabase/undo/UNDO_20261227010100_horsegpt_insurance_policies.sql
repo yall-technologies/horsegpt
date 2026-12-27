@@ -1,6 +1,7 @@
 -- Undo of 20261227010100_horsegpt_insurance_policies.sql. Loses cover lines, notice hours, agent pages and papers put on a policy since; the policies stay.
 drop function if exists horsegpt.cover_sales_like(uuid, integer);
 drop function if exists horsegpt.horse_insured(uuid);
+drop function if exists horsegpt.cover_own_horses();
 drop function if exists horsegpt.cover_owns(uuid, uuid);
 drop function if exists horsegpt.cover_policy_save(uuid, jsonb);
 drop table if exists horsegpt.stablecover_covers;

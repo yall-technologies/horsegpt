@@ -20,6 +20,7 @@ export const INSURANCE_SETTINGS = {
   insurance_value_years: { table: S, kind: "integer", owner: O, min: 1, max: 20 },
   insurance_value_gap_percent: { table: S, kind: "integer", owner: O, min: 5, max: 90 },
   insurance_quotes_per_day: { table: S, kind: "integer", owner: O, min: 0, max: 200 },
+  insurance_agent_tells_per_day: { table: S, kind: "integer", owner: O, min: 0, max: 200 },
   insurance_paper_reads_day: { table: S, kind: "integer", owner: O, min: 0, max: 1000 },
   insurance_advice_note: { table: S, kind: "text", owner: O, maxLength: 600 },
 } as const satisfies Record<string, PolicySpec>;

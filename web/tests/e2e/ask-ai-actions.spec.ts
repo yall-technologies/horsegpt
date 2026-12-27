@@ -282,6 +282,20 @@ test("show entry waits for Confirm, then Undo scratches it", async () => {
   expect((await sql<{ status: string }>("select status from horsegpt.entries where id = $1", [entry.id]))[0].status).toBe("scratched");
 });
 
+test("insurance: the AI starts a claim clock, and Undo stops it", async () => {
+  test.setTimeout(120_000);
+  // This tool starts off in Admin > AI tools too.
+  const tool = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'insurance_and_claims'", [on]);
+  await sql("insert into horsegpt.stablecover_policies (owner_id, status, kind, kind_key, company, starts_on, ends_on) values ($1, 'bound', 'other', 'farm', 'Sample Mutual', current_date - 30, current_date + 200)", [w.memberId]);
+  await tool(true);
+  try {
+    const log = await savedThenUndone("/insurance", "A tree fell on my barn", "start_claim_clock", { what: "TEST tree on the barn" }, true);
+    const [clock] = await sql<{ what: string; closed_at: string | null; told_at: string | null }>("select what, closed_at, told_at from horsegpt.stablecover_clocks where id = $1", [log.result!.id]);
+    expect([clock.what, clock.told_at]).toEqual(["TEST tree on the barn", null]);
+    expect(clock.closed_at, "Undo stops the clock").not.toBeNull();
+  } finally { await tool(false); }
+});
+
 test("add_horse Undo removes the horse, and every AI action is covered here", async () => {
   test.setTimeout(120_000);
   // Undo the very first card: it lives in the activity list.

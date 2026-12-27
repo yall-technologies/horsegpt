@@ -39,15 +39,16 @@ create trigger stablecover_covers_node after delete on horsegpt.stablecover_cove
 -- Saves a policy with everything StableCover adds. Money's own save still checks who may, the horse and the dates, and sets the reminder.
 create or replace function horsegpt.cover_policy_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid; v_key text := p ->> 'kind_key'; v_agent uuid := nullif(p ->> 'agent_page_id', '')::uuid; v_paper uuid := nullif(p ->> 'paper_upload_id', '')::uuid; v_old uuid; c jsonb; n integer := 0;
+declare v_me uuid := (select auth.uid()); v_id uuid; v_key text := p ->> 'kind_key'; v_agent uuid := nullif(p ->> 'agent_page_id', '')::uuid; v_paper uuid := nullif(p ->> 'paper_upload_id', '')::uuid; v_old uuid; v_was uuid; c jsonb; n integer := 0;
 begin
   if horsegpt.cover_word('insurance_kinds', v_key) is null and v_key is distinct from (select s.kind_key from horsegpt.stablecover_policies s where s.id = p_id) then
     raise exception 'HG_BAD_KIND: pick the kind of policy' using errcode = '22023'; end if;
   if jsonb_typeof(coalesce(p -> 'covers', '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(p -> 'covers', '[]'::jsonb)) > 20 then raise exception 'HG_TOO_MANY: 20 cover lines at most' using errcode = '22023'; end if;
   v_id := horsegpt.money_policy_save(p_id, (p - 'status') || jsonb_build_object('kind', case when v_key in ('mortality', 'medical', 'liability', 'property', 'trailer') then v_key else 'other' end));
-  if v_agent is not null and not exists (select 1 from horsegpt.profiles a where a.id = v_agent and a.service_kind = 'insurance' and a.hidden_at is null and a.visibility = 'members' and not horsegpt.blocked_either(a.owner_id)) then
+  select s.paper_upload_id, s.agent_page_id into v_old, v_was from horsegpt.stablecover_policies s where s.id = v_id;
+  -- An agent already on the policy stays, also when their page is closed today.
+  if v_agent is not null and v_agent is distinct from v_was and not exists (select 1 from horsegpt.profiles a where a.id = v_agent and a.service_kind = 'insurance' and a.hidden_at is null and a.visibility = 'members' and not horsegpt.blocked_either(a.owner_id)) then
     raise exception 'HG_NOT_FOUND: that agent''s page is gone' using errcode = '22023'; end if;
-  select s.paper_upload_id into v_old from horsegpt.stablecover_policies s where s.id = v_id;
   if v_paper is not null and v_paper is distinct from v_old and not exists (select 1 from horsegpt.uploads u where u.id = v_paper and u.owner_id = v_me and u.status <> 'undone') then
     raise exception 'HG_NOT_FOUND: that paper is not one of yours' using errcode = '42501'; end if;
   update horsegpt.stablecover_policies set kind_key = v_key, notice_hours = (p ->> 'notice_hours')::integer, agent_page_id = v_agent, paper_upload_id = v_paper,
@@ -66,6 +67,14 @@ create or replace function horsegpt.cover_owns(p_user uuid, p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = p_user)
       or exists (select 1 from horsegpt.horse_ownership_shares h where h.animal_id = p_animal and h.user_id = p_user and h.status = 'active');
+$$;
+
+-- The horses the person asking owns, alone or with a share, by the name they use. A co-owner is listed too, also for a horse whose page is private.
+create or replace function horsegpt.cover_own_horses()
+returns table (id uuid, name text) language sql stable security definer set search_path = '' as $$
+  select a.id, coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a
+   where horsegpt.is_member() and (a.owner_id = (select auth.uid()) or a.id in (select h.animal_id from horsegpt.horse_ownership_shares h where h.user_id = (select auth.uid()) and h.status = 'active'))
+   order by 2, 1;
 $$;
 
 -- "Insured" on a horse page: yes only while a policy runs today, its keeper owns the horse, and they left the box ticked. Says nothing else about the policy.
@@ -89,8 +98,8 @@ returns table (sales integer, low_cents bigint, middle_cents bigint, high_cents 
     from like_it l;
 $$;
 
-revoke all on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.cover_owns(uuid, uuid), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) from public, anon, authenticated;
-grant execute on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) to authenticated, service_role;
+revoke all on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.cover_owns(uuid, uuid), horsegpt.cover_own_horses(), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) from public, anon, authenticated;
+grant execute on function horsegpt.cover_own_horses(), horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) to authenticated, service_role;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('stablecover_covers', 'id', '{id}', 'contract_legal_waiver', 'stablecover_cover', null, null, 'created_by', 'belongs_to', true, true, 'A cover line on a policy, made a node when first looked up')

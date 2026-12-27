@@ -21,9 +21,10 @@ comment on table horsegpt.stablecover_quotes is 'A member asking one insurance a
 alter table horsegpt.stablecover_quotes enable row level security;
 alter table horsegpt.stablecover_quotes force row level security;
 
+-- Whether the person asking runs the page a request went to. A block, or the messages rule for young members, closes it for reading and for answering.
 create or replace function horsegpt.cover_quote_agent(p_page uuid, p_owner uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.is_member() and exists (select 1 from horsegpt.profiles a where a.id = p_page and a.owner_id = (select auth.uid()) and a.claim_status in ('claimed', 'verified')) and not horsegpt.blocked_either(p_owner);
+  select horsegpt.is_member() and exists (select 1 from horsegpt.profiles a where a.id = p_page and a.owner_id = (select auth.uid()) and a.claim_status in ('claimed', 'verified')) and not horsegpt.blocked_either(p_owner) and horsegpt.youth_message_rule((select auth.uid()), p_owner) = 'ok';
 $$;
 create policy stablecover_quotes_read on horsegpt.stablecover_quotes for select to authenticated
   using ((owner_id = (select auth.uid()) and horsegpt.is_member()) or horsegpt.cover_quote_agent(agent_page_id, owner_id));
@@ -41,7 +42,7 @@ begin
   if horsegpt.is_minor_account(v_me) then raise exception 'HG_ADULTS: a parent has to ask for insurance' using errcode = '42501'; end if;
   if horsegpt.cover_word('insurance_kinds', p ->> 'kind_key') is null then raise exception 'HG_BAD_KIND: pick the kind of policy' using errcode = '22023'; end if;
   select a.owner_id into v_agent from horsegpt.profiles a where a.id = v_page and a.service_kind = 'insurance' and a.claim_status in ('claimed', 'verified') and a.hidden_at is null and a.visibility = 'members' and horsegpt.account_active(a.owner_id) and not horsegpt.blocked_either(a.owner_id);
-  if v_agent is null or v_agent = v_me then raise exception 'HG_NO_AGENT: that agent can''t get requests here' using errcode = '22023'; end if;
+  if v_agent is null or v_agent = v_me or horsegpt.youth_message_rule(v_me, v_agent) <> 'ok' then raise exception 'HG_NO_AGENT: that agent can''t get requests here' using errcode = '22023'; end if;
   -- One at a time per member, so two taps can't pass the daily limit together.
   perform pg_advisory_xact_lock(hashtextextended('cover_quote:' || v_me::text, 0));
   if (select count(*) from horsegpt.stablecover_quotes q where q.owner_id = v_me and q.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % requests a day. Try again tomorrow', v_max using errcode = '54000'; end if;
