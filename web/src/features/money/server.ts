@@ -27,4 +27,8 @@ export { MoneyLinePage } from "./components/line-page";
 export { MoneyCategoriesPage } from "./components/categories-page";
 export { MoneyFoundPage } from "./components/found-page";
 export { MoneyFilesPage } from "./components/files-page";
+// What CrewPay shares: whose books are open, and adding somebody to the crew or typing their hours.
+export { pickBook } from "./data/books";
+export { BookSwitcher } from "./components/book-switcher";
+export { PersonSheet, WorkSheet } from "./components/crew-forms";
 export { exportBooks } from "./services/export-books";
