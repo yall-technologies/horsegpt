@@ -2,8 +2,8 @@
 # schools, and the words that tell a question from an order. 7 change files, run in this order before the web version that reads them.
 # Not run live. Waits for the owner's go by name. No saved data is removed.
 bundle: 20261226_ai_answers
-branch: claude/project-thread-kb2aq7
-after_live_entry: "20261225139900"
+branch: claude/project-thread-jvqux5
+after_live_entry: "20261226090000"
 apply_in_order:
   - file: migrations/20261226091000_horsegpt_ai_search_places.sql
     does: The server-only list of web search accounts no longer leaves out our own machine. Changes no saved row.

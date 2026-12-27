@@ -41,3 +41,26 @@ test("a son of the stallion and the mare has both for parents", () => {
 test("a mare named later in the sentence is not the dam by that alone", () => {
   for (const page of ["SAMPLE ECHO, a son of SAMPLE KITE, won, and the mare SAMPLE LADY ran second.", "SAMPLE ECHO beat a son of SAMPLE KITE and the mare SAMPLE LADY."]) for (const said of LADY) all(said, page, true, [null]);
 });
+
+test("a half brother to the horse, its stablemate or its nephew has another sire", () => {
+  for (const kin of ["a half brother to", "a half-sister to", "a stablemate of", "a nephew of", "an uncle to"]) {
+    for (const said of [BY_KITE, "Sire: Sample Kite"]) all(said, `SAMPLE FOX, ${kin} SAMPLE ECHO, is by SAMPLE KITE.`, true);
+    all(BY_KITE, `SAMPLE KITE is the sire of SAMPLE FOX, ${kin} SAMPLE ECHO.`, true);
+    for (const said of ["Sample Fox is by Sample Kite", `Sample Fox, ${kin} Sample Echo, is by Sample Kite`]) all(said, `SAMPLE FOX, ${kin} SAMPLE ECHO, is by SAMPLE KITE.`, false);
+    for (const page of [`SAMPLE ECHO, ${kin} SAMPLE FOX, is by SAMPLE KITE.`, `SAMPLE FOX is ${kin} SAMPLE ECHO. SAMPLE ECHO is by SAMPLE KITE.`, `SAMPLE FOX is ${kin} SAMPLE ECHO, who is by SAMPLE KITE.`]) all(BY_KITE, page, false);
+  }
+  for (const page of ["SAMPLE FOX is a half brother to the great SAMPLE ECHO and is by SAMPLE KITE.", "SAMPLE ECHO's stablemate by SAMPLE KITE won.", "SAMPLE ECHO's nephew SAMPLE FOX is by SAMPLE KITE.", "SAMPLE ECHO beat his stablemate by SAMPLE KITE."]) all(BY_KITE, page, true);
+  all(BY_KITE, "SAMPLE FOX, a full brother to SAMPLE ECHO, is by SAMPLE KITE.", false);
+});
+
+test("his son by the stallion, said of the horse itself, gives it that sire", () => {
+  for (const page of ["SAMPLE ECHO, his son by SAMPLE KITE, won.", "SAMPLE ECHO is his son by SAMPLE KITE.", "SAMPLE LADY raced SAMPLE ECHO, her son by SAMPLE KITE.", "SAMPLE LADY produced SAMPLE ECHO in 2015, her son by SAMPLE KITE.", "SAMPLE LADY won. Her son by SAMPLE KITE, SAMPLE ECHO, did too."]) all(BY_KITE, page, false);
+  for (const page of ["SAMPLE ECHO and her son by SAMPLE KITE won.", "SAMPLE ECHO won. Her son by SAMPLE KITE did too.", "SAMPLE ECHO won. Her son by SAMPLE KITE, SAMPLE FOX, did too."]) all(BY_KITE, page, true);
+});
+
+test("a daughter of two horses, neither called a mare or a stallion, has the sire named first", () => {
+  const page = "SAMPLE ECHO is a daughter of SAMPLE KITE and SAMPLE LADY.";
+  for (const said of [...LADY, "Sample Echo is by Sample Kite, out of Sample Lady"]) all(said, page, false);
+  for (const said of ["Sire: Sample Lady", "Dam: Sample Kite", "Sample Echo is by Sample Lady, out of Sample Kite"]) all(said, page, true, [null]);
+  for (const other of ["SAMPLE ECHO is a daughter of SAMPLE KITE and SAMPLE LADY ran second.", "SAMPLE ECHO beat a daughter of SAMPLE KITE and SAMPLE LADY.", "SAMPLE ECHO is a daughter of SAMPLE KITE, sister to SAMPLE FOX and SAMPLE LADY."]) all("Dam: Sample Lady", other, true, [null]);
+});

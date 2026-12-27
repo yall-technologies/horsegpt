@@ -8,11 +8,13 @@ import { countParts } from "@/lib/run-words";
 import { money } from "../domain/chat-tools-shared";
 import { ASSOCIATIONS } from "@/lib/rules/associations";
 import { onlyNamedBooks } from "../domain/named-books";
+import { pastShows } from "../domain/past-shows";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 const BARE_6 = 6;
 const BARE_8 = 8;
+const BARE_10 = 10;
 const BARE_15 = 15;
 const BARE_25 = 25;
 const BARE_40 = 40;
@@ -90,7 +92,7 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     description: "Find past events (rodeos, barrel races, futurities, shows) in our published results by name words, year, state or discipline, then get the placings for one with event_placings.",
     inputSchema: z.object({ q: z.string().max(BARE_80).optional(), year: z.number().int().min(BARE_1950).max(BARE_2100).optional(), state: z.string().max(2).optional(), discipline: z.string().max(BARE_40).optional() }),
     execute: async ({ q, year, state, discipline }) => {
-      const r = await findEvents({ q, year, state, discipline, limit: 15 });
+      const r = await pastShows(findEvents, { q, year, state, discipline }, BARE_15, new Date().toISOString().slice(0, BARE_10));
       if (!r.ok) return { error: r.error };
       if (!r.data.length) return { found: 0, note: "No event like that in our published results. Try web_search." };
       return r.data.map((e) => ({ src: e.src, ref: e.ref, name: e.name, start: e.start_date, city: e.city, state: e.state, discipline: e.discipline, results: e.results,

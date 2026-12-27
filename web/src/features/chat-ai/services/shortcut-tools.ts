@@ -8,6 +8,7 @@ import { PATTERNS } from "@/lib/rules/patterns";
 import { clock, dateRange, money, when } from "@/lib/events-core";
 import { bestMatch, drawSentence, entryHref, followHref, matchScore, monthRange, nominationHref, patternBookHref, patternHref, patternTarget, rankMatches, shiftHref, tokens, weekdayIn, weekdayIndex } from "../domain/chat-shortcuts-core";
 import { entryFees } from "../domain/entry-price";
+import { pastShows } from "../domain/past-shows";
 import { safeTz } from "@/lib/care-dates";
 
 const BARE_3 = 3;
@@ -103,7 +104,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           p_lat: null, p_lng: null, p_radius_km: null, p_kind: null, p_limit: 12,
         });
         const upcoming = error ? [] : ((data ?? []) as EventRow[]);
-        const past = await findEvents({ q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: range ? Number(range.from.slice(0, BARE_4)) : year ?? null, state: state?.toUpperCase() ?? null, limit: 6 });
+        const past = await pastShows(findEvents, { q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: year ?? null, state: state?.toUpperCase() ?? null }, BARE_6, new Date().toISOString().slice(0, BARE_10));
         for (const e of upcoming.slice(0, BARE_3)) push(actions, { label: e.name, href: `/events/${e.slug}` });
         const pastRows = past.ok ? past.data : [];
         for (const p of pastRows.slice(0, 2)) push(actions, { label: `${p.name} (results)`, href: `/results/event/${p.src}/${encodeURIComponent(p.ref)}` });

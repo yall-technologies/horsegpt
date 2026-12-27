@@ -9,6 +9,8 @@ const THEN = new RegExp(`^and (?:${ARTICLE})?(mare|stallion) `);
 const THEN_WORDS = 6; // "and his mate the great mare LADY"
 
 const PART = { mare: "dam", stallion: "sire" } as const, OTHER = { mare: "sire", stallion: "dam" } as const;
+const NO_NAME = "(?:of|to|over|from|with|who|the|a|an|sire|dam|son|daughter|brother|sister|stablemate)"; // "a son of KITE, sister to FOX, and LADY"
+const PLAIN_FIRST = new RegExp(`^${FOAL} $`), PLAIN_SECOND = new RegExp(`^${FOAL} (?:(?!(?:${HAPPENS}|${NO_NAME}) )\\S+ ){1,7}and $`);
 type Kind = keyof typeof PART;
 const kindOf = (found: RegExpExecArray | null) => found?.[1] as Kind | undefined;
 
@@ -21,4 +23,15 @@ export function bornTo(words: readonly string[], end: number, at: number, length
   if (own) return PART[own];
   const next = FIRST.test(between) ? kindOf(THEN.exec(`${words.slice(at + length, at + length + THEN_WORDS).join(" ")} `)) : undefined;
   return next ? OTHER[next] : null;
+}
+
+/** "ECHO is a daughter of KITE and LADY." calls neither a mare or a stallion. The sire is named first, and the second name has
+ *  to end the sentence: "a daughter of KITE and LADY ran second" says nothing about LADY. `names` are the horses we know by name. */
+export function bornToPair(words: readonly string[], end: number, at: number, length: number, stop: number, names: readonly (readonly string[])[]): "sire" | "dam" | null {
+  if (at <= end) return null;
+  const between = `${words.slice(end, at).join(" ")} `;
+  if (PLAIN_SECOND.test(between)) return at + length === stop ? "dam" : null;
+  const next = at + length + 1;
+  const isPair = PLAIN_FIRST.test(between) && words[next - 1] === "and" && names.some((name) => next + name.length === stop && name.every((word, k) => words[next + k] === word));
+  return isPair ? "sire" : null;
 }

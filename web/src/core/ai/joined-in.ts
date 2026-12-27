@@ -1,4 +1,4 @@
-import { bornTo } from "./born-to.ts";
+import { bornTo, bornToPair } from "./born-to.ts";
 import { claimOf } from "./parent-claim.ts";
 import { roleAt } from "./parent-roles.ts";
 import { fieldAt, placesOf, sentenceAt, type SourceWords } from "./source-words.ts";
@@ -26,10 +26,12 @@ export function joinedIn(said: string, asked: string, pages: SourceWords, joins:
     const later = Math.max(a, b), foal = a < b ? a + first.length : b + second.length, [start] = sentenceAt(pages, later), apart = start > Math.min(a, b);
     const end = Math.max(a + first.length, b + second.length) + EDGE, from = Math.max(0, Math.min(a, b) - EDGE);
     // "WREN won. ECHO is out of LADY": the word after ECHO is about LADY. "KITE is the sire" is about KITE.
-    const joined = apart ? words.slice(start, later).some((word) => joins.has(word)) || roleAt(words, later, (later === a ? first : second).length) !== null
-      : words.slice(from, end).some((word) => joins.has(word)) || bornTo(words, foal, later, (later === a ? first : second).length) !== null;
+    const last = later === a ? first : second, claimed = claim.role(last), pair = bornToPair(words, foal, later, last.length, sentenceAt(pages, later)[1], own);
+    const isPair = pair !== null && (claimed === null || claimed === pair);
+    const joined = apart ? words.slice(start, later).some((word) => joins.has(word)) || roleAt(words, later, last.length) !== null
+      : words.slice(from, end).some((word) => joins.has(word)) || bornTo(words, foal, later, last.length) !== null || isPair;
     return joined
-      && !claim.contradicts(words, apart ? start : foal, later === a ? first : second, later, [later === a ? second : first], fieldAt(pages, later))
+      && !claim.contradicts(words, apart ? start : foal, last, later, [later === a ? second : first], fieldAt(pages, later))
       && !claim.contradicts(words, Math.min(a, b), later === a ? second : first, Math.min(a, b), [later === a ? first : second], fieldAt(pages, Math.min(a, b)));
   }));
 }
