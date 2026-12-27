@@ -1,5 +1,5 @@
 "use client";
-import { PrintStyles } from "@features/tools";
+import { PrintStyles } from "@/components/tools/print-styles";
 import { Button } from "@core/ui";
 
 const line = "input min-h-12 print:border-0 print:border-b print:rounded-none print:px-0";

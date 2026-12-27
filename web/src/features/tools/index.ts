@@ -9,6 +9,7 @@ export { foalingDates, isYmdDate } from "./domain/foaling";
 export { footingUS, tonsPerYd3 } from "./domain/footing";
 export { strideCount } from "./domain/strides";
 export { barrelPayout, usd, ord } from "./domain/payout";
+export { PATTERNS, formatMs, parseTime, patternOf, segmentsFromMarks, splitLabel, type PatternKey } from "./domain/runs";
 export { PRACTICE_TESTS, testBySlug } from "./domain/dressage";
 export { UnitsSwitch } from "./components/units-switch";
 export { useToolAction } from "./components/use-tool-action";

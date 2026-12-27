@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { DownloadQr, PrintStyles, QrSvg } from "@features/tools";
+import { DownloadQr, QrSvg } from "@/components/tools/qr";
+import { PrintStyles } from "@/components/tools/print-styles";
 import { Button } from "@core/ui";
 import { CODE } from "../config/limits";
 import { tagPage } from "../domain/tag-view";

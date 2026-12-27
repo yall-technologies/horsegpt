@@ -1,5 +1,6 @@
 "use client";
-import { PrintStyles, QrSvg } from "@features/tools";
+import { PrintStyles } from "@/components/tools/print-styles";
+import { QrSvg } from "@/components/tools/qr";
 import { fmtDay } from "@/lib/care-dates";
 import { Button, Photo } from "@core/ui";
 import { CODE } from "../config/limits";

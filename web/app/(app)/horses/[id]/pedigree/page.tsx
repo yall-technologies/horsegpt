@@ -5,7 +5,7 @@ import { ParentForm, compareValue, crossOf, femaleLine, recordPage, treeSizes } 
 import { AncestorTree, FamilyList, InbreedingCard, loadPedigree, loadSiblings, loadTiedFoals, pedigreeRules } from "@features/my-horses/server";
 import { BackLink } from "@/components/entities/bits";
 import { PrintButton } from "@/components/riding/print-button";
-import { PrintStyles } from "@features/tools";
+import { PrintStyles } from "@/components/tools/print-styles";
 import { normName } from "@/lib/breeding/inbreeding";
 import { getHorse, getHorseAccess } from "@/lib/data/horses";
 import { PageHeader } from "@core/ui";

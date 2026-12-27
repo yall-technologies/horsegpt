@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { PrintStyles } from "@features/tools";
+import { PrintStyles } from "@/components/tools/print-styles";
 import { Badge, Button, Photo } from "@core/ui";
 import type { HorseNumber } from "../domain/horse-number";
 import { NUMBER_KINDS, wordFor } from "../domain/horse-words";

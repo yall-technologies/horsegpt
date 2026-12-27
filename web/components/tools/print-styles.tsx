@@ -1,0 +1,2 @@
+// Moved to the Tools app. This address stays for the apps that still import it; new code imports @features/tools.
+export { PrintStyles } from "@features/tools";

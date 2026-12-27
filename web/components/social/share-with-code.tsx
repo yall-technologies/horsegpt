@@ -1,5 +1,5 @@
 "use client";
-import { QrSvg } from "@features/tools";
+import { QrSvg } from "@/components/tools/qr";
 import { ShareOut } from "@/components/social/share-out";
 import { useHydrated } from "@core/ui/use-hydrated";
 

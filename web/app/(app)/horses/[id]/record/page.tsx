@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { RecordSheet, loadRecord } from "@features/my-horses/server";
 import { BackLink } from "@/components/entities/bits";
 import { PrintButton } from "@/components/riding/print-button";
-import { PrintStyles } from "@features/tools";
+import { PrintStyles } from "@/components/tools/print-styles";
 import { getHorseAccess } from "@/lib/data/horses";
 import { PageHeader } from "@core/ui";
 
