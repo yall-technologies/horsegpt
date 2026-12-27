@@ -31,6 +31,7 @@ import { manifest as homestead } from "./homestead";
 import { manifest as horse_health } from "./horse-health";
 import { manifest as horsepages } from "./horsepages";
 import { manifest as ingestion } from "./ingestion";
+import { manifest as insurance } from "./insurance";
 import { manifest as invites_affiliates } from "./invites-affiliates";
 import { manifest as knowledge_vaults } from "./knowledge-vaults";
 import { manifest as learn } from "./learn";
@@ -41,15 +42,21 @@ import { manifest as my_horses } from "./my-horses";
 import { manifest as open_ag } from "./open-ag";
 import { manifest as papertrail } from "./papertrail";
 import { manifest as plans_billing } from "./plans-billing";
+import { manifest as posttime } from "./posttime";
 import { manifest as proactive_ai } from "./proactive-ai";
+import { manifest as prodesk } from "./prodesk";
 import { manifest as producer_office } from "./producer-office";
 import { manifest as racing_fan } from "./racing-fan";
 import { manifest as ranchsky } from "./ranchsky";
 import { manifest as ranchwatch } from "./ranchwatch";
 import { manifest as results_standings } from "./results-standings";
+import { manifest as ridelog } from "./ridelog";
+import { manifest as rideout } from "./rideout";
 import { manifest as riding_training } from "./riding-training";
+import { manifest as runclock } from "./runclock";
 import { manifest as safehaven } from "./safehaven";
 import { manifest as safety } from "./safety";
+import { manifest as showoffice } from "./showoffice";
 import { manifest as social_feed } from "./social-feed";
 import { manifest as stablebook } from "./stablebook";
 import { manifest as stallionrow } from "./stallionrow";
@@ -62,12 +69,6 @@ import { manifest as uploads_documents } from "./uploads-documents";
 import { manifest as vetvault } from "./vetvault";
 import { manifest as video_ai } from "./video-ai";
 import { manifest as yallsify } from "./yallsify";
-import { manifest as posttime } from "./posttime";
-import { manifest as prodesk } from "./prodesk";
-import { manifest as ridelog } from "./ridelog";
-import { manifest as rideout } from "./rideout";
-import { manifest as runclock } from "./runclock";
-import { manifest as showoffice } from "./showoffice";
 
 export const APPS: readonly AppManifest[] = [
   academy,
@@ -99,6 +100,7 @@ export const APPS: readonly AppManifest[] = [
   horse_health,
   horsepages,
   ingestion,
+  insurance,
   invites_affiliates,
   knowledge_vaults,
   learn,
@@ -109,15 +111,21 @@ export const APPS: readonly AppManifest[] = [
   open_ag,
   papertrail,
   plans_billing,
+  posttime,
   proactive_ai,
+  prodesk,
   producer_office,
   racing_fan,
   ranchsky,
   ranchwatch,
   results_standings,
+  ridelog,
+  rideout,
   riding_training,
+  runclock,
   safehaven,
   safety,
+  showoffice,
   social_feed,
   stablebook,
   stallionrow,
@@ -130,10 +138,4 @@ export const APPS: readonly AppManifest[] = [
   vetvault,
   video_ai,
   yallsify,
-  posttime,
-  prodesk,
-  ridelog,
-  rideout,
-  runclock,
-  showoffice,
 ];

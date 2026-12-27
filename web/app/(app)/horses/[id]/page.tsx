@@ -2,6 +2,7 @@ import type { HorseProgram } from "@/components/horses/horse-programs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { InsuredBadge } from "@features/insurance/server";
 import { notFound, redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, type HorseRecord } from "@/lib/data/horses";
@@ -128,6 +129,7 @@ export default async function HorsePage({ params, searchParams }: {
             {lifeLine && <Badge>{lifeLine}</Badge>}
             {titles.map((t) => <Badge key={t.id} tone="ok"><Icon name="trophy" size={14} />{t.title}</Badge>)}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
+            {programAnimal && <InsuredBadge animalId={programAnimal} />}
             {canEdit && access.animalId && (
               <ButtonLink href={`/horses/${encodeURIComponent(ref)}/edit${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="primary" icon="pencil">Edit horse</ButtonLink>
             )}

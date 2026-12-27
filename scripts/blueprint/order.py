@@ -63,7 +63,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
         ["tools", "travel-hauling", "cattle-stock", "test-tooling", "open-ag",
          "stablebook", "papertrail", "vetvault", "barnboss", "stallionrow", "daysheet", "haulroute",
          "ranchsky", "herdbook", "acrebook", "hayfield", "homestead", "barnpets", "safehaven",
-         "ranchwatch", "barnkit", "brandbook"],
+         "ranchwatch", "barnkit", "brandbook", "insurance"],
     ),
     (
         "7 App Store",

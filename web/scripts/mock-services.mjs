@@ -263,6 +263,18 @@ const handler = (req, res) => {
       return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
         choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(FLYER) } }] }), 300);
     }
+    // Money's receipt reader: one fixed receipt, whatever photo is sent.
+    if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read one receipt or bill")) {
+      const receipt = { vendor: "Sample Feed Store", date: "2026-01-15", total: 84.5, category: "feed", items: ["grain"], unsure: [] };
+      return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(receipt) } }] }), 300);
+    }
+    // StableCover's policy page reader: one fixed page, with a kind Admin doesn't offer and one field it isn't sure of.
+    if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read the declarations page")) {
+      const page = { company: "Sample Mutual", number: "SM-1001", agent: null, phone: "(555) 010-2000", starts: "2026-01-01", ends: "2027-12-31", covers: 25000, deductible: 250, premium: 900, kind: "spaceship", unsure: ["premium"] };
+      return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(page) } }] }), 300);
+    }
     const visionKind = req.url === "/v1/chat/completions" && /\[HorseGPT vision task: (\w+)\]/.exec(JSON.stringify(body.messages ?? []))?.[1];
     if (visionKind && VISION[visionKind]) {
       return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },

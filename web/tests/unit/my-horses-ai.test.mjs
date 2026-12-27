@@ -12,7 +12,7 @@ const ROW = read("supabase/migrations/20261225118000_horsegpt_horse_ai_tools.sql
 // Every action the AI can take, as its own file says: its key, and whether it starts off.
 const ACTION_DIR = "src/features/chat-ai/config/agent-actions";
 const ACTIONS = readdirSync(new URL(`../../${ACTION_DIR}`, import.meta.url)).flatMap((f) => [...read(`${ACTION_DIR}/${f}`).matchAll(/^\s+key: "([a-z_]+)".*$/gm)]
-  .map(([line, key]) => ({ key, startsOff: line.includes("startsOff: true") })));
+  .map(([line, key]) => ({ key, startsOff: line.includes("startsOff: true"), horses: read(`${ACTION_DIR}/${f}`).includes("@features/my-horses/server") })));
 const listed = /'\{(horse_timeline[^}]*)\}'/.exec(ROW)[1].split(",");
 
 test("every horse lookup and action is on Admin's list, and nothing else is", () => {
@@ -54,7 +54,7 @@ test("the row starts off, and while it is off it changes nothing about which too
   assert.equal(switchedOffNames([...rows, { ...mine, ai_tools: ["log_care"] }]).size, 0);
   assert.equal(switchedOffNames([...rows, { ...mine, enabled: true }]).size, 0);
   // An action that starts off is named only while a switched-on row holds it, so also not when the list is empty or couldn't be read.
-  const starts = ACTIONS.filter((a) => a.startsOff).map((a) => a.key);
+  const starts = ACTIONS.filter((a) => a.startsOff && a.horses).map((a) => a.key);
   assert.deepEqual([...starts].sort(), listed.filter((name) => ACTIONS.some((a) => a.key === name)).sort());
   assert.deepEqual([...switchedOffNames([], starts)], starts);
   assert.deepEqual([...switchedOffNames(rows, starts)], starts);

@@ -1,0 +1,18 @@
+# StableCover, the insurance app. Four change files, run in this order after Money's and before the code of this branch.
+bundle: 20261227_stablecover
+branch: claude/project-thread-m25h3y
+after_live_entry: "20261226000600"
+apply_in_order:
+  - file: migrations/20261227010000_horsegpt_insurance_rules.sql
+    does: Adds the app's numbers, lists, switches and the policy page reader's words as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261227010000_horsegpt_insurance_rules.sql
+  - file: migrations/20261227010100_horsegpt_insurance_policies.sql
+    does: Adds more kinds of policy, extra cover lines, hours to tell the insurer, the agent's page, the saved paper and the "Insured" line for a horse page. Saved policies stay as they are and don't show as insured until their owner ticks it.
+    undo: undo/UNDO_20261227010100_horsegpt_insurance_policies.sql
+  - file: migrations/20261227010200_horsegpt_insurance_claims.sql
+    does: Adds the clock to tell an insurer, started by a care record that says colic, surgery or another claim word, and the claim packet with its private link. A trigger on care_records starts the clock. Changes no saved row.
+    undo: undo/UNDO_20261227010200_horsegpt_insurance_claims.sql
+  - file: migrations/20261227010300_horsegpt_insurance_quotes.sql
+    does: Lets a horse's owner ask one insurance agent for a quote with only the facts they tick, and the agent answer. Off by its switch.
+    undo: undo/UNDO_20261227010300_horsegpt_insurance_quotes.sql
+undo_in_order: [20261227010300, 20261227010200, 20261227010100, 20261227010000]

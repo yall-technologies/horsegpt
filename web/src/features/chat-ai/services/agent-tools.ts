@@ -3,6 +3,7 @@ import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { z } from "zod";
 import { listHorses, callName } from "@/lib/data/care";
 import { searchEvents, getEventPage } from "@/lib/data/events";
+import { myInsurance } from "./my-insurance";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { cardHref } from "./card-href";
 import { propose } from "./propose";
@@ -31,6 +32,11 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
         if (failed) return { error: "Horses could not be read right now." };
         return rows.slice(0, BARE_60).map((h) => ({ name: h.name, barn_name: h.barnName, breed: h.breed, sex: h.sex, foal_year: h.foalYear, call: callName(h) }));
       },
+    }),
+    my_insurance: tool({
+      description: "Read the member's own insurance policies: company, kind, horse, dates, claim phone, limits, open claims and running claim clocks. Use for any question about their insurance. Never say whether something is covered.",
+      inputSchema: z.object({}),
+      execute: () => myInsurance(),
     }),
     find_show: tool({
       description: "Find upcoming events on HorseGPT the member can enter, with their classes and fees. Use before enter_show.",

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StableCoverPage } from "@features/marketplace/server";
+import { InsurancePage } from "@features/insurance/server";
 
-export const metadata: Metadata = { title: "StableCover" };
-export default StableCoverPage;
+export const metadata: Metadata = { title: "Insurance" };
+export default InsurancePage;

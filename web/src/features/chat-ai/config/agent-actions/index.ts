@@ -23,6 +23,7 @@ import { writeHorseStoryAction } from "./write-horse-story";
 import { shareHorseCardAction } from "./share-horse-card";
 import { reportHorseMissingAction } from "./report-horse-missing";
 import { followHorseAction } from "./follow-horse";
+import { startClaimClockAction } from "./start-claim-clock";
 
 // Everything the member's AI can do in HorseGPT, one file per action in this folder. Each one calls the same
 // data functions the app's own screens use, with the member's own sign-in, so row security decides what they may touch.
@@ -56,9 +57,10 @@ export const AGENT_ACTIONS = {
   share_horse_card: shareHorseCardAction,
   report_horse_missing: reportHorseMissingAction,
   follow_horse: followHorseAction,
+  start_claim_clock: startClaimClockAction,
 } satisfies Record<string, AnyAgentAction>;
 
 export type AgentKey = keyof typeof AGENT_ACTIONS;
-/** Actions the AI hears of only once Admin has switched them on. */
-export const STARTS_OFF: string[] = Object.values<AnyAgentAction>(AGENT_ACTIONS).filter((a) => a.startsOff).map((a) => a.key);
+/** What the AI hears of only once Admin has switched it on: actions that say so, and the insurance lookup. */
+export const STARTS_OFF: string[] = [...Object.values<AnyAgentAction>(AGENT_ACTIONS).filter((a) => a.startsOff).map((a) => a.key), "my_insurance"];
 export const isAgentKey = (k: string): k is AgentKey => k in AGENT_ACTIONS;
