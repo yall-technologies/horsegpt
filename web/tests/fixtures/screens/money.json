@@ -40,9 +40,6 @@
   "/money/found": {
     "under": "/money"
   },
-  "/money/insurance": {
-    "under": "/money"
-  },
   "/money/list": {
     "under": "/money"
   },

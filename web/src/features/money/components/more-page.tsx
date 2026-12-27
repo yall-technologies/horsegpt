@@ -50,7 +50,7 @@ function moreGroups(book: Book, on: { viewers: boolean; crew: boolean; policies:
     ]],
     ["People and cover", [
       { href: "/money/crew", label: "Crew", line: "Log hours and write down what you paid.", show: write && on.crew },
-      { href: "/money/insurance", label: "Insurance", line: "Keep your policies and claims.", show: write && on.policies },
+      { href: "/insurance", label: "Insurance", line: "Keep your policies and claims.", show: write && on.policies },
       { href: "/barn/billing", label: "Barn billing", line: "Bill the people who board with the barn.", show: write && book.barnId !== null },
     ]],
   ].filter((g): g is [string, Item[]] => (g[1] as Item[]).some((i) => i.show !== false));

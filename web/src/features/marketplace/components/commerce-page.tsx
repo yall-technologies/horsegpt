@@ -43,24 +43,6 @@ export async function CrewPayPage() {
   );
 }
 
-export async function StableCoverPage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const rows = ((await sb.from("stablecover_policies").select("id, status").limit(BARE_20)).data ?? []) as { id: string; status: string }[];
-  return (
-    <div className="grid gap-4">
-      <PageHeader title="StableCover" sub="Horse insurance with 1-tap verified record share." />
-      <EntityShell entityType="health_compliance_cert" entityUuid={me?.userId ?? ""} title="Cover" role="Horse" claimed={Boolean(me)}>
-        <Card>
-          <p>Share verified VetVault records with a carrier in one tap.</p>
-          <ul className="mt-2 grid gap-1">{rows.map((r) => <li key={r.id}>{r.status}</li>)}</ul>
-          <ButtonLink href="/health">VetVault</ButtonLink>
-        </Card>
-      </EntityShell>
-    </div>
-  );
-}
-
 export async function FarmFundPage() {
   const me = await getMe();
   const sb = await supabaseServer();

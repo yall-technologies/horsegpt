@@ -1,9 +1,9 @@
 "use server";
-import { runSave } from "../services/run-save";
-import { idIn, type Result } from "../domain/form";
+import { runSave } from "@features/money/server";
+import { id as idIn, type FormResult } from "@core/forms/read";
 
-/** Removes one claim. */
-export async function claimDropAction(f: FormData): Promise<Result> {
+/** Removes one claim and its packet. */
+export async function claimDropAction(f: FormData): Promise<FormResult> {
   const id = idIn(f, "id");
   if (!id) return { ok: false, message: "That claim is gone. Reload the page." };
   return runSave("claim drop", async (sb) => {

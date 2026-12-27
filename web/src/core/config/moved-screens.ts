@@ -35,6 +35,7 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/safety/family": "/parent/kids",
   "/safety/minors": "/parent",
   "/pay": "/wallet",
+  "/money/insurance": "/insurance",
 };
 
 export const movedTo = (path: string): string | undefined => (Object.hasOwn(MOVED_SCREENS, path) ? MOVED_SCREENS[path] : undefined);

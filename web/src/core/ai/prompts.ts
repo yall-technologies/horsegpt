@@ -6,7 +6,8 @@ import { supabaseService } from "@core/supabase/service";
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
   | "uploads.extract" | "uploads.flyer" | "uploads.coggins"
-  | "money.receipt_read";
+  | "money.receipt_read"
+  | "insurance.paper_read";
 
 const CACHE_MS = 60_000;
 const cache = new Map<PromptKey, { at: number; body: string }>();
