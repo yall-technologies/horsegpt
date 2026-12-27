@@ -2,7 +2,8 @@
 // Pure logic (no app imports; unit-tested in tests/unit/weather.test.mjs). All temperatures here are °F.
 
 export type Now = { tempF: number | null; humidity: number | null; windMph: number | null; text: string; icon: string | null; at: string | null };
-export type Day = { date: string; name: string; highF: number | null; lowF: number | null; text: string; rainPct: number | null; windMph?: number | null };
+export type Day = { date: string; name: string; highF: number | null; lowF: number | null; text: string; rainPct: number | null; windMph?: number | null;
+  /** The hottest hour of the day with the humidity in it, where the hourly answer reaches that day. */ feelsF?: number };
 /** Tonight's period for today (the forecast days start tomorrow). */
 export type Tonight = { lowF: number | null; text: string; rainPct: number | null; windMph: number | null };
 export type Forecast = { place: string; now: Now; days: Day[]; tonight?: Tonight | null };
@@ -37,13 +38,25 @@ type NwsPeriod = {
   probabilityOfPrecipitation?: { value?: number | null } | null; relativeHumidity?: { value?: number | null } | null;
   windSpeed?: string | null; shortForecast?: string; icon?: string | null;
 };
+type HourlyBody = { properties?: { periods?: NwsPeriod[] } } | null;
+/** The most it feels like on each day, hour by hour: heat and humidity together. Hours with no humidity are left out. */
+function feelsByDay(hours: NwsPeriod[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const h of hours) {
+    const t = toF(h.temperature, h.temperatureUnit), rh = h.relativeHumidity?.value, date = (h.startTime ?? "").slice(0, 10);
+    if (t == null || rh == null || !date) continue;
+    out.set(date, Math.max(out.get(date) ?? -Infinity, Math.round(heatIndex(t, rh))));
+  }
+  return out;
+}
 const toF = (t: number | null | undefined, unit?: string) => (t == null ? null : unit === "C" ? Math.round((t * 9) / 5 + 32) : t);
 
-/** Turn the /points, /forecast and /forecast/hourly answers into what the screens show: now and the next 3 days. */
-export function readForecast(points: unknown, daily: unknown, hourly: unknown, today: string, maxDays = 3): Forecast {
+/** Turn the /points, /forecast and /forecast/hourly answers into what the screens show: now and the next 3 days. `withToday` puts today first, for a trip leaving today. */
+export function readForecast(points: unknown, daily: unknown, hourly: unknown, today: string, maxDays = 3, withToday = false): Forecast {
   const rel = (points as { properties?: { relativeLocation?: { properties?: { city?: string; state?: string } } } })?.properties?.relativeLocation?.properties;
   const place = rel?.city ? `${rel.city}${rel.state ? `, ${rel.state}` : ""}` : "";
-  const hp = ((hourly as { properties?: { periods?: NwsPeriod[] } })?.properties?.periods ?? [])[0];
+  const hours = (hourly as HourlyBody)?.properties?.periods ?? [];
+  const hp = hours[0], feels = feelsByDay(hours);
   const now: Now = {
     tempF: toF(hp?.temperature, hp?.temperatureUnit), humidity: hp?.relativeHumidity?.value ?? null, windMph: parseWind(hp?.windSpeed),
     text: hp?.shortForecast ?? "", icon: hp?.icon ?? null, at: hp?.startTime ?? null,
@@ -67,7 +80,8 @@ export function readForecast(points: unknown, daily: unknown, hourly: unknown, t
     if (rain != null) d.rainPct = Math.max(d.rainPct ?? 0, rain);
     byDate.set(date, d);
   }
-  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.date > today).slice(0, maxDays);
+  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => withToday || d.date > today).slice(0, maxDays)
+    .map((d) => { const f = feels.get(d.date); return f === undefined ? d : { ...d, feelsF: f }; });
   return { place, now, days, tonight };
 }
 

@@ -50,7 +50,7 @@ export async function SharedTripView({ trip }: { trip: SharedTrip }) {
       </Card>
       {updates && (
         <>
-          <TripRoad tripId={trip.id} roadStatus={trip.road_status} updates={updates.rows} failed={updates.failed} tz={tz} canAct={trip.hand} />
+          <TripRoad tripId={trip.id} roadStatus={trip.road_status} updates={updates.rows} failed={updates.failed} tz={tz} canAct={trip.hand} barnTrip={trip.barn_trip} />
           <TripHorses tripId={trip.id} lines={horseLines(trip)} failed={false} owner={false} hand={trip.hand} />
           <TripPeople tripId={trip.id} failed={false} owner={false} sharing={false} people={(trip.people ?? []).map((p, i) => ({ id: String(i), ...p }))} />
           <TripStopList tripId={trip.id} stops={trip.stops ?? []} failed={false} hand={trip.hand} />

@@ -1,4 +1,5 @@
 // Travel: who can see and change a trip, a haul request, reviews, places to stop, trucks and trailers, the roadside card and weather places.
+import { randomUUID } from "node:crypto";
 import {
   ADD, ANSWER, DO, SEND, SHARED, admin, as, asOwner, assert, check, count, db, horse, member, off, one, post, refusal, says, setting, told, trip, finish,
 } from "./harness/travel-helpers.mjs";
@@ -148,6 +149,24 @@ await check("state rules: every member reads them with their source, only staff 
   await as(me); assert(await count(`select 1 from horsegpt.horse_entry_rules where source_url like 'https://%'`) === 33, "the 33 checked states aren't there");
   assert(await refusal(`update horsegpt.horse_entry_rules set coggins_days = 1`), "a member changed a rule");
   await as(staff); assert(await count(`select 1 from horsegpt.horse_entry_rules`) === 33, "staff can't read them");
+});
+
+await check("outbreak orders: members read them, only staff add, change or switch one off, and a bad state code is refused", async () => {
+  const [me, staff] = [await member(), await admin()];
+  const SAVE = `select horsegpt.horse_outbreak_order_save($1, $2::jsonb)`;
+  const order = (o = {}) => JSON.stringify({ state: "UT", disease: "Sample fever", from_states: ["TX", "NM", "TX"], certificate_days: 5, words: "Call first", source_name: "Sample page", source_url: "https://example.gov/x", active: true, ...o });
+  await as(me); assert(await count(`select 1 from horsegpt.horse_outbreak_orders where source_url like 'https://%'`) === 26, "the 26 orders aren't there");
+  await says(SAVE, [null, order()], "HG_ADMIN_ONLY", "a member added an order");
+  assert(await refusal(`update horsegpt.horse_outbreak_orders set active = false`), "a member changed an order");
+  await as(staff); await db.query(SAVE, [null, order()]);
+  const made = await one(`select id, from_states, checked_on = current_date as today, active from horsegpt.horse_outbreak_orders where state = 'UT'`);
+  assert(made.from_states.join() === "NM,TX" && made.today && made.active, "the order isn't what staff saved");
+  await db.query(SAVE, [made.id, order({ active: false, certificate_days: null })]);
+  const after = await one(`select active, certificate_days from horsegpt.horse_outbreak_orders where id = $1`, [made.id]);
+  assert(after.active === false && after.certificate_days === null, "switching it off didn't save");
+  await says(SAVE, [null, order({ from_states: ["Texas"] })], "HG_BAD_VALUE", "a state's name went in as a code");
+  await says(SAVE, [null, order({ from_states: [] })], "HG_BAD_VALUE", "an order from nowhere went in");
+  await says(SAVE, [randomUUID(), order()], "HG_NOT_FOUND", "an order that isn't there was changed");
 });
 
 await finish();

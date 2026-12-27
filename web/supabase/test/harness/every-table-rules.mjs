@@ -22,7 +22,7 @@ export const MEMBERS_READ = [
   "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "race_cards", "race_entries",
   "race_picks", "rehoming_listings", "seller_reviews", "sponsors", "haul_reviews", "stop_reviews",
   // What each state asks for before a horse comes in, with its official page.
-  "horse_entry_rules",
+  "horse_entry_rules", "horse_outbreak_orders",
 ];
 
 /** Closed until its owner or an admin opens it: the column and the values that do. */

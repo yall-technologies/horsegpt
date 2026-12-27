@@ -404,7 +404,7 @@ $$;
 create or replace function horsegpt.trip_shared(p_trip uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', t.id, 'title', t.title, 'leave_on', t.leave_on, 'leave_time', t.leave_time, 'return_on', t.return_on, 'from_state', t.from_state, 'to_states', t.to_states, 'destination', t.destination,
-      'road_status', t.road_status, 'purpose', t.purpose, 'owner_id', t.created_by, 'owner_name', horsegpt.safe_name(t.created_by), 'role', p.role, 'status', p.status, 'person_id', p.id, 'share_until', p.share_until, 'hand', v.hand)
+      'road_status', t.road_status, 'purpose', t.purpose, 'owner_id', t.created_by, 'owner_name', horsegpt.safe_name(t.created_by), 'role', p.role, 'status', p.status, 'person_id', p.id, 'share_until', p.share_until, 'hand', v.hand, 'barn_trip', t.barn_id is not null)
     || case when p.status <> 'accepted' then '{}'::jsonb else jsonb_build_object(
       'notes', case when v.hand then t.notes end,
       'from_place', case when v.hand then t.from_place end,

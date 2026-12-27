@@ -4,8 +4,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fuelCents, guessMiles, hoursWords, planDrive } from "../../src/features/travel-hauling/domain/route.ts";
 import { checkLoad } from "../../src/features/travel-hauling/domain/load.ts";
-import { judgePaper, strictest } from "../../src/features/travel-hauling/domain/papers.ts";
+import { judgePaper, noNumber, strictest } from "../../src/features/travel-hauling/domain/papers.ts";
 import { haulWarnings } from "../../src/features/travel-hauling/domain/haul-weather.ts";
+import { judgeInOutbreak, outbreakApplies, tripOutbreak, withOrders } from "../../src/features/travel-hauling/domain/outbreak.ts";
+import { readOrder, stateCodes } from "../../src/features/travel-hauling/domain/outbreak-form.ts";
+import { readForecast } from "../../lib/weather-core.ts";
 import { readAlerts } from "../../src/features/travel-hauling/domain/official-alerts.ts";
 import { current, dueState } from "../../src/features/travel-hauling/domain/upkeep.ts";
 import { placeWords } from "../../src/features/travel-hauling/domain/place-words.ts";
@@ -60,6 +63,8 @@ test("a paper is good, too old, missing, or runs out before the drive home", () 
   assert.equal(judgePaper("2026-01-01", "2026-01-30", "2026-01-31", 30), "ok");
   assert.equal(judgePaper(null, "2026-01-30", null, 30), "missing");
   assert.equal(judgePaper("2026-03-01", "2026-03-31", null, 30), "ok", "the clock change doesn't move a day");
+  assert.equal(judgePaper("2026-02-01", "2026-01-31", null, 30), "after_leaving", "dated the day after they leave");
+  assert.equal(judgePaper("2026-01-31", "2026-01-31", null, 30), "ok", "dated the day they leave");
 });
 
 test("the strictest state wins; a state with no number uses the general one and says so", () => {
@@ -68,6 +73,43 @@ test("the strictest state wins; a state with no number uses the general one and 
   assert.deepEqual(strictest(["TX", "FL"], rules, "certificateDays", 30), { days: 30, states: ["TX", "FL"], allKnown: false });
   assert.deepEqual(strictest(["ZZ"], rules, "cogginsDays", 365), { days: 365, states: ["ZZ"], allKnown: false });
   assert.equal(strictest([], rules, "cogginsDays", 365), null);
+  assert.deepEqual(noNumber(["TX", "FL", "ZZ"], rules, "certificateDays"), ["FL", "ZZ"], "a state with no number is named, and so is one with no rule");
+});
+
+const order = (state, fromStates, o = {}) => ({ id: `${state}-${fromStates}`, state, disease: "New World screwworm", fromStates, nextDoor: false, certificateDays: null, words: "w", zoneWords: null, sourceName: "s", sourceUrl: "https://x.gov", checkedOn: "2026-12-27", endsOn: null, active: true, ...o });
+const HIT = ["AZ", "NM", "TX"];
+const ORDERS = [order("ID", HIT, { certificateDays: 5 }), order("KY", HIT, { certificateDays: 3, endsOn: "2026-12-31" }), order("MI", HIT, { certificateDays: 5 }), order("MI", ["OK"], { certificateDays: 7, nextDoor: true }), order("IN", HIT)];
+
+test("outbreak orders go by where the horse comes from, both ways, and an unread state means call first", () => {
+  const texasIdaho = tripOutbreak(ORDERS, ["ID", "TX"], "2027-01-10");
+  assert.deepEqual([texasIdaho.orders.map((o) => o.state), texasIdaho.found, texasIdaho.unread, texasIdaho.diseases], [["ID"], ["TX"], ["TX"], ["New World screwworm"]]);
+  assert.equal(outbreakApplies(tripOutbreak(ORDERS, ["ID", "UT"], "2027-01-10")), false, "Utah to Idaho has no outbreak");
+  assert.deepEqual(tripOutbreak(ORDERS, ["UT", "TX"], "2027-01-10").unread, ["UT", "TX"], "Texas to a state nobody read an order for");
+  assert.deepEqual(tripOutbreak(ORDERS, ["KY", "TX"], "2026-12-31").orders.length, 1, "the order's last day");
+  assert.deepEqual(tripOutbreak(ORDERS, ["KY", "TX"], "2027-01-01").unread, ["KY", "TX"], "a run-out order is not a green light");
+  const next = tripOutbreak(ORDERS, ["MI", "OK"], "2027-01-10");
+  assert.deepEqual([next.orders.map((o) => o.certificateDays), next.found, next.unread, next.diseases], [[7], [], [], ["New World screwworm"]], "next door: its own rule, but nobody else is told to call");
+  assert.equal(outbreakApplies(tripOutbreak(ORDERS.map((o) => ({ ...o, active: false })), ["ID", "TX"], "2027-01-10")), false, "switched off");
+});
+
+test("an order only makes the certificate stricter, and nothing is a plain ok while one applies", () => {
+  const need = { days: 30, states: ["TX"], allKnown: true };
+  assert.deepEqual(withOrders(need, [ORDERS[0], ORDERS[1]]), { days: 3, states: ["KY"], allKnown: true });
+  assert.deepEqual(withOrders(need, [ORDERS[4]]), need, "an order with no number leaves the days alone");
+  assert.deepEqual(withOrders(need, []), need);
+  assert.equal(withOrders(null, [ORDERS[0]]), null);
+  assert.equal(judgeInOutbreak("2027-01-08", "2027-01-10", null, 5, true), "call_first");
+  assert.equal(judgeInOutbreak("2027-01-01", "2027-01-10", null, 5, true), "old");
+  assert.equal(judgeInOutbreak("2027-01-08", "2027-01-10", null, 5, false), "ok");
+});
+
+test("the outbreak form: states as codes, a real page, and what's missing in words", () => {
+  assert.deepEqual(stateCodes("tx, NM and AZ, TX"), ["AZ", "NM", "TX"]);
+  assert.equal(stateCodes("Texas"), null); assert.equal(stateCodes(""), null);
+  const good = { from_states: "TX", disease: "Screwworm", words: "Call", source_name: "Page", source_url: "https://x.gov", certificate_days: "5", ends_on: "", active: "on" };
+  assert.deepEqual(readOrder(form(good)), { disease: "Screwworm", words: "Call", source_name: "Page", source_url: "https://x.gov", from_states: ["TX"], certificate_days: 5, zone_words: null, ends_on: null, next_door: false, active: true });
+  for (const [bad, says] of [[{ from_states: "ZZ" }, /two-letter/], [{ certificate_days: "500" }, /whole number/], [{ words: " " }, /Fill in/], [{ source_url: "http://x.gov" }, /https/], [{ ends_on: "2026-02-31" }, /real day/]])
+    assert.match(readOrder(form({ ...good, ...bad })), says);
 });
 
 test("hauling weather warns at Admin's lines, and unknown numbers warn about nothing", () => {
@@ -79,15 +121,33 @@ test("hauling weather warns at Admin's lines, and unknown numbers warn about not
   assert.deepEqual(haulWarnings(day({ rainPct: 60 }), lines).map((w) => w.level), ["info"]);
   assert.match(haulWarnings(day({ windMph: 30 }), lines)[0].words, /30 mph/);
   assert.deepEqual(haulWarnings({ highF: null, lowF: null, rainPct: null, windMph: null }, lines), []);
+  assert.match(haulWarnings(day({ highF: 88, feelsF: 110 }), lines)[0].words, /^Hot: feels like up to 110°F with the humidity/);
+  assert.match(haulWarnings(day({ highF: 95, feelsF: 91 }), lines)[0].words, /^Hot: up to 95°F/, "dry heat never reads as cooler than it is");
+  assert.deepEqual(haulWarnings(day({ highF: 82, feelsF: 85 }), lines), []);
 });
 
-test("official warnings: worst first, five at most, no tests or drills, and a broken answer shows none", () => {
+test("a trip leaving today has a forecast and a warning; 88 degrees at 85 percent humidity warns", () => {
+  const at = (day, hour, temperature, isDaytime = true) => ({ startTime: `${day}T${hour}:00:00-06:00`, isDaytime, temperature, temperatureUnit: "F", shortForecast: "Sunny", relativeHumidity: { value: 85 } });
+  const daily = { properties: { periods: [at("2026-07-01", "06", 88), at("2026-07-01", "18", 74, false), at("2026-07-02", "06", 70)] } };
+  const hourly = { properties: { periods: [at("2026-07-01", "09", 80), at("2026-07-01", "15", 88), at("2026-07-02", "15", 70)] } };
+  const days = readForecast(null, daily, hourly, "2026-07-01", 7, true).days;
+  assert.deepEqual(days.map((d) => d.date), ["2026-07-01", "2026-07-02"]);
+  assert.ok(days[0].feelsF >= 105 && days[0].feelsF <= 112, `${days[0].feelsF}`);
+  assert.match(haulWarnings(days[0], { heatF: 90, coldF: 20, rainPercent: 60 })[0].words, /^Hot: feels like/);
+  assert.deepEqual(readForecast(null, daily, hourly, "2026-07-01").days.map((d) => d.date), ["2026-07-02"], "the other weather screens still start tomorrow");
+});
+
+test("official warnings: worst first, five at most, no tests or drills, what's cut is said, and a broken answer never reads as no warnings", () => {
   const f = (event, severity, status = "Actual") => ({ id: event, properties: { event, severity, status, headline: `${event} here`, instruction: " Stay home. " } });
   const got = readAlerts({ features: [f("Wind Advisory", "Moderate"), f("Test", "Extreme", "Test"), f("Tornado Warning", "Extreme")] });
-  assert.deepEqual(got.map((a) => a.event), ["Tornado Warning", "Wind Advisory"]);
-  assert.equal(got[0].severe, true); assert.equal(got[0].what, "Stay home.");
-  assert.equal(readAlerts({ features: Array.from({ length: 9 }, (_, i) => f(`Alert ${i}`, "Minor")) }).length, 5);
-  for (const bad of [null, {}, { features: "no" }, { features: [{}] }]) assert.deepEqual(readAlerts(bad), []);
+  assert.deepEqual(got.alerts.map((a) => a.event), ["Tornado Warning", "Wind Advisory"]);
+  assert.equal(got.alerts[0].severe, true); assert.equal(got.alerts[0].what, "Stay home."); assert.equal(got.alerts[0].cut, false); assert.equal(got.more, 0);
+  const nine = readAlerts({ features: Array.from({ length: 9 }, (_, i) => f(`Alert ${i}`, "Minor")) });
+  assert.deepEqual([nine.alerts.length, nine.more], [5, 4]);
+  const long = readAlerts({ features: [{ properties: { event: "Flood", instruction: "a".repeat(601) } }] }).alerts[0];
+  assert.deepEqual([long.what.length, long.cut], [600, true]);
+  for (const bad of [null, {}, { features: "no" }, { features: [{}] }, { features: [null] }]) assert.equal(readAlerts(bad), null);
+  assert.deepEqual(readAlerts({ features: [] }), { alerts: [], more: 0 }, "no warnings is an answer");
 });
 
 test("upkeep: the newest line of a kind counts, the soonest due is first, and today is not late", () => {

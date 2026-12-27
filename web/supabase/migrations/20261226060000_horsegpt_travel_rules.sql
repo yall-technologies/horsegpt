@@ -115,8 +115,91 @@ end $$;
 revoke all on function horsegpt.horse_entry_rule_save(text, jsonb) from public, anon;
 grant execute on function horsegpt.horse_entry_rule_save(text, jsonb) to authenticated, service_role;
 
+-- Outbreak orders: what a state asks for because of where the horse is coming FROM. They sit on top of the state's usual rule, and staff edit them.
+create table if not exists horsegpt.horse_outbreak_orders (
+  id uuid primary key default gen_random_uuid(),
+  state text not null check (state ~ '^[A-Z]{2}$'),
+  disease text not null check (char_length(disease) between 3 and 80),
+  from_states text[] not null check (cardinality(from_states) between 1 and 51 and array_position(from_states, null) is null),
+  next_door boolean not null default false,
+  certificate_days integer check (certificate_days between 1 and 400),
+  words text not null check (char_length(words) between 3 and 400),
+  zone_words text check (char_length(zone_words) <= 400),
+  source_name text not null check (char_length(source_name) between 3 and 160),
+  source_url text not null check (source_url ~ '^https://[^ ]+$' and char_length(source_url) <= 400),
+  checked_on date not null,
+  ends_on date,
+  active boolean not null default true,
+  updated_by uuid references auth.users (id) on delete set null,
+  updated_at timestamptz not null default now(),
+  unique (state, disease, from_states)
+);
+comment on table horsegpt.horse_outbreak_orders is 'Outbreak rules by the state a horse comes from, in plain words, each with its official page and the day that page was read. next_door marks states beside the outbreak, not in it.';
+create index if not exists horse_outbreak_orders_by_idx on horsegpt.horse_outbreak_orders (updated_by) where updated_by is not null;
+alter table horsegpt.horse_outbreak_orders enable row level security;
+alter table horsegpt.horse_outbreak_orders force row level security;
+create policy horse_outbreak_orders_read on horsegpt.horse_outbreak_orders for select to authenticated using ((select horsegpt.is_member()));
+revoke all on horsegpt.horse_outbreak_orders from public, anon, authenticated;
+grant select on horsegpt.horse_outbreak_orders to authenticated;
+grant select, insert, update, delete on horsegpt.horse_outbreak_orders to service_role;
+
+-- checked_on is the day of the copy of the official page that was read, which can be older than this file.
+insert into horsegpt.horse_outbreak_orders (state, disease, from_states, next_door, certificate_days, words, zone_words, source_name, source_url, checked_on, ends_on) values
+  ('AL', 'New World screwworm', '{AZ,NM,TX}', false, 5, 'Inspection by an accredited vet within 5 days before the move, and a health certificate (CVI) saying the animals are free from screwworm. Ask for an entry permit number at least 48 hours ahead: ALImportPermit@agi.alabama.gov.', 'The certificate also shows a screwworm treatment: by mouth or shot 12 hours to 14 days before entry, on the skin 72 hours to 14 days.', 'Alabama import requirement notice, June 2026', 'https://agi.alabama.gov/animalindustries/wp-content/uploads/sites/6/2026/06/nws-import-requirement-letter-9june2026.pdf', '2026-12-27', null),
+  ('AR', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Health certificate (CVI) dated within 7 days before entry, saying every animal was inspected and found free of screwworm.', 'A state entry permit is also needed.', 'Arkansas Department of Agriculture, New World screwworm', 'https://agriculture.arkansas.gov/animals/new-world-screwworm/', '2026-11-19', null),
+  ('CA', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Vet inspection within 7 days before arrival and an electronic health certificate saying every animal was inspected and found free of screwworm. Ask for an entry permit at least 48 hours ahead. A 6-month extended certificate isn''t accepted.', 'Inspection within 5 days before arrival, and a whole-body treatment no more than 14 days before.', 'California screwworm quarantine notice', 'https://www.cdfa.ca.gov/AHFSS/Animal_Health/screwworm/docs/cdfa_statewide_quarantine.pdf', '2026-12-18', null),
+  ('DE', 'New World screwworm', '{AZ,NM,TX}', false, 3, 'Health certificate from an accredited vet issued within 72 hours of the move. A clean wound has to be treated at least 5 days before entry and written on it.', null, 'Delaware import requirements, July 2, 2026', 'https://agriculture.delaware.gov/wp-content/uploads/sites/108/2026/07/FINAL4-NWS-Import-Requirements-07022026.pdf', '2026-12-22', null),
+  ('GA', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Health certificate (CVI) issued within 7 days of travel, saying the horse was inspected and found free of New World screwworm.', 'A Georgia entry permit, asked for at least 2 business days ahead: galivestockpermits@agr.georgia.gov.', 'Georgia Department of Agriculture, New World screwworm', 'https://agr.georgia.gov/new-world-screwworm', '2026-12-27', null),
+  ('ID', 'New World screwworm', '{AZ,NM,TX}', false, 5, 'Health certificate (CVI) issued within 5 days before the move.', 'The movement permit number from the state you''re leaving goes on the certificate.', 'Idaho State Department of Agriculture, equine imports', 'https://agri.idaho.gov/animals/imports-exports/equine-camelid-imports/', '2026-12-13', null),
+  ('IN', 'New World screwworm', '{AZ,NM,TX}', false, null, 'The screwworm rule is for horses from an infested zone. From the rest of these states, Indiana''s usual certificate rule applies.', 'A movement certificate approved by both states before you ship, a health certificate (CVI) issued within 5 days, and a treatment within 14 days, written on it.', 'Indiana Board of Animal Health, equine entry', 'https://www.in.gov/boah/species-information/equinehorses/equine-entry-requirements', '2026-12-27', null),
+  ('KY', 'New World screwworm', '{AZ,NM,TX}', false, 3, 'Kentucky permit number from the state vet''s office and a health certificate (CVI) issued within 72 hours before entry. The horse is inspected again within 24 hours after it arrives.', null, 'Kentucky Office of the State Veterinarian', 'https://www.kyagr.com/statevet/documents/NWS_K-OSV_Texas.pdf', '2026-12-27', '2026-12-31'),
+  ('LA', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Health certificate (CVI), good for 7 days from the inspection, saying the horse didn''t come from or through an infested zone.', 'A Louisiana permit, the rules of the state you''re leaving, and a certificate saying each animal was inspected and found free of screwworm.', 'Louisiana Order of the State Veterinarian, June 5, 2026', 'https://www.ldaf.la.gov/about/news/article/order-of-the-state-veterinarian-new-world-screwworm-restrictions-on-interstate-movement-of-animals', '2026-12-21', null),
+  ('MA', 'New World screwworm', '{AZ,NM,TX}', false, 5, 'Health certificate (CVI) issued within 5 days before entry, saying each animal was inspected and found free of screwworm.', 'An accredited vet''s exam before entry. Ask the state about treatment.', 'Massachusetts screwworm import order, June 17, 2026', 'https://www.mass.gov/doc/new-world-screwworm-import-restrictions-order/download', '2026-12-27', null),
+  ('MD', 'New World screwworm', '{NM,TX}', false, 3, 'Health certificate from an accredited vet issued within 72 hours before the move. A clean wound has to be treated at least 5 days before entry and written on it.', null, 'Maryland Department of Agriculture update, July 6, 2026', 'https://mda.maryland.gov/AnimalHealth/Animal%20Health%20Asset%20Library/2026.07.06%20New%20World%20Screwworm%20Updates.pdf', '2026-12-27', null),
+  ('MI', 'New World screwworm', '{AZ,NM,TX}', false, 5, 'Health certificate (CVI), good for 5 days, saying every animal was inspected and found free of screwworm. Email it to CVI@Michigan.gov before the move.', 'Michigan''s approval first: send the certificate at least 48 hours ahead to MDARD-NWS-Permit@Michigan.gov. Any approved treatment is written on it.', 'Michigan screwworm import requirements', 'https://www.michigan.gov/mdard/animals/diseases/screwworm/import-requirements', '2026-12-26', null),
+  ('MI', 'New World screwworm', '{AR,CA,CO,LA,NV,OK,UT}', true, 7, 'This state is next to one with screwworm. Health certificate (CVI), good for 7 days, emailed to CVI@Michigan.gov before the move.', null, 'Michigan screwworm import requirements', 'https://www.michigan.gov/mdard/animals/diseases/screwworm/import-requirements', '2026-12-26', null),
+  ('MO', 'New World screwworm', '{AZ,NM,TX}', false, 14, 'Health certificate (CVI) done within 14 days before entry, saying the horse is free of screwworm. Next to an infested zone it is 5 days. A paper certificate also needs a Missouri permit.', 'A Missouri entry permit, and papers from the state you''re leaving that let the horse out of the zone.', 'Missouri Department of Agriculture, July 10, 2026', 'https://agriculture.mo.gov/news/newsitem/uuid/c603ff53-73b2-4c10-9324-4c8a2ef3ee74', '2026-10-23', null),
+  ('MS', 'New World screwworm', '{AZ,NM,TX}', false, null, 'From a county close to an infested zone: a health certificate (CVI) no more than 7 days old, saying the animals are free from screwworm larvae. Call if you aren''t sure yours is one.', 'An entry permit number, asked for at least 48 hours before the move.', 'Mississippi Board of Animal Health emergency rule, June 8, 2026', 'https://www.mbah.ms.gov/wp-content/uploads/NWS_EmergencyRule_6_8_26-1.pdf', '2026-12-27', null),
+  ('MT', 'New World screwworm', '{AZ,NM,TX}', false, 5, 'Health certificate (CVI) issued within 5 days, saying the horse is free from wounds and signs of screwworm. A paper certificate also needs an import permit.', 'An import permit, a copy of the movement permit, and an approved treatment 72 hours to 14 days before entry.', 'Montana Department of Livestock, Official Order 26-02', 'https://liv.mt.gov/Animal-Health/Import-Requirements/index', '2026-12-27', null),
+  ('NC', 'New World screwworm', '{AZ,NM,TX}', false, null, 'From the watch zone around an infested zone: a health certificate (CVI) no more than 7 days old, saying the animals were inspected and found free of screwworm.', 'The same certificate, and a permit number asked for at least 48 hours ahead: NC-ICVI@ncagr.gov.', 'North Carolina Department of Agriculture, New World screwworm', 'https://www.ncagr.gov/divisions/veterinary/livestock-health-programs/cattle-health/new-world-screwworm', '2026-12-27', null),
+  ('ND', 'New World screwworm', '{AZ,NM,TX}', false, 3, 'A North Dakota permit number, written on a health certificate (CVI) saying all animals were inspected within the last 3 days and found free of screwworm. Call 701-328-2655.', 'Follow USDA''s and the other state''s rules for leaving the zone too.', 'North Dakota Department of Agriculture, animal import', 'https://www.ndda.nd.gov/divisions/animal-health/animal-movement-and-importation-requirements', '2026-12-22', null),
+  ('NV', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Health certificate (CVI) issued within 7 days of entry.', 'Meet the animal health rules of the state you''re leaving first.', 'Nevada Department of Agriculture, import requirements', 'https://agri.nv.gov/Animals/Animal_Disease/Import_Requirements/', '2026-12-27', null),
+  ('OK', 'New World screwworm', '{AZ,NM,TX}', false, null, 'From the watch zone around an infested zone: a health certificate (CVI) issued within 5 days, saying each animal was inspected and found free of wounds.', 'A permit from the Oklahoma State Veterinarian, the rules of the state you''re leaving, and the same certificate.', 'Oklahoma Department of Agriculture, New World screwworm', 'https://ag.ok.gov/nws', '2026-12-27', null),
+  ('OR', 'New World screwworm', '{AZ,NM,TX}', false, null, 'The screwworm rule is for horses from an infested zone. From the rest of these states, Oregon''s usual rules apply.', 'Call 503-986-4680 at least 48 hours ahead for a permit. Treatment 24 hours to 14 days before entry, vet inspection within 5 days, and a health certificate. Extended permits aren''t accepted.', 'Oregon Department of Agriculture, screwworm import requirements', 'https://www.oregon.gov/oda/animal-health-feeds-livestock-id/traveling-with-animals/pages/new-world-screwworm-import-requirements.aspx', '2026-12-27', null),
+  ('SC', 'New World screwworm', '{AZ,NM,TX}', false, null, 'A regular health certificate saying all animals were inspected and found free of screwworm. Extended ones aren''t accepted. Within 7 days if you''re next to an infested zone. The horse is checked within 24 hours after it arrives.', 'Permits from both states asked for at least 48 hours ahead, a certificate within 5 days of the inspection, and an approved treatment.', 'Clemson Livestock Poultry Health, screwworm movement', 'https://www.clemson.edu/public/lph/ahp/nws/nws-movement.html', '2026-12-27', null),
+  ('TN', 'New World screwworm', '{AZ,NM,TX}', false, 7, 'Health certificate (CVI), good for 7 days from the inspection, saying the animals are free from screwworm larvae.', 'A Tennessee entry permit within 48 hours before entry, a certificate good for 5 days, and a treatment written on it.', 'Tennessee Department of Agriculture, animal health alerts', 'https://www.tn.gov/content/tn/agriculture/animals/animal-health-resources/alerts.html', '2026-12-24', '2027-03-04'),
+  ('TX', 'New World screwworm', '{AZ,NM,TX}', false, null, 'Texas has rules for animals coming from other states with screwworm. We haven''t read them, so call the Texas Animal Health Commission first.', 'Leaving an infested zone in Texas needs the Texas Animal Health Commission''s OK first, an inspection, and a movement certificate that rides with the horse.', 'Texas Animal Health Commission, New World screwworm', 'https://www.tahc.texas.gov/emergency/nws.html', '2026-10-27', null),
+  ('WI', 'New World screwworm', '{AZ,NM,TX}', false, null, 'A health certificate (CVI) saying the animals didn''t come from an area with screwworm.', 'A Wisconsin permit at least 48 hours before the move, and a certificate showing an inspection within 5 days.', 'Wisconsin Department of Agriculture bulletin, July 2026', 'https://content.govdelivery.com/accounts/WIDATCP/bulletins/4208be9', '2026-12-27', null),
+  ('WV', 'New World screwworm', '{AZ,NM,TX}', false, null, 'From a county close to an infested zone: a health certificate (CVI) done within 7 days of the move, saying the horse is free of screwworm larvae.', 'A West Virginia entry permit at least 48 hours before the move: wvpermits@wvda.us.', 'West Virginia Department of Agriculture, June 2026', 'https://agriculture.wv.gov/west-virginia-department-of-agriculture-announces-interstate-movement-requirements-following-multiple-new-world-screwworm-detections-in-the-united-states/', '2026-12-27', null)
+on conflict (state, disease, from_states) do nothing;
+
+-- Staff add an order, correct one (p_id), or switch one off when the state lifts it. Saving counts as reading the page today.
+create or replace function horsegpt.horse_outbreak_order_save(p_id uuid, p jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_from text[];
+begin
+  if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
+  select array_agg(distinct s order by s) into v_from from jsonb_array_elements_text(p -> 'from_states') s;
+  if v_from is null or exists (select 1 from unnest(v_from) s where s !~ '^[A-Z]{2}$') then raise exception 'HG_BAD_VALUE' using errcode = '22023'; end if;
+  if p_id is null then
+    insert into horsegpt.horse_outbreak_orders (state, disease, from_states, next_door, certificate_days, words, zone_words, source_name, source_url, checked_on, ends_on, active, updated_by)
+    values (p ->> 'state', btrim(p ->> 'disease'), v_from, coalesce((p ->> 'next_door')::boolean, false), (p ->> 'certificate_days')::integer, btrim(p ->> 'words'), nullif(btrim(p ->> 'zone_words'), ''),
+            btrim(p ->> 'source_name'), btrim(p ->> 'source_url'), current_date, (p ->> 'ends_on')::date, coalesce((p ->> 'active')::boolean, true), (select auth.uid()));
+    return;
+  end if;
+  update horsegpt.horse_outbreak_orders set disease = btrim(p ->> 'disease'), from_states = v_from, next_door = coalesce((p ->> 'next_door')::boolean, false), certificate_days = (p ->> 'certificate_days')::integer,
+         words = btrim(p ->> 'words'), zone_words = nullif(btrim(p ->> 'zone_words'), ''), source_name = btrim(p ->> 'source_name'), source_url = btrim(p ->> 'source_url'), checked_on = current_date,
+         ends_on = (p ->> 'ends_on')::date, active = coalesce((p ->> 'active')::boolean, true), updated_by = (select auth.uid()), updated_at = now()
+   where id = p_id;
+  if not found then raise exception 'HG_NOT_FOUND' using errcode = 'P0002'; end if;
+end $$;
+revoke all on function horsegpt.horse_outbreak_order_save(uuid, jsonb) from public, anon;
+grant execute on function horsegpt.horse_outbreak_order_save(uuid, jsonb) to authenticated, service_role;
+
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
-values ('horse_entry_rules', 'id', '{id}', 'health_compliance_cert', 'horse_entry_rule', null, 'state', 'updated_by', 'recorded_by', false, true, 'What a state asks for before a horse comes in, made a node when first looked up')
+values ('horse_entry_rules', 'id', '{id}', 'health_compliance_cert', 'horse_entry_rule', null, 'state', 'updated_by', 'recorded_by', false, true, 'What a state asks for before a horse comes in, made a node when first looked up'),
+  ('horse_outbreak_orders', 'id', '{id}', 'health_compliance_cert', 'horse_outbreak_order', null, 'state', 'updated_by', 'recorded_by', false, true, 'What a state asks for in a disease outbreak, by where the horse comes from, made a node when first looked up')
 on conflict (home_table) do nothing;
 create trigger horse_entry_rules_node after delete on horsegpt.horse_entry_rules for each row execute function core.sync_node_trigger();
+create trigger horse_outbreak_orders_node after delete on horsegpt.horse_outbreak_orders for each row execute function core.sync_node_trigger();

@@ -2750,6 +2750,23 @@
    "alias_kind",
    "status"
   ],
+  "horse_outbreak_orders": [
+   "id",
+   "state",
+   "disease",
+   "from_states",
+   "next_door",
+   "certificate_days",
+   "words",
+   "zone_words",
+   "source_name",
+   "source_url",
+   "checked_on",
+   "ends_on",
+   "active",
+   "updated_by",
+   "updated_at"
+  ],
   "horse_ownership_shares": [
    "id",
    "animal_id",
@@ -16024,6 +16041,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_outbreak_order_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_owner_or_parent": [

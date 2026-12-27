@@ -5,13 +5,13 @@ import { TripCheckInForm } from "./trip-checkin-form";
 import { momentWords } from "./trip-format";
 import { TripMapLink } from "./trip-map-link";
 
-export function TripRoad({ tripId, roadStatus, updates, failed, tz, canAct }: {
-  tripId: string; roadStatus: string; updates: TripUpdate[]; failed: boolean; tz: string; canAct: boolean;
+export function TripRoad({ tripId, roadStatus, updates, failed, tz, canAct, barnTrip }: {
+  tripId: string; roadStatus: string; updates: TripUpdate[]; failed: boolean; tz: string; canAct: boolean; barnTrip: boolean;
 }) {
   return (
     <section aria-labelledby="road-h" className="grid gap-3">
       <h2 id="road-h" className="text-[20px]">Road check-in</h2>
-      <p className="text-muted">Everyone who said yes to this trip gets these.</p>
+      <p className="text-muted">{barnTrip ? "Everyone who said yes to this trip gets these. It’s a barn trip, so everyone on the barn’s team can see them too, with your note and your spot on the map." : "Everyone who said yes to this trip gets these."}</p>
       {canAct && <TripCheckInForm tripId={tripId} roadStatus={roadStatus} headingHome={updates.some((u) => u.kind === "heading_home")} />}
       {failed && <p role="alert" className="error-box">The check-ins didn&rsquo;t load. Reload the page to see them.</p>}
       {!failed && updates.length === 0 && <p className="text-muted">No check-ins yet.</p>}

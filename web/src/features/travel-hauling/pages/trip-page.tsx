@@ -80,7 +80,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ id:
         trailer={trailers.rows.find((t) => t.id === trip.trailerId)?.name ?? "None picked"}
         truck={gear.rows.find((g) => g.id === plan?.truckId)?.name ?? null} />
       {plan && <DriveCard trip={trip} plan={plan} stops={stops.rows} />}
-      <TripRoad tripId={trip.id} roadStatus={plan?.roadStatus ?? "planned"} updates={updates.rows} failed={updates.failed} tz={tz} canAct />
+      <TripRoad tripId={trip.id} roadStatus={plan?.roadStatus ?? "planned"} updates={updates.rows} failed={updates.failed} tz={tz} canAct barnTrip={Boolean(plan?.barnId)} />
       <TripHorses tripId={trip.id} lines={horseLines(trip, rows.rows, names)} failed={rows.failed || horses.failed} owner hand />
       <TripPeople tripId={trip.id} failed={people.failed} owner sharing={sharing}
         people={people.rows.map((p) => ({ id: p.id, name: p.name, role: p.role, status: p.status, until: p.share_until }))} />

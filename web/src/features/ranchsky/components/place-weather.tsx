@@ -7,10 +7,12 @@ import { OfficialAlerts, officialAlerts } from "@features/travel-hauling/server"
 
 /** One place: the weather service's own warnings first, then now and the days ahead. */
 export async function PlaceWeather({ place, result, units, title }: { place: BarnPlace; result: WeatherResult | null; units: Units; title?: string }) {
-  const alerts = result?.ok && (await readLiveFlag("weather_official_alerts")) ? await officialAlerts(place.lat, place.lon) : [];
+  // Warnings are looked up even when the forecast failed; only a place the service doesn't cover has none to ask for.
+  const covered = result?.ok || result?.reason === "down";
+  const answer = covered && (await readLiveFlag("weather_official_alerts")) ? await officialAlerts(place.lat, place.lon) : { alerts: [], more: 0 };
   return (
     <>
-      <OfficialAlerts alerts={alerts} />
+      <OfficialAlerts answer={answer} />
       <WeatherView barn={place} result={result} units={units} title={title} />
     </>
   );
