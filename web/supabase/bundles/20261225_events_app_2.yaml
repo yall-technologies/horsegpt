@@ -1,0 +1,27 @@
+# The Events and Entries app, second part. Seven change files, run in this order before the code of this branch, and only after bundle 20261225_events_app.
+bundle: 20261225_events_app_2
+branch: claude/project-thread-ukur8n
+after_live_entry: "20261225180450"
+apply_in_order:
+  - file: migrations/20261225180460_horsegpt_events_finder_more.sql
+    does: Adds indoor or outdoor, ground and association to the finder and saved searches, counts a class limit by the rider's name, and lets an entry be handed over. Changes no saved row.
+    undo: undo/UNDO_20261225180460_horsegpt_events_finder_more.sql
+  - file: migrations/20261225180500_horsegpt_events_who_can_enter.sql
+    does: Adds who can enter (registered horses, horse ages, rider ages) and the numbers, lists and switches of the files after it. Changes no saved row.
+    undo: undo/UNDO_20261225180500_horsegpt_events_who_can_enter.sql
+  - file: migrations/20261225180600_horsegpt_events_requests_money.sql
+    does: Adds changing the horse, handing an entry over, credit or a refund after a scratch, the office charge, and part payments taken at the office. Changes no saved row.
+    undo: undo/UNDO_20261225180600_horsegpt_events_requests_money.sql
+  - file: migrations/20261225180700_horsegpt_events_finds.sql
+    does: Adds the list of events the AI read about, for staff to add or turn down. The background search starts off. Changes no saved row.
+    undo: undo/UNDO_20261225180700_horsegpt_events_finds.sql
+  - file: migrations/20261225180800_horsegpt_events_timers_clips.sql
+    does: Adds paired timers with split times, run videos and video partners. Changes no saved row.
+    undo: undo/UNDO_20261225180800_horsegpt_events_timers_clips.sql
+  - file: migrations/20261225180900_horsegpt_events_follow_day.sql
+    does: Adds following an arena or a yearly show, a season budget, friends near your stall, shows in the calendar feed, and draw and up-next notices, which stay off with event_alerts. Changes no saved row.
+    undo: undo/UNDO_20261225180900_horsegpt_events_follow_day.sql
+  - file: migrations/20261225180950_horsegpt_events_request_merge.sql
+    does: When an owner puts two copies of a horse together, a request to change to that horse goes with it. Changes no saved row.
+    undo: undo/UNDO_20261225180950_horsegpt_events_request_merge.sql
+undo_in_order: [20261225180950, 20261225180900, 20261225180800, 20261225180700, 20261225180600, 20261225180500, 20261225180460]

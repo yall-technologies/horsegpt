@@ -26,6 +26,7 @@ const PUBLIC = new Set([
   "app/.well-known/assetlinks.json/route.ts",
   "app/api/cron/reminders/route.ts",
   "app/api/cron/events/route.ts", // checks the scheduler's secret
+  "app/api/timers/route.ts", // a paired timer: checks the key it was given
   "app/api/push/send/route.ts", // checks the scheduler's secret
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",

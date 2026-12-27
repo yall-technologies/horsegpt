@@ -1,0 +1,228 @@
+// Who can enter a class, changing or handing over an entry, credit and refunds, the office charge and money taken at the office (migrations 20261225180460 to 180600).
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_events_requests.mjs
+import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { member } from "./harness/screen_gaps-helpers.mjs";
+import { enter, flag, find, follow, must, one, rows, show, signIn } from "./harness/events-helpers.mjs";
+
+const line = (s, horse, more = {}) => ({ class_id: s.cls, horse_name: horse, rider_name: "Sample Rider", ...more });
+const rules = async (s, set) => { await asOwner(); await db.query(`update horsegpt.classes set ${set} where id = $1`, [s.cls]); };
+const send = async (who, s, lines) => { await signIn(who); return (await one(...enter(s.event, lines))).ids; };
+const scratch = async (who, id) => { await signIn(who); await db.query(`update horsegpt.entries set status = 'scratched' where id = $1`, [id]); };
+const close = async (s) => { await asOwner(); await db.query(`update horsegpt.events set entries_close_at = now() - interval '1 hour' where id = $1`, [s.event]); };
+const ask = (id, kind, p = {}) => [`select horsegpt.entry_request($1, $2, $3) r`, [id, kind, JSON.stringify(p)]];
+const answer = (id, yes, p = {}) => [`select horsegpt.entry_request_answer($1, $2, $3) r`, [id, yes, JSON.stringify(p)]];
+const request = async (kind) => { await asOwner(); return one(`select * from horsegpt.entry_requests where kind = $1 and status in ('asked', 'agreed')`, [kind]); };
+const owed = async (who, s) => { await signIn(who); const o = await one(`select * from horsegpt.my_event_owed($1)`, [s.event]); return [Number(o.total_cents), Number(o.paid_cents)]; };
+const same = (a, b, why) => must(JSON.stringify(a) === JSON.stringify(b), `${why}: ${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+const card = async (who, s, cents, ref) => { await as("service_role"); await db.query(`select horsegpt.record_event_payment($1, $2, $3, $4, 'usd', $5)`, [`cs_test_${ref}`, s.event, who, cents, `pi_${ref}`]); };
+const take = (s, who, cents, how = "cash_in") => [`select horsegpt.office_take_payment($1, $2, $3, $4) id`, [s.event, who, cents, how]];
+const book = async (s) => { await asOwner(); return (await rows(`select kind, amount_cents::int n from horsegpt.office_ledger where event_id = $1 order by amount_cents desc`, [s.event])).map((x) => `${x.kind} ${x.n}`); };
+
+await check("a class for registered horses wants papers or a number, and the office can still enter anyone", async () => {
+  const s = await show(); const a = await member();
+  await rules(s, "registered_only = true, registry = 'AQHA'");
+  await signIn(a);
+  await mustFail(...enter(s.event, [line(s, "Grade Horse")]), /HG_NOT_REGISTERED/);
+  await send(a, s, [line(s, "Papered", { horse_reg_number: " 123456 " })]);
+  must((await one(`select horse_registered r, horse_reg_number n, words_key k from horsegpt.entries`)).n === "123456", "the number is kept");
+  must((await one(`select words_key k from horsegpt.entries`)).k?.length === 12, "and a mark of the words agreed to");
+  await send(s.owner, s, [line(s, "Walk-in")]);
+  must((await one(`select horse_registered r from horsegpt.entries where horse_name = 'Walk-in'`)).r === false, "the office sees it has no papers");
+});
+await check("rider ages are really checked, and horses turn a year older on January 1", async () => {
+  const s = await show(); const a = await member();
+  await rules(s, "min_age = 10, max_age = 17, min_horse_age = 3, max_horse_age = 5");
+  await signIn(a);
+  await mustFail(...enter(s.event, [line(s, "One")]), /HG_RIDER_AGE_MISSING/);
+  await mustFail(...enter(s.event, [line(s, "One", { rider_age: 18 })]), /HG_RIDER_AGE:/);
+  const foal = async (years) => { await asOwner(); return (await one(`insert into horsegpt.animals (name, owner_id, foal_year) select 'Sample Colt', $1, extract(year from starts_on)::int - $2 from horsegpt.events where id = $3 returning id`, [a, years, s.event])).id; };
+  const [old, fits] = [await foal(6), await foal(5)];
+  await signIn(a);
+  await mustFail(...enter(s.event, [line(s, "Old", { rider_age: 12, animal_id: old })]), /HG_HORSE_AGE: the horse is 6/);
+  await send(a, s, [line(s, "Fits", { rider_age: 12, animal_id: fits })]);
+});
+await check("an entry from before ages were asked can still change its horse", async () => {
+  const s = await show(); const a = await member();
+  const [id] = await send(a, s, [line(s, "One")]);
+  await rules(s, "min_age = 10");
+  await signIn(a);
+  must((await one(...ask(id, "horse", { horse_name: "Two" }))).r === "done", "changed");
+});
+await check("another horse is the member's own change until entries close, then the office answers", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  const [id] = await send(a, s, [line(s, "One")]);
+  await signIn(b);
+  await mustFail(...ask(id, "horse", { horse_name: "Mine now" }), /HG_NOT_FOUND/);
+  await signIn(a);
+  await mustFail(...ask(id, "horse"), /HG_NO_HORSE/);
+  await mustFail(...ask(id, "refund"), /HG_SCRATCH_FIRST/);
+  must((await one(...ask(id, "horse", { horse_name: "Two" }))).r === "done", "done at once");
+  await close(s);
+  await signIn(a);
+  must((await one(...ask(id, "horse", { horse_name: "Three" }))).r === "asked", "asked");
+  await asOwner();
+  const open = (await one(`select id from horsegpt.entry_requests where status = 'asked'`)).id;
+  await signIn(a);
+  await mustFail(...answer(open, true), /HG_OFFICE_ONLY/);
+  await signIn(b);
+  must((await rows(`select 1 from horsegpt.entry_requests`)).length === 0, "nobody else reads it");
+  must((await rows(`select 1 from horsegpt.entry_requests_list($1)`, [s.event])).length === 0, "not in the list either");
+  await signIn(s.owner);
+  must((await one(...answer(open, true, { note: "Fine" }))).r === "yes", "yes");
+  must((await one(`select horse_name h from horsegpt.entries`)).h === "Three", "changed");
+  await signIn(a);
+  await mustFail(`update horsegpt.entry_requests set status = 'yes'`, [], /permission denied/);
+});
+await check("handing over an entry takes a yes from someone I know, with their own horse, and the money goes along", async () => {
+  const s = await show(); const [a, b, stranger] = [await member(), await member(), await member()];
+  await follow(a, b);
+  await asOwner();
+  await db.query(`insert into horsegpt.event_extras (event_id, kind, label, price_cents) values ($1, 'office_fee', 'Office charge', 1500)`, [s.event]);
+  const [id] = await send(a, s, [line(s, "One")]);
+  same(await owed(a, s), [6500, 0], "the office charge comes with the first entry");
+  await card(a, s, 6500, "pass");
+  await signIn(a);
+  await mustFail(...ask(id, "pass", { to_user: stranger }), /HG_NOT_FOUND/);
+  await db.query(...ask(id, "pass", { to_user: b }));
+  const r = await request("pass");
+  await signIn(s.owner);
+  await mustFail(...answer(r.id, true), /HG_NOT_FOUND/);
+  must((await rows(`select 1 from horsegpt.entry_requests_list($1)`, [s.event])).length === 0, "the office hears of it after their yes");
+  await signIn(b);
+  await mustFail(...answer(r.id, true), /HG_NO_HORSE/);
+  must((await one(...answer(r.id, true, { horse_name: "Theirs", rider_name: "Rider B" }))).r === "yes", "entries are open, so it's done");
+  await asOwner();
+  const n = await one(`select entrant_id, horse_name, rider_name, status from horsegpt.entries where id = $1`, [id]);
+  must(n.entrant_id === b && n.horse_name === "Theirs" && n.rider_name === "Rider B" && n.status === "paid", JSON.stringify(n));
+  same(await owed(b, s), [6500, 5000], "the entry is paid, their own office charge isn't");
+  same(await owed(a, s), [0, 1500], "nothing owed, and the office charge they paid is still theirs");
+});
+await check("after entries close, a hand-over waits for the office too, and either side can say no", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  await follow(a, b);
+  const [id] = await send(a, s, [line(s, "One")]);
+  await close(s);
+  await signIn(a); await db.query(...ask(id, "pass", { to_user: b }));
+  const r = await request("pass");
+  await signIn(b);
+  must((await one(...answer(r.id, true, { horse_name: "Theirs" }))).r === "agreed", "waits");
+  await mustFail(...answer(r.id, true), /HG_OFFICE_ONLY/);
+  await signIn(s.owner);
+  must((await one(...answer(r.id, false))).r === "no", "the office says no");
+  await asOwner();
+  must((await one(`select entrant_id e from horsegpt.entries where id = $1`, [id])).e === a, "still theirs");
+  await signIn(a);
+  await mustFail(`update horsegpt.entries set entrant_id = $2 where id = $1`, [id, b], /cannot be changed|row-level|permission denied/);
+});
+await check("credit for a scratched entry can be used once, at a show of the same office", async () => {
+  const s = await show(), other = await show(); const a = await member();
+  const [one1] = await send(a, s, [line(s, "One")]);
+  await card(a, s, 5000, "credit");
+  await scratch(a, one1);
+  await signIn(a);
+  await db.query(...ask(one1, "credit"));
+  const r = await request("credit");
+  await signIn(s.owner); await db.query(...answer(r.id, true));
+  same(await owed(a, s), [0, 0], "it left what was paid here");
+  await mustFail(...ask(one1, "refund"), /HG_NOTHING_PAID/);
+  await send(a, other, [line(other, "Elsewhere")]);
+  must(Number((await one(`select horsegpt.event_credit_left($1) c`, [other.event])).c) === 0, "no credit with another office");
+  await send(a, s, [line(s, "Two")]);
+  must(Number((await one(`select horsegpt.event_credit_use($1) c`, [s.event])).c) === 5000, "used");
+  same(await owed(a, s), [5000, 5000], "covered");
+  await mustFail(`select horsegpt.event_credit_use($1)`, [s.event], /HG_NO_CREDIT/);
+  // the entry paid with credit is scratched for credit again: the money can't be in two places
+  await asOwner();
+  const two = (await one(`select id from horsegpt.entries where horse_name = 'Two'`)).id;
+  await scratch(a, two);
+  await signIn(a); await db.query(...ask(two, "credit"));
+  const again = await request("credit");
+  await signIn(s.owner); await db.query(...answer(again.id, true));
+  same(await owed(a, s), [0, 0], "nothing left here");
+  must(Number((await one(`select horsegpt.event_credit_left($1) c`, [s.event])).c) === 5000, "one credit, not two");
+});
+await check("a refund says what goes back on the card, and cash given back is in the money book", async () => {
+  const s = await show(); const a = await member();
+  const ids = await send(a, s, [line(s, "One"), line(s, "Two"), line(s, "Three")]);
+  await card(a, s, 8000, "part");
+  await signIn(s.owner);
+  await mustFail(...take(s, a, 7001), /HG_MORE_THAN_OWED/);
+  await db.query(...take(s, a, 7000));
+  await mustFail(...take(s, a, 7000), /HG_MORE_THAN_OWED/);
+  same(await owed(a, s), [15000, 15000], "card and cash together");
+  const back = [];
+  for (const id of ids) {
+    await scratch(a, id);
+    await signIn(a); await db.query(...ask(id, "refund"));
+    await asOwner();
+    const r = await one(`select id from horsegpt.entry_requests where entry_id = $1`, [id]);
+    await signIn(s.owner);
+    back.push(Number((await one(`select card_back_cents c from horsegpt.entry_requests_list($1) where id = $2`, [s.event, r.id])).c));
+    await db.query(...answer(r.id, true));
+  }
+  same(back, [5000, 3000, 0], "the card first, never more than was paid on it");
+  same(await book(s), ["cash_in 7000", "refund -2000", "refund -5000"], "the rest by hand");
+  same(await owed(a, s), [0, 0], "all of it left");
+  await as("service_role"); await db.query(`select horsegpt.refund_event_payment('pi_part')`);
+  same(await owed(a, s), [0, 0], "the card company's word doesn't take it off twice");
+  await send(a, s, [line(s, "Four")]);
+  same(await owed(a, s), [5000, 0], "a new entry is owed in full");
+});
+await check("only the office takes payments and reads who owes; a member reads their own", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  await send(a, s, [line(s, "One")]);
+  for (const who of [a, b]) {
+    await signIn(who);
+    await mustFail(...take(s, a, 100), /HG_OFFICE_ONLY/);
+    must((await rows(`select 1 from horsegpt.event_owed_list($1)`, [s.event])).length === 0, "no list for members");
+    await mustFail(`select * from horsegpt.event_owed_by($1, $2)`, [s.event, a], /permission denied/);
+    await mustFail(`insert into horsegpt.event_credits (user_id, office_id, amount_cents) values ($1, $2, 5000)`, [who, s.owner], /permission denied/);
+  }
+  await signIn(s.owner);
+  await mustFail(...take(s, b, 100), /HG_NOT_FOUND/);
+  await db.query(...take(s, a, 2000, "check_in"));
+  must(Number((await rows(`select * from horsegpt.event_owed_list($1)`, [s.event]))[0].paid_cents) === 2000, "part paid");
+  must((await one(`select status from horsegpt.entries`)).status === "pending", "not paid yet");
+  await db.query(...take(s, a, 3000));
+  must((await one(`select status from horsegpt.entries`)).status === "paid", "paid in full");
+  await signIn(a);
+  must((await rows(`select 1 from horsegpt.event_office_payments`)).length === 2, "their own payments");
+  await signIn(b);
+  must((await rows(`select 1 from horsegpt.event_office_payments`)).length === 0, "nobody else's");
+});
+await check("the office charge can't be taken off while entries stand, and goes with the last one", async () => {
+  const s = await show(); const a = await member();
+  await asOwner();
+  await db.query(`insert into horsegpt.event_extras (event_id, kind, label, price_cents) values ($1, 'office_fee', 'Office charge', 1500)`, [s.event]);
+  const ids = await send(a, s, [line(s, "One"), line(s, "Two")]);
+  same(await owed(a, s), [11500, 0], "once, not per entry");
+  await mustFail(`delete from horsegpt.entry_extras`, [], /HG_OFFICE_ONLY/);
+  await scratch(a, ids[0]);
+  same(await owed(a, s), [6500, 0], "stays");
+  await scratch(a, ids[1]);
+  same(await owed(a, s), [0, 0], "gone");
+});
+await check("the horse limit goes by rider: a parent can enter two kids on a horse each", async () => {
+  const s = await show(); const a = await member();
+  await rules(s, "max_horses_per_rider = 1");
+  await send(a, s, [line(s, "One", { rider_name: "Kid One" }), line(s, "Two", { rider_name: "Kid Two" })]);
+  await mustFail(...enter(s.event, [line(s, "Three", { rider_name: " kid one " })]), /HG_MAX_HORSES/);
+});
+await check("the switch turns requests off, and the finder knows cover, ground and association", async () => {
+  const s = await show(); const a = await member();
+  const [id] = await send(a, s, [line(s, "One")]);
+  await flag("event_requests", false);
+  await signIn(a);
+  await mustFail(...ask(id, "horse", { horse_name: "Two" }), /HG_OFF/);
+  await signIn(s.owner);
+  await db.query(`update horsegpt.events set cover = 'Indoor', ground = 'Sand' where id = $1`, [s.event]);
+  await rules(s, "needs_membership = 'NBHA or WPRA'");
+  await signIn(a);
+  for (const [p, n] of [[{ cover: "indoor" }, 1], [{ cover: "Outdoor" }, 0], [{ ground: "Sand" }, 1], [{ ground: "Grass" }, 0], [{ group: "WPRA" }, 1], [{ group: "PRCA" }, 0]]) must((await find(p)).length === n, JSON.stringify(p));
+  await db.query(`select horsegpt.event_search_save('Indoor NBHA', $1, false)`, [JSON.stringify({ cover: "Indoor", ground: "Sand", group: "NBHA" })]);
+  await mustFail(`select horsegpt.event_search_save('Bad', $1, false)`, [JSON.stringify({ cover: 4 })], /HG_BAD_VALUE/);
+  await asOwner();
+  const fits = async (w) => (await one(`select horsegpt.event_fits(e, $2) f from horsegpt.events e where id = $1`, [s.event, JSON.stringify(w)])).f;
+  must(await fits({ cover: "Indoor", ground: "Sand", group: "NBHA" }) && !(await fits({ group: "PRCA" })) && !(await fits({ ground: "Grass" })), "a saved search goes by them too");
+});
+await finish();

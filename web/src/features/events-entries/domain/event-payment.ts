@@ -15,10 +15,16 @@ export function eventPayment(s: PaySession | null | undefined): PayVerdict {
   if (!s || m.kind !== PAY_KIND) return { ok: false, reason: "not_event" };
   if (s.livemode || !/^cs_test_[A-Za-z0-9]+$/.test(s.id ?? "")) return { ok: false, reason: "live_mode" };
   if (s.payment_status !== "paid") return { ok: false, reason: "not_paid" };
-  const cents = s.amount_total ?? 0;
-  if (!UUID.test(m.event_id ?? "") || !UUID.test(m.payer_id ?? "") || !Number.isInteger(cents) || cents < 1) return { ok: false, reason: "bad_data" };
+  // The card fee is HorseGPT's, not the show's: only what is left counts toward what the member owes.
+  const fee = Number(m.fee_cents ?? 0), cents = (s.amount_total ?? 0) - fee;
+  if (!UUID.test(m.event_id ?? "") || !UUID.test(m.payer_id ?? "") || !Number.isInteger(fee) || fee < 0 || !Number.isInteger(cents) || cents < 1) return { ok: false, reason: "bad_data" };
   return { ok: true, pay: { session: s.id ?? "", event: m.event_id ?? "", payer: m.payer_id ?? "", cents, currency: (s.currency || "usd").toLowerCase(), intent: typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? null } };
 }
+
+/** What HorseGPT adds to a card payment: hundredths of a percent of the amount, and a flat part. Both are Admin settings. */
+export type CardFee = { percent: number; cents: number };
+const PERCENT_WHOLE = 10_000;
+export const cardFee = (cents: number, f: CardFee) => Math.round((cents * f.percent) / PERCENT_WHOLE) + f.cents;
 
 export type Owes = { total_cents: number; paid_cents: number; payments: number };
 export const leftToPay = (o: Owes) => Math.max(0, o.total_cents - o.paid_cents);

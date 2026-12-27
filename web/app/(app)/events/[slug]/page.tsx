@@ -18,7 +18,7 @@ import { Icon } from "@core/ui/icons";
 import { EventForm } from "@/components/events/event-form";
 import { LiveRefresh } from "@/components/events/live-refresh";
 import { HaulContact } from "@/components/travel/haul-forms";
-import { CalendarButtons, confirmPayment, EventPeople, EventTop, EventWeather, eventBits, movedTo, SaveButton } from "@features/events-entries/server";
+import { CalendarButtons, confirmPayment, EventPeople, EventTop, EventWeather, eventBits, FollowPlace, movedTo, RunClips, SaveButton } from "@features/events-entries/server";
 import { ageWords } from "@features/events-entries";
 import { siteUrl } from "@core/email/send";
 import { watchAction } from "../actions";
@@ -104,6 +104,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
               submit={page.watching ? <><Icon name="check" />Following this show</> : <><Icon name="bell" />Follow this show</>} key={page.watching ? "w1" : "w0"} />
           )}
         </div>
+        {e.status !== "draft" && <FollowPlace event={e} arena={bits.more.facts?.venue_id != null} />}
       </header>
       {page.failed && <ErrorState title="Part of this event didn't load" body="Some sections may be empty. Try again in a minute." />}
       <nav aria-label="On this page" className="-mx-1 overflow-x-auto">
@@ -172,8 +173,9 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       </section>}
 
       {!outsideOnly && <EnterSection page={page} bits={bits} tz={tz} open={open} pre={{ classId: preClass, horseId: preHorse, rider: preRider }} />}
-      {!outsideOnly && <OweSection page={page} card={{ owed: bits.more.owed, partsMax: bits.more.numbers.event_pay_parts_max, justPaid, canPay: bits.canPay }} />}
-      {!outsideOnly && <StallSection page={page} horses={horses.rows} open={open} />}
+      {!outsideOnly && <OweSection page={page} card={{ owed: bits.more.owed, partsMax: bits.more.numbers.event_pay_parts_max, justPaid, canPay: bits.canPay, fee: bits.fee }} />}
+      {!outsideOnly && <StallSection page={page} horses={horses.rows} open={open} people={bits.people} />}
+      <RunClips eventId={e.id} />
       <PapersSection page={page} horses={checkHorses} papers={papers.rows} failed={papers.failed} entered={enteredHorseIds} />
       <PlanSection page={page} tz={tz} horses={horses.rows} />
       {!outsideOnly && <VolunteerSection page={page} tz={tz} preShift={preShift} />}
@@ -200,8 +202,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
   );
 }
 
-function ClassRules({ rules, spots }: { rules?: { min_age: number | null; max_age: number | null; needs_membership: string | null; entry_limit: number | null }; spots?: number }) {
-  const words = rules ? [ageWords({ minAge: rules.min_age, maxAge: rules.max_age }), rules.needs_membership && `Needs ${rules.needs_membership}`,
+function ClassRules({ rules, spots }: { rules?: { min_age: number | null; max_age: number | null; needs_membership: string | null; entry_limit: number | null; words: string[] }; spots?: number }) {
+  const words = rules ? [ageWords({ minAge: rules.min_age, maxAge: rules.max_age }), ...rules.words, rules.needs_membership && `Needs ${rules.needs_membership}`,
     rules.entry_limit != null && `${rules.entry_limit} ${rules.entry_limit === 1 ? "entry" : "entries"} at most${spots != null ? `, ${spots > 0 ? `${spots} left` : "full"}` : ""}`].filter(Boolean) : [];
   return words.length ? <p className="text-[15px]">{words.join(" · ")}</p> : null;
 }

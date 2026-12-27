@@ -5,6 +5,7 @@ import { savedSearch } from "./saved-search";
 import { findFacts } from "./find-facts";
 import { learnFacts } from "./learn-facts";
 import { z } from "zod";
+import { chatFinds } from "@features/events-entries/server";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { factSource } from "../domain/fact-source";
@@ -67,6 +68,7 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
             saveSearch(queries, hits, provider.length >= 2 ? provider : "web", wiki.conversationId)
               .then((ids) => learnFacts(wiki.question, hits, ids, { userId: wiki.userId, conversationId: wiki.conversationId }))
               .catch((e) => console.error("horse wiki", (e as Error).message)),
+            chatFinds(hits, { userId: wiki.userId, conversationId: wiki.conversationId }),
           );
         }
         const results = hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));

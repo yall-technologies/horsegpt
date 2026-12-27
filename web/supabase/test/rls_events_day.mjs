@@ -1,0 +1,218 @@
+// Events the AI read about, timers, run videos and video partners, follows, budget, draw and up-next notices, the calendar link (migrations 20261225180700 to 180950).
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_events_day.mjs
+import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { admin, member } from "./harness/screen_gaps-helpers.mjs";
+import { enter, flag, find, follow, must, one, rows, setting, show, signIn } from "./harness/events-helpers.mjs";
+
+const day = async (plus) => (await one(`select (current_date + $1::int)::text d`, [plus])).d;
+const found = async (more = {}) => ({ name: "Sample Valley Barrel Bash", kind: "jackpot", starts_on: await day(30), state: "ok", city: "Sampleton", url: "https://example.com/bash", source_title: "Bash", quote: "Sample Valley Barrel Bash, entries open", confidence: 90, ...more });
+const keep = async (list) => { await as("service_role"); return (await one(`select horsegpt.event_finds_save($1, 'chat') n`, [JSON.stringify(list)])).n; };
+const decide = (id, yes) => [`select horsegpt.admin_event_find_decide($1, $2) slug`, [id, yes]];
+/** A class of three, drawn, on today. */
+async function drawn() {
+  const s = await show(); const riders = [await member(), await member(), await member()], ids = [];
+  for (const [i, r] of riders.entries()) { await signIn(r); ids.push((await one(...enter(s.event, [{ class_id: s.cls, horse_name: `Horse ${i + 1}`, rider_name: `Rider ${i + 1}` }]))).ids[0]); }
+  await asOwner();
+  await db.query(`update horsegpt.events set starts_on = current_date where id = $1`, [s.event]);
+  await signIn(s.owner);
+  for (const [i, id] of ids.entries()) await db.query(`update horsegpt.entries set draw_position = $2, back_number = $3 where id = $1`, [id, i + 1, String(101 + i)]);
+  return { ...s, riders, ids };
+}
+const pair = async (s, cls = s.cls) => { await signIn(s.owner); return (await one(`select horsegpt.timer_pair($1, 'Main arena', null, $2) k`, [s.event, cls])).k; };
+const reads = async (key, list) => { await as("service_role"); return one(`select * from horsegpt.timer_take($1, $2)`, [key, JSON.stringify(list)]); };
+const told = async (id) => { await asOwner(); return (await rows(`select title from horsegpt.notifications where user_id = $1`, [id])).map((x) => x.title); };
+
+await check("events the AI read about are kept once, only when sure and new, and members can't see them", async () => {
+  const n = await keep([await found(), await found({ name: "sample valley  barrel bash" }), await found({ name: "Not Sure Show", confidence: 20 }), await found({ name: "Long Gone Show", starts_on: await day(-3) }), await found({ name: "No Quote Show", quote: " " }), await found({ name: "Bad Link Show", url: "javascript:alert(1)" })]);
+  must(n === 2, `kept ${n}`);
+  await asOwner();
+  const f = await rows(`select name, times_seen, state from horsegpt.event_finds`);
+  must(f.length === 1 && f[0].times_seen === 2 && f[0].state === "OK", JSON.stringify(f));
+  const a = await member(); await signIn(a);
+  must((await rows(`select 1 from horsegpt.event_finds`)).length === 0, "hidden from members");
+  must((await find()).length === 0, "not an event yet");
+  await mustFail(`select horsegpt.event_finds_save('[]', 'chat')`, [], /permission denied/);
+});
+await check("staff add one with its source named, or say no; nobody else can", async () => {
+  await keep([await found(), await found({ name: "Other Sample Rodeo", starts_on: await day(40) })]);
+  const boss = await admin(), a = await member();
+  const [one1, two] = await rows(`select id from horsegpt.event_finds order by starts_on`);
+  await signIn(a); await mustFail(...decide(one1.id, true), /HG_NOT_ALLOWED/);
+  await signIn(boss);
+  must((await one(...decide(one1.id, true))).slug, "has a page");
+  must((await one(...decide(two.id, false))).slug === null, "left out");
+  await mustFail(...decide(two.id, true), /HG_NOT_FOUND/);
+  await flag("events_outside_on", true); await asOwner(); await db.query(`update horsegpt.event_sources set is_on = true where key = 'web_finds'`);
+  await signIn(a);
+  const f = await find();
+  must(f.length === 1 && f[0].source_name.includes("web"), JSON.stringify(f));
+  must((await keep([await found()])) === 0, "already an event, so it isn't kept again");
+});
+await check("the finder's searches take turns", async () => {
+  await setting("event_find_searches", "one search; two search; three search"); await setting("event_find_per_run", 2);
+  await as("service_role");
+  const first = (await rows(`select words from horsegpt.event_find_searches_next()`)).map((x) => x.words);
+  for (const w of first) await db.query(`select horsegpt.event_find_searched($1, 0)`, [w]);
+  const next = (await rows(`select words from horsegpt.event_find_searches_next()`)).map((x) => x.words);
+  must(first.length === 2 && !first.includes(next[0]), JSON.stringify([first, next]));
+});
+await check("a paired timer saves the run on course once, with its splits, and a wrong or stopped key gets nothing", async () => {
+  const s = await drawn(); const key = await pair(s);
+  must(/^hgt_[0-9a-f]{48}$/.test(key), "a key");
+  must((await rows(`select id, name from horsegpt.event_timers`)).length === 1, "the office sees it");
+  await mustFail(`select key_hash from horsegpt.event_timers`, [], /permission denied/);
+  const run = [{ id: "1", kind: "start" }, { id: "2", kind: "split", split: 1, seconds: 5.12 }, { id: "3", kind: "finish", seconds: 15.4321 }];
+  const r = await reads(key, run);
+  must(r.taken === 3 && r.saved === 1 && !r.problem, JSON.stringify(r));
+  const twice = await reads(key, run);
+  must(twice.taken === 0 && twice.saved === 0, "sent twice counts once");
+  const next = await reads(key, [{ id: "4", kind: "start" }, { id: "5", kind: "finish", seconds: 16 }]);
+  must(next.saved === 1, JSON.stringify(next));
+  await asOwner();
+  const got = await rows(`select entry_id, time_seconds::text t, status from horsegpt.results order by time_seconds`);
+  must(got.length === 2 && got[0].entry_id === s.ids[0] && got[1].entry_id === s.ids[1] && got.every((x) => x.status === "unofficial"), JSON.stringify(got));
+  await signIn(s.riders[2]);
+  must((await rows(`select 1 from horsegpt.timer_reads`)).length === 0, "readings are the office's");
+  must((await rows(`select 1 from horsegpt.class_splits($1)`, [s.cls])).length === 0, "not while the office keeps the class off HorseGPT");
+  await signIn(s.owner); await db.query(`update horsegpt.classes set show_on_horsegpt = true where id = $1`, [s.cls]);
+  await signIn(s.riders[2]);
+  const splits = await rows(`select * from horsegpt.class_splits($1)`, [s.cls]);
+  must(splits.some((x) => x.kind === "split" && Number(x.seconds) === 5.12), "splits show with the class");
+  await mustFail(`select * from horsegpt.timer_take($1, '[]')`, [key], /permission denied/);
+  await as("service_role");
+  await mustFail(`select * from horsegpt.timer_take('hgt_00', '[]')`, [], /HG_NOT_ALLOWED/);
+  await asOwner(); const t = (await one(`select id from horsegpt.event_timers`)).id;
+  await signIn(s.riders[0]);
+  await mustFail(`select horsegpt.timer_set($1, null, true)`, [t], /HG_NOT_FOUND/);
+  await mustFail(`select horsegpt.timer_pair($1, 'Mine', null, null)`, [s.event], /HG_OFFICE_ONLY/);
+  await signIn(s.owner); await db.query(`select horsegpt.timer_set($1, null, true)`, [t]);
+  await as("service_role");
+  await mustFail(`select * from horsegpt.timer_take($1, $2)`, [key, JSON.stringify([{ id: "9", kind: "start" }])], /HG_NOT_ALLOWED/);
+});
+await check("a timer never writes over a run a person saved, and says when something is missing", async () => {
+  const s = await drawn(); const key = await pair(s);
+  await signIn(s.owner);
+  await reads(key, [{ id: "1", kind: "start" }]);
+  await signIn(s.owner);
+  await db.query(`select horsegpt.office_save_run(p_entry => $1, p_time_seconds => 14.5)`, [s.ids[0]]);
+  const r = await reads(key, [{ id: "2", kind: "finish", seconds: 15 }, { id: "3", kind: "finish", seconds: 99999 }]);
+  must(r.taken === 1 && r.saved === 0 && /left out/.test(r.problem), JSON.stringify(r));
+  await asOwner();
+  must((await rows(`select time_seconds::text t from horsegpt.results`)).map((x) => Number(x.t)).join() === "14.5", "the person's time stays");
+  const none = await reads(await pair(s, null), [{ id: "1", kind: "finish", seconds: 15 }]);
+  must(none.saved === 0 && /Pick the class/.test(none.problem), JSON.stringify(none));
+  await flag("event_timers", false);
+  await as("service_role"); await mustFail(`select * from horsegpt.timer_take($1, '[]')`, [key], /HG_NOT_ALLOWED/);
+});
+await check("run videos reach the right rider only, and a back number in two classes is not guessed", async () => {
+  const s = await drawn();
+  await signIn(s.owner);
+  const c2 = (await one(`insert into horsegpt.classes (event_id, name, entry_fee_cents) values ($1, 'Youth', 0) returning id`, [s.event])).id;
+  await signIn(s.riders[1]);
+  const other = (await one(...enter(s.event, [{ class_id: c2, horse_name: "Horse 2", rider_name: "Rider 2" }]))).ids[0];
+  await signIn(s.owner); await db.query(`update horsegpt.entries set back_number = '102' where id = $1`, [other]);
+  const add = (list, partner = null) => one(`select * from horsegpt.run_clips_add($1, $2, $3)`, [s.event, partner, JSON.stringify(list)]);
+  const r = await add([{ back: "101", url: "https://example.com/v/1", price_cents: 2500 }, { back: "102", url: "https://example.com/v/2" }, { back: "999", url: "https://example.com/v/3" }]);
+  must(r.added === 1 && r.missed.join() === "102,999", JSON.stringify(r));
+  must((await add([{ back: "102", class_id: c2, url: "https://example.com/v/2" }])).added === 1, "with the class it fits");
+  await signIn(s.riders[0]);
+  const mine = await rows(`select * from horsegpt.run_clips_list()`);
+  must(mine.length === 1 && mine[0].back_number === "101", JSON.stringify(mine));
+  must((await rows(`select 1 from horsegpt.run_clips`)).length === 1, "row by row too");
+  must((await one(`select horsegpt.run_clip_opened($1) u`, [mine[0].id])).u === "https://example.com/v/1", "opens");
+  await mustFail(`select horsegpt.run_clip_drop($1)`, [mine[0].id], /HG_NOT_FOUND/);
+  await mustFail(`select * from horsegpt.run_clips_add($1, null, '[]')`, [s.event], /HG_OFFICE_ONLY/);
+  await signIn(s.riders[2]);
+  must((await rows(`select 1 from horsegpt.run_clips_list()`)).length === 0, "not for others");
+  await mustFail(`select horsegpt.run_clip_opened($1)`, [mine[0].id], /HG_NOT_FOUND/);
+  await flag("event_clips", false); await signIn(s.riders[0]);
+  must((await rows(`select 1 from horsegpt.run_clips_list()`)).length === 0, "the switch hides them");
+});
+await check("only staff keep video partners and their sales, and our share is worked out at the day's percent", async () => {
+  const boss = await admin(), a = await member();
+  const save = [`select horsegpt.admin_video_partner_save(null, 'Sample Films', 'https://example.com', 12.5, true) id`];
+  await signIn(a); await mustFail(...save, [], /HG_NOT_ALLOWED/);
+  await signIn(boss);
+  const id = (await one(...save)).id;
+  must(Number((await one(`select horsegpt.admin_video_sales_save($1, current_date, 9999) s`, [id])).s) === 1249, "whole cents, rounded down");
+  await db.query(`select horsegpt.admin_video_sales_save($1, current_date, 10000)`, [id]);
+  must((await rows(`select sales_cents::int n from horsegpt.video_partner_sales`)).map((x) => x.n).join() === "10000", "one line a month");
+  await signIn(a);
+  must((await rows(`select 1 from horsegpt.video_partner_sales union all select 1 from horsegpt.video_partners`)).length === 0, "members see neither");
+  await mustFail(`select horsegpt.admin_video_sales_save($1, current_date, 1)`, [id], /HG_NOT_ALLOWED/);
+  must((await one(`select name from horsegpt.video_partners_on()`)).name === "Sample Films", "offices can pick the name");
+});
+await check("following an arena or a yearly show tells me once about the next one, and never with the switch off", async () => {
+  const s = await show({ name: "Sample Creek Classic 2026" }); const a = await member(), b = await member();
+  await signIn(a);
+  for (const kind of ["place", "series"]) await db.query(`select horsegpt.event_follow_set($1, $2, true)`, [s.event, kind]);
+  must(JSON.stringify(await one(`select * from horsegpt.my_event_follow($1)`, [s.event])) === '{"place":true,"series":true}', "both");
+  await signIn(b);
+  must((await rows(`select 1 from horsegpt.event_follows`)).length === 0, "others don't see it");
+  await asOwner();
+  await db.query(`update horsegpt.event_follows set created_at = now() - interval '1 day'`);
+  await signIn(s.owner);
+  await db.query(`insert into horsegpt.events (name, slug, kind, starts_on, venue, city, state, status) values ('Sample Creek Classic 2026', 'sample-next-one', 'show', current_date + 60, 'Sample Creek Arena', 'Sampleton', 'TX', 'published')`);
+  await asOwner(); await db.query(`delete from horsegpt.events where id = $1`, [s.event]);
+  const run = async () => { await as("service_role"); return (await one(`select horsegpt.event_follow_notices_run() n`)).n; };
+  await flag("event_alerts", false); must((await run()) === 0, "off");
+  await flag("event_alerts", true);
+  const n = await run(); must(n >= 1, `told ${n}`);
+  must((await run()) === 0, "once");
+  must((await told(a)).length >= 1 && (await told(b)).length === 0, "only the follower");
+});
+await check("the draw and the riders up soon are told on the day, and results typed in later call nobody", async () => {
+  const s = await drawn();
+  await flag("event_alerts", true);
+  await signIn(s.owner);
+  await db.query(`update horsegpt.classes set status = 'drawn' where id = $1`, [s.cls]);
+  must((await told(s.riders[0])).some((t) => t.startsWith("The draw is up")), "draw");
+  await signIn(s.owner);
+  await db.query(`select horsegpt.office_save_run(p_entry => $1, p_time_seconds => 15)`, [s.ids[0]]);
+  must((await told(s.riders[1])).some((t) => t.startsWith("You're up now")) && (await told(s.riders[2])).some((t) => t.startsWith("1 ahead of you")), JSON.stringify([await told(s.riders[1]), await told(s.riders[2])]));
+  const late = await drawn();
+  await asOwner(); await db.query(`update horsegpt.events set starts_on = current_date - 9, ends_on = current_date - 8 where id = $1`, [late.event]);
+  await signIn(late.owner);
+  await db.query(`select horsegpt.office_save_run(p_entry => $1, p_time_seconds => 15)`, [late.ids[0]]);
+  must(!(await told(late.riders[1])).some((t) => t.includes("up now")), "the show is over");
+});
+await check("a season budget is private, and friends' stalls show only by the who's-going rule", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  await signIn(a);
+  await db.query(`insert into horsegpt.event_season_budgets (year, budget_cents) values (2027, 150000)`);
+  await signIn(b);
+  must((await rows(`select 1 from horsegpt.event_season_budgets`)).length === 0, "private");
+  await mustFail(`insert into horsegpt.event_season_budgets (user_id, year, budget_cents) values ($1, 2028, 1)`, [a], /permission denied/);
+  await asOwner();
+  await db.query(`insert into horsegpt.stall_bookings (event_id, owner_id, kind, arrive_on, depart_on, stall_label) values ($1, $2, 'stall', current_date + 20, current_date + 21, 'B12')`, [s.event, b]);
+  await signIn(a);
+  must((await rows(`select * from horsegpt.event_stall_friends($1)`, [s.event])).length === 0, "a stranger's stall stays theirs");
+});
+await check("the private calendar link holds my shows and ride times, and a link for one barn doesn't", async () => {
+  const s = await drawn(); const a = s.riders[0];
+  await signIn(s.owner);
+  await db.query(`update horsegpt.entries set ride_at = now() + interval '3 hours' where id = $1`, [s.ids[0]]);
+  await asOwner();
+  const link = (token, areas = null) => db.query(`insert into horsegpt.calendar_feeds (user_id, token_hash, areas) values ($1, encode(extensions.digest($2, 'sha256'), 'hex'), $3)`, [a, token, areas]);
+  await link("sample-token"); await link("sample-care", ["care"]);
+  await as("service_role");
+  const got = (await rows(`select title from horsegpt.calendar_feed_shows('sample-token')`)).map((x) => x.title);
+  must(got.length === 2 && got.some((t) => t.startsWith("Ride: ")), JSON.stringify(got));
+  must((await rows(`select 1 from horsegpt.calendar_feed_shows('sample-care')`)).length === 0, "a narrower link stays narrow");
+  must((await rows(`select 1 from horsegpt.calendar_feed_shows('nope')`)).length === 0, "a wrong link gets nothing");
+  await signIn(a); await mustFail(`select 1 from horsegpt.calendar_feed_shows('sample-token')`, [], /permission denied/);
+});
+await check("two copies of a horse put together take a request for that horse along", async () => {
+  const s = await show(); const a = await member();
+  await asOwner();
+  const [keepId, dropId] = (await rows(`insert into horsegpt.animals (name, owner_id) values ('Sample Copy', $1), ('Sample Copy', $1) returning id`, [a])).map((x) => x.id);
+  await signIn(a);
+  const id = (await one(...enter(s.event, [{ class_id: s.cls, horse_name: "One", rider_name: "R" }]))).ids[0];
+  await asOwner(); await db.query(`update horsegpt.events set entries_close_at = now() - interval '1 hour' where id = $1`, [s.event]);
+  await signIn(a); await db.query(`select horsegpt.entry_request($1, 'horse', $2)`, [id, JSON.stringify({ animal_id: dropId })]);
+  await asOwner();
+  const l = await one(`select home, line from horsegpt.horse_merge_lines($1) where home = 'entry_requests'`, [dropId]);
+  must((await one(`select horsegpt.horse_merge_move('entry_requests', $1, $2, $3) ok`, [l.line, dropId, keepId])).ok, "moved");
+  must((await one(`select to_animal t from horsegpt.entry_requests`)).t === keepId, "to the kept one");
+});
+await finish();

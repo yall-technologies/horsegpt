@@ -27,11 +27,17 @@ function Ticks({ legend, name, options, on }: { legend: string; name: string; op
 }
 
 /** The search box of the finder: three fields first, everything else one tap away. Works without scripts. */
-export function FinderForm({ f, view, year, disciplines, milesUsual }: { f: Filters; view: View; year: number | null; disciplines: string[]; milesUsual: number }) {
+type Props = { f: Filters; view: View; year: number | null; disciplines: string[]; covers: string[]; grounds: string[]; groups: string[]; milesUsual: number };
+export function FinderForm({ f, view, year, disciplines, covers, grounds, groups, milesUsual }: Props) {
   const past = view === "past";
   const near = f.lat !== undefined && f.lng !== undefined;
-  const more = [f.disciplines, f.added, f.open, f.who, f.sort, f.from, f.to, (f.kinds?.length ?? 0) > 1, (f.states?.length ?? 0) > 1].some(Boolean);
+  const more = [f.disciplines, f.added, f.open, f.who, f.sort, f.from, f.to, f.cover, f.ground, f.group, (f.kinds?.length ?? 0) > 1, (f.states?.length ?? 0) > 1].some(Boolean);
   const radii = [...new Set([...RADII_MILES, milesUsual])].sort((a, b) => a - b);
+  const picks = [
+    { name: "cover", label: "Indoor or outdoor", choices: covers, value: f.cover },
+    { name: "ground", label: "Ground", choices: grounds, value: f.ground },
+    { name: "group", label: "Association", choices: groups, value: f.group },
+  ];
   return (
     <form id={FORM} action="/events" method="get" role="search" aria-label="Find events" className="mb-6 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-[2fr_1fr_1fr] md:items-end">
       {view !== "list" && <input type="hidden" name="view" value={view} />}
@@ -71,6 +77,14 @@ export function FinderForm({ f, view, year, disciplines, milesUsual }: { f: Filt
               </Field>
               <Field label="Show" htmlFor="ev-who"><Select id="ev-who" name="who" defaultValue={f.who ?? ""}>{WHO.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}</Select></Field>
               <Field label="Sort by" htmlFor="ev-sort"><Select id="ev-sort" name="sort" defaultValue={f.sort ?? "date"}>{SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</Select></Field>
+              {picks.map((x) => (
+                <Field key={x.name} label={x.label} htmlFor={`ev-${x.name}`}>
+                  <Select id={`ev-${x.name}`} name={x.name} defaultValue={x.value ?? ""}>
+                    <option value="">Any</option>
+                    {x.choices.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </Select>
+                </Field>
+              ))}
               <label className="flex min-h-11 items-center gap-2.5 text-[15.5px] md:col-span-3">
                 <input type="checkbox" name="open" value="1" defaultChecked={f.open} className="h-5 w-5 accent-teal" />Only events taking entries on HorseGPT now
               </label>

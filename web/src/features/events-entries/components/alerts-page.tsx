@@ -16,6 +16,7 @@ import { findEvents } from "../data/find";
 import { mySearches } from "../data/searches";
 import { filterWords, finderHref } from "../domain/filters";
 import { kindLabel } from "./event-card";
+import { FollowsList } from "./follows-list";
 
 export const alertsMetadata: Metadata = { title: "Saved searches" };
 
@@ -44,6 +45,7 @@ export async function AlertsPage({ searchParams }: { searchParams: Promise<{ ope
           ))}
         </ul>
       )}
+      <FollowsList />
     </div>
   );
 }

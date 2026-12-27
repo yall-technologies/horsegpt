@@ -12,7 +12,9 @@ import { sameAction } from "../actions/same";
 import { sourceSwitchAction } from "../actions/source-switch";
 import { readRows } from "../data/call";
 import type { Edit } from "../data/event-more";
+import { FindsAdmin } from "./finds-admin";
 import { EditRows } from "./fixes";
+import { VideoPartnersAdmin } from "./partners-admin";
 import { linkClass, Section } from "./section";
 
 export const eventsAdminMetadata: Metadata = { title: "Events" };
@@ -37,6 +39,7 @@ export async function EventsAdminPage() {
           </li>))}</ul>
         <div className="flex flex-wrap gap-2"><EventForm action={readNowAction} submit="Read sources now" inline size="sm" /><EventForm action={recheckNamesAction} submit="Check names against the word list" inline size="sm" variant="secondary" /></div>
       </Section>
+      <Section id="finds" title="Events the AI found" sub="Members see an event only after you add it."><FindsAdmin /></Section>
       <Section id="copies" title="Could be the same show" sub="Keep the one with entries or the better details. Saves, going and follows move over.">
         {!pairs.rows.length ? <p>Nothing to look at.</p> : <ul className="grid gap-2">{pairs.rows.map((p) => (
           <li key={p.a_id + p.b_id} className="grid gap-2 rounded-[14px] border border-line bg-card p-4">
@@ -50,6 +53,7 @@ export async function EventsAdminPage() {
           </li>))}</ul>}
       </Section>
       <Section id="edits" title="Corrections and reports">{edits.rows.length ? <EditRows rows={edits.rows} tz={tz} named /> : <p>Nothing waiting.</p>}</Section>
+      <VideoPartnersAdmin />
     </div>
   );
 }
