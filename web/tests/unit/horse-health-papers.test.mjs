@@ -1,7 +1,7 @@
 // Unit tests for the papers check.   node --test tests/unit/horse-health-papers.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cogginsStatus } from "../../lib/vaccines.ts";
+import { cogginsStatus, isNegative, isPositive } from "../../lib/vaccines.ts";
 import { checkPapers, newestPapers, overall, ruleIsStale } from "../../src/features/horse-health/domain/papers.ts";
 
 const N = { daysheet_coggins_months: 12, health_certificate_days: 30, health_passport_months: 6, health_paper_last_days: 14, health_rule_stale_days: 180 };
@@ -58,4 +58,10 @@ test("only a result that says negative makes a good Coggins, and a newer unclear
   for (const result of ["Reactive", "Negative, reactive"]) assert.equal(on(result).state, "positive", result);
   assert.equal(checkPapers({ coggins: paper("coggins", "2025-06-01", { result: null }) }, trip(), [], N)[0].state, "expired");
   assert.equal(cogginsStatus("2026-12-20", "2026-12-26", 45, {}).state, "unclear");
+});
+test("Coggins words are read the same way as on a scan: positive in Spanish too, and good only when they say negative", () => {
+  for (const r of ["Positivo", "Positiva", "Posative", "Seropositive", "Reactive", "Positive, confirmation pending"]) assert.equal(isPositive(r), true, r);
+  for (const r of ["Negative", "Non-reactive", "NEGATIVE (AGID)", "neg"]) assert.deepEqual([isPositive(r), isNegative(r)], [false, true], r);
+  for (const r of ["", "Should be neg", "Awaiting negative", "Isn't negative", "Negative, positivo", "Suspect", "Not negative", "Negative?"]) assert.equal(isNegative(r), false, r);
+  assert.equal(cogginsStatus("2026-06-01", "2026-12-27", 45, { result: "Positivo" }).state, "positive");
 });

@@ -10,7 +10,6 @@ export const HORSE_HEALTH_SETTINGS = {
   health_due_deworm_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_due_dental_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_due_other_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
-  horse_paper_soon_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_paper_last_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_certificate_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_passport_months: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 24 },
