@@ -105,6 +105,40 @@ await check("a loss sets its own last day, takes a horse the member may pick, an
   eq(await cnt(ALL), 0, "gone with its photos");
 });
 
+await check("a loss's photo opens for everyone who handles those books, stays while the loss holds it, and only the book's own horses go on a loss", async () => {
+  const w = await world();
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set can_see_money = true where barn_id = $1 and user_id = $2`, [w.barn, w.M.id]);
+  await db.query(`insert into horsegpt.barn_horses (barn_id, animal_id) values ($1, $2) on conflict do nothing`, [w.barn, w.dash]);
+  const open = (await one(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'SAMPLE OPEN MARE', 'public') returning id`, [w.X.id])).id;
+  const file = `${w.M.id}/losses/oak.jpg`, seen = () => cnt(`select count(*) n from storage.objects where bucket_id = 'records' and name = $1`, [file]);
+  await as("authenticated", w.M.id);
+  await db.query(`insert into storage.objects (bucket_id, name) values ('records', $1)`, [file]);
+  const l = await lose({ barn_id: w.barn, animal_id: w.dash });
+  await as("authenticated", w.O.id);
+  eq(await seen(), 0, "not on a loss yet");
+  await as("authenticated", w.M.id);
+  const photo = (await one(`select horsegpt.fund_photo_add($1, $2, 'oak.jpg') id`, [l, file])).id;
+  for (const horse of [w.rio, open]) {
+    await mustFail(`select horsegpt.fund_loss_save(null, $1)`, [JSON.stringify({ kind: "livestock", cause: "flood", happened_on: "2026-01-02", what: "x", barn_id: w.barn, animal_id: horse })], /HG_NOT_FOUND/);
+    await mustFail(`select horsegpt.fund_loss_save(null, $1)`, [JSON.stringify({ kind: "livestock", cause: "flood", happened_on: "2026-01-02", what: "x", animal_id: horse })], /HG_NOT_FOUND/);
+  }
+  await as("authenticated", w.O.id);
+  eq(await seen(), 1, "the owner opens it");
+  for (const who of [w.S, w.C, w.X]) { await as("authenticated", who.id); eq(await seen(), 0, "nobody else does"); }
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2`, [w.barn, w.M.id]);
+  await as("authenticated", w.M.id);
+  await db.query(`delete from storage.objects where bucket_id = 'records' and name = $1`, [file]);
+  eq(await seen(), 1, "the one who left can't take it along");
+  await as("authenticated", w.O.id);
+  await db.query(`select horsegpt.fund_photo_drop($1)`, [photo]);
+  eq(await seen(), 0, "off the loss, closed again");
+  await as("authenticated", w.M.id);
+  await db.query(`delete from storage.objects where bucket_id = 'records' and name = $1`, [file]);
+  eq(await seen(), 0, "and theirs to delete");
+});
+
 await check("answers are private and keep only yes or no to questions the program has", async () => {
   const w = await world();
   await as("authenticated", w.O.id);

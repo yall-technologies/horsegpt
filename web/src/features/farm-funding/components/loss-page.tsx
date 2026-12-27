@@ -27,7 +27,7 @@ function Photos({ photos, failed, lossId }: { photos: LossPhoto[]; failed: boole
       {!failed && photos.length === 0 && <p>None yet. Take them before you clean up.</p>}
       <ul className="grid">{photos.map((p) => (
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-2 first:border-t-0">
-          {p.url ? <a href={p.url} target="_blank" rel="noreferrer" className="long-text inline-flex min-h-12 min-w-0 items-center font-semibold" data-no-translate>{p.name}</a> : <span className="min-w-0"><Own>{p.name}</Own><span className="block text-muted">Only the person who added it can open it.</span></span>}
+          {p.url ? <a href={p.url} target="_blank" rel="noreferrer" className="long-text inline-flex min-h-12 min-w-0 items-center font-semibold" data-no-translate>{p.name}</a> : <span className="min-w-0"><Own>{p.name}</Own><span className="block text-muted">This file didn&apos;t open. Reload the page to try again.</span></span>}
           <ActButton action={photoDropAction} fields={{ id: p.id }} label="Remove" sure="Tap again to remove it" about={p.name} variant="ghost" />
         </li>
       ))}</ul>

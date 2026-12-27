@@ -24,7 +24,7 @@ export async function lossesOf(book: Book, only?: string): Promise<Loaded<Loss>>
     })),
   };
 }
-/** A loss's photos and papers. A file opens only for the person who added it, so the others get its name without a link. */
+/** A loss's photos and papers. A file whose link couldn't be made keeps its name. */
 export async function photosOf(lossId: string): Promise<Loaded<LossPhoto>> {
   const { sb } = await db();
   const r = await loadRows<{ id: string; file_path: string; file_name: string }>(sb.from("fund_loss_photos").select("id,file_path,file_name").eq("loss_id", lossId).order("created_at"));

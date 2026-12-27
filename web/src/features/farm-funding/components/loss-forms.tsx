@@ -43,7 +43,7 @@ export function LossSheet({ barnId, loss, today, choices }: { barnId: string | n
           <Field label="Program you may report it to" htmlFor={`${id}-program`}><Select id={`${id}-program`} name="program" defaultValue={loss?.programId ?? ""}><option value="">Not picked yet</option>{choices.programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Day you told the office" htmlFor={`${id}-told`}><TextInput id={`${id}-told`} name="told" type="date" defaultValue={loss?.toldOn ?? ""} /></Field>
         </div>
-        <Field label="Notes, only for you" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={loss?.notes ?? ""} /></Field>
+        <Field label="Notes, not in the packet" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={loss?.notes ?? ""} /></Field>
       </SaveForm>
     </Sheet>
   );

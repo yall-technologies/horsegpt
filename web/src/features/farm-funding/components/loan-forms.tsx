@@ -49,7 +49,7 @@ export function LoanSheet({ barnId, loan, choices }: { barnId: string | null; lo
           <Field label="Who you owe" htmlFor={`${id}-lender`}><TextInput id={`${id}-lender`} name="lender" maxLength={BOXES.name} defaultValue={loan?.lender ?? ""} /></Field>
         </div>
         {!paidOff && <><Terms loan={loan} /><Links loan={loan} choices={choices} /></>}
-        <Field label="Notes, only for you" htmlFor={`${id}-notes`} hint="Never type a bank or account number."><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={loan?.notes ?? ""} aria-describedby={`${id}-notes-hint`} /></Field>
+        <Field label="Notes, not in the packet" htmlFor={`${id}-notes`} hint="Never type a bank or account number."><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={loan?.notes ?? ""} aria-describedby={`${id}-notes-hint`} /></Field>
       </SaveForm>
     </Sheet>
   );

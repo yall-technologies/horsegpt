@@ -195,6 +195,14 @@ begin
   delete from horsegpt.calendar_events where source_table = 'fund_applications' and source_id = p_id and status = 'open';
 end $$;
 
+-- A horse that belongs in these books: the member's own, or the barn owner's own that the barn keeps. A client's horse, or one a person can only look at, never goes on a loss.
+create or replace function horsegpt.fund_horse_ok(p_animal uuid, p_by uuid, p_barn uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_animal is null or exists (select 1 from horsegpt.animals a where a.id = p_animal and a.hidden_at is null
+     and case when p_barn is null then a.owner_id = p_by
+              else a.owner_id = (select p.owner_id from horsegpt.profiles p where p.id = p_barn) and exists (select 1 from horsegpt.barn_horses h where h.barn_id = p_barn and h.animal_id = a.id) end);
+$$;
+
 create or replace function horsegpt.fund_loss_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; v_horse uuid := nullif(p ->> 'animal_id', '')::uuid; v_program uuid := nullif(p ->> 'program_id', '')::uuid; o horsegpt.fund_losses%rowtype; f record;
@@ -210,7 +218,7 @@ begin
   if horsegpt.fund_word('farmfund_loss_causes', p ->> 'cause') is null and (p ->> 'cause') is distinct from o.cause then raise exception 'HG_BAD_CAUSE: pick the cause from the list' using errcode = '22023'; end if;
   if (p ->> 'happened_on')::date > current_date + 1 then raise exception 'HG_BAD_DATES: that day has not come yet' using errcode = '22023'; end if;
   if (p ->> 'happened_on')::date < date '1990-01-01' then raise exception 'HG_BAD_DATES: check the year' using errcode = '22023'; end if;
-  if v_horse is distinct from o.animal_id and not horsegpt.money_horse_ok(v_horse, v_barn) then raise exception 'HG_NOT_FOUND: that horse is not yours to pick' using errcode = '42501'; end if;
+  if v_horse is distinct from o.animal_id and not horsegpt.fund_horse_ok(v_horse, coalesce(o.created_by, v_me), v_barn) then raise exception 'HG_NOT_FOUND: that horse is not yours to pick' using errcode = '42501'; end if;
   if v_program is not null and v_program is distinct from o.program_id and not exists (select 1 from horsegpt.fund_programs x where x.id = v_program and x.active and x.after_loss) then raise exception 'HG_NOT_FOUND: that program is gone' using errcode = '22023'; end if;
   if v_id is null then
     insert into horsegpt.fund_losses (created_by, barn_id, kind, cause, happened_on, what) values (v_me, v_barn, p ->> 'kind', p ->> 'cause', (p ->> 'happened_on')::date, btrim(p ->> 'what')) returning id into v_id;
@@ -250,10 +258,20 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: that photo is gone' using errcode = '22023'; end if;
 end $$;
 
-revoke all on function horsegpt.fund_calendar(text, uuid, uuid, uuid, text, text, date, integer), horsegpt.fund_next_due(uuid), horsegpt.fund_loss_due(uuid, date), horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]),
+-- A loss's photo opens for everyone who handles those books, not only for whoever took it, and its file can't be deleted while a loss holds it: a helper who leaves doesn't take the proof along.
+create or replace function horsegpt.fund_file_open(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.fund_loss_photos h join horsegpt.fund_losses l on l.id = h.loss_id where h.file_path = p_name and horsegpt.money_can(l.created_by, l.barn_id, true));
+$$;
+create or replace function horsegpt.fund_file_free(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$ select not exists (select 1 from horsegpt.fund_loss_photos h where h.file_path = p_name); $$;
+create policy horsegpt_records_fund_select on storage.objects for select to authenticated using (bucket_id = 'records' and horsegpt.fund_file_open(name));
+create policy horsegpt_records_fund_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'records' or horsegpt.fund_file_free(name));
+
+revoke all on function horsegpt.fund_horse_ok(uuid, uuid, uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text), horsegpt.fund_calendar(text, uuid, uuid, uuid, text, text, date, integer), horsegpt.fund_next_due(uuid), horsegpt.fund_loss_due(uuid, date), horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]),
   horsegpt.fund_paper_add(uuid, text), horsegpt.fund_paper_tick(uuid, boolean), horsegpt.fund_paper_drop(uuid), horsegpt.fund_application_drop(uuid), horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]), horsegpt.fund_paper_add(uuid, text), horsegpt.fund_paper_tick(uuid, boolean), horsegpt.fund_paper_drop(uuid), horsegpt.fund_application_drop(uuid),
-  horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid) to authenticated;
+  horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('fund_applications', 'id', '{id}', 'financial_ledger_entry', 'fund_application', null, null, 'created_by', 'belongs_to', true, true, 'An application for a loan, grant or scholarship, made a node when first looked up'),

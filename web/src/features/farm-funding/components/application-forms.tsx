@@ -49,7 +49,7 @@ export function ApplicationSheet({ a }: { a: Application }) {
           <Field label="Amount you ask for ($)" htmlFor={`${id}-asked`}><TextInput id={`${id}-asked`} name="asked" inputMode="decimal" autoComplete="off" defaultValue={boxAmount(a.askedCents)} /></Field>
           <Field label="Amount they gave ($)" htmlFor={`${id}-given`}><TextInput id={`${id}-given`} name="given" inputMode="decimal" autoComplete="off" defaultValue={boxAmount(a.givenCents)} /></Field>
         </div>
-        <Field label="Notes, only for you" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={a.notes ?? ""} /></Field>
+        <Field label="Notes, not in the packet" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={BOXES.notes} defaultValue={a.notes ?? ""} /></Field>
       </SaveForm>
     </Sheet>
   );
