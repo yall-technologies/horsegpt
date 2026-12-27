@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { horseLabel, checkPapers, PAPER_LABEL, type PaperRecord } from "@/lib/events-core";
 import type { ClassRow, EventFull, MyHorse } from "@/lib/data/events";
 import { liveNumbers } from "@core/policy/live";
@@ -9,7 +10,7 @@ import { Fixes } from "./fixes";
 import { HereNow } from "./here-now";
 import { OutsideHere } from "./outside-here";
 import { Questions } from "./questions";
-import { Rides } from "./rides";
+import { Rides, type RideContact } from "./rides";
 import { SourceFacts } from "./source-facts";
 import { WhoGoing } from "./who-going";
 
@@ -35,23 +36,25 @@ export async function eventBits(e: EventFull, classes: ClassRow[], horses: MyHor
 }
 export type EventBits = Awaited<ReturnType<typeof eventBits>>;
 
-/** The parts of the page about the event itself and the people around it, in reading order. */
-export function EventParts({ part, e, bits, tz, going, entered }: { part: "top" | "people"; e: EventFull; bits: EventBits; tz: string; going: boolean; entered: boolean }) {
+/** The parts of the page about the event itself. */
+export function EventTop({ e, bits, entered }: { e: EventFull; bits: EventBits; entered: boolean }) {
+  return (
+    <>
+      <HereNow event={e} meters={bits.hereMeters} entered={entered} today={bits.today} />
+      <SourceFacts more={bits.more} name={e.name} now={new Date()} />
+    </>
+  );
+}
+
+/** The parts of the page about the people around the event, in reading order. */
+export function EventPeople({ e, bits, tz, going, rideContact }: { e: EventFull; bits: EventBits; tz: string; going: boolean; rideContact: (ride: RideContact) => ReactNode }) {
   const { more } = bits;
-  if (part === "top") {
-    return (
-      <>
-        <HereNow event={e} meters={bits.hereMeters} entered={entered} today={bits.today} />
-        <SourceFacts more={more} name={e.name} now={new Date()} />
-      </>
-    );
-  }
   if (e.status === "draft") return null;
   return (
     <>
       <OutsideHere event={e} rows={more.outside} listed={Boolean(more.facts?.source_key)} horses={bits.horses} />
       <WhoGoing event={e} more={more} people={bits.people} iAmGoing={going} />
-      <Rides event={e} rides={more.rides} />
+      <Rides event={e} rides={more.rides} contact={rideContact} />
       {more.on.questions && <Questions event={e} rows={more.questions} hasOffice={more.hasOffice} />}
       {more.on.edits && <Fixes event={e} rows={more.edits} tz={tz} />}
     </>

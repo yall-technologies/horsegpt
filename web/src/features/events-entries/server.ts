@@ -11,7 +11,7 @@ export { PayCard } from "./components/pay-card";
 export { UpNext } from "./components/up-next";
 export { confirmPayment } from "./services/confirm-payment";
 export { handleEventPayment } from "./services/handle-event-payment";
-export { EventParts, eventBits, type EventBits } from "./components/event-parts";
+export { EventPeople, EventTop, eventBits, type EventBits } from "./components/event-parts";
 export { CalendarButtons } from "./components/calendar-buttons";
 export { SaveButton } from "./components/save-button";
 export { EventWeather } from "./components/event-weather";

@@ -1,15 +1,20 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { US_STATES } from "@core/config/states";
 import { Badge } from "@core/ui/badge";
 import { dateRange } from "@/lib/events-core";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { EventForm } from "@/components/events/event-form";
-import { HaulContact } from "@/components/travel/haul-forms";
 import { rideAction } from "../actions/ride";
 import type { EventMore } from "../data/event-more";
 import { linkClass, Section } from "./section";
 
-export function Rides({ event, rides }: { event: { id: string; slug: string; name: string; starts_on: string; state: string | null }; rides: EventMore["rides"] }) {
+/** What the page needs to draw the buttons that write to the person who posted a ride. */
+export type RideContact = { postId: string; name: string; route: string; date: string; kind: "have_room" | "need_ride" };
+
+// The page hands in the hauling board's own buttons. Importing them here would tie this app to Travel,
+// and through Travel to Horse Health and back, which is an import loop.
+export function Rides({ event, rides, contact }: { event: { id: string; slug: string; name: string; starts_on: string; state: string | null }; rides: EventMore["rides"]; contact: (ride: RideContact) => ReactNode }) {
   return (
     <Section id="rides" title="Rides and hauling" sub={<>Share a trailer to this event. Posts also show on the <Link href="/travel/haul" className={linkClass}>hauling board</Link>.</>}>
       {rides.length > 0 && (
@@ -22,7 +27,7 @@ export function Rides({ event, rides }: { event: { id: string; slug: string; nam
                 <p className="font-semibold">From {from}</p>
                 <p className="text-[15px] text-muted">Leaving {dateRange(r.leaveOn, null)} · {r.mine ? "Your post" : r.authorName}</p>
                 {r.notes && <p className="text-[15px] long-text">{r.notes}</p>}
-                {!r.mine && <HaulContact postId={r.id} name={r.authorName} route={`${from} to ${event.name}`} date={dateRange(r.leaveOn, null)} kind={r.kind} />}
+                {!r.mine && contact({ postId: r.id, name: r.authorName, route: `${from} to ${event.name}`, date: dateRange(r.leaveOn, null), kind: r.kind })}
               </li>
             );
           })}

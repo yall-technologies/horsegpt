@@ -17,7 +17,8 @@ import { DynamicFields } from "@core/ui/dynamic-fields";
 import { Icon } from "@core/ui/icons";
 import { EventForm } from "@/components/events/event-form";
 import { LiveRefresh } from "@/components/events/live-refresh";
-import { CalendarButtons, confirmPayment, EventParts, EventWeather, eventBits, movedTo, SaveButton } from "@features/events-entries/server";
+import { HaulContact } from "@/components/travel/haul-forms";
+import { CalendarButtons, confirmPayment, EventPeople, EventTop, EventWeather, eventBits, movedTo, SaveButton } from "@features/events-entries/server";
 import { ageWords } from "@features/events-entries";
 import { siteUrl } from "@core/email/send";
 import { watchAction } from "../actions";
@@ -114,7 +115,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       </nav>
 
       {isLive && <LiveSection page={page} tz={tz} follow={follow.trim().slice(0, 60)} classById={classById} run={{ seconds: bits.more.numbers.event_run_seconds, soon: bits.more.numbers.event_up_next_riders }} />}
-      <EventParts part="top" e={e} bits={bits} tz={tz} going={going} entered={activeEntries.length > 0} />
+      <EventTop e={e} bits={bits} entered={activeEntries.length > 0} />
 
       {(e.about || e.contact || flyerUrl || e.added_money_cents > 0) && (
         <section aria-labelledby="about-h" className="grid gap-2">
@@ -177,7 +178,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       <PlanSection page={page} tz={tz} horses={horses.rows} />
       {!outsideOnly && <VolunteerSection page={page} tz={tz} preShift={preShift} />}
       <SpectatorSection page={page} mapUrl={mapUrl} tickets={bits.more.tickets} />
-      <EventParts part="people" e={e} bits={bits} tz={tz} going={going} entered={activeEntries.length > 0} />
+      <EventPeople e={e} bits={bits} tz={tz} going={going} rideContact={(ride) => <HaulContact {...ride} />} />
 
       <PostsAbout id={e.id} name={e.name} base={`/events/${e.slug}`} q={{ before }} write={e.status === "draft" ? undefined : "event"} />
 

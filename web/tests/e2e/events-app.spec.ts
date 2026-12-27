@@ -108,6 +108,24 @@ test("questions, who's going and rides on the event page", async () => {
   expect(post!.event_id).toBe(uid("bbbbbbbb", 1));
 });
 
+test("a ride someone else posted has the hauling board's own buttons, and a quote request reaches them", async () => {
+  await sql("insert into horsegpt_lockbox.links (user_id) values ($1) on conflict do nothing", [FRIEND]); // signing up makes this row; the sample friend never signed up
+  await sql(`insert into horsegpt.haul_posts (created_by, kind, from_city, from_state, to_city, to_state, leave_on, event_id)
+    select $1, 'have_room', 'Ada', 'OK', city, state, starts_on, id from horsegpt.events where slug = $2`, [FRIEND, show]);
+  await page.goto(`/events/${show}#rides`);
+  await page.reload(); // the test before leaves this page open, so the new address alone reads nothing again
+  const ride = page.locator("#rides").getByRole("listitem").filter({ hasText: "Jordan S." });
+  await ride.getByRole("button", { name: "Ask for a quote" }).click();
+  await expect(ride.getByLabel(/^Quote request to Jordan S/)).toHaveValue(new RegExp(`${tag} Winter Classic`));
+  await ride.getByRole("button", { name: "Message", exact: true }).click();
+  const words = `Room for one bay mare? ${tag}`;
+  await ride.getByLabel(/^Message to Jordan S/).fill(words);
+  await ride.getByRole("button", { name: "Send" }).click();
+  await expect(ride.getByText("Sent to Jordan S.")).toBeVisible();
+  const sent = await sql<{ n: string }>("select count(*) as n from horsegpt_lockbox.dm_messages where body = $1", [words]);
+  expect(Number(sent[0]!.n)).toBe(1);
+});
+
 test("an event from another site says where it's from, takes no entries here, and enough members agreeing fixes it", async () => {
   await page.goto(`/events/${listed}`);
   await expect(page.locator("#facts")).toContainText("Listed by WPRA");
