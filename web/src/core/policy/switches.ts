@@ -113,4 +113,12 @@ export const SWITCHES = {
   directory_workbooks: { table: F, kind: B, owner: "directory-services", whenOff: "Clients and workbooks are hidden" },
   directory_deals: { table: F, kind: B, owner: "directory-services", whenOff: "Deals are hidden" },
   directory_sponsored: { table: F, kind: B, owner: "directory-services", whenOff: "No sponsored businesses show" },
+  race_best_pick: { table: F, kind: B, owner: "racing-fan", whenOff: "The best pick of the day is hidden" },
+  race_shows: { table: F, kind: B, owner: "racing-fan", whenOff: "Picks on classes at shows are hidden" },
+  race_leagues: { table: F, kind: B, owner: "racing-fan", whenOff: "Leagues are hidden" },
+  race_clubs: { table: F, kind: B, owner: "racing-fan", whenOff: "Fan clubs and watch parties are hidden" },
+  race_votes: { table: F, kind: B, owner: "racing-fan", whenOff: "The vote for the race of the day is hidden" },
+  race_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told about their own picks" },
+  race_soon_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told before post time" },
+  race_morning_line: { table: F, kind: B, owner: "racing-fan", whenOff: "The morning line is hidden; members see the share of picks" },
 } as const satisfies Record<string, PolicySpec>;
