@@ -119,7 +119,6 @@ known:
     - "make_unclaimed_page"
     - "member_handle_of"
     - "memory_clear"
-    - "money_lines"
     - "my_client_horses"
     - "my_email_changes"
     - "my_event_dates"

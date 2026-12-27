@@ -1,6 +1,5 @@
 import "server-only";
-import type { ExportExpense, ExpenseKind, ImportRow } from "@/lib/expense-csv";
-import { callName, listHorses, type Horse } from "./care";
+import type { ExpenseKind } from "@/lib/expense-csv";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 
@@ -75,53 +74,4 @@ export async function deleteExpense(id: string): Promise<Saved> {
   const { error } = await sb.from("expenses").delete().eq("id", id);
   if (error) return savedError(error, "deleteExpense");
   return { ok: true, id };
-}
-
-/** Add many rows from an imported file. Rows already saved (same day, amount and vendor) are skipped. */
-export async function importExpenses(rows: ImportRow[]): Promise<{ ok: true; added: number; skipped: number; unmatched: number } | { ok: false; error: string }> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  if (!rows.length) return { ok: false, error: "There is nothing to add." };
-  const horses = (await listHorses()).rows;
-  const byName = new Map<string, Horse>();
-  for (const h of horses) { byName.set(h.name.toLowerCase(), h); byName.set(callName(h).toLowerCase(), h); }
-  const lo = rows.map((r) => r.date).sort()[0] ?? "", hi = rows.map((r) => r.date).sort().at(-1)!;
-  const have = await listExpenses(lo, hi);
-  if (have.state === "error") return { ok: false, error: "I couldn't check what is already saved, so nothing was added. Try again." };
-  const seen = new Set(have.rows.map((e) => `${e.date}|${e.cents}|${(e.vendor ?? "").toLowerCase()}`));
-  let skipped = 0, unmatched = 0;
-  const fresh: Record<string, unknown>[] = [];
-  for (const r of rows) {
-    const key = `${r.date}|${r.cents}|${(r.vendor ?? "").toLowerCase()}`;
-    if (seen.has(key)) { skipped++; continue; }
-    seen.add(key);
-    const h = r.horse ? byName.get(r.horse.toLowerCase()) : undefined;
-    if (r.horse && !h) unmatched++;
-    fresh.push({ kind: r.kind, amount_cents: r.cents, spent_on: r.date, vendor: r.vendor, notes: r.notes, animal_id: h?.id ?? null });
-  }
-  if (fresh.length) {
-    const { error } = await sb.from("expenses").insert(fresh);
-    if (error) return savedError(error, "importExpenses");
-  }
-  return { ok: true, added: fresh.length, skipped, unmatched };
-}
-
-export type MoneyRow = { animalId: string | null; name: string | null; kind: string; expense: number; income: number };
-type MoneyRaw = { animal_id: string | null; animal_name: string | null; kind: string; expense_cents: number | string | null; income_cents: number | string | null };
-
-export async function moneyReport(from: string, to: string): Promise<Loaded<MoneyRow>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<MoneyRaw>(sb.rpc("money_report", { p_barn: null, p_from: from, p_to: to }));
-  return { state: r.state, rows: r.rows.map((x) => ({ animalId: x.animal_id, name: x.animal_name, kind: x.kind, expense: Number(x.expense_cents ?? 0), income: Number(x.income_cents ?? 0) })) };
-}
-
-/** Expenses in the shape the CSV export wants (horse names filled in). */
-export function forExport(list: Expense[], horses: Horse[]): ExportExpense[] {
-  const name = new Map(horses.map((h) => [h.id, callName(h)]));
-  return list.map((e) => ({
-    id: e.id, date: e.date, kind: e.kind, cents: e.cents, vendor: e.vendor, notes: e.notes,
-    horses: e.splits.length ? e.splits.map((s) => ({ name: name.get(s.animalId) ?? "Horse", cents: s.cents }))
-      : e.animalId ? [{ name: name.get(e.animalId) ?? "Horse", cents: e.cents }] : [],
-  }));
 }

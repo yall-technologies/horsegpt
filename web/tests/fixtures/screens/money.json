@@ -1,0 +1,150 @@
+{
+  "/money": {
+    "make": [
+      "insert into horsegpt.expenses (created_by, animal_id, kind, amount_cents, spent_on, vendor, paid_how) select :member, v.h, v.k, v.c, current_date - v.d, v.w, v.p from (values ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'farrier', 14000, 3, 'Sample Farrier Co', 'check'), (null::uuid, 'feed', 45000, 8, 'Sample Hay Co', 'card'), ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'vet', 23500, 40, 'Sample Vet Clinic', 'card'), (null, 'fuel', 8650, 20, 'Sample Fuel Stop', 'card')) v(h, k, c, d, w, p) where not exists (select 1 from horsegpt.expenses where created_by = :member and vendor = 'Sample Hay Co')",
+      "insert into horsegpt.expenses (created_by, animal_id, kind, amount_cents, spent_on, vendor, notes) select :member, (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'hauling', 9120, current_date - 5, 'Mileage', 'Mileage: 120 mi at 76 cents a mile: Sample show' where not exists (select 1 from horsegpt.expenses where created_by = :member and vendor = 'Mileage')",
+      "insert into horsegpt.barnledger_entries (owner_id, horse_uuid, category_key, amount_cents, occurred_on, payer) select :member, v.h, v.k, v.c, current_date - v.d, v.w from (values (null::uuid, 'lesson', 60000, 4, 'Sample Student'), ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'prize', 32000, 15, 'Sample Jackpot')) v(h, k, c, d, w) where not exists (select 1 from horsegpt.barnledger_entries where owner_id = :member and payer = 'Sample Student')",
+      "insert into horsegpt.money_bills (created_by, payee, category_id, amount_cents, due_on, repeats) select :member, v.w, (select id from horsegpt.barnledger_categories where owner_id is null and category_key = 'feed' limit 1), v.c, current_date + v.d, v.r from (values ('Sample Hay Co', 45000, 6, 'monthly'), ('Sample Truck Shop', 21000, -2, 'none'), ('Sample Insurance', 38000, 30, 'yearly')) v(w, c, d, r) where not exists (select 1 from horsegpt.money_bills where created_by = :member)",
+      "insert into horsegpt.money_bill_horses (bill_id, animal_id) select id, (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) from horsegpt.money_bills where created_by = :member and payee = 'Sample Hay Co' on conflict do nothing",
+      "insert into horsegpt.money_budgets (created_by, animal_id, category_id, amount_cents) select :member, v.h, v.c, v.a from (values (null::uuid, null::uuid, 100000), (null, (select id from horsegpt.barnledger_categories where owner_id is null and category_key = 'feed' limit 1), 40000), ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), null, 30000)) v(h, c, a) where not exists (select 1 from horsegpt.money_budgets where created_by = :member)",
+      "insert into horsegpt.money_goals (created_by, name, target_cents, by_on) select :member, 'New trailer', 1200000, current_date + 200 where not exists (select 1 from horsegpt.money_goals where created_by = :member)",
+      "insert into horsegpt.money_goal_adds (goal_id, created_by, amount_cents) select id, :member, 250000 from horsegpt.money_goals g where created_by = :member and not exists (select 1 from horsegpt.money_goal_adds a where a.goal_id = g.id)",
+      "insert into horsegpt.stablecover_policies (owner_id, horse_uuid, status, kind, company, policy_no, claim_phone, covers_cents, premium_cents, starts_on, ends_on) select :member, (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'bound', 'mortality', 'Sample Mutual', 'SM-100', '(555) 010-2000', 1500000, 45000, current_date - 300, current_date + 20 where not exists (select 1 from horsegpt.stablecover_policies where owner_id = :member)",
+      "insert into horsegpt.money_claims (policy_id, created_by, happened_on, what, asked_cents, status) select id, :member, current_date - 12, 'Colic visit (sample)', 90000, 'open' from horsegpt.stablecover_policies p where owner_id = :member and not exists (select 1 from horsegpt.money_claims c where c.policy_id = p.id)",
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
+      "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - 2, 3, c.rate_cents, 'Stalls and turnout' from horsegpt.money_crew c where c.created_by = :member and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
+      "insert into horsegpt.money_assets (created_by, side, kind, name, animal_id, value_cents, cost_cents, payment_cents) select :member, v.* from (values ('own', 'horse', 'Sample gelding', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 1500000, 900000, null::bigint), ('own', 'vehicle', 'Sample truck', null, 2800000, 4100000, null), ('owe', 'loan', 'Sample trailer loan', null, 600000, null, 21000)) v where not exists (select 1 from horsegpt.money_assets where created_by = :member)",
+      "insert into horsegpt.money_shares (expense_id, animal_id, created_by, party_name, share_pct, amount_cents) select e.id, e.animal_id, :member, 'Jo Sample', 50, 11750 from horsegpt.expenses e where e.created_by = :member and e.vendor = 'Sample Vet Clinic' and not exists (select 1 from horsegpt.money_shares s where s.expense_id = e.id)",
+      "insert into horsegpt.money_viewers (created_by, role, label, code_ends_at) select :member, 'accountant', 'Sample accountant', now() + interval '7 days' where not exists (select 1 from horsegpt.money_viewers where created_by = :member)"
+    ],
+    "address": "select '/money'"
+  },
+  "/money/bills": {
+    "under": "/money"
+  },
+  "/money/budgets": {
+    "under": "/money"
+  },
+  "/money/categories": {
+    "under": "/money"
+  },
+  "/money/close": {
+    "under": "/money"
+  },
+  "/money/crew": {
+    "under": "/money"
+  },
+  "/money/files": {
+    "under": "/money"
+  },
+  "/money/found": {
+    "under": "/money"
+  },
+  "/money/insurance": {
+    "under": "/money"
+  },
+  "/money/list": {
+    "under": "/money"
+  },
+  "/money/mileage": {
+    "under": "/money"
+  },
+  "/money/more": {
+    "under": "/money"
+  },
+  "/money/reports": {
+    "under": "/money"
+  },
+  "/money/share": {
+    "under": "/money"
+  },
+  "/money/shared": {
+    "under": "/money"
+  },
+  "/money/worth": {
+    "under": "/money"
+  },
+  "/money/worth/packet": {
+    "under": "/money"
+  },
+  "/money/year-end": {
+    "under": "/money"
+  },
+  "/money/list/[table]/[id]": {
+    "make": [
+      "insert into horsegpt.expenses (created_by, animal_id, kind, amount_cents, spent_on, vendor, paid_how) select :member, v.h, v.k, v.c, current_date - v.d, v.w, v.p from (values ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'farrier', 14000, 3, 'Sample Farrier Co', 'check'), (null::uuid, 'feed', 45000, 8, 'Sample Hay Co', 'card'), ((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'vet', 23500, 40, 'Sample Vet Clinic', 'card'), (null, 'fuel', 8650, 20, 'Sample Fuel Stop', 'card')) v(h, k, c, d, w, p) where not exists (select 1 from horsegpt.expenses where created_by = :member and vendor = 'Sample Hay Co')",
+      "insert into horsegpt.money_shares (expense_id, animal_id, created_by, party_name, share_pct, amount_cents) select e.id, e.animal_id, :member, 'Jo Sample', 50, 11750 from horsegpt.expenses e where e.created_by = :member and e.vendor = 'Sample Vet Clinic' and not exists (select 1 from horsegpt.money_shares s where s.expense_id = e.id)"
+    ],
+    "address": "select '/money/list/expenses/' || id from horsegpt.expenses where created_by = :member and vendor = 'Sample Vet Clinic' limit 1"
+  },
+  "/money/crew/[id]": {
+    "make": [
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
+      "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - 2, 3, c.rate_cents, 'Stalls and turnout' from horsegpt.money_crew c where c.created_by = :member and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)"
+    ],
+    "address": "select '/money/crew/' || id from horsegpt.money_crew where created_by = :member and name = 'Pat Sample' limit 1"
+  },
+  "/money/invoices": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)"
+    ],
+    "address": "select '/money/invoices?book=b-' || id from horsegpt.profiles where slug = 'sample-money-farm'"
+  },
+  "/money/invoices/new": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)"
+    ],
+    "address": "select '/money/invoices/new?book=b-' || id from horsegpt.profiles where slug = 'sample-money-farm'"
+  },
+  "/money/clients": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)"
+    ],
+    "address": "select '/money/clients?book=b-' || id from horsegpt.profiles where slug = 'sample-money-farm'"
+  },
+  "/money/invoices/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)"
+    ],
+    "address": "select '/money/invoices/' || id || '?book=b-' || barn_id from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and number = 'SAMPLE-1'"
+  },
+  "/barn/billing": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)"
+    ],
+    "address": "select '/barn/billing'"
+  },
+  "/invoice/[code]": {
+    "as": "visitor",
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-money-farm', 'Sample Money Farm', :member) on conflict do nothing",
+      "insert into horsegpt.money_clients (barn_id, created_by, name, email, phone) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), :member, v.* from (values ('Alex Sample', 'alex@example.test', '(555) 010-3000'), ('Robin Sample', null, null)) v where not exists (select 1 from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.client_invoices (barn_id, client_id, number, status, issued_on, due_on, created_by, notes) select (select id from horsegpt.profiles where slug = 'sample-money-farm'), (select id from horsegpt.money_clients where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and name = 'Alex Sample'), v.n, v.s, current_date - 12, current_date + v.d, :member, 'Thank you (sample)' from (values ('SAMPLE-1', 'sent', 10), ('SAMPLE-2', 'overdue', -3), ('SAMPLE-3', 'draft', 20)) v(n, s, d) where not exists (select 1 from horsegpt.client_invoices where barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm'))",
+      "insert into horsegpt.invoice_lines (invoice_id, description, unit_cents, source_kind) select i.id, l.t, l.c, l.k from horsegpt.client_invoices i cross join (values ('Board for the month', 65000, 'board'), ('Farrier, passed on', 14000, 'expense')) l(t, c, k) where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and not exists (select 1 from horsegpt.invoice_lines x where x.invoice_id = i.id)",
+      "insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_how, created_by) select i.id, 30000, 'check', :member from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = i.id)",
+      "update horsegpt.feature_flags set enabled = true where key = 'money_invoice_links'",
+      "insert into horsegpt.invoice_links (invoice_id, created_by, code_hash, ends_at) select id, :member, encode(sha256(convert_to('5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a', 'UTF8')), 'hex'), now() + interval '30 days' from horsegpt.client_invoices i where i.barn_id = (select id from horsegpt.profiles where slug = 'sample-money-farm') and i.number = 'SAMPLE-1' and not exists (select 1 from horsegpt.invoice_links l where l.invoice_id = i.id)"
+    ],
+    "address": "select '/invoice/5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a'"
+  }
+}

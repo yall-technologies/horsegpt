@@ -7,7 +7,7 @@ import { supabaseBrowser } from "@core/supabase/client";
 // (localStorage oldKey) is moved up to the account once, then removed from the browser.
 // where: "loading" until the account answers, "account" when saved there, "device" only if the account can't be reached
 // (no signal or not signed in): then it keeps working in this browser and says so.
-export type AccountColumn = "recurring_bills" | "budgets" | "first_aid_kit";
+export type AccountColumn = "first_aid_kit";
 export type Where = "loading" | "account" | "device";
 
 export function useAccount(column: AccountColumn, oldKey: string): [string | null, (v: string) => void, Where] {

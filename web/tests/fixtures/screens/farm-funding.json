@@ -1,0 +1,66 @@
+{
+  "/fund": {
+    "make": [
+      "insert into horsegpt.money_assets (created_by, side, kind, name, value_cents) select :member, 'own', 'land', 'Sample home place', 25000000 where not exists (select 1 from horsegpt.money_assets where created_by = :member and name = 'Sample home place')",
+      "insert into horsegpt.fund_applications (created_by, program_id, name, due_on, asked_cents, applicant, statement, parts) select :member, (select id from horsegpt.fund_programs where program_key = 'nrcs_eqip'), 'Sample barn grant', current_date + 30, 5000000, 'Sample Farm', 'Sample plan: a new roof for the hay barn.', '{owns,year,stock,land,losses,loans,results}' where not exists (select 1 from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant')",
+      "insert into horsegpt.fund_application_items (application_id, created_by, label, part, done, position) select (select id from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant'), :member, v.l, v.p, v.d, v.n from (values ('Sample map of the land', 'land', true, 1), ('Sample tax return', null, false, 2)) v(l, p, d, n) where not exists (select 1 from horsegpt.fund_application_items where application_id = (select id from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant'))",
+      "insert into horsegpt.fund_losses (created_by, program_id, kind, cause, happened_on, what, animal_id, how_many, weight_lb, worth_cents, place, witness) select :member, (select id from horsegpt.fund_programs where program_key = 'usda_lip'), 'livestock', 'lightning', current_date - 3, 'Sample mare under the oak', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 1, 1100, 450000, 'Sample north field', 'Sam Sample' where not exists (select 1 from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak')",
+      "insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) select (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'), :member, :member::text || '/losses/sample-oak.jpg', 'sample-oak.jpg' where not exists (select 1 from horsegpt.fund_loss_photos where loss_id = (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'))",
+      "insert into horsegpt.fund_loans (created_by, name, lender, owed_cents, rate_pct) select :member, 'Sample tractor loan', 'Sample Farm Credit', 300000, 6 where not exists (select 1 from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan')",
+      "insert into horsegpt.fund_loan_payments (loan_id, created_by, n, due_on, interest_cents, principal_cents, left_cents, paid_on) select (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'), :member, v.n, (current_date - 20 + make_interval(months => v.n - 1))::date, v.i, 100000, v.l, case when v.n = 1 then current_date - 20 end from (values (1, 2000, 300000), (2, 1500, 200000), (3, 1000, 100000), (4, 500, 0)) v(n, i, l) where not exists (select 1 from horsegpt.fund_loan_payments where loan_id = (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'))"
+    ],
+    "address": "select '/fund'"
+  },
+  "/fund/programs": {
+    "make": [
+      "insert into horsegpt.fund_checks (user_id, program_id, answers) select :member, f.id, (select jsonb_object_agg(q ->> 'key', q ->> 'want') from jsonb_array_elements(f.questions) q) from horsegpt.fund_programs f where f.program_key = 'fsa_operating' on conflict do nothing"
+    ],
+    "address": "select '/fund/programs'"
+  },
+  "/fund/programs/[key]": {
+    "make": [
+      "insert into horsegpt.fund_checks (user_id, program_id, answers) select :member, f.id, (select jsonb_object_agg(q ->> 'key', q ->> 'want') from jsonb_array_elements(f.questions) q) from horsegpt.fund_programs f where f.program_key = 'fsa_operating' on conflict do nothing"
+    ],
+    "address": "select '/fund/programs/fsa_operating'"
+  },
+  "/fund/applications/[id]": {
+    "make": [
+      "insert into horsegpt.money_assets (created_by, side, kind, name, value_cents) select :member, 'own', 'land', 'Sample home place', 25000000 where not exists (select 1 from horsegpt.money_assets where created_by = :member and name = 'Sample home place')",
+      "insert into horsegpt.fund_applications (created_by, program_id, name, due_on, asked_cents, applicant, statement, parts) select :member, (select id from horsegpt.fund_programs where program_key = 'nrcs_eqip'), 'Sample barn grant', current_date + 30, 5000000, 'Sample Farm', 'Sample plan: a new roof for the hay barn.', '{owns,year,stock,land,losses,loans,results}' where not exists (select 1 from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant')",
+      "insert into horsegpt.fund_application_items (application_id, created_by, label, part, done, position) select (select id from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant'), :member, v.l, v.p, v.d, v.n from (values ('Sample map of the land', 'land', true, 1), ('Sample tax return', null, false, 2)) v(l, p, d, n) where not exists (select 1 from horsegpt.fund_application_items where application_id = (select id from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant'))",
+      "insert into horsegpt.fund_losses (created_by, program_id, kind, cause, happened_on, what, animal_id, how_many, weight_lb, worth_cents, place, witness) select :member, (select id from horsegpt.fund_programs where program_key = 'usda_lip'), 'livestock', 'lightning', current_date - 3, 'Sample mare under the oak', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 1, 1100, 450000, 'Sample north field', 'Sam Sample' where not exists (select 1 from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak')",
+      "insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) select (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'), :member, :member::text || '/losses/sample-oak.jpg', 'sample-oak.jpg' where not exists (select 1 from horsegpt.fund_loss_photos where loss_id = (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'))",
+      "insert into horsegpt.fund_loans (created_by, name, lender, owed_cents, rate_pct) select :member, 'Sample tractor loan', 'Sample Farm Credit', 300000, 6 where not exists (select 1 from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan')",
+      "insert into horsegpt.fund_loan_payments (loan_id, created_by, n, due_on, interest_cents, principal_cents, left_cents, paid_on) select (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'), :member, v.n, (current_date - 20 + make_interval(months => v.n - 1))::date, v.i, 100000, v.l, case when v.n = 1 then current_date - 20 end from (values (1, 2000, 300000), (2, 1500, 200000), (3, 1000, 100000), (4, 500, 0)) v(n, i, l) where not exists (select 1 from horsegpt.fund_loan_payments where loan_id = (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'))"
+    ],
+    "address": "select '/fund/applications/' || (select id from horsegpt.fund_applications where created_by = :member and name = 'Sample barn grant')"
+  },
+  "/fund/losses": {
+    "make": [
+      "insert into horsegpt.fund_losses (created_by, program_id, kind, cause, happened_on, what, animal_id, how_many, weight_lb, worth_cents, place, witness) select :member, (select id from horsegpt.fund_programs where program_key = 'usda_lip'), 'livestock', 'lightning', current_date - 3, 'Sample mare under the oak', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 1, 1100, 450000, 'Sample north field', 'Sam Sample' where not exists (select 1 from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak')",
+      "insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) select (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'), :member, :member::text || '/losses/sample-oak.jpg', 'sample-oak.jpg' where not exists (select 1 from horsegpt.fund_loss_photos where loss_id = (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'))"
+    ],
+    "address": "select '/fund/losses'"
+  },
+  "/fund/losses/[id]": {
+    "make": [
+      "insert into horsegpt.fund_losses (created_by, program_id, kind, cause, happened_on, what, animal_id, how_many, weight_lb, worth_cents, place, witness) select :member, (select id from horsegpt.fund_programs where program_key = 'usda_lip'), 'livestock', 'lightning', current_date - 3, 'Sample mare under the oak', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 1, 1100, 450000, 'Sample north field', 'Sam Sample' where not exists (select 1 from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak')",
+      "insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) select (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'), :member, :member::text || '/losses/sample-oak.jpg', 'sample-oak.jpg' where not exists (select 1 from horsegpt.fund_loss_photos where loss_id = (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak'))"
+    ],
+    "address": "select '/fund/losses/' || (select id from horsegpt.fund_losses where created_by = :member and what = 'Sample mare under the oak')"
+  },
+  "/fund/loans": {
+    "make": [
+      "insert into horsegpt.fund_loans (created_by, name, lender, owed_cents, rate_pct) select :member, 'Sample tractor loan', 'Sample Farm Credit', 300000, 6 where not exists (select 1 from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan')",
+      "insert into horsegpt.fund_loan_payments (loan_id, created_by, n, due_on, interest_cents, principal_cents, left_cents, paid_on) select (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'), :member, v.n, (current_date - 20 + make_interval(months => v.n - 1))::date, v.i, 100000, v.l, case when v.n = 1 then current_date - 20 end from (values (1, 2000, 300000), (2, 1500, 200000), (3, 1000, 100000), (4, 500, 0)) v(n, i, l) where not exists (select 1 from horsegpt.fund_loan_payments where loan_id = (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'))"
+    ],
+    "address": "select '/fund/loans'"
+  },
+  "/fund/loans/[id]": {
+    "make": [
+      "insert into horsegpt.fund_loans (created_by, name, lender, owed_cents, rate_pct) select :member, 'Sample tractor loan', 'Sample Farm Credit', 300000, 6 where not exists (select 1 from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan')",
+      "insert into horsegpt.fund_loan_payments (loan_id, created_by, n, due_on, interest_cents, principal_cents, left_cents, paid_on) select (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'), :member, v.n, (current_date - 20 + make_interval(months => v.n - 1))::date, v.i, 100000, v.l, case when v.n = 1 then current_date - 20 end from (values (1, 2000, 300000), (2, 1500, 200000), (3, 1000, 100000), (4, 500, 0)) v(n, i, l) where not exists (select 1 from horsegpt.fund_loan_payments where loan_id = (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan'))"
+    ],
+    "address": "select '/fund/loans/' || (select id from horsegpt.fund_loans where created_by = :member and name = 'Sample tractor loan')"
+  }
+}

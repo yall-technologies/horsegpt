@@ -56,7 +56,7 @@ export function EndPlan({ plan, label }: { plan: string; label: string }) {
 }
 
 // What the barn can do with one invoice, by status.
-export function InvoiceActions({ invoice, status, label, today }: { invoice: string; status: string; label: string; today: string }) {
+export function InvoiceActions({ invoice, status, label, today, partPaid, outside }: { invoice: string; status: string; label: string; today: string; partPaid?: boolean; outside?: boolean }) {
   const id = useId();
   const [confirm, setConfirm] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -75,6 +75,7 @@ export function InvoiceActions({ invoice, status, label, today }: { invoice: str
   if (status === "draft") {
     return (
       <form onSubmit={(e) => { e.preventDefault(); run("send", e.currentTarget); }} className="flex flex-wrap items-center gap-2" aria-label={`Actions for ${label}`}>
+        {outside && <input type="hidden" name="outside" value="1" />}
         <Button type="submit" variant="primary" size="sm" disabled={pending}>Send to client</Button>
         {!confirm ? <Button type="button" variant="danger" size="sm" onClick={() => setConfirm(true)}>Delete draft</Button>
           : <Button type="button" variant="danger" size="sm" disabled={pending} onClick={(e) => run("delete", e.currentTarget.form)}>Tap again to delete</Button>}
@@ -87,7 +88,7 @@ export function InvoiceActions({ invoice, status, label, today }: { invoice: str
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Day the money came in" htmlFor={`${id}-paid`} className="min-w-0"><TextInput id={`${id}-paid`} name="paid_on" type="date" defaultValue={today} max={today} /></Field>
         <Button type="submit" size="sm" disabled={pending}>Mark paid (cash or check)</Button>
-        {!confirm ? <Button type="button" variant="danger" size="sm" onClick={() => setConfirm(true)}>Cancel bill</Button>
+        {partPaid ? null : !confirm ? <Button type="button" variant="danger" size="sm" onClick={() => setConfirm(true)}>Cancel bill</Button>
           : <Button type="button" variant="danger" size="sm" disabled={pending} onClick={(e) => run("cancel", e.currentTarget.form)}>Tap again to cancel</Button>}
       </div>
       <Note r={result} />

@@ -5,6 +5,7 @@ import { listHorses, callName } from "@/lib/data/care";
 import { searchEvents, getEventPage } from "@/lib/data/events";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { cardHref } from "./card-href";
+import { findPrograms } from "./find-programs";
 import { propose } from "./propose";
 
 const BARE_4 = 4;
@@ -31,6 +32,11 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
         if (failed) return { error: "Horses could not be read right now." };
         return rows.slice(0, BARE_60).map((h) => ({ name: h.name, barn_name: h.barnName, breed: h.breed, sex: h.sex, foal_year: h.foalYear, call: callName(h) }));
       },
+    }),
+    find_programs: tool({
+      description: "Look up farm loans, grants, disaster programs and youth scholarships HorseGPT lists, with their dates and official pages. Use for questions about farm money help. Never say the member qualifies.",
+      inputSchema: z.object({ kind: z.enum(["loan", "cost_share", "disaster", "scholarship"]).optional(), state: z.string().length(2).optional().describe("Two-letter state") }),
+      execute: (ask) => findPrograms(ask),
     }),
     find_show: tool({
       description: "Find upcoming events on HorseGPT the member can enter, with their classes and fees. Use before enter_show.",

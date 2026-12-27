@@ -61,23 +61,6 @@ export async function StableCoverPage() {
   );
 }
 
-export async function FarmFundPage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const rows = ((await sb.from("farmfund_shares").select("id, status").limit(BARE_20)).data ?? []) as { id: string; status: string }[];
-  return (
-    <div className="grid gap-4">
-      <PageHeader title="FarmFund" sub="Lender 1-tap verified share of horse and barn records." />
-      <EntityShell entityType="document_artifact" entityUuid={me?.userId ?? ""} title="Fund" role="Owner" claimed={Boolean(me)}>
-        <Card>
-          <p>Send a verified packet to a lender without copying raw tax IDs.</p>
-          <ul className="mt-2 grid gap-1">{rows.map((r) => <li key={r.id}>{r.status}</li>)}</ul>
-        </Card>
-      </EntityShell>
-    </div>
-  );
-}
-
 export async function DealPapersPage() {
   const me = await getMe();
   const sb = await supabaseServer();

@@ -24,6 +24,7 @@ import { manifest as crm } from "./crm";
 import { manifest as daysheet } from "./daysheet";
 import { manifest as directory_services } from "./directory-services";
 import { manifest as events_entries } from "./events-entries";
+import { manifest as farm_funding } from "./farm-funding";
 import { manifest as haulroute } from "./haulroute";
 import { manifest as hayfield } from "./hayfield";
 import { manifest as herdbook } from "./herdbook";
@@ -92,6 +93,7 @@ export const APPS: readonly AppManifest[] = [
   daysheet,
   directory_services,
   events_entries,
+  farm_funding,
   haulroute,
   hayfield,
   herdbook,
