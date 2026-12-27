@@ -92,6 +92,29 @@ await check("a barn's staff, a client who pays the bills, and the owner can each
   await go(owner);
   assert((await rows(`select 1 from horsegpt.animals where id = $1`, [mare])).length === 1, "the client's horse went with the barn");
 });
+await check("shots and dates staff typed the ordinary way about a client's horse go to the horse's owner; care about no horse goes to the barn's", async () => {
+  const [owner, staff, client] = [await member(), await member(), await member()];
+  const barn = await page(owner), mare = await horse(client);
+  await saved(async () => {
+    await add("horsegpt.barn_members", { barn_id: barn, user_id: staff, role: "manager", invited_by: owner, accepted_at: new Date(), can_edit: true, can_see_health: true, all_horses: true });
+    await add("horsegpt.barn_members", { barn_id: barn, user_id: client, role: "client", invited_by: owner, accepted_at: new Date() });
+    await add("horsegpt.barn_horses", { barn_id: barn, animal_id: mare, client_user_id: client, added_by: owner });
+  });
+  await as("authenticated", staff);
+  const care = (more) => add("horsegpt.care_records", { created_by: staff, area_code: "health", kind: "vet_visit", ...more });
+  await care({ title: "At the barn", barn_id: barn, animal_id: mare });
+  await care({ title: "Horse only", animal_id: mare });
+  await care({ title: "Barn only", barn_id: barn });
+  await add("horsegpt.calendar_events", { barn_id: barn, animal_id: mare, created_by: staff, area_code: "health", kind: "other", title: "Horse date", visibility: "shared", starts_at: new Date(), tz: "America/Denver" });
+  await saved(() => db.query(`update horsegpt.barn_horses set ended_on = current_date where animal_id = $1`, [mare]));
+  const barnReads = async () => { await as("authenticated", owner); return (await rows(`select title from horsegpt.care_records where animal_id = $1 union all select title from horsegpt.calendar_events where animal_id = $1 order by 1`, [mare])).map((r) => r.title); };
+  const before = await barnReads();
+  await go(staff);
+  same(await rows(`select title, created_by from horsegpt.care_records where barn_id = $1 or animal_id = $2 order by title`, [barn, mare]),
+    [{ title: "At the barn", created_by: client }, { title: "Barn only", created_by: owner }, { title: "Horse only", created_by: client }], "the care records");
+  same(await rows(`select created_by from horsegpt.calendar_events where title = 'Horse date'`), [{ created_by: client }], "the horse's date");
+  same(await barnReads(), before, "what the barn can read about a horse that left");
+});
 await check("what somebody wrote on another member's horse stays on the horse, and a planned cross keeps the other horse's name", async () => {
   const [owner, helper, breeder] = [await member(), await member(), await member()];
   const mare = await horse(owner);

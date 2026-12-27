@@ -34,6 +34,6 @@ apply_in_order:
     does: Lets any account be deleted whatever the member did, keeping money lines, signed papers, results sheets, staff logs and hidden posts with only the link emptied. The nightly job stays off; when on it takes accounts one at a time and leaves one still owed real money. Makes twelve links optional, rewrites eleven functions; changes no saved row.
     undo: undo/UNDO_20261226120900_horsegpt_account_can_go.sql
   - file: migrations/20261226121000_horsegpt_records_stay.sql
-    does: When somebody is deleted, what they typed for a barn or on another member's horse is handed to that barn's or horse's owner instead of going with them. Private entries and their own words still go. Changes no saved row.
+    does: When somebody is deleted, what they typed for a barn or on another member's horse is handed to that barn's or horse's owner instead of going with them. Private dates and their own words still go. Changes no saved row.
     undo: undo/UNDO_20261226121000_horsegpt_records_stay.sql
 undo_in_order: [20261226121000, 20261226120900, 20261226120800, 20261226120700, 20261226120600, 20261226120500, 20261226120400, 20261226120300, 20261226120200, 20261226120100, 20261226120000]
