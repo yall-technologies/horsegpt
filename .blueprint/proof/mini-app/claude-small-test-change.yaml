@@ -26,7 +26,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042"}
   SAAS-004: {"status": "untouched", "why": "nothing the tests open for 'Database connection pooling and 5s timeouts' is edited by this change"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52091530564/job/161071336002"}
   SAAS-007: {"status": "untouched", "why": "nothing the tests open for 'Barn and business data kept apart' is edited by this change"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
@@ -87,7 +87,7 @@ saas_checks:
   SAAS-064: {"status": "untouched", "why": "nothing the tests open for 'No claim takeovers' is edited by this change"}
   SAAS-065: {"status": "looked", "why": "see the line for SAAS-065 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   SAAS-066: {"status": "looked", "why": "see the line for SAAS-066 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
-  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52091405094/job/161070845922"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52091433242/job/161070935414"}
   SAAS-068: {"status": "untouched", "why": "nothing the tests open for 'Child safety locks' is edited by this change"}
   SAAS-069: {"status": "untouched", "why": "nothing the tests open for 'Account closing and data export' is edited by this change"}
   SAAS-070: {"status": "looked", "why": "see the line for SAAS-070 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
@@ -121,7 +121,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52091530564/job/161071336002"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042"}
@@ -250,5 +250,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983098497", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983930114", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983930153", "https://github.com/yall-technologies/horsegpt/actions/runs/52091405094/job/161070845922", "https://github.com/yall-technologies/horsegpt/actions/workflows/process-proof.yml", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934454/job/160983098953", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934389/job/160983098507"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983099042", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983098497", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983930114", "https://github.com/yall-technologies/horsegpt/actions/runs/52063934413/job/160983930153", "https://github.com/yall-technologies/horsegpt/actions/runs/52091433242/job/161070935414", "https://github.com/yall-technologies/horsegpt/actions/runs/52091530564/job/161071336002", "https://github.com/yall-technologies/horsegpt/actions/runs/52091433254/job/161070935483", "https://github.com/yall-technologies/horsegpt/actions/runs/52091433216/job/161070935368"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-small-test-change-looks.txt"}
