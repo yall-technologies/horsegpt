@@ -80,8 +80,10 @@ const plain = (result: unknown) => String(result ?? "").replace(/\b(non[\s-]?|un
 /** A result that says the horse has the disease. It never counts as a good paper, however new it is. "Positivo" and "Positiva" count too. */
 export const isPositive = (result: unknown) => cleanResult(String(result ?? "")) === "positive" || (/\bpos(itive)?\b/i.test(plain(result)) && !/\b(not|non)[ -]?pos/i.test(plain(result)));
 
-/** A test the lab still has. The answer before it stands until this one comes back. */
-export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending)\b/i.test(String(result ?? ""));
+/** Any word for positive, even next to "not" or "negative". The database's badge looks for the same ones. */
+const NAMES_POSITIVE = /\bpos\b|posit|\bpos[aeo]?tiv|reactiv/i;
+/** A test the lab still has. The answer before it stands until this one comes back, unless this one already names a positive ("Positive, confirmation pending"): that is never passed over for an older negative. */
+export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending)\b/i.test(String(result ?? "")) && !NAMES_POSITIVE.test(plain(result));
 
 /** Only a result that says negative makes a good paper. Blank, suspect, possible, hoped-for, retest and rejected ones don't. The database's badge reads it the same way. */
 export const isNegative = (result: unknown) => cleanResult(String(result ?? "")) === "negative" && /\bneg(ative)?\b/i.test(plain(result)) && !/\b(pos(itive)?|not|non|suspect|inconclusive|retest|possib\w*|presum\w*)\b/i.test(plain(result));

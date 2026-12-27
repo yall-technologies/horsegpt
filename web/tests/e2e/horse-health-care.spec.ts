@@ -77,6 +77,26 @@ test("papers: a Coggins from the form, checked for a trip, then a positive one s
   await expect(page.getByText("Papers current")).toHaveCount(0);
 });
 
+test("papers: a positive typed by hand and still waiting to be confirmed is shown, not the older negative under it", async ({ page, context, baseURL }) => {
+  const id = (await member(page, "hhwait", { horses: [HORSE] }))[HORSE], ago = (days: number) => chicagoYmd(new Date(Date.now() - days * DAY));
+  await healthRecord(id, { area: "travel", kind: "coggins", on: ago(60), title: "Coggins test", details: { result: "Negative" } });
+  await healthRecord(id, { area: "travel", kind: "coggins", on: ago(3), title: "Coggins test", details: { result: "Positive, confirmation pending" } });
+  const papers = `/health/papers?from=TX&to=OK&on=${today()}`;
+  await page.goto(papers);
+  await expect(page.getByText("Positive test").first()).toBeVisible();
+  await expect(page.getByText(/was positive\. This horse can't travel or show/).first()).toBeVisible();
+  await page.goto("/health/shots");
+  await expect(page.getByText(/This horse can't travel or show on this test/).first()).toBeVisible();
+  await expect(page.getByText(/good until/)).toHaveCount(0);
+  await checkA11y(page, "shots with a positive waiting to be confirmed");
+
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.goto(papers);
+  await expect(page.getByText("Prueba positiva").first()).toBeVisible();
+  await page.goto("/health/shots");
+  await expect(page.getByText(/no puede viajar ni competir con esta prueba/).first()).toBeVisible();
+});
+
 test("health home: a report near the barn, watching a horse for a fever, and a high temperature", async ({ page }) => {
   const id = (await member(page, "hhwatch", { horses: [HORSE], state: "TX" }))[HORSE];
   const title = `Sample report ${id.slice(0, 6)}`;
