@@ -104,6 +104,32 @@ comment on table horsegpt.stop_fixes is 'Corrections members sent about a travel
 create trigger haul_posts_touch before update on horsegpt.haul_posts for each row execute function horsegpt.touch_updated_at();
 create trigger haul_requests_touch before update on horsegpt.haul_requests for each row execute function horsegpt.touch_updated_at();
 
+-- Reviews members reported. Its own list, because the shared reports table only takes the kinds it was made with.
+create table if not exists horsegpt.review_reports (
+  id uuid primary key default gen_random_uuid(),
+  haul_review_id uuid references horsegpt.haul_reviews (id) on delete cascade,
+  stop_review_id uuid references horsegpt.stop_reviews (id) on delete cascade,
+  reporter uuid references auth.users (id) on delete set null,
+  reason text not null check (reason in ('spam', 'fake', 'harassment', 'animal_welfare', 'minor', 'inappropriate', 'other')),
+  note text check (char_length(note) <= 1000),
+  status text not null default 'open' check (status in ('open', 'hidden', 'left_up')),
+  decided_by uuid references auth.users (id) on delete set null,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  check ((haul_review_id is null) <> (stop_review_id is null))
+);
+create unique index if not exists review_reports_haul_once_idx on horsegpt.review_reports (haul_review_id, reporter) where status = 'open' and haul_review_id is not null;
+create unique index if not exists review_reports_stop_once_idx on horsegpt.review_reports (stop_review_id, reporter) where status = 'open' and stop_review_id is not null;
+create index if not exists review_reports_open_idx on horsegpt.review_reports (created_at) where status = 'open';
+create index if not exists review_reports_haul_idx on horsegpt.review_reports (haul_review_id);
+create index if not exists review_reports_stop_idx on horsegpt.review_reports (stop_review_id);
+create index if not exists review_reports_by_idx on horsegpt.review_reports (reporter, created_at desc);
+create index if not exists review_reports_decided_idx on horsegpt.review_reports (decided_by) where decided_by is not null;
+comment on table horsegpt.review_reports is 'Haul and stop reviews a member reported, and what staff decided. Only staff and the member who reported read a line.';
+
+alter table horsegpt.review_reports enable row level security;
+alter table horsegpt.review_reports force row level security;
+create policy review_reports_read on horsegpt.review_reports for select to authenticated using (reporter = (select auth.uid()) or (select horsegpt.is_admin()));
 alter table horsegpt.haul_requests enable row level security;
 alter table horsegpt.haul_requests force row level security;
 alter table horsegpt.haul_request_horses enable row level security;
@@ -121,7 +147,7 @@ create policy haul_requests_two on horsegpt.haul_requests for select to authenti
 create policy haul_request_horses_two on horsegpt.haul_request_horses for select to authenticated
   using (exists (select 1 from horsegpt.haul_requests r where r.id = request_id and (select auth.uid()) in (r.hauler, r.rider)));
 create policy haul_reviews_read on horsegpt.haul_reviews for select to authenticated
-  using (by_user = (select auth.uid()) or (select horsegpt.is_admin()) or (hidden_at is null and (select horsegpt.is_member()) and horsegpt.test_row_visible(by_user) and not horsegpt.blocked_either(by_user)));
+  using (by_user = (select auth.uid()) or (select horsegpt.is_admin()) or (hidden_at is null and (select horsegpt.is_member()) and horsegpt.test_row_visible(by_user) and not horsegpt.blocked_either(by_user) and not horsegpt.is_minor_account(about_user)));
 create policy stop_reviews_read on horsegpt.stop_reviews for select to authenticated
   using (user_id = (select auth.uid()) or (select horsegpt.is_admin()) or (hidden_at is null and (select horsegpt.is_member()) and horsegpt.test_row_visible(user_id) and not horsegpt.blocked_either(user_id)));
 create policy stop_saves_mine on horsegpt.stop_saves for select to authenticated using (user_id = (select auth.uid()));
@@ -129,10 +155,12 @@ create policy stop_saves_add on horsegpt.stop_saves for insert to authenticated 
 create policy stop_saves_drop on horsegpt.stop_saves for delete to authenticated using (user_id = (select auth.uid()));
 create policy stop_fixes_read on horsegpt.stop_fixes for select to authenticated using (sent_by = (select auth.uid()) or (select horsegpt.is_admin()));
 
-revoke all on horsegpt.haul_requests, horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes from public, anon, authenticated;
-grant select on horsegpt.haul_requests, horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes to authenticated;
+revoke all on horsegpt.haul_requests, horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes, horsegpt.review_reports from public, anon, authenticated;
+grant select on horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes, horsegpt.review_reports to authenticated;
+-- Every column but the places and the words: those come from haul_requests_mine, which leaves them out once the haul is over or somebody blocked.
+grant select (id, post_id, hauler, rider, sent_by, horses, quote_cents, status, trip_id, hauler_done_at, rider_done_at, created_at, updated_at) on horsegpt.haul_requests to authenticated;
 grant insert (stop_id), delete on horsegpt.stop_saves to authenticated;
-grant select, insert, update, delete on horsegpt.haul_requests, horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes to service_role;
+grant select, insert, update, delete on horsegpt.haul_requests, horsegpt.haul_request_horses, horsegpt.haul_reviews, horsegpt.stop_reviews, horsegpt.stop_saves, horsegpt.stop_fixes, horsegpt.review_reports to service_role;
 
 -- ---------- Requests ----------
 create or replace function horsegpt._haul_taken(p_post uuid)
@@ -176,8 +204,8 @@ begin
       values (v_id, v_animal, btrim(x ->> 'name'), nullif(btrim(x ->> 'feed'), ''), nullif(btrim(x ->> 'care'), ''));
     end loop;
   end if;
-  perform horsegpt.notify(h.created_by, 'reminders', 'haul_request', horsegpt.display_name(v_me) || case when v_offer then ' offered to haul for you' else ' asked for a place on your haul' end,
-    left(p_message, 200), '/travel/haul/requests#r-' || v_id, v_me, 'haul_request', v_id);
+  perform horsegpt._travel_notify(h.created_by, 'haul_request', horsegpt._travel_name(h.created_by, v_me) || case when v_offer then ' offered to haul for you' else ' asked for a place on your haul' end,
+    left(p_message, 200), '/travel/haul/requests#r-' || v_id, 'haul_request', v_id);
   return v_id;
 end $$;
 
@@ -191,7 +219,7 @@ begin
   v_why := horsegpt.dm_can_message(r.rider);
   if v_why <> 'ok' then raise exception 'HG_DM_NOT_ALLOWED: %', v_why using errcode = '42501'; end if;
   update horsegpt.haul_requests set quote_cents = p_cents, quote_note = nullif(btrim(p_note), ''), status = 'quoted' where id = p_id;
-  perform horsegpt.notify(r.rider, 'reminders', 'haul_quote', horsegpt.display_name(v_me) || ' sent you a price for the haul', left(p_note, 200), '/travel/haul/requests#r-' || p_id, v_me, 'haul_request', p_id);
+  perform horsegpt._travel_notify(r.rider, 'haul_quote', horsegpt._travel_name(r.rider, v_me) || ' sent you a price for the haul', left(p_note, 200), '/travel/haul/requests#r-' || p_id, 'haul_request', p_id);
 end $$;
 
 -- accept (the horse's side, once there is a price), decline, cancel, or done. A haul is done when both say so.
@@ -232,8 +260,8 @@ begin
        and not exists (select 1 from horsegpt.haul_requests o where o.trip_id = r.trip_id and o.rider = r.rider and o.id <> p_id and o.status in ('accepted', 'done'));
     if h.leave_on >= current_date then update horsegpt.haul_posts set status = 'open' where id = h.id and status = 'closed'; end if;
   end if;
-  perform horsegpt.notify(v_other, 'reminders', 'haul_answer', horsegpt.display_name(v_me) || case p_what when 'accept' then ' agreed to the haul' when 'decline' then ' said no to the haul' when 'cancel' then ' called off the haul' else ' marked the haul done' end,
-    null, '/travel/haul/requests#r-' || p_id, v_me, 'haul_request', p_id);
+  perform horsegpt._travel_notify(v_other, 'haul_answer', horsegpt._travel_name(v_other, v_me) || case p_what when 'accept' then ' agreed to the haul' when 'decline' then ' said no to the haul' when 'cancel' then ' called off the haul' else ' marked the haul done' end,
+    null, '/travel/haul/requests#r-' || p_id, 'haul_request', p_id);
   return v_status;
 end $$;
 
@@ -246,7 +274,7 @@ begin
   if not found or r.hauler <> v_me or coalesce(horsegpt.trip_role(p_trip), '') <> 'edit' then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if r.status <> 'accepted' or r.trip_id is not null then raise exception 'HG_WRONG_STEP' using errcode = '22023'; end if;
   select * into t from horsegpt.trips where id = p_trip;
-  v_name := horsegpt.display_name(r.rider);
+  v_name := horsegpt._travel_name(null, r.rider); -- saved on the trip, where drivers and barn staff read it too
   if exists (select 1 from horsegpt.haul_request_horses x where x.request_id = p_id) then
     insert into horsegpt.trip_horses (trip_id, animal_id, horse_name, owner_name, owner_user, feed_notes, care_notes, pickup_place, dropoff_place, request_id)
     select p_trip, x.animal_id, x.horse_name, v_name, r.rider, x.feed_notes, x.care_notes, r.pickup_place, r.dropoff_place, p_id from horsegpt.haul_request_horses x where x.request_id = p_id
@@ -259,21 +287,25 @@ begin
   values (p_trip, r.rider, 'horse_owner', 'accepted', coalesce(t.return_on, t.leave_on) + horsegpt.setting_int('trip_share_days'), v_me)
   on conflict (trip_id, user_id) do nothing;
   update horsegpt.haul_requests set trip_id = p_trip where id = p_id;
-  perform horsegpt.notify(r.rider, 'reminders', 'haul_on_trip', v_name || ', your haul is on a trip you can follow', null, '/travel/trips/' || p_trip, v_me, 'trip', p_trip);
+  perform horsegpt._travel_notify(r.rider, 'haul_on_trip', 'Your haul is on a trip you can follow', null, '/travel/trips/' || p_trip, 'trip', p_trip);
 end $$;
 
 create or replace function horsegpt.haul_requests_mine()
 returns table (id uuid, post_id uuid, i_haul boolean, i_sent boolean, other_id uuid, other_name text, horses integer, horse_rows jsonb, pickup_place text, dropoff_place text, message text, quote_cents integer, quote_note text, status text,
-  trip_id uuid, i_done boolean, they_done boolean, reviewed boolean, from_city text, from_state text, to_city text, to_state text, leave_on date, created_at timestamptz)
+  trip_id uuid, i_done boolean, they_done boolean, reviewed boolean, can_review boolean, from_city text, from_state text, to_city text, to_state text, leave_on date, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.post_id, r.hauler = me.uid, r.sent_by = me.uid, o.uid, horsegpt.display_name(o.uid), r.horses,
+  select r.id, r.post_id, r.hauler = me.uid, r.sent_by = me.uid, o.uid, coalesce(case when not horsegpt.blocked_either(o.uid) then horsegpt.safe_name(o.uid) end, 'A member'), r.horses,
          coalesce((select jsonb_agg(jsonb_build_object('name', x.horse_name, 'feed', x.feed_notes, 'care', x.care_notes) order by x.horse_name) from horsegpt.haul_request_horses x where x.request_id = r.id), '[]'::jsonb),
-         r.pickup_place, r.dropoff_place, r.message, r.quote_cents, r.quote_note, r.status, r.trip_id,
+         case when w.mine or w.open then r.pickup_place end, case when w.mine or w.open then r.dropoff_place end, case when w.mine or w.open then r.message end,
+         r.quote_cents, case when r.hauler = me.uid or w.sees then r.quote_note end, r.status, r.trip_id,
          case when r.hauler = me.uid then r.hauler_done_at else r.rider_done_at end is not null, case when r.hauler = me.uid then r.rider_done_at else r.hauler_done_at end is not null,
-         exists (select 1 from horsegpt.haul_reviews v where v.request_id = r.id and v.by_user = me.uid),
+         exists (select 1 from horsegpt.haul_reviews v where v.request_id = r.id and v.by_user = me.uid), not horsegpt.is_minor_account(o.uid),
          h.from_city, h.from_state, h.to_city, h.to_state, h.leave_on, r.created_at
     from horsegpt.haul_requests r join horsegpt.haul_posts h on h.id = r.post_id cross join (select (select auth.uid()) as uid) me
     cross join lateral (select case when r.hauler = me.uid then r.rider else r.hauler end as uid) o
+    cross join lateral (select horsegpt.trip_sees(o.uid) as sees) y
+    -- The rider's places and words are for the hauler while the haul is on, not after it.
+    cross join lateral (select me.uid in (r.rider, r.sent_by) as mine, y.sees, y.sees and r.status in ('asked', 'quoted', 'accepted') as open) w
    where me.uid in (r.hauler, r.rider) and horsegpt.is_member() order by r.created_at desc limit 200;
 $$;
 
@@ -291,23 +323,33 @@ begin
     raise exception 'HG_RATE_LIMIT: % a day', horsegpt.setting_int('haul_reviews_per_day') using errcode = '54000';
   end if;
   v_about := case when v_me = r.hauler then r.rider else r.hauler end;
+  if horsegpt.is_minor_account(v_about) then raise exception 'HG_YOUNG: no reviews about a rider under 18' using errcode = '42501'; end if;
   insert into horsegpt.haul_reviews (request_id, by_user, about_user, stars, body) values (p_request, v_me, v_about, p_stars, nullif(btrim(p_body), ''))
   on conflict (request_id, by_user) do update set stars = excluded.stars, body = excluded.body, updated_at = now();
-  perform horsegpt.notify(v_about, 'reminders', 'haul_review', horsegpt.display_name(v_me) || ' reviewed your haul', null, '/travel/haul/requests', v_me, 'haul_request', p_request);
+  perform horsegpt._travel_notify(v_about, 'haul_review', horsegpt._travel_name(v_about, v_me) || ' reviewed your haul', null, '/travel/haul/requests', 'haul_request', p_request);
 end $$;
 create or replace function horsegpt.haul_review_stats(p_users uuid[])
 returns table (user_id uuid, stars numeric, reviews integer, hauls integer) language sql stable security definer set search_path = '' as $$
-  select u.id, (select round(avg(v.stars), 1) from horsegpt.haul_reviews v where v.about_user = u.id and v.hidden_at is null and horsegpt.test_row_visible(v.by_user)),
-         (select count(*)::integer from horsegpt.haul_reviews v where v.about_user = u.id and v.hidden_at is null and horsegpt.test_row_visible(v.by_user)),
+  select u.id, (select round(avg(v.stars), 1) from horsegpt.haul_reviews v where v.about_user = u.id and v.hidden_at is null and horsegpt.test_row_visible(v.by_user) and not horsegpt.is_minor_account(u.id)),
+         (select count(*)::integer from horsegpt.haul_reviews v where v.about_user = u.id and v.hidden_at is null and horsegpt.test_row_visible(v.by_user) and not horsegpt.is_minor_account(u.id)),
          (select count(*)::integer from horsegpt.haul_requests r where r.hauler = u.id and r.status = 'done')
     from (select distinct unnest(p_users[1:200]) as id) u where horsegpt.is_member() and not horsegpt.blocked_either(u.id);
 $$;
 create or replace function horsegpt.haul_reviews_of(p_user uuid)
 returns table (id uuid, stars smallint, body text, by_name text, mine boolean, created_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select v.id, v.stars, v.body, horsegpt.display_name(v.by_user), v.by_user = (select auth.uid()), v.created_at from horsegpt.haul_reviews v
-   where v.about_user = p_user and v.hidden_at is null and horsegpt.is_member() and not horsegpt.blocked_either(p_user) and not horsegpt.blocked_either(v.by_user) and horsegpt.test_row_visible(v.by_user)
+  select v.id, v.stars, v.body, horsegpt.safe_name(v.by_user), v.by_user = (select auth.uid()), v.created_at from horsegpt.haul_reviews v
+   where v.about_user = p_user and v.hidden_at is null and horsegpt.is_member() and not horsegpt.is_minor_account(p_user) and not horsegpt.blocked_either(p_user) and not horsegpt.blocked_either(v.by_user) and horsegpt.test_row_visible(v.by_user)
    order by v.created_at desc limit 100;
 $$;
+
+-- A member takes their own review away; staff hide somebody else's. One staff hid stays put, so it can't be taken away and written again.
+create or replace function horsegpt.haul_review_drop(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid());
+begin
+  delete from horsegpt.haul_reviews where id = p_id and by_user = v_me and hidden_at is null;
+  if not found and horsegpt.is_admin() then perform horsegpt._review_hide(p_id, null, null); end if;
+end $$;
 
 -- ---------- Stops ----------
 create or replace function horsegpt._stop_open(p_stop uuid)
@@ -329,9 +371,10 @@ begin
 end $$;
 create or replace function horsegpt.stop_review_drop(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid());
 begin
-  if horsegpt.is_admin() then update horsegpt.stop_reviews set hidden_at = now() where id = p_id and user_id <> (select auth.uid()); end if;
-  delete from horsegpt.stop_reviews where id = p_id and user_id = (select auth.uid());
+  delete from horsegpt.stop_reviews where id = p_id and user_id = v_me and hidden_at is null;
+  if not found and horsegpt.is_admin() then perform horsegpt._review_hide(null, p_id, null); end if;
 end $$;
 create or replace function horsegpt.stop_review_stats(p_stops uuid[])
 returns table (stop_id uuid, stars numeric, reviews integer) language sql stable security definer set search_path = '' as $$
@@ -340,7 +383,7 @@ returns table (stop_id uuid, stars numeric, reviews integer) language sql stable
 $$;
 create or replace function horsegpt.stop_reviews_list(p_stop uuid)
 returns table (id uuid, stars smallint, body text, by_name text, mine boolean, created_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select v.id, v.stars, v.body, horsegpt.display_name(v.user_id), v.user_id = (select auth.uid()), v.created_at from horsegpt.stop_reviews v
+  select v.id, v.stars, v.body, horsegpt.safe_name(v.user_id), v.user_id = (select auth.uid()), v.created_at from horsegpt.stop_reviews v
    where v.stop_id = p_stop and v.hidden_at is null and horsegpt.is_member() and horsegpt._stop_open(p_stop) and horsegpt.test_row_visible(v.user_id) and not horsegpt.blocked_either(v.user_id)
    order by v.created_at desc limit 200;
 $$;
@@ -379,12 +422,76 @@ begin
   update horsegpt.stop_fixes set status = case when p_take then 'taken' else 'declined' end, decided_by = (select auth.uid()), decided_at = now() where id = p_id;
 end $$;
 
-revoke all on function horsegpt._haul_taken(uuid), horsegpt._stop_open(uuid) from public, anon, authenticated;
+-- ---------- Reported reviews ----------
+-- Staff hide a review: nobody but its writer and staff reads it, every open report on it closes, and the audit log keeps who did it.
+create or replace function horsegpt._review_hide(p_haul uuid, p_stop uuid, p_note text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid());
+begin
+  update horsegpt.haul_reviews set hidden_at = now() where id = p_haul and hidden_at is null;
+  update horsegpt.stop_reviews set hidden_at = now() where id = p_stop and hidden_at is null;
+  update horsegpt.review_reports set status = 'hidden', decided_by = v_me, decided_at = now() where status = 'open' and (haul_review_id = p_haul or stop_review_id = p_stop);
+  insert into horsegpt.audit_log (actor, action, target_kind, target_id, after, reason)
+  values (v_me, 'review.hide', case when p_haul is null then 'stop_review' else 'haul_review' end, coalesce(p_haul, p_stop)::text, '{"hidden": true}'::jsonb, nullif(left(btrim(p_note), 500), ''));
+end $$;
+-- Report a review. The same reasons, daily limit and urgent alert to staff as every other report.
+create or replace function horsegpt.review_report_send(p_kind text, p_id uuid, p_reason text, p_note text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_by uuid; v_report uuid; r record;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if (select count(*) from horsegpt.review_reports x where x.reporter = v_me and x.created_at > now() - interval '1 day') >= horsegpt.setting_int('reports_per_day', 10) then
+    raise exception 'HG_RATE_LIMIT: % a day', horsegpt.setting_int('reports_per_day', 10) using errcode = '54000';
+  end if;
+  if p_kind = 'haul' then select v.by_user into v_by from horsegpt.haul_reviews v where v.id = p_id and v.hidden_at is null;
+  elsif p_kind = 'stop' then select v.user_id into v_by from horsegpt.stop_reviews v where v.id = p_id and v.hidden_at is null; end if;
+  if v_by is null then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  if v_by = v_me then raise exception 'HG_NOT_YOURS: that is your own review' using errcode = '22023'; end if;
+  insert into horsegpt.review_reports (haul_review_id, stop_review_id, reporter, reason, note)
+  values (case when p_kind = 'haul' then p_id end, case when p_kind = 'stop' then p_id end, v_me, p_reason, nullif(left(btrim(p_note), 1000), ''))
+  on conflict do nothing returning id into v_report;
+  if v_report is not null and p_reason in ('minor', 'animal_welfare') then
+    for r in select ad.user_id from horsegpt.admins ad loop
+      perform horsegpt.notify(r.user_id, 'safety', 'urgent_report', case p_reason when 'minor' then 'Urgent report: a minor may be at risk' else 'Urgent report: animal welfare' end,
+        null, '/travel/stops/review', null, 'review_report', v_report);
+    end loop;
+  end if;
+end $$;
+-- What staff have to decide, urgent ones first, one line for each review.
+create or replace function horsegpt.review_reports_open()
+returns table (kind text, review_id uuid, stars smallint, body text, by_name text, about_name text, reasons text[], notes text[], reports integer, urgent boolean, first_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
+  return query
+    select case when x.haul_review_id is null then 'stop' else 'haul' end, coalesce(x.haul_review_id, x.stop_review_id), max(coalesce(h.stars, s.stars)), max(coalesce(h.body, s.body)),
+           max(horsegpt.display_name(coalesce(h.by_user, s.user_id))), max(coalesce(horsegpt.display_name(h.about_user), t.name)),
+           array_agg(distinct x.reason), array_remove(array_agg(x.note order by x.created_at), null), count(*)::integer, bool_or(x.reason in ('minor', 'animal_welfare')), min(x.created_at)
+      from horsegpt.review_reports x left join horsegpt.haul_reviews h on h.id = x.haul_review_id left join horsegpt.stop_reviews s on s.id = x.stop_review_id left join horsegpt.travel_stops t on t.id = s.stop_id
+     where x.status = 'open' group by x.haul_review_id, x.stop_review_id order by 10 desc, 11;
+end $$;
+create or replace function horsegpt.review_report_decide(p_kind text, p_id uuid, p_hide boolean, p_note text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid());
+begin
+  if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
+  if not exists (select 1 from horsegpt.review_reports x where x.status = 'open' and p_id = case p_kind when 'haul' then x.haul_review_id else x.stop_review_id end) then
+    raise exception 'HG_NOT_FOUND' using errcode = '22023';
+  end if;
+  if p_hide then perform horsegpt._review_hide(case when p_kind = 'haul' then p_id end, case when p_kind <> 'haul' then p_id end, p_note); return; end if;
+  update horsegpt.review_reports x set status = 'left_up', decided_by = v_me, decided_at = now() where x.status = 'open' and p_id = case p_kind when 'haul' then x.haul_review_id else x.stop_review_id end;
+  insert into horsegpt.audit_log (actor, action, target_kind, target_id, after, reason)
+  values (v_me, 'review.left_up', p_kind || '_review', p_id::text, '{"hidden": false}'::jsonb, nullif(left(btrim(p_note), 500), ''));
+end $$;
+
+revoke all on function horsegpt._haul_taken(uuid), horsegpt._stop_open(uuid), horsegpt._review_hide(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function horsegpt.haul_spaces_left(uuid[]), horsegpt.haul_request_send(uuid, jsonb, integer, text, text, text, integer), horsegpt.haul_request_quote(uuid, integer, text), horsegpt.haul_request_answer(uuid, text),
-  horsegpt.haul_request_to_trip(uuid, uuid), horsegpt.haul_requests_mine(), horsegpt.haul_review_save(uuid, integer, text), horsegpt.haul_review_stats(uuid[]), horsegpt.haul_reviews_of(uuid),
+  horsegpt.haul_request_to_trip(uuid, uuid), horsegpt.haul_requests_mine(), horsegpt.haul_review_save(uuid, integer, text), horsegpt.haul_review_stats(uuid[]), horsegpt.haul_reviews_of(uuid), horsegpt.haul_review_drop(uuid),
+  horsegpt.review_report_send(text, uuid, text, text), horsegpt.review_reports_open(), horsegpt.review_report_decide(text, uuid, boolean, text),
   horsegpt.stop_review_save(uuid, integer, text), horsegpt.stop_review_drop(uuid), horsegpt.stop_review_stats(uuid[]), horsegpt.stop_reviews_list(uuid), horsegpt.stop_fix_send(uuid, text, text), horsegpt.stop_fix_decide(uuid, boolean) from public, anon;
 grant execute on function horsegpt.haul_spaces_left(uuid[]), horsegpt.haul_request_send(uuid, jsonb, integer, text, text, text, integer), horsegpt.haul_request_quote(uuid, integer, text), horsegpt.haul_request_answer(uuid, text),
-  horsegpt.haul_request_to_trip(uuid, uuid), horsegpt.haul_requests_mine(), horsegpt.haul_review_save(uuid, integer, text), horsegpt.haul_review_stats(uuid[]), horsegpt.haul_reviews_of(uuid),
+  horsegpt.haul_request_to_trip(uuid, uuid), horsegpt.haul_requests_mine(), horsegpt.haul_review_save(uuid, integer, text), horsegpt.haul_review_stats(uuid[]), horsegpt.haul_reviews_of(uuid), horsegpt.haul_review_drop(uuid),
+  horsegpt.review_report_send(text, uuid, text, text), horsegpt.review_reports_open(), horsegpt.review_report_decide(text, uuid, boolean, text),
   horsegpt.stop_review_save(uuid, integer, text), horsegpt.stop_review_drop(uuid), horsegpt.stop_review_stats(uuid[]), horsegpt.stop_reviews_list(uuid), horsegpt.stop_fix_send(uuid, text, text), horsegpt.stop_fix_decide(uuid, boolean) to authenticated, service_role;
 
 insert into core.node_sources
@@ -395,7 +502,8 @@ values
   ('haul_reviews', 'id', '{id}', 'post_media_content', 'haul_review', null, null, 'by_user', 'posted_by', true, true, 'A review of a haul, made a node when first looked up'),
   ('stop_reviews', 'id', '{id}', 'post_media_content', 'stop_review', null, null, 'user_id', 'posted_by', true, true, 'A review of a travel stop, made a node when first looked up'),
   ('stop_saves', 'id', '{id}', 'place_venue', 'stop_save', null, null, 'user_id', 'belongs_to', true, true, 'A travel stop a member keeps, made a node when first looked up'),
-  ('stop_fixes', 'id', '{id}', 'place_venue', 'stop_fix', null, null, 'sent_by', 'posted_by', true, true, 'A correction to a travel stop, made a node when first looked up')
+  ('stop_fixes', 'id', '{id}', 'place_venue', 'stop_fix', null, null, 'sent_by', 'posted_by', true, true, 'A correction to a travel stop, made a node when first looked up'),
+  ('review_reports', 'id', '{id}', 'post_media_content', 'review_report', null, null, 'reporter', 'posted_by', true, true, 'A review a member reported, made a node when first looked up')
 on conflict (home_table) do nothing;
 create trigger haul_requests_node after delete on horsegpt.haul_requests for each row execute function core.sync_node_trigger();
 create trigger haul_request_horses_node after delete on horsegpt.haul_request_horses for each row execute function core.sync_node_trigger();
@@ -403,3 +511,4 @@ create trigger haul_reviews_node after delete on horsegpt.haul_reviews for each 
 create trigger stop_reviews_node after delete on horsegpt.stop_reviews for each row execute function core.sync_node_trigger();
 create trigger stop_saves_node after delete on horsegpt.stop_saves for each row execute function core.sync_node_trigger();
 create trigger stop_fixes_node after delete on horsegpt.stop_fixes for each row execute function core.sync_node_trigger();
+create trigger review_reports_node after delete on horsegpt.review_reports for each row execute function core.sync_node_trigger();

@@ -1,6 +1,6 @@
-# The Travel and Hauling app. Five change files, run in this order before the code of this branch.
+# The Travel and Hauling app. Six change files, run in this order before the code of this branch.
 bundle: 20261226_travel_app
-branch: claude/project-thread-2ltvmo
+branch: claude/project-thread-v8i1vz
 after_live_entry: "20261224199500"
 apply_in_order:
   - file: migrations/20261226060000_horsegpt_travel_rules.sql
@@ -18,4 +18,7 @@ apply_in_order:
   - file: migrations/20261226060400_horsegpt_travel_horse_merge.sql
     does: When two copies of a horse are put together, its trips and haul requests go with it. Adds lines to two functions; changes no saved row.
     undo: undo/UNDO_20261226060400_horsegpt_travel_horse_merge.sql
-undo_in_order: [20261226060400, 20261226060300, 20261226060200, 20261226060100, 20261226060000]
+  - file: migrations/20261226060500_horsegpt_travel_parents.sql
+    does: A linked parent also sees their teen's shared trips, check-ins and hauling board words. Adds lines to one function; changes no saved row.
+    undo: undo/UNDO_20261226060500_horsegpt_travel_parents.sql
+undo_in_order: [20261226060500, 20261226060400, 20261226060300, 20261226060200, 20261226060100, 20261226060000]

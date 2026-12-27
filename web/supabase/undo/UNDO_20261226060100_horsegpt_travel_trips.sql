@@ -1,10 +1,15 @@
 -- Undo of 20261226060100_horsegpt_travel_trips.sql. Put the older web version back first.
+drop trigger if exists trips_ids_seen on horsegpt.trips;
+drop function if exists horsegpt.guard_trip_ids();
 delete from core.node_sources where home_table in ('trip_people', 'trip_horses', 'trip_stops', 'trip_updates', 'packing_lists');
+drop function if exists horsegpt._trip_open_to(horsegpt.trip_people, horsegpt.trips);
+drop function if exists horsegpt._trip_address_open(horsegpt.trip_horses);
 drop table if exists horsegpt.packing_lists;
 drop table if exists horsegpt.trip_updates;
 drop table if exists horsegpt.trip_stops;
 drop table if exists horsegpt.trip_horses;
 drop table if exists horsegpt.trip_people;
+drop function if exists horsegpt.trip_horses_list(uuid);
 drop function if exists horsegpt.trip_people_list(uuid);
 drop function if exists horsegpt.trip_updates_list(uuid);
 drop function if exists horsegpt.trip_shared(uuid);
@@ -21,6 +26,12 @@ drop function if exists horsegpt.guard_packing_lists();
 drop function if exists horsegpt.guard_trip_rows();
 drop function if exists horsegpt.trip_hand(uuid);
 drop function if exists horsegpt.trip_role(uuid);
+drop function if exists horsegpt._trip_role_of(uuid, uuid);
+drop function if exists horsegpt._travel_notify(uuid, text, text, text, text, text, uuid);
+drop function if exists horsegpt._travel_name(uuid, uuid);
+drop function if exists horsegpt.trip_sees(uuid);
+drop function if exists horsegpt._travel_pair_ok(uuid, uuid);
+drop function if exists horsegpt._travel_blocked(uuid, uuid);
 drop index if exists horsegpt.trips_truck_idx;
 alter table horsegpt.trips drop column if exists road_status;
 alter table horsegpt.trips drop column if exists fuel_price_cents;

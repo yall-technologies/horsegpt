@@ -1,12 +1,18 @@
 -- Undo of 20261226060200_horsegpt_travel_board.sql. Put the older web version back first.
-delete from core.node_sources where home_table in ('haul_requests', 'haul_request_horses', 'haul_reviews', 'stop_reviews', 'stop_saves', 'stop_fixes');
+delete from core.node_sources where home_table in ('haul_requests', 'haul_request_horses', 'haul_reviews', 'stop_reviews', 'stop_saves', 'stop_fixes', 'review_reports');
 drop trigger if exists haul_posts_touch on horsegpt.haul_posts;
+drop table if exists horsegpt.review_reports;
 drop table if exists horsegpt.stop_fixes;
 drop table if exists horsegpt.stop_saves;
 drop table if exists horsegpt.stop_reviews;
 drop table if exists horsegpt.haul_reviews;
 drop table if exists horsegpt.haul_request_horses;
 drop table if exists horsegpt.haul_requests;
+drop function if exists horsegpt.review_report_decide(text, uuid, boolean, text);
+drop function if exists horsegpt.review_reports_open();
+drop function if exists horsegpt.review_report_send(text, uuid, text, text);
+drop function if exists horsegpt.haul_review_drop(uuid);
+drop function if exists horsegpt._review_hide(uuid, uuid, text);
 drop function if exists horsegpt.stop_fix_decide(uuid, boolean);
 drop function if exists horsegpt.stop_fix_send(uuid, text, text);
 drop function if exists horsegpt.stop_reviews_list(uuid);
