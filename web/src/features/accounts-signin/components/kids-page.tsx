@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { childConsents } from "../services/child-consents";
 import { childTrainingYes } from "../services/child-training-yes";
 import { myChildren } from "../services/my-children";
 import { setTrainingAction } from "../actions/set-training-action";
 import { AddChildForm } from "./add-child-form";
+import { ChildConsents } from "./child-consents";
 import { ChildSettings } from "./child-settings";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 
 export async function KidsPage() {
-  const [kids, yes] = await Promise.all([myChildren(), childTrainingYes()]);
+  const [kids, yes, consents] = await Promise.all([myChildren(), childTrainingYes(), childConsents()]);
   const active = kids.rows.filter((k) => !k.moved_at);
   return (
     <div className="max-w-3xl">
@@ -31,6 +33,7 @@ export async function KidsPage() {
                       <input type="hidden" name="yes" value={on ? "no" : "yes"} />
                       <button className={buttonClass("secondary", "md")}>{on ? "Turn AI training off" : "Turn AI training on"}</button>
                     </form>
+                    <ChildConsents rows={consents.rows.filter((c) => c.child_id === k.child_id)} />
                     <ChildSettings child={k} />
                   </li>
                 );

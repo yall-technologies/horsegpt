@@ -31,6 +31,9 @@ export async function Safety() {
         <Link href="/notifications/settings" className="flex min-h-[72px] items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-soft">
           <span className="min-w-0 flex-1"><span className="block font-semibold">Notification settings</span><span className="block text-[14.5px] text-muted">What you&rsquo;re told about, in the app and by email.</span></span>
         </Link>
+        <Link href="/parent" className="flex min-h-[72px] items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-soft">
+          <span className="min-w-0 flex-1"><span className="block font-semibold">My kids</span><span className="block text-[14.5px] text-muted">For parents: messages, follows and child riders.</span></span>
+        </Link>
       </nav>
 
       <section aria-labelledby="reports" className="mb-8 grid gap-3">

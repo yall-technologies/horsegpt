@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { REASON_LABEL, REPORT_REASONS, isMuteKind, safeBack } from "@features/trust-safety";
-import { NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
+import { NOTE_MAX, NOTIF_CATEGORIES, appealText, type FollowSaid, isReaction, isUuid } from "@/lib/social-core";
 import {
   reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
 } from "./social";
@@ -27,11 +27,12 @@ export async function readAllAction() {
 }
 
 // ---- follow, mute and notes on a member page ----
-export async function followMemberAction(form: FormData) {
+export async function followMemberAction(_: FollowSaid, form: FormData): Promise<FollowSaid> {
   const id = String(form.get("user") ?? "");
   const kind = form.get("kind") === "event" ? "event" : "member";
   const on = form.get("on") === "1";
-  if (isUuid(id)) await setFollowRow(kind, id, on);
+  const done = isUuid(id) ? await setFollowRow(kind, id, on) : null;
+  if (done && !done.ok) return { error: done.error };
   revalidatePath("/members", "layout");
   revalidatePath("/feed", "layout");
   revalidatePath("/people");

@@ -7,7 +7,7 @@ export const manifest = {
   id: "invites-affiliates",
   name: "Invites and affiliates",
   status: "rebuilt",
-  owns: ["create_invite", "invite_resend", "create_phone_invite", "invite_chain", "invite_email_hint", "invite_phone_hint", "invite_preview", "mark_invite_sent", "my_invite_counts", "my_invites", "my_replaced_invites", "revoke_invite"],
+  owns: ["create_invite", "invite_resend", "create_phone_invite", "invite_chain", "invite_email_hint", "invite_phone_hint", "invite_preview", "mark_invite_sent", "my_invite_counts", "my_invites", "my_replaced_invites", "revoke_invite", "create_team_invite", "invite_set_label", "my_invite_earnings", "my_invite_program", "my_team_pages", "plan_affiliate_earnings"],
   reads: ["accounts"],
   routes: ["/invite", "/invites"],
   aiTools: ["graph_read"],
