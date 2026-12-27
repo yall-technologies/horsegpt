@@ -18,7 +18,10 @@ async function accountFor(row: string, by: string, svc: NonNullable<ReturnType<t
   const saved = await sellerAccount(row, by);
   if (saved) return saved;
   const country = (await liveText("seller_country")).toUpperCase();
-  const idempotencyKey = `hg-seller-${row}-${by}-${Math.floor(Date.now() / HOUR_MS)}`;
+  // After staff let a seller start over, the key is a new one, or Stripe would answer with the account it closed.
+  const opened = await svc.rpc("svc_seller_opened", { p_row: row });
+  if (opened.error) throw new Error(opened.error.message);
+  const idempotencyKey = `hg-seller-${row}-${by}-${opened.data}-${Math.floor(Date.now() / HOUR_MS)}`;
   const made = await stripe<StripeAccount>("POST", "/accounts", newSeller(row, by, country), idempotencyKey);
   const kept = await svc.rpc("svc_seller_save", { p_row: row, p_account: made.id, p_by: by });
   if (kept.error || !kept.data) throw new Error(kept.error?.message ?? "the account was not saved");

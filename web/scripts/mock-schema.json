@@ -8381,6 +8381,32 @@
     "type": "void"
    }
   ],
+  "admin_seller_start_over": [
+   {
+    "args": [
+     "p_user",
+     "p_reason"
+    ],
+    "required": [
+     "p_user",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_seller_view": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_set_ai_account_key": [
    {
     "args": [
@@ -25090,6 +25116,18 @@
     "type": "jsonb"
    }
   ],
+  "seller_stuck": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "service_affiliate_events_since": [
    {
     "args": [
@@ -27755,6 +27793,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "svc_seller_opened": [
+   {
+    "args": [
+     "p_row"
+    ],
+    "required": [
+     "p_row"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "svc_seller_save": [

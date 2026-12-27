@@ -74,3 +74,11 @@ export async function sellsTickets(owner: string) {
   const [fund] = await sql<{ id: string }>("insert into horsegpt.fundraisers (profile_id, created_by, title, story, goal_cents) values ($1, $2, 'Sample hay fund', 'Hay for the winter.', 100000) returning id", [barn!.id, owner]);
   return { event: `/event/${event}?tab=visit`, course: `/learn/courses/${mark}`, fundraiser: `/community/fundraisers/${fund!.id}` };
 }
+
+/** Signs somebody up who is staff. Answers their page and the address of another member's admin page. */
+export async function staffPage(browser: Browser, tag: string, about: string) {
+  const who = await other(browser, tag);
+  await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [who.id]);
+  const [{ member_no: no }] = await sql<{ member_no: string }>("select member_no from horsegpt.accounts where user_id = $1", [about]) as [{ member_no: string }];
+  return { ...who, at: `/admin/members/${no}` };
+}

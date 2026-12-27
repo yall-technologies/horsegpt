@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { bothLanguages, flag, linkParent, makeAdult, makeTeen, other, sellsTickets, unlinkParent, userId } from "./pay-seller-helpers";
+import { bothLanguages, flag, linkParent, makeAdult, makeTeen, other, sellsTickets, staffPage, unlinkParent, userId } from "./pay-seller-helpers";
 
 // The seller's card payments page in every state, in English and Spanish, and what a buyer sees at a shop Stripe has or
 // hasn't cleared. What Stripe said is made up and put straight in the database; the trip to Stripe and back is in
@@ -189,4 +189,28 @@ test("a paid course can be bought only while its creator can take cards", async 
   await heard(creator, "ready");
   await see(true);
   await buyer.ctx.close();
+});
+
+test("staff see where a seller stands, and can only start over one Stripe has closed; while Stripe can't be asked, nothing changes", async ({ page, browser }) => {
+  await flag("seller_signup", true);
+  const seller = await userId(await signUpMember(page, "overseller")), staff = await staffPage(browser, "overstaff", seller), s = staff.page;
+  const part = s.locator("section").filter({ has: s.getByRole("heading", { name: "Card payments as a seller" }) });
+  await s.goto(staff.at, { waitUntil: "networkidle" });
+  await expect(s.getByRole("heading", { level: 1 }).last()).toBeVisible();
+  await expect(part).toHaveCount(0); // never sold by card
+  await heard(seller, "ready");
+  await s.reload({ waitUntil: "networkidle" });
+  await expect(part.getByText("Cleared by Stripe.")).toBeVisible();
+  await expect(part.getByRole("button")).toHaveCount(0);
+  await heard(seller, "blocked");
+  await s.reload({ waitUntil: "networkidle" });
+  await expect(part.getByText("Stripe has closed their account.")).toBeVisible();
+  await part.getByLabel(/^Reason/).fill("They wrote to support");
+  await part.getByRole("button", { name: "Let them start over" }).click();
+  await part.getByRole("button", { name: "Tap again to start over" }).click();
+  await expect(part.getByRole("alert")).toHaveText("Stripe didn't answer, so nothing changed. Try again in a minute.");
+  await s.screenshot({ path: test.info().outputPath("staff-seller-closed.png"), fullPage: true });
+  expect((await sql<{ stripe_state: string }>("select stripe_state from horsegpt.pay_accounts where owner_id = $1", [seller]))[0]!.stripe_state).toBe("blocked");
+  await sql("delete from horsegpt.admins where user_id = $1", [staff.id]);
+  await staff.ctx.close();
 });

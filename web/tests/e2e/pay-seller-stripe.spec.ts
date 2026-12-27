@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { flag, linkParent, makeTeen, other, sellsTickets, unlinkParent, userId } from "./pay-seller-helpers";
+import { flag, linkParent, makeTeen, other, sellsTickets, staffPage, unlinkParent, userId } from "./pay-seller-helpers";
 
 // A seller leaves for Stripe's sign-up, comes back, and sees where they stand; Stripe's signed notices change it later.
 // Stripe here is made up: this file answers in its place at MADE_UP_STRIPE. Start the app with STRIPE_API_BASE set to the
@@ -231,4 +231,34 @@ test("tickets, Learn and gifts: a page left open can't start a card sale once th
   await expect(b).toHaveURL(`${AT}/checkout`);
   expect(checkouts).toBe(before + 2);
   await buyer.ctx.close();
+});
+
+test("staff let a closed seller start over: a new account at Stripe, and the reason is kept", async ({ page, browser }) => {
+  const seller = await userId(await signUpMember(page, "startover"));
+  await page.goto("/pay/seller", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Set up with Stripe" }).click();
+  await expect(page.getByRole("heading", { name: "Made-up Stripe sign-up" })).toBeVisible();
+  const first = (await saved(seller))!.stripe_account_id;
+  Object.assign(accounts.get(first)!, { charges_enabled: false, requirements: { disabled_reason: "rejected.other" } });
+  expect(await notice(first)).toBe(200);
+
+  const staff = await staffPage(browser, "startoverstaff", seller), s = staff.page;
+  await s.goto(staff.at, { waitUntil: "networkidle" });
+  await s.locator("#seller-reason").fill("Stripe wrote that they may sign up again");
+  await s.getByRole("button", { name: "Let them start over" }).click();
+  await s.getByRole("button", { name: "Tap again to start over" }).click();
+  await expect.poll(async () => (await saved(seller))!.stripe_account_id).toBeNull();
+  await s.reload({ waitUntil: "networkidle" });
+  await expect(s.getByText("Stripe wrote that they may sign up again")).toBeVisible();
+  await expect(s.getByRole("button", { name: "Let them start over" })).toHaveCount(0);
+  await s.screenshot(picture("staff-started-over"));
+
+  await page.goto("/pay/seller", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Set up with Stripe" }).click();
+  await expect(page.getByRole("heading", { name: "Made-up Stripe sign-up" })).toBeVisible();
+  const second = (await saved(seller))!.stripe_account_id;
+  expect(second).not.toBe(first);
+  expect(links.at(-1)!.get("account")).toBe(second);
+  await sql("delete from horsegpt.admins where user_id = $1", [staff.id]);
+  await staff.ctx.close();
 });
