@@ -123,8 +123,8 @@ begin
 end $$;
 
 -- ---------- The timed part ----------
--- Repeat orders that are due and statements on their day. Each one runs as the member or store owner it belongs to, so it can do no more than they could,
--- and one that fails never stops the others.
+-- Repeat orders that are due, and a reminder to the store on its statement day. Nobody is signed in here: the member is handed to the pricing and ordering functions by name,
+-- after store_buyer_ok has checked what their own sign-in would have, and one that fails never stops the others.
 create function horsegpt.store_run()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare r record; v_n integer := 0; v_total integer; v_order uuid; v_why text;

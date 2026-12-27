@@ -143,7 +143,7 @@ await check("The timer never sends for a blocked member, or to a closed store", 
   await service("store_run");
   await flag("store_timer", false);
   for (const id of [blocked, shut]) { const r = await row("store_repeats", id); assert(r.paused && !r.last_order_id, "on hold, not sent"); }
-  for (const f of ["shop_order_place_for", "store_quote_for"]) await nope(w.buyer, /permission denied/, f, w.owner, w.shop, [{ variant: w.size, qty: 1 }], {});
+  for (const f of ["shop_order_place_for", "store_quote_for"]) await nope(w.buyer, /permission denied/, f, w.owner, w.shop, lines([w.size, 1]), {});
 });
 
 await check("Statement day: the store is told once, and a person sends them", async () => {
