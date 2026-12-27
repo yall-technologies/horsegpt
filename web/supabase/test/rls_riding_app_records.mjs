@@ -158,4 +158,24 @@ await check("download my data: every riding table is in it, with the member's ow
   for (const k of ["rides", "day_tracks", "riding_goals", "ride_settings", "live_links"]) assert(other[k].length === 0, `a stranger's download has ${k}`);
 });
 
+await check("download my data: many long rides still fit in the 8 seconds a member's question gets", async () => {
+  const { rider } = await people();
+  await asOwner();
+  const line = `(select jsonb_build_object('type', 'LineString', 'coordinates', jsonb_agg(jsonb_build_array(-100 + i / 1e5, 40 + i / 1e5, 1000 * i))) from generate_series(1, $3::int) i)`;
+  await db.query(`insert into horsegpt.ride_tracks (user_id, started_at, route) select $1, now() - make_interval(days => g), ${line} from generate_series(1, $2::int) g`, [rider, 30, 6000]);
+  await db.query(`insert into horsegpt.ride_tracks (user_id, started_at, route) select $1, now() - make_interval(days => 40 + g), ${line} from generate_series(1, $2::int) g`, [rider, 3, 12000]);
+  await db.query(`insert into horsegpt.training_logs (rider_id, kind, on_date, route) select $1, 'ride', current_date - g, ${line} from generate_series(1, $2::int) g`, [rider, 30, 6000]);
+  await me(rider);
+  await db.query("set local statement_timeout = '8s'");
+  const { x } = await one("select horsegpt.my_data_export() x");
+  await db.query("set local statement_timeout = 0");
+  assert(x.day_tracks.length === 33 && x.rides.length === 30, "a track or a ride is missing");
+  assert(x.day_tracks.every((t) => t.route.coordinates.length <= 201 && t.route.coordinates.at(-1)[2] === 1000 * t.route.points), "a long line wasn't shortened, or lost its end");
+  await asOwner();
+  for (const odd of [null, {}, { coordinates: null }, { coordinates: "x" }, { coordinates: [] }]) {
+    const { s } = await one("select horsegpt._line_short($1::jsonb) s", [odd && JSON.stringify(odd)]);
+    assert(s.points === 0 && s.coordinates.length === 0, `an odd line broke it: ${JSON.stringify(odd)}`);
+  }
+});
+
 await finish();

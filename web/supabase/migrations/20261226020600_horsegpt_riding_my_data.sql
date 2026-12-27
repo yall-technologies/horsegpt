@@ -1,12 +1,14 @@
 -- My data: what the riding app keeps about a member goes in the download too. Replaces my_data_export with every line it had. Additive.
 -- Undo: supabase/undo/UNDO_20261226020600_horsegpt_riding_my_data.sql
--- A long line with about 200 of its points, first to last.
+-- A long line with about 200 of its points, first to last. Read and counted once: one all-day track can hold thousands of points.
 create or replace function horsegpt._line_short(p_line jsonb)
 returns jsonb language sql immutable set search_path = '' as $$
-  select jsonb_build_object('type', 'LineString', 'points', n.n, 'coordinates', coalesce((
-    select jsonb_agg(c.v order by c.i) from jsonb_array_elements(p_line -> 'coordinates') with ordinality c(v, i)
-    where c.i = n.n or (c.i - 1) % greatest(ceil(n.n / 200.0)::int, 1) = 0), '[]'::jsonb))
-  from (select jsonb_array_length(coalesce(p_line -> 'coordinates', '[]'::jsonb)) n) n;
+  with pts as materialized (
+    select c.v, c.i from jsonb_array_elements(case when jsonb_typeof(p_line -> 'coordinates') = 'array' then p_line -> 'coordinates' else '[]'::jsonb end) with ordinality c(v, i)),
+  size as materialized (select count(*) n from pts)
+  select jsonb_build_object('type', 'LineString', 'points', (select n from size), 'coordinates', coalesce((
+    select jsonb_agg(pts.v order by pts.i) from pts, size
+    where pts.i = size.n or (pts.i - 1) % greatest(ceil(size.n / 200.0)::int, 1) = 0), '[]'::jsonb));
 $$;
 revoke all on function horsegpt._line_short(jsonb) from public, anon, authenticated;
 
