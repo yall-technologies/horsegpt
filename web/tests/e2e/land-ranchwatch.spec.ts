@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, pageAlert, sql } from "./helpers";
-import { farmFor, fits, landMember, open, removeTwice, shot, unfold } from "./land-helpers";
+import { farmFor, fits, landMember, longKeyFits, open, removeTwice, shot, unfold } from "./land-helpers";
 
 // RanchWatch from an empty start: add a tank, a gate and a camera, read them, clear alerts, share them with a farm, and let a gadget send readings.
 test.setTimeout(240_000);
@@ -149,6 +149,7 @@ test("a gadget sends readings with its key only while the switch is on, and the 
     await form.getByRole("button", { name: "Make a key" }).click();
     const said = await form.getByText(/Copy this key now/).innerText(), key = /ranch_[A-Za-z0-9_-]{43}/.exec(said)?.[0] ?? "";
     await fits(page);
+    await longKeyFits(page, form.getByText(/Copy this key now/));
     expect((await post("ranch_" + "x".repeat(43), { value: 5 })).status()).toBe(401);
     expect((await request.post("/api/ranch/reading", { data: { value: 5 } })).status()).toBe(401);
     expect((await post(key, { value: "5" })).status()).toBe(400);

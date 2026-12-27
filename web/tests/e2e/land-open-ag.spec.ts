@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkA11y, pageAlert, sql } from "./helpers";
-import { fits, landMember, open, removeTwice, shot, unfold } from "./land-helpers";
+import { fits, landMember, longKeyFits, open, removeTwice, shot, unfold } from "./land-helpers";
 
 // Open Ag from an empty start: a circle with a code, a friend who joins and shares, and a partner key from the ask to the stop.
 test.setTimeout(300_000);
@@ -102,6 +102,7 @@ test("a checked find goes to a circle; a partner key is asked for, answered by a
   await page.getByRole("button", { name: "Make my key" }).click();
   await expect(page.getByText(/Copy this key now, it won't show again: hgpt_[A-Za-z0-9_-]{43}/)).toBeVisible();
   await fits(page);
+  await longKeyFits(page, page.getByText(/Copy this key now/));
   await open(page, HOME);
   await expect(page.getByText(/hgpt_/)).toHaveCount(0);
   const keys = page.getByRole("list", { name: "Your keys" });

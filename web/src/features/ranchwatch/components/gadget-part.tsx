@@ -17,7 +17,7 @@ export function GadgetPart({ one }: { one: OneDevice }) {
         {gadgets ? <>
           <p>Have it send a POST to this address, with the key you make here.</p>
           <pre className="overflow-x-auto rounded-[10px] bg-soft p-3 text-[14px]" translate="no" tabIndex={0} aria-label="How to send a reading">{`https://horsegpt.com/api/ranch/reading\nAuthorization: Bearer YOUR_KEY\n\n${sample}`}</pre>
-          <ActionForm action={gadgetKey} submit={d.key_made_at ? "Make a new key and turn the old one off" : "Make a key"} variant="secondary" hidden={{ id: d.id }} className="long-text" />
+          <div className="min-w-0 long-text"><ActionForm action={gadgetKey} submit={d.key_made_at ? "Make a new key and turn the old one off" : "Make a key"} variant="secondary" hidden={{ id: d.id }} /></div>
         </> : <p>Gadgets can&apos;t send readings right now. You can still type them.</p>}
         {d.key_made_at && <SureForm action={gadgetKey} hidden={{ id: d.id, off: "1" }} label="Turn the key off" sure="Tap again to turn it off" />}
       </div>

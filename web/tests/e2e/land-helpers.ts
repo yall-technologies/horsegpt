@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { signUpMember, sql } from "./helpers";
 
 // Shared by the land and ranch click tests.
@@ -55,3 +55,8 @@ export const fits = async (page: Page) => {
   });
   expect(wide.over, `how much wider than the screen it is: ${wide.what.join(", ")}`).toBeLessThanOrEqual(1);
 };
+/** A new key is random, and one with a hyphen can wrap by luck. This puts one with no place to break in the same spot, then checks the width. */
+export async function longKeyFits(page: Page, said: Locator) {
+  await said.evaluate((el) => { el.lastChild!.textContent = `Copy this key now, it won't show again: ${"W".repeat(50)}`; });
+  await fits(page);
+}
