@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paidAddress, sellerCheckoutParams } from "../../src/features/plans-billing/domain/seller-checkout.ts";
+import { giftCheckoutParams } from "../../src/features/plans-billing/domain/gift-checkout-params.ts";
 import { formEncode } from "../../src/features/plans-billing/domain/billing-rules.ts";
 import { ticketCheckoutParams } from "../../lib/event-tickets.ts";
 
@@ -33,5 +34,13 @@ test("a ticket's page sends Stripe the same fields as before", () => {
     mode: "payment", "line_items[0][quantity]": "2", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": "1500", "line_items[0][price_data][product_data][name]": "Day pass",
     "metadata[event_id]": "e1", "metadata[ticket_id]": "t1", "metadata[kind]": "event_ticket", "metadata[buyer_id]": "b1", "metadata[qty]": "2", "metadata[ticket_name]": "Day pass", client_reference_id: "b1",
     success_url: "https://a/event/e1?tab=visit&paid={CHECKOUT_SESSION_ID}", cancel_url: "https://a/event/e1?tab=visit",
+  });
+});
+
+test("a gift's page sends Stripe the same fields as before", () => {
+  const p = giftCheckoutParams({ amountCents: 2500, name: `Gift to ${"x".repeat(200)}`, successUrl: "https://a/thanks?gift=g1&session_id={CHECKOUT_SESSION_ID}", cancelUrl: "https://a/f1?canceled=1", metadata: { donation_id: "g1", fundraiser_id: "f1" } });
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(formEncode(p))), {
+    mode: "payment", success_url: "https://a/thanks?gift=g1&session_id={CHECKOUT_SESSION_ID}", cancel_url: "https://a/f1?canceled=1", "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": "2500", "line_items[0][price_data][product_data][name]": `Gift to ${"x".repeat(112)}`, submit_type: "donate", "metadata[donation_id]": "g1", "metadata[fundraiser_id]": "f1",
   });
 });
