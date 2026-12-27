@@ -63,3 +63,6 @@ test("Find results also shows horse and people pages; empty state when not insta
   await page.goto("/horse?q=sample");
   await expect(page.getByText("can't be searched right now")).toBeVisible();
 });
+
+// The last test leaves the stand-in failing, and other files in the same run use it too.
+test.afterAll(async () => { await mode("normal"); });
