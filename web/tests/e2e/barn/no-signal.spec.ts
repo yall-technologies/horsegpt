@@ -39,6 +39,34 @@ test("a feed ticked with no signal shows as done, stays after a reload, and save
   await expect(page.getByRole("checkbox", { name: /Pepper/ }).first()).toBeChecked();
 });
 
+test("a feeding kept overnight isn't ticked the next morning, and each day saves on its own", async ({ owner: page, ranch }) => {
+  const plan = await feedPlan(ranch.barn, "Pepper");
+  await page.goto("/barn/feed");
+  const box = page.getByRole("checkbox", { name: /Pepper/ }).last();
+  await expect(box).toBeVisible();
+  await offline(page, true);
+  await box.click();
+  await expect(box).toBeChecked();
+  // Last night's tick is still on the phone, and it is now the day after.
+  const [last, today] = await page.evaluate((id) => {
+    const list = JSON.parse(localStorage.getItem("barn-waiting") ?? "[]") as { target: string; day: string; at: string }[];
+    const w = list.find((x) => x.target === `feed:${id}`)!, was = w.day, d = new Date(`${was}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    w.day = d.toISOString().slice(0, 10);
+    w.at = new Date(Date.now() - 86_400_000).toISOString();
+    localStorage.setItem("barn-waiting", JSON.stringify(list));
+    return [w.day, was];
+  }, plan);
+  await page.reload();
+  await expect(waiting(page)).toHaveText("1 waiting to send");
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(waiting(page)).toHaveText("2 waiting to send");
+  await back(page);
+  expect((await sql<{ d: string }>("select on_date::text d from horsegpt.feed_ticks where plan_id = $1 order by 1", [plan])).map((r) => r.d)).toEqual([last, today]);
+});
+
 test("a barn hand clocks in and out with no signal, and both times are kept", async ({ browser, ranch }, info) => {
   const page = await windowFor(browser, HAND, ranch.barn, info.project.use);
   await page.goto("/barn/team?tab=hours");

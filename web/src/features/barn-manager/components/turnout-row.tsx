@@ -2,17 +2,19 @@
 import { useState } from "react";
 import { TextInput } from "@/components/care/fields";
 import { Badge } from "@core/ui";
-import { sendOrKeep } from "@features/barnboss";
+import { sendOrKeep, useOldPage } from "@features/barnboss";
 import { tickTurnout } from "../actions/tick-turnout";
 import { RunButton } from "./tap-button";
 
 export type TurnoutState = "waiting" | "out" | "in" | "kept";
 
 /** One turnout group today: send them out, bring them in, or keep them in and say why. */
-export function TurnoutButtons({ barn, group, name, state, kept }: { barn: string; group: string; name: string; state: TurnoutState; kept: string | null }) {
+export function TurnoutButtons({ barn, group, name, state: said, kept }: { barn: string; group: string; name: string; state: TurnoutState; kept: string | null }) {
+  // A page saved on another day says what happened that day, not what has happened today.
+  const state = useOldPage() ? "waiting" : said;
   const [keeping, setKeeping] = useState(false);
   const [why, setWhy] = useState("");
-  const mark = (step: Parameters<typeof tickTurnout>[2], said = "") => () => sendOrKeep({ kind: "turnout", target: `turnout:${group}`, label: name, args: { barn, group, step, why: said } }, () => tickTurnout(barn, group, step, said));
+  const mark = (step: Parameters<typeof tickTurnout>[2], because = "") => () => sendOrKeep({ kind: "turnout", target: `turnout:${group}`, label: name, args: { barn, group, step, why: because } }, () => tickTurnout(barn, group, step, because));
   return (
     <div className="flex flex-wrap items-center gap-2">
       {state === "waiting" && <RunButton label="They're out" variant="primary" icon="check" about={name} go={mark("out")} />}

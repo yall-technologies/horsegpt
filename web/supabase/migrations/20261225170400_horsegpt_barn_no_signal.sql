@@ -73,6 +73,8 @@ end $$;
 
 -- An announcement for one location. Empty means the whole barn, as before.
 alter table horsegpt.barn_announcements add column if not exists site_id uuid references horsegpt.barn_sites (id) on delete set null;
+-- `one_site` stays when the location is taken away, so its old notices don't turn into notices for everybody.
+alter table horsegpt.barn_announcements add column if not exists one_site boolean not null default false;
 create index if not exists barn_announcements_site_id_idx on horsegpt.barn_announcements (site_id);
 
 -- Who is at a location: people put down for it, people put down for no location, and boarders with a horse living there.
@@ -94,11 +96,12 @@ language sql stable security definer set search_path to '' as $$
 $$;
 create or replace function horsegpt.barn_announcement_here(p_barn uuid, p_site uuid, p_sender uuid) returns boolean
 language sql stable security definer set search_path to '' as $$
-  select p_site is null or p_sender = (select auth.uid()) or horsegpt.barn_can_announce(p_barn) or horsegpt._barn_at_site(p_barn, p_site, (select auth.uid()));
+  select p_sender = (select auth.uid()) or horsegpt.barn_can_announce(p_barn) or (p_site is not null and horsegpt._barn_at_site(p_barn, p_site, (select auth.uid())));
 $$;
 -- A second lock beside the one that was there: a notice for one location stays with the people at it.
+-- Once that location is gone, only the sender and the people who send announcements still read it.
 create policy barn_announcements_site on horsegpt.barn_announcements as restrictive for select to authenticated
-  using (site_id is null or horsegpt.is_admin() or horsegpt.barn_announcement_here(barn_id, site_id, sender_id));
+  using (not one_site or horsegpt.is_admin() or horsegpt.barn_announcement_here(barn_id, site_id, sender_id));
 
 create or replace function horsegpt.barn_announce_at(p_barn uuid, p_audience text, p_title text, p_body text, p_site uuid) returns uuid
 language plpgsql security definer set search_path to '' as $$
@@ -110,8 +113,8 @@ begin
   if not horsegpt.is_admin() and (select count(*) from horsegpt.barn_announcements a where a.sender_id = v_me and a.created_at > now() - interval '1 day') >= v_day then
     raise exception 'HG_RATE_LIMIT: % announcements a day; try again tomorrow', v_day using errcode = '54000';
   end if;
-  insert into horsegpt.barn_announcements (barn_id, sender_id, audience, title, body, site_id)
-  values (p_barn, v_me, p_audience, btrim(p_title), btrim(p_body), p_site) returning id into v_id;
+  insert into horsegpt.barn_announcements (barn_id, sender_id, audience, title, body, site_id, one_site)
+  values (p_barn, v_me, p_audience, btrim(p_title), btrim(p_body), p_site, true) returning id into v_id;
   for r in select bp.user_id from horsegpt._barn_people(p_barn, p_audience) bp where bp.user_id <> v_me and horsegpt._barn_at_site(p_barn, p_site, bp.user_id) loop
     perform horsegpt.notify(r.user_id, 'messages', 'barn_announcement', left(btrim(p_title), 200), left(btrim(p_body), 300), '/barn-announcements?barn=' || p_barn, v_me, 'barn_announcement', v_id);
     v_n := v_n + 1;
@@ -132,20 +135,20 @@ AS $function$
   from horsegpt.barn_announcements b join horsegpt.profiles p on p.id = b.barn_id
   where (p_barn is null or b.barn_id = p_barn) and b.hidden_at is null
     and horsegpt.barn_announcement_for_me(b.barn_id, b.audience, b.sender_id)
-    and horsegpt.barn_announcement_here(b.barn_id, b.site_id, b.sender_id)
+    and (not b.one_site or horsegpt.barn_announcement_here(b.barn_id, b.site_id, b.sender_id))
     and not horsegpt.blocked_either(b.sender_id)
   order by b.created_at desc
   limit greatest(1, least(coalesce(p_limit, 50), 200));
 $function$;
 
 -- Each time a priced chore comes up it bills again, so how often it repeats is part of its price. Everything else about it stays open to the staff.
--- It looks the price up itself, because most people who change a chore can't read one.
+-- It looks the price up itself, because most people who change a chore can't read one. The barn that set the price decides, wherever the chore is now,
+-- so taking a chore out of the barn first doesn't open it up.
 create or replace function horsegpt.guard_priced_repeat() returns trigger
 language plpgsql security definer set search_path to '' as $$
 begin
-  if (select auth.uid()) is not null and new.barn_id is not null
-     and exists (select 1 from horsegpt.chore_details d where d.event_id = new.id and d.charge_cents > 0)
-     and not horsegpt.barn_can(new.barn_id, 'money') then
+  if (select auth.uid()) is not null
+     and exists (select 1 from horsegpt.chore_details d where d.event_id = new.id and d.charge_cents > 0 and not horsegpt.barn_can(d.barn_id, 'money')) then
     raise exception 'HG_NOT_ALLOWED: this chore has a price, so only somebody with money access can change how often it repeats' using errcode = '42501';
   end if;
   return new;
@@ -155,7 +158,33 @@ create trigger calendar_events_priced_repeat before update of repeat_freq, repea
     is distinct from (new.repeat_freq, new.repeat_interval, new.repeat_byday, new.repeat_count, new.repeat_until, new.repeat_after_done_days))
   execute function horsegpt.guard_priced_repeat();
 
-revoke all on function horsegpt.guard_priced_repeat(), horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text), horsegpt._barn_at_site(uuid, uuid, uuid),
+-- A chore that comes up once is billed once, even if it is done, moved to another day and done again. A repeating one still bills each day it is done.
+-- Only the barn that set the price bills for it: its details can't leave that barn, but the chore itself can.
+create or replace function horsegpt.chore_bills_once() returns trigger
+language plpgsql security definer set search_path to '' as $$
+begin
+  if exists (select 1 from horsegpt.chore_details d where d.event_id = new.from_id and d.barn_id <> new.barn_id)
+     or (exists (select 1 from horsegpt.calendar_events e where e.id = new.from_id and e.repeat_freq = 'none')
+         and exists (select 1 from horsegpt.barn_charges c where c.from_id = new.from_id and c.from_kind = 'chore')) then
+    return null;
+  end if;
+  return new;
+end $$;
+create trigger barn_charges_chore_once before insert on horsegpt.barn_charges for each row when (new.from_kind = 'chore' and new.from_id is not null) execute function horsegpt.chore_bills_once();
+
+-- Putting a finished chore back, as before. If it was moved after it was billed, its one unbilled charge goes too, whatever day that is on.
+create or replace function horsegpt.chore_reopen(p_event uuid, p_occurs_at timestamptz) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  perform horsegpt.calendar_complete(p_event, p_occurs_at, 'reopen');
+  delete from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = p_occurs_at;
+  delete from horsegpt.barn_charges c where c.from_id = p_event and c.invoice_id is null
+    and (c.on_date = p_occurs_at::date
+         or (exists (select 1 from horsegpt.calendar_events e where e.id = p_event and e.repeat_freq = 'none')
+             and not exists (select 1 from horsegpt.barn_charges o where o.from_id = p_event and o.id <> c.id)));
+end $$;
+
+revoke all on function horsegpt.guard_priced_repeat(), horsegpt.chore_bills_once(), horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text), horsegpt._barn_at_site(uuid, uuid, uuid),
   horsegpt.barn_announcement_here(uuid, uuid, uuid), horsegpt.barn_announce_at(uuid, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text),
   horsegpt.barn_announcement_here(uuid, uuid, uuid), horsegpt.barn_announce_at(uuid, text, text, text, uuid) to authenticated, service_role;

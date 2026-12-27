@@ -15,11 +15,19 @@ AS $function$
   limit greatest(1, least(coalesce(p_limit, 50), 200));
 $function$;
 drop trigger if exists calendar_events_priced_repeat on horsegpt.calendar_events;
-drop function if exists horsegpt.guard_priced_repeat();
+drop trigger if exists barn_charges_chore_once on horsegpt.barn_charges;
+drop function if exists horsegpt.guard_priced_repeat(), horsegpt.chore_bills_once();
+create or replace function horsegpt.chore_reopen(p_event uuid, p_occurs_at timestamptz) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  perform horsegpt.calendar_complete(p_event, p_occurs_at, 'reopen');
+  delete from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = p_occurs_at;
+  delete from horsegpt.barn_charges c where c.from_id = p_event and c.on_date = p_occurs_at::date and c.invoice_id is null;
+end $$;
 drop policy if exists barn_announcements_site on horsegpt.barn_announcements;
 drop function if exists horsegpt.barn_announce_at(uuid, text, text, text, uuid), horsegpt.barn_announcement_here(uuid, uuid, uuid), horsegpt._barn_at_site(uuid, uuid, uuid),
   horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text), horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text);
-alter table horsegpt.barn_announcements drop column if exists site_id;
+alter table horsegpt.barn_announcements drop column if exists site_id, drop column if exists one_site;
 drop table if exists horsegpt.barn_late_sends;
 delete from core.node_sources where home_table = 'barn_late_sends';
 delete from horsegpt.setting_definitions where key = 'barn_late_hours';

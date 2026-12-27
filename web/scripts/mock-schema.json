@@ -737,7 +737,8 @@
    "created_at",
    "hidden_at",
    "hidden_by",
-   "site_id"
+   "site_id",
+   "one_site"
   ],
   "barn_cameras": [
    "id",
@@ -12643,6 +12644,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "chore_bills_once": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "chore_reopen": [

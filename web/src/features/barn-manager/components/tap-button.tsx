@@ -31,7 +31,7 @@ export function TapButton({ act, args, ...look }: TapLook & { act: DoingKey; arg
   const go = () => doThing(act, args);
   // A chore can wait for signal. Everything else here needs an answer from somebody, so it is tried again instead.
   const chore = act.startsWith("chore");
-  return <RunButton go={chore ? () => sendOrKeep({ kind: "chore", target: `chore:${args.event}:${args.occurs_at}`, label: look.about ?? look.label, args: { act, ...args } }, go) : go} {...look} />;
+  return <RunButton go={chore ? () => sendOrKeep({ kind: "chore", target: `chore:${args.event}:${args.occurs_at}`, label: look.about ?? look.label, anyDay: true, args: { act, ...args } }, go) : go} {...look} />;
 }
 export function DropRowButton({ kind, id, ...look }: TapLook & { kind: DropKey; id: string }) {
   return <RunButton go={() => dropRow(kind, id)} {...look} />;

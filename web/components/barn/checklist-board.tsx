@@ -6,7 +6,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { Bar } from "@/components/riding/dialog";
-import { sendOrKeep, useTick } from "@features/barnboss";
+import { sendOrKeep, useOldPage, useTick } from "@features/barnboss";
 import { DAY_NAMES, TIME_LABEL } from "@/lib/barn-shared";
 import { ROUND_DEFAULT_DUE, TEMPLATES, dueOf, horseCode, itemState, runsOn, toLines, type RoundList, type RoundTick } from "@/lib/rounds";
 import { FormDialog, Note } from "./kit";
@@ -28,7 +28,9 @@ function useLeaveGuard(busy: boolean) {
 }
 
 export function ChecklistBoard({ lists, ticks, horses, horsesOf = {}, today, barn, slots = {}, kinds = [] }: { /** For each list, the horses it is ticked for, when that isn't all of them. */ horsesOf?: Record<string, string[]>; slots?: Record<string, ReactNode>; kinds?: readonly { value: string; label: string; lists: string[] }[]; lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
-  const todays = ticks.filter((t) => t.onDate === today);
+  // A page saved on another day carries that day's ticks, for the lists and for each horse. None of them are today's.
+  const old = useOldPage();
+  const todays = old ? [] : ticks.filter((t) => t.onDate === today);
   const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
   const tickOf = useTick();
   const base = new Set(plain);

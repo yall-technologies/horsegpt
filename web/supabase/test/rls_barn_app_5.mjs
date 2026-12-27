@@ -90,11 +90,14 @@ await check("only the owner or a manager sends one, to a location of that barn, 
   await as("authenticated", w.O.id);
   await mustFail(q, [w.barn, w.site], /HG_RATE_LIMIT/);
 });
-await check("taking a location away leaves its notices for the whole barn", async () => {
-  const w = await barnAtTwo(), id = await say(w.O, w, w.far);
-  eq(await reads(w.S, id), [0, 0], "before");
-  await db.query("reset role"); await db.query("update horsegpt.barn_announcements set site_id = null where id = $1", [id]);
-  eq(await reads(w.S, id), [1, 1], "after");
+await check("taking a location away doesn't open its old notices to the whole barn", async () => {
+  const w = await barnAtTwo(), id = await say(w.M, w, w.far), all = (await call(w.O, "select horsegpt.barn_announce($1, 'everyone', 'Hay is in', 'Help unload') id", [w.barn]))[0].id;
+  eq([await reads(w.S, id), await reads(w.C, id)], [[0, 0], [1, 1]], "before");
+  await call(w.O, "delete from horsegpt.barn_sites where id = $1", [w.far]);
+  eq((await call(w.O, "select site_id, one_site from horsegpt.barn_announcements where id = $1", [id]))[0], { site_id: null, one_site: true }, "the location is gone, the mark stays");
+  eq([await reads(w.S, id), await reads(w.C, id), await reads(w.N, id), await reads(w.X, id)], [[0, 0], [0, 0], [0, 0], [0, 0]], "staff, boarders and strangers");
+  eq([await reads(w.O, id), await reads(w.M, id)], [[1, 1], [1, 1]], "the owner and the sender");
+  eq([await reads(w.S, all), await reads(w.C, all)], [[1, 1], [1, 1]], "a notice for the whole barn stays open");
 });
 
 // ---- a priced chore
@@ -114,5 +117,56 @@ await check("only money access changes how often a priced chore repeats; the sta
   eq((await call(w.O, "select title, repeat_freq from horsegpt.calendar_events where id = $1", [priced]))[0], { title: "Extra ride", repeat_freq: "none" }, "the chore");
   await call(w.S, "select horsegpt.chore_report($1, $2::timestamptz + interval '1 hour')", [priced, AT]);
   eq((await call(w.O, "select cents::int c from horsegpt.barn_charges")).map((r) => r.c), [900], "billed once");
+});
+const REPEAT = /only somebody with money access can change how often it repeats/;
+const charges = async (w) => (await call(w.O, "select cents::int c, on_date::text d from horsegpt.barn_charges where barn_id = $1 order by on_date", [w.barn])).map((r) => [r.d, r.c]);
+await check("taking a priced chore out of the barn doesn't open up how often it repeats", async () => {
+  const w = await ranch(), id = await chore(w.S, w);
+  await add(w.O, "chore_details", { barn_id: w.barn, event_id: id, client_user_id: w.C.id, charge_cents: 900 });
+  const out = "update horsegpt.calendar_events set barn_id = null where id = $1", daily = "update horsegpt.calendar_events set repeat_freq = 'daily' where id = $1";
+  await as("authenticated", w.S.id);
+  await mustFail("update horsegpt.calendar_events set barn_id = null, repeat_freq = 'daily' where id = $1", [id], REPEAT);
+  eq((await db.query(out, [id])).rowCount, 1, "taken out on its own");
+  await mustFail(daily, [id], REPEAT);
+  await call(w.S, "update horsegpt.calendar_events set barn_id = $2 where id = $1", [id, w.barn]);
+  await as("authenticated", w.S.id);
+  await mustFail(daily, [id], REPEAT);
+  await call(w.S, "select horsegpt.chore_report($1, $2)", [id, AT]);
+  eq(await charges(w), [["2026-12-26", 900]], "one bill");
+});
+await check("carrying a priced chore to a barn of one's own opens nothing and bills nobody there", async () => {
+  const w = await ranch(), id = await chore(w.S, w);
+  await add(w.O, "chore_details", { barn_id: w.barn, event_id: id, client_user_id: w.C.id, charge_cents: 900 });
+  await db.query("reset role");
+  const own = (await one("insert into horsegpt.profiles (owner_id, kind, name, slug) select $1, kind, 'Own barn', 'own-' || substr(md5(random()::text), 1, 10) from horsegpt.profiles where id = $2 returning id", [w.S.id, w.barn])).id;
+  await as("authenticated", w.S.id);
+  eq((await one("select horsegpt.barn_can($1, 'money') m", [own])).m, true, "they run that barn");
+  await db.query("update horsegpt.calendar_events set barn_id = $2 where id = $1", [id, own]);
+  await mustFail("update horsegpt.chore_details set barn_id = $2 where event_id = $1", [id, own], /HG_BARN/);
+  await mustFail("update horsegpt.calendar_events set repeat_freq = 'daily' where id = $1", [id], REPEAT);
+  await call(w.S, "select horsegpt.chore_report($1, $2)", [id, AT]);
+  await db.query("reset role");
+  eq(await cnt("select count(*) n from horsegpt.barn_charges where from_id = $1", [id]), 0, "nobody is billed");
+});
+const move = (who, id, days) => call(who, "update horsegpt.calendar_events set starts_at = starts_at + make_interval(days => $2) where id = $1", [id, days]);
+const done = (who, id, days = 0) => call(who, "select horsegpt.chore_report($1, $2::timestamptz + make_interval(days => $3))", [id, AT, days]);
+const reopen = (who, id, days = 0) => call(who, "select horsegpt.chore_reopen($1, $2::timestamptz + make_interval(days => $3))", [id, AT, days]);
+await check("a one-time priced chore bills once, even when it is done, moved and done again", async () => {
+  const w = await ranch(), id = await chore(w.O, w, {}, { client_user_id: w.C.id, charge_cents: 900 });
+  await done(w.S, id); await move(w.S, id, 1); await done(w.S, id, 1); await move(w.S, id, 1); await done(w.S, id, 2);
+  eq(await charges(w), [["2026-12-26", 900]], "one bill");
+  await reopen(w.S, id, 2);
+  eq(await charges(w), [], "put back, so the bill goes too");
+  await done(w.S, id, 2);
+  eq(await charges(w), [["2026-12-28", 900]], "done again, billed again once");
+});
+await check("a repeating priced chore still bills each day it is done, and putting one day back leaves the others", async () => {
+  const w = await ranch(), id = await chore(w.O, w, { repeat_freq: "daily" }, { client_user_id: w.C.id, charge_cents: 900 });
+  for (const day of [0, 1, 2]) await done(w.S, id, day);
+  eq((await charges(w)).map(([d]) => d), ["2026-12-26", "2026-12-27", "2026-12-28"], "three days");
+  await reopen(w.S, id, 1);
+  await call(w.O, "update horsegpt.calendar_events set repeat_freq = 'none' where id = $1", [id]);
+  await reopen(w.S, id);
+  eq((await charges(w)).map(([d]) => d), ["2026-12-28"], "only the days put back are gone");
 });
 await finish();
