@@ -217,11 +217,5 @@
       "insert into horsegpt.barn_places (barn_id, created_by, kind, kind_key, name, acres, fence_feet) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'pasture', 'pasture', 'East pasture', 12.5, 3200 where not exists (select 1 from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture')"
     ],
     "address": "select '/barn/places/' || (select id from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture' limit 1) || '?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
-  },
-  "/travel/trips/[id]": {
-    "make": [
-      "insert into horsegpt.trips (created_by, title, leave_on, return_on, from_state, to_states, destination) select :member, 'Sample weekend show', current_date + 5, current_date + 7, 'TX', '{OK}', 'Sample arena' where not exists (select 1 from horsegpt.trips where created_by = :member and title = 'Sample weekend show')"
-    ],
-    "address": "select '/travel/trips/' || id from horsegpt.trips where created_by = :member and title = 'Sample weekend show' limit 1"
   }
 }

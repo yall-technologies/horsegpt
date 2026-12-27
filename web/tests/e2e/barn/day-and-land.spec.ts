@@ -95,7 +95,32 @@ test("a care sheet link opens for somebody who isn't signed in, and carries no b
   await stranger.goto(url);
   await expect(stranger.getByText("Kicks when tied")).toBeVisible();
   await expect(stranger.getByText("Pepper: feed and care sheet").first()).toBeVisible();
+  // It is listed with the horse's other links on its report, where it can be taken back.
+  await box.getByRole("link", { name: "See your links or take one back" }).click();
+  await expect(page).toHaveURL(new RegExp(`/care/${pepper!.id}/report`));
+  const links = page.locator("#links");
+  await expect(links.getByText("Feed and care sheet", { exact: true })).toBeVisible();
+  await expect(links.getByText(/^Opened/)).toBeVisible();
+  await links.getByRole("button", { name: /^Take it back.*Feed and care sheet$/ }).click();
+  await expect(links.getByText("Ended", { exact: true })).toBeVisible();
+  expect((await stranger.goto(url))?.status()).toBe(404);
+  await expect(stranger.getByText("Kicks when tied")).toHaveCount(0);
   await stranger.context().close();
+});
+
+test("staff who may edit but not see health records don't get the care sheet link", async ({ browser, ranch }, info) => {
+  const may = (health: boolean) => sql("update horsegpt.barn_members set can_edit = true, can_see_health = $3 where barn_id = $1 and user_id = $2", [ranch.barn, ranch.hand, health]);
+  const [pepper] = await sql<{ id: string }>("select id from horsegpt.animals where farm_id = $1 and barn_name = 'Pepper'", [ranch.barn]);
+  await may(true);
+  const hand = await windowFor(browser, HAND, ranch.barn, info.project.use);
+  await hand.goto(`/barn/horses/${pepper!.id}`);
+  await expect(hand.getByText("Going to a clinic or another barn?")).toBeVisible();
+  await may(false);
+  await hand.reload();
+  await expect(hand.getByRole("button", { name: "Care sheet for Pepper" }).or(hand.getByRole("heading", { name: "Care sheet" })).first()).toBeVisible();
+  await expect(hand.getByText("Going to a clinic or another barn?")).toHaveCount(0);
+  await may(true);
+  await hand.context().close();
 });
 
 test("yesterday shows what was missed, and the gear page what needs a look", async ({ owner: page, ranch }) => {
