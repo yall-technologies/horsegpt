@@ -7,6 +7,7 @@ const WORDS: [RegExp, string][] = [
   [/stock_herds_name_idx/, "There is already a herd with that name."],
   [/HG_ALREADY_FOR_SALE/, "One of those animals is already in an ad. Open that ad, or leave the animal out."],
   [/HG_ON_HOLD/, "{n} of those animals still have medicine in them. Wait until they are clear, or tick the box to sell anyway."],
+  [/HG_SALE_PRICE/, "A sale price is kept for one of those animals. Only someone who may see money can change it back. Ask the owner."],
   [/HG_OWNER_SELLS/, "Only the owner can put stock up for sale."],
   [/HG_GONE/, "One of those animals is already sold, retired or gone."],
   [/HG_NO_STOCK/, "Pick at least one animal you can log for."],

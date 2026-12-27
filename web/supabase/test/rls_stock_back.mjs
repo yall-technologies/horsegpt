@@ -28,6 +28,44 @@ await check("taking a weight off puts back what the animal showed before, typed 
   await save({ tag, weight_lb: 940 }, a); await weigh(a, 700, -30); must((await lb()) === 940, "an older day doesn't take the place of what was typed since");
   await undo(three); must((await lb()) === 940, "typed since, left alone");
 });
+await check("weights taken back in any order never leave one that was taken back", async () => {
+  for (const order of [[0, 2], [2, 0], [0, 1, 2], [1, 2, 0], [2, 1, 0]]) {
+    await ranch(); const a = await save({ weight_lb: 900 }); const lb = async () => (await animal(a)).lb;
+    const batches = [await weigh(a, 1000), await weigh(a, 950, -3), await weigh(a, 960)]; must((await lb()) === 960, "the newest day");
+    for (const i of order) await undo(batches[i]);
+    const want = order.length === 3 ? 900 : 950; must((await lb()) === want, `${order}: ${await lb()}, not ${want}`);
+  }
+});
+const lines = async (who) => { await signIn(who); return (await rows(`select title, barn_id is not null at_barn from horsegpt.calendar_events where source_table = 'stock_care' and status = 'open' order by title`)).map((x) => `${x.title}${x.at_barn ? " @" : ""}`).join("; "); };
+/** An animal of the member's own that they keep at someone else's barn. */
+const boarded = async (at) => save({ barn_id: at }, await save({}));
+const tags = async (ids) => (await rows(`select tag from horsegpt.stock_animals where id = any ($1) order by tag`, [ids])).map((x) => x.tag);
+await check("a reminder goes along when an animal leaves the barn, and comes back with it", async () => {
+  const r = await ranch(); const vet = await hand(r.at); await signIn(r.owner); const batch = await care([r.a, r.b], 0, 9); const [ta] = await tags([r.a]), [tb] = await tags([r.b]);
+  must((await lines(vet)) === "Vaccine: stock, 2 head @", await lines(vet)); await signIn(r.owner);
+  await save({ tag: ta }, r.a); must((await lines(vet)) === `Vaccine: tag ${tb} @`, await lines(vet));
+  must((await lines(r.owner)) === [`Vaccine: tag ${ta}`, `Vaccine: tag ${tb} @`].sort().join("; "), await lines(r.owner)); must((await reminders()) === "9,9", "same day");
+  await save({ tag: tb }, r.b); must((await lines(vet)) === "" && (await lines(r.owner)) === "Vaccine: stock, 2 head", "one line for both again");
+  await save({ tag: ta, barn_id: r.at }, r.a); await save({ tag: tb, barn_id: r.at }, r.b); must((await lines(vet)) === "Vaccine: stock, 2 head @", await lines(vet));
+  await signIn(r.owner); await undo(batch); must((await lines(r.owner)) === "" && (await lines(vet)) === "", "undo takes it off");
+});
+await check("when an owner leaves or is blocked, their reminders leave the barn's calendar for their own", async () => {
+  for (const how of [`update horsegpt.barn_members set removed_at = now() where user_id = $1`, `insert into horsegpt.blocks (blocker, blocked) select owner_id, $1 from horsegpt.profiles where id = $2`]) {
+    const r = await ranch(); const boards = await hand(r.at); await signIn(boards); const theirs = await boarded(r.at); const [t] = await tags([theirs]);
+    await signIn(r.owner); await care([r.a, r.b, theirs], 0, 9); must((await lines(r.owner)) === "Vaccine: stock, 3 head @" && (await lines(boards)) === "Vaccine: stock, 3 head @", "on the barn's");
+    await asOwner(); await db.query(how, how.includes("$2") ? [boards, r.at] : [boards]);
+    must((await lines(r.owner)) === "Vaccine: stock, 2 head @", await lines(r.owner)); must((await lines(boards)) === `Vaccine: tag ${t}`, await lines(boards));
+  }
+});
+await check("an owner's older reminder that opens again after they left opens on their own calendar", async () => {
+  const r = await ranch(); const boards = await hand(r.at); await signIn(boards); const theirs = await boarded(r.at); const [t] = await tags([theirs]);
+  await care([theirs], -30, 5); const newer = await care([theirs], 0, 60); await asOwner(); await db.query(`update horsegpt.barn_members set removed_at = now() where user_id = $1`, [boards]);
+  await signIn(boards); await undo(newer); must((await lines(boards)) === `Vaccine: tag ${t}` && (await reminders()) === "5", await lines(boards)); must((await lines(r.owner)) === "", "not the barn's");
+});
+await check("an account with stock at a barn can still be deleted", async () => {
+  const r = await ranch(); const boards = await hand(r.at); await signIn(boards); await care([await boarded(r.at)], 0, 9);
+  await asOwner(); for (const who of [boards, r.owner]) await db.query(`delete from auth.users where id = $1`, [who]);
+});
 await check("taking care back opens the older care and its reminder again", async () => {
   const r = await ranch(); await care([r.a, r.b], -30, 5); const newer = await care([r.a, r.b], 0, 60);
   must((await waiting()) === "60,60" && (await reminders()) === "60", "the newer one waits");
@@ -80,12 +118,23 @@ await check("an animal sold on its own keeps its own price when the ad sells", a
   await setAd(id, "sold"); must((await money(r.a)) === "70000" && (await money(r.b)) === "100000", "each its own");
   await setAd(id, "draft"); must((await money(r.a)) === "70000" && (await animal(r.a)).status === "sold", "the other sale stands");
 });
+await check("an animal sold on its own with no price gets no share of the ad", async () => {
+  const r = await ranch(); const id = await adFor([r.a, r.b]); await status(r.a, "sold"); await setAd(id, "sold");
+  must((await money(r.a)) === "" && (await money(r.b)) === "100000", `${await money(r.a)} / ${await money(r.b)}`);
+});
 await check("marking an animal sold by hand asks first while medicine is still in it", async () => {
   const r = await ranch(); await care([r.a], 0, 60, { hold_days: 20 });
   await mustFail(`select horsegpt.stock_status_set($1, 'sold', null, null, null)`, [[r.a, r.b]], /HG_ON_HOLD: 1/);
   await mustFail(`select horsegpt.stock_sold($1, current_date, 100, null, $2)`, [[r.a], ref()], /HG_ON_HOLD: 1/);
   const plain = await hand(r.at, { edit: true, health: false }); await signIn(plain); await status(r.b, "sold");
   await signIn(r.owner); await run(`stock_status_set($1, 'sold', null, null, null, true)`, [[r.a]]); await status(r.a, "sold"); must((await animal(r.a)).status === "sold", "the owner decides once");
+});
+await check("a hand who may not see money can't wipe a sale price by changing the status", async () => {
+  const r = await ranch(); await run(`stock_sold($1, current_date, 90000, null, $2)`, [[r.a], ref()]); await status(r.b, "sold");
+  const [edits, pays] = [await hand(r.at, { edit: true }), await hand(r.at, { edit: true, money: true })]; await signIn(edits);
+  for (const to of ["active", "died"]) await mustFail(`select horsegpt.stock_status_set($1, $2, null, null, null)`, [[r.a, r.b], to], /HG_SALE_PRICE/);
+  await status(r.b, "active"); await signIn(r.owner); must((await money(r.a)) === "90000" && (await animal(r.b)).status === "active", "the price stays, and one with no price can be put right");
+  await signIn(pays); await status(r.a, "active"); await signIn(r.owner); must((await money(r.a)) === "" && (await animal(r.a)).status === "active", "with the money right");
 });
 await check("a hand taken off the team can't take back what they logged, and the barn loses an owner's stock when the owner leaves", async () => {
   const r = await ranch(); const [h, boards] = [await hand(r.at), await hand(r.at)]; await signIn(h); const batch = ref();

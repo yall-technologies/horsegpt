@@ -208,6 +208,62 @@ begin
   return v_n;
 end $$;
 
+-- Words a reminder by the animals still waiting on it: a tag for one, the herd's name and a count for more.
+create or replace function horsegpt.stock_care_label(p_event uuid)
+returns void language sql security definer set search_path = '' as $$
+  update horsegpt.calendar_events e
+     set title = left(x.kind || ': ' || case when x.n = 1 then 'tag ' || x.tag else coalesce((select h.name from horsegpt.stock_herds h where h.id = e.source_id), 'stock') || ', ' || x.n || ' head' end, 200),
+         source_id = coalesce((select h.id from horsegpt.stock_herds h where h.id = e.source_id), x.first_id)
+    from (select min(c.kind) kind, count(*) n, min(s.tag) tag, (array_agg(s.id order by s.tag))[1] first_id
+            from horsegpt.stock_care c join horsegpt.stock_animals s on s.id = c.stock_id where c.calendar_event_id = p_event and c.closed_at is null) x
+   where e.id = p_event and x.n > 0;
+$$;
+
+-- Keeps open reminders where the animal is. Once an animal or its owner leaves a barn, its part of the reminder goes from the barn's calendar to the owner's own.
+-- When it comes to a barn, the reminder goes there if the owner may see health there. A new line is made because a calendar line keeps whoever made it.
+create or replace function horsegpt.stock_care_rehome(p_stock uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+declare g record; v_event uuid;
+begin
+  for g in
+    select c.batch_id, s.owner_id, e.id old_event, h.home, array_agg(c.id) ids
+      from horsegpt.stock_care c join horsegpt.stock_animals s on s.id = c.stock_id
+      join horsegpt.calendar_events e on e.id = c.calendar_event_id and e.source_table = 'stock_care' and e.status = 'open'
+     cross join lateral (select case when horsegpt.flag_on('stock_team') and horsegpt._barn_access(s.owner_id, s.barn_id, 'team')
+            and (e.barn_id = s.barn_id or horsegpt._barn_access(s.owner_id, s.barn_id, 'health')) then s.barn_id end home) h
+     where c.stock_id = any (p_stock) and c.closed_at is null and e.barn_id is distinct from h.home and exists (select 1 from auth.users u where u.id = s.owner_id)
+     group by c.batch_id, s.owner_id, e.id, h.home
+  loop
+    -- Animals logged together share one line wherever they go together.
+    select e.id into v_event from horsegpt.stock_care c join horsegpt.calendar_events e on e.id = c.calendar_event_id
+     where c.batch_id = g.batch_id and e.source_table = 'stock_care' and e.status = 'open' and e.barn_id is not distinct from g.home and (g.home is not null or e.created_by = g.owner_id) limit 1;
+    if v_event is null then
+      insert into horsegpt.calendar_events (created_by, barn_id, area_code, kind, title, notes, starts_at, all_day, tz, source_table, source_id)
+      select g.owner_id, g.home, e.area_code, e.kind, e.title, e.notes, e.starts_at, e.all_day, e.tz, e.source_table, e.source_id from horsegpt.calendar_events e where e.id = g.old_event returning id into v_event;
+    end if;
+    update horsegpt.stock_care c set calendar_event_id = v_event where c.id = any (g.ids);
+    perform horsegpt.stock_care_label(v_event);
+    perform horsegpt.stock_care_label(g.old_event);
+    perform horsegpt.stock_care_settle(null, array[g.old_event]);
+  end loop;
+end $$;
+-- An animal changes barns, its owner joins or leaves a barn's team, or a barn's owner blocks them.
+create or replace function horsegpt.stock_care_follow()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'stock_animals' then
+    perform horsegpt.stock_care_rehome(array[new.id]);
+  elsif tg_table_name = 'barn_members' then
+    perform horsegpt.stock_care_rehome(array(select s.id from horsegpt.stock_animals s where s.owner_id = new.user_id and s.barn_id = new.barn_id));
+  else
+    perform horsegpt.stock_care_rehome(array(select s.id from horsegpt.stock_animals s join horsegpt.profiles p on p.id = s.barn_id where s.owner_id = new.blocked and p.owner_id = new.blocker));
+  end if;
+  return null;
+end $$;
+create trigger stock_animals_care_follow after update of barn_id on horsegpt.stock_animals for each row when (old.barn_id is distinct from new.barn_id) execute function horsegpt.stock_care_follow();
+create trigger barn_members_care_follow after insert or update of accepted_at, removed_at, role, can_see_health, acts_for_owner on horsegpt.barn_members for each row execute function horsegpt.stock_care_follow();
+create trigger blocks_care_follow after insert on horsegpt.blocks for each row execute function horsegpt.stock_care_follow();
+
 -- Puts care and its reminders right for these animals. Care is closed while the same kind was given again after it, and open otherwise. A reminder with no care left
 -- is cancelled, one with nobody waiting is ticked off, and one ticked off here opens again when somebody waits again. One a person ticked off stays ticked off.
 create or replace function horsegpt.stock_care_settle(p_stock uuid[], p_events uuid[])
@@ -231,6 +287,7 @@ begin
     update horsegpt.calendar_events e set status = 'open', done_at = null, done_by = null
      where e.id = any (v) and e.source_table = 'stock_care' and e.status = 'done' and exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id and c.closed_at is null and c.settled_at = e.done_at) returning e.id)
   update horsegpt.stock_care c set settled_at = null from back b where c.calendar_event_id = b.id;
+  perform horsegpt.stock_care_rehome(p_stock);
 end $$;
 
 -- Logs one kind of care for the animals. A next due date puts one line on the calendar for all of them at one barn, under health, so only those who may see health read it.
@@ -252,15 +309,14 @@ begin
   if v_due is null then return v_n; end if;
   -- The barn's calendar, whoever logged it. An owner who may not see health there gets it on their own.
   for g in
-    select x.barn, count(*)::integer n, array_agg(x.id) ids, (array_agg(x.id order by x.tag))[1] first_id, min(x.tag) tag from (
-      select s.id, s.tag, case when horsegpt.flag_on('stock_team') and (s.owner_id <> v_me or horsegpt.barn_can(s.barn_id, 'health')) then s.barn_id end barn
+    select x.barn, array_agg(x.id) ids from (
+      select s.id, case when horsegpt.flag_on('stock_team') and (s.owner_id <> v_me or horsegpt.barn_can(s.barn_id, 'health')) then s.barn_id end barn
         from horsegpt.stock_animals s join horsegpt.stock_care c on c.stock_id = s.id and c.batch_id = p_ref and c.closed_at is null) x group by x.barn
   loop
     insert into horsegpt.calendar_events (created_by, barn_id, area_code, kind, title, notes, starts_at, all_day, tz, source_table, source_id)
-    values (v_me, g.barn, 'health', 'stock_care',
-            left(v_kind || ': ' || case when g.n = 1 then 'tag ' || g.tag else coalesce((select h.name from horsegpt.stock_herds h where h.id = p_herd), 'stock') || ', ' || g.n || ' head' end, 200),
-            nullif(btrim(p ->> 'product'), ''), v_due::timestamp at time zone v_tz, true, v_tz, 'stock_care', coalesce(p_herd, g.first_id)) returning id into v_event;
+    values (v_me, g.barn, 'health', 'stock_care', v_kind, nullif(btrim(p ->> 'product'), ''), v_due::timestamp at time zone v_tz, true, v_tz, 'stock_care', p_herd) returning id into v_event;
     update horsegpt.stock_care c set calendar_event_id = v_event where c.batch_id = p_ref and c.stock_id = any (g.ids);
+    perform horsegpt.stock_care_label(v_event);
   end loop;
   return v_n;
 end $$;
@@ -303,20 +359,27 @@ begin
   end if;
   return v_n;
 end $$;
--- Takes one weight off and puts back what the animal showed without it. A weight typed on the animal since then is left alone.
+-- Takes one weight off and puts back what the animal would show had it never been logged. It walks the later weights in the order they were logged:
+-- before_with and before_without are what the animal showed with this weight and shows without it. A weight typed on the animal since then stops the walk and is left alone.
 create or replace function horsegpt.stock_weight_drop(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare g horsegpt.stock_weights%rowtype; m horsegpt.stock_weights%rowtype; v_top uuid;
+declare g horsegpt.stock_weights%rowtype; k record; before_with integer; before_without integer;
 begin
   select * into g from horsegpt.stock_weights w where w.id = p_id;
   if not found then return; end if;
-  select w.id into v_top from horsegpt.stock_weights w where w.stock_id = g.stock_id order by w.weighed_on desc, w.created_at desc limit 1;
   delete from horsegpt.stock_weights w where w.id = p_id;
-  update horsegpt.stock_weights w set was_lb = g.was_lb
-   where w.was_lb = g.weight_lb and w.id = (select n.id from horsegpt.stock_weights n where n.stock_id = g.stock_id and n.created_at > g.created_at order by n.created_at limit 1);
-  if v_top <> p_id then return; end if;
-  select * into m from horsegpt.stock_weights w where w.stock_id = g.stock_id order by w.weighed_on desc, w.created_at desc limit 1;
-  update horsegpt.stock_animals s set weight_lb = case when m.created_at > g.created_at then m.weight_lb else g.was_lb end where s.id = g.stock_id and s.weight_lb = g.weight_lb;
+  before_without := g.was_lb;
+  before_with := case when exists (select 1 from horsegpt.stock_weights o where o.stock_id = g.stock_id and o.created_at < g.created_at and o.weighed_on > g.weighed_on) then g.was_lb else g.weight_lb end;
+  for k in
+    select w.*, not exists (select 1 from horsegpt.stock_weights o where o.stock_id = w.stock_id and o.created_at < w.created_at and o.weighed_on > w.weighed_on) newest
+      from horsegpt.stock_weights w where w.stock_id = g.stock_id and w.created_at > g.created_at order by w.created_at
+  loop
+    if k.was_lb is distinct from before_with then return; end if;
+    update horsegpt.stock_weights w set was_lb = before_without where w.id = k.id;
+    if k.newest and g.weighed_on <= k.weighed_on then before_with := k.weight_lb; end if;
+    if k.newest then before_without := k.weight_lb; end if;
+  end loop;
+  update horsegpt.stock_animals s set weight_lb = before_without where s.id = g.stock_id and s.weight_lb is not distinct from before_with;
 end $$;
 
 -- ---------- Breeding ----------
@@ -463,7 +526,7 @@ returns table (id uuid, stock_id uuid, tag text, kind text, product text, next_d
    order by c.next_due_on, s.tag limit 2000;
 $$;
 
-revoke all on function horsegpt.stock_picked(uuid[], uuid, text), horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid), horsegpt.stock_care_settle(uuid[], uuid[]), horsegpt.stock_weight_drop(uuid),
+revoke all on function horsegpt.stock_picked(uuid[], uuid, text), horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid), horsegpt.stock_care_settle(uuid[], uuid[]), horsegpt.stock_care_label(uuid), horsegpt.stock_care_rehome(uuid[]), horsegpt.stock_care_follow(), horsegpt.stock_weight_drop(uuid),
   horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_care_list_save(text, jsonb), horsegpt.stock_care_list_remove(uuid), horsegpt.stock_weight_add(jsonb, date, uuid),
   horsegpt.stock_due_date(text, date), horsegpt.stock_breeding_add(uuid, jsonb), horsegpt.stock_check_add(uuid, uuid[], jsonb, date, text, uuid), horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid),
   horsegpt.stock_undo(uuid), horsegpt.stock_delete(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) from public, anon, authenticated;

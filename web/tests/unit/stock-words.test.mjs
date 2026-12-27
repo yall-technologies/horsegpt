@@ -74,6 +74,7 @@ test("what the database refuses comes back in plain words, with the limit in it"
   assert.match(stockProblem('duplicate key value violates unique constraint "stock_animals_tag_idx"'), /already an animal with that tag/);
   assert.equal(stockProblem("connection reset"), null);
   assert.doesNotMatch(stockProblem("HG_HERDS_FULL"), /\{n\}/);
+  assert.match(stockProblem("HG_SALE_PRICE"), /Only someone who may see money/);
 });
 
 test("an ad says who is in it, the average weight and the youngest to the oldest", () => {

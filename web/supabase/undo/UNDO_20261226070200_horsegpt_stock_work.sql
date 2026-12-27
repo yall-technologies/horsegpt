@@ -1,4 +1,7 @@
 -- Undo of 20261226070200_horsegpt_stock_work.sql. Put the older web version back first. This removes what members saved in the new parts.
+drop trigger if exists stock_animals_care_follow on horsegpt.stock_animals;
+drop trigger if exists barn_members_care_follow on horsegpt.barn_members;
+drop trigger if exists blocks_care_follow on horsegpt.blocks;
 drop policy if exists stock_care_see on horsegpt.stock_care;
 drop policy if exists stock_care_lists_mine on horsegpt.stock_care_lists;
 drop policy if exists stock_weights_see on horsegpt.stock_weights;
@@ -24,6 +27,9 @@ drop function if exists horsegpt.stock_care_list_remove(uuid);
 drop function if exists horsegpt.stock_care_list_save(text, jsonb);
 drop function if exists horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid);
 drop function if exists horsegpt.stock_care_settle(uuid[], uuid[]);
+drop function if exists horsegpt.stock_care_follow();
+drop function if exists horsegpt.stock_care_rehome(uuid[]);
+drop function if exists horsegpt.stock_care_label(uuid);
 drop function if exists horsegpt.stock_note_add(uuid[], date, text, uuid);
 drop function if exists horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid);
 drop function if exists horsegpt.stock_picked(uuid[], uuid, text);

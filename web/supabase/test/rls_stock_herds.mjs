@@ -100,10 +100,10 @@ await check("a herd takes only its owner's animals, moves pastures, and the team
   await mustFail(`select horsegpt.stock_herd_put($1, $2, false)`, [h, [r.a]], /HG_NOT_FOUND/);
   await db.query(`select horsegpt.stock_herd_move($1, 'Creek', current_date)`, [h]);
   await mustFail(`select horsegpt.stock_herd_move($1, 'creek', current_date)`, [h], /HG_SAME_PLACE/);
-  const m = await one(`select from_place, to_place, head, moved_by from horsegpt.stock_moves`);
+  const m = await one(`select from_place, to_place, head, moved_by from horsegpt.herd_moves`);
   must(m.from_place === "North" && m.to_place === "Creek" && m.head === 2 && m.moved_by === team, JSON.stringify(m));
   await signIn(other);
-  must((await count("stock_herds")) + (await count("stock_moves")) + (await count("stock_herd_animals")) === 0, "a stranger sees none");
+  must((await count("stock_herds")) + (await count("herd_moves")) + (await count("stock_herd_animals")) === 0, "a stranger sees none");
   await mustFail(`select horsegpt.stock_herd_move($1, 'Mine', current_date)`, [h], /HG_NOT_FOUND/);
   await setting("stock_herds_max", 1);
   await signIn(r.owner);

@@ -20,7 +20,7 @@ export const allAnimals = cache(() => readRows<Animal>("stock_animals", (sb, a, 
 export const useSince = (from: string) => readRows<Use>("stock_use_log", (sb, a, b) => sb.from("stock_use_log").select(USE).gte("used_on", from).order("used_on", { ascending: false }).order("id").range(a, b));
 export const allHerds = () => readRows<Herd>("stock_herds", (sb, a, b) => sb.from("stock_herds").select(HERD).order("name").order("id").range(a, b));
 export const herdMembers = () => readRows<Member>("stock_herd_animals", (sb, a, b) => sb.from("stock_herd_animals").select("herd_id,stock_id").order("id").range(a, b));
-export const herdMoves = (herd: string) => readRows<Move>("stock_moves", (sb, a, b) => sb.from("stock_moves").select("id,herd_id,from_place,to_place,head,moved_on").eq("herd_id", herd).order("moved_on", { ascending: false }).order("created_at", { ascending: false }).range(a, b), READ.lines);
+export const herdMoves = (herd: string) => readRows<Move>("herd_moves", (sb, a, b) => sb.from("herd_moves").select("id,herd_id,from_place,to_place,head,moved_on").eq("herd_id", herd).order("moved_on", { ascending: false }).order("created_at", { ascending: false }).range(a, b), READ.lines);
 export const herdChecks = (herd: string) => readRows<HeadCheck>("stock_checks", (sb, a, b) => sb.from("stock_checks").select("id,herd_id,checked_on,seen,missing,problems,notes").eq("herd_id", herd).order("checked_on", { ascending: false }).order("created_at", { ascending: false }).range(a, b), READ.lines);
 export const dueCare = (days: number) => readRows<Due>("stock_care_due", (sb) => sb.rpc("stock_care_due", { p_days: days }), READ.page);
 /** Animals whose medicine is not out yet. */

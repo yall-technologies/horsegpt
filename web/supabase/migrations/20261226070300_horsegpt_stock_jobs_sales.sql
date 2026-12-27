@@ -207,7 +207,7 @@ begin
   return v_id;
 end $$;
 
--- Follows the ad: sold marks the animals still here sold and splits the price between them. One that died or was sold on its own gets no share. Withdrawn or expired takes For sale off.
+-- Follows the ad: sold marks the animals still here sold and splits the price between those it marked. One that died or was sold on its own gets no share. Withdrawn or expired takes For sale off.
 create or replace function horsegpt.stock_ad_follow()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -218,7 +218,7 @@ begin
       insert into horsegpt.stock_costs (stock_id, owner_id, listing_id, money_in, kind, cents, on_date, notes, batch_id)
       select x.stock_id, x.owner_id, new.id, true, 'Sale', new.price_cents / x.n + case when x.i <= new.price_cents % x.n then 1 else 0 end, current_date, left('Sold on the Marketplace: ' || new.title, 300), new.id
         from (select a.stock_id, a.owner_id, count(*) over () n, row_number() over (order by a.id) i from horsegpt.stock_ads a join horsegpt.stock_animals s on s.id = a.stock_id
-               where a.listing_id = new.id and s.status = 'sold' and not exists (select 1 from horsegpt.stock_costs c where c.stock_id = s.id and c.money_in)) x
+               where a.listing_id = new.id and s.status = 'sold' and a.was_status is not null) x
       on conflict (batch_id, stock_id) do nothing;
     end if;
   elsif new.status in ('withdrawn', 'expired') and old.status not in ('withdrawn', 'expired') then

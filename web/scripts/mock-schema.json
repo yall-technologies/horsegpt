@@ -2572,6 +2572,18 @@
    "active",
    "updated_at"
   ],
+  "herd_moves": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "herd_id",
+   "from_place",
+   "to_place",
+   "head",
+   "moved_on",
+   "moved_by",
+   "created_at"
+  ],
   "herdbook_animals": [
    "id",
    "owner_id",
@@ -6067,18 +6079,6 @@
    "calendar_event_id",
    "created_at",
    "updated_at"
-  ],
-  "stock_moves": [
-   "id",
-   "owner_id",
-   "barn_id",
-   "herd_id",
-   "from_place",
-   "to_place",
-   "head",
-   "moved_on",
-   "moved_by",
-   "created_at"
   ],
   "stock_sheet_reads": [
    "id",
@@ -24956,6 +24956,26 @@
     ]
    }
   ],
+  "stock_care_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_care_label": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "stock_care_list_remove": [
    {
     "args": [
@@ -24980,6 +25000,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "stock_care_rehome": [
+   {
+    "args": [
+     "p_stock"
+    ],
+    "required": [
+     "p_stock"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "stock_care_settle": [

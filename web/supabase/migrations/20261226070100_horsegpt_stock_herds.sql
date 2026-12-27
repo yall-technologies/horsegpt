@@ -99,7 +99,7 @@ create table if not exists horsegpt.stock_herd_animals (
 create index if not exists stock_herd_animals_stock_idx on horsegpt.stock_herd_animals (stock_id);
 comment on table horsegpt.stock_herd_animals is 'Which animals are in which herd. An animal can be in more than one.';
 
-create table if not exists horsegpt.stock_moves (
+create table if not exists horsegpt.herd_moves (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users (id) on delete cascade,
   barn_id uuid references horsegpt.profiles (id) on delete set null,
@@ -111,11 +111,11 @@ create table if not exists horsegpt.stock_moves (
   moved_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index if not exists stock_moves_herd_idx on horsegpt.stock_moves (herd_id, moved_on desc);
-create index if not exists stock_moves_owner_idx on horsegpt.stock_moves (owner_id);
-create index if not exists stock_moves_barn_idx on horsegpt.stock_moves (barn_id) where barn_id is not null;
-create index if not exists stock_moves_by_idx on horsegpt.stock_moves (moved_by);
-comment on table horsegpt.stock_moves is 'Each time a herd moved to another pasture or pen: when, from where, to where and how many.';
+create index if not exists herd_moves_herd_idx on horsegpt.herd_moves (herd_id, moved_on desc);
+create index if not exists herd_moves_owner_idx on horsegpt.herd_moves (owner_id);
+create index if not exists herd_moves_barn_idx on horsegpt.herd_moves (barn_id) where barn_id is not null;
+create index if not exists herd_moves_by_idx on horsegpt.herd_moves (moved_by);
+comment on table horsegpt.herd_moves is 'Each time a herd moved to another pasture or pen: when, from where, to where and how many.';
 
 create table if not exists horsegpt.stock_sheet_reads (
   id uuid primary key default gen_random_uuid(),
@@ -137,16 +137,16 @@ alter table horsegpt.stock_herds enable row level security;
 alter table horsegpt.stock_herds force row level security;
 alter table horsegpt.stock_herd_animals enable row level security;
 alter table horsegpt.stock_herd_animals force row level security;
-alter table horsegpt.stock_moves enable row level security;
-alter table horsegpt.stock_moves force row level security;
+alter table horsegpt.herd_moves enable row level security;
+alter table horsegpt.herd_moves force row level security;
 
 create policy stock_words_mine on horsegpt.stock_words for select to authenticated using (owner_id = (select auth.uid()));
 create policy stock_herds_see on horsegpt.stock_herds for select to authenticated using (owner_id = (select auth.uid()) or horsegpt.stock_right(owner_id, barn_id, 'see'));
 create policy stock_herd_animals_see on horsegpt.stock_herd_animals for select to authenticated using (horsegpt.stock_can(stock_id, 'see'));
-create policy stock_moves_see on horsegpt.stock_moves for select to authenticated using (owner_id = (select auth.uid()) or horsegpt.stock_right(owner_id, barn_id, 'see'));
-revoke all on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.stock_moves from public, anon, authenticated;
-grant select on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.stock_moves to authenticated;
-grant select, insert, update, delete on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.stock_moves to service_role;
+create policy herd_moves_see on horsegpt.herd_moves for select to authenticated using (owner_id = (select auth.uid()) or horsegpt.stock_right(owner_id, barn_id, 'see'));
+revoke all on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.herd_moves from public, anon, authenticated;
+grant select on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.herd_moves to authenticated;
+grant select, insert, update, delete on horsegpt.stock_words, horsegpt.stock_herds, horsegpt.stock_herd_animals, horsegpt.herd_moves to service_role;
 
 -- ---------- Animals ----------
 -- Adds an animal (p_id empty) or saves its details. Someone with the edit right at a barn adds it for the barn's owner.
@@ -187,6 +187,7 @@ begin
 end $$;
 
 -- Marking an animal sold while medicine is still in it needs p_anyway. Someone who may not see health isn't told about a hold: their screen says it isn't shared.
+-- Taking a sold animal back takes its sale price off, so with a price kept it needs the money right too.
 create or replace function horsegpt.stock_status_set(p_ids uuid[], p_status text, p_label text, p_on date, p_note text, p_anyway boolean default false)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_n integer;
@@ -196,6 +197,10 @@ begin
     select count(distinct s.id)::integer into v_n from horsegpt.stock_animals s join horsegpt.stock_care c on c.stock_id = s.id
      where s.id = any (p_ids) and s.status in ('active', 'resting') and c.hold_until >= current_date and horsegpt.stock_right(s.owner_id, s.barn_id, 'edit') and horsegpt.stock_right(s.owner_id, s.barn_id, 'health');
     if v_n > 0 then raise exception 'HG_ON_HOLD: % animals', v_n using errcode = '22023'; end if;
+  end if;
+  if p_status <> 'sold' and exists (select 1 from horsegpt.stock_animals s join horsegpt.stock_costs c on c.stock_id = s.id and c.money_in
+       where s.id = any (p_ids) and s.status = 'sold' and horsegpt.stock_right(s.owner_id, s.barn_id, 'edit') and not horsegpt.stock_right(s.owner_id, s.barn_id, 'money')) then
+    raise exception 'HG_SALE_PRICE' using errcode = '42501';
   end if;
   update horsegpt.stock_animals s set status = p_status, status_label = nullif(btrim(p_label), ''), status_on = coalesce(p_on, current_date), status_note = nullif(btrim(p_note), ''),
          for_sale = s.for_sale and p_status in ('active', 'resting')
@@ -278,7 +283,7 @@ begin
   if not found or not horsegpt.stock_right(h.owner_id, h.barn_id, 'log') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if lower(btrim(p_place)) = lower(coalesce(h.place, '')) then raise exception 'HG_SAME_PLACE' using errcode = '22023'; end if;
   select coalesce(h.head_only, count(*)::integer) into v_head from horsegpt.stock_herd_animals m join horsegpt.stock_animals s on s.id = m.stock_id where m.herd_id = p_herd and s.status in ('active', 'resting');
-  insert into horsegpt.stock_moves (owner_id, barn_id, herd_id, from_place, to_place, head, moved_on, moved_by)
+  insert into horsegpt.herd_moves (owner_id, barn_id, herd_id, from_place, to_place, head, moved_on, moved_by)
   values (h.owner_id, h.barn_id, p_herd, h.place, btrim(p_place), v_head, coalesce(p_on, current_date), (select auth.uid())) returning id into v_id;
   update horsegpt.stock_herds x set place = btrim(p_place), updated_at = now() where x.id = p_herd;
   return v_id;
@@ -339,10 +344,10 @@ values
   ('stock_words', 'id', '{id}', 'document_artifact', 'stock_word', null, null, 'owner_id', 'owned_by', true, true, 'A word a member added to a stock list, made a node when first looked up'),
   ('stock_herds', 'id', '{id}', 'herd_or_lot', 'stock_herd', null, null, 'owner_id', 'owned_by', true, true, 'A herd, set or pen of stock, made a node when first looked up'),
   ('stock_herd_animals', 'id', '{id}', 'herd_or_lot', 'stock_herd_animal', null, null, null, 'belongs_to', true, true, 'An animal in a herd, made a node when first looked up'),
-  ('stock_moves', 'id', '{id}', 'herd_or_lot', 'stock_move', null, null, 'owner_id', 'owned_by', true, true, 'A herd moving to another place, made a node when first looked up')
+  ('herd_moves', 'id', '{id}', 'herd_or_lot', 'herd_move', null, null, 'owner_id', 'owned_by', true, true, 'A herd moving to another place, made a node when first looked up')
 on conflict (home_table) do nothing;
 create trigger stock_sheet_reads_node after delete on horsegpt.stock_sheet_reads for each row execute function core.sync_node_trigger();
 create trigger stock_words_node after delete on horsegpt.stock_words for each row execute function core.sync_node_trigger();
 create trigger stock_herds_node after delete on horsegpt.stock_herds for each row execute function core.sync_node_trigger();
 create trigger stock_herd_animals_node after delete on horsegpt.stock_herd_animals for each row execute function core.sync_node_trigger();
-create trigger stock_moves_node after delete on horsegpt.stock_moves for each row execute function core.sync_node_trigger();
+create trigger herd_moves_node after delete on horsegpt.herd_moves for each row execute function core.sync_node_trigger();

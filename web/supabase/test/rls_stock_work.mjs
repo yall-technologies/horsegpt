@@ -133,7 +133,7 @@ await check("a bill is one line in Money, the shares add up, and only those who 
 await check("one tap never touches more than the Admin limit, and nobody writes the tables directly", async () => {
   const r = await ranch(); await setting("stock_batch_max", 1); await signIn(r.owner);
   await mustFail(`select horsegpt.stock_note_add($1, current_date, 'x', $2)`, [[r.a, r.b], ref()], /HG_TOO_MANY: 1/);
-  for (const t of ["stock_care", "stock_weights", "stock_breeding", "stock_checks", "stock_costs", "stock_care_lists", "stock_herds", "stock_moves"]) await mustFail(`delete from horsegpt.${t}`, [], /permission denied/);
+  for (const t of ["stock_care", "stock_weights", "stock_breeding", "stock_checks", "stock_costs", "stock_care_lists", "stock_herds", "herd_moves"]) await mustFail(`delete from horsegpt.${t}`, [], /permission denied/);
   await mustFail(`select horsegpt.stock_picked($1, null, 'edit')`, [[r.a]], /permission denied/);
   await asOwner();
 });
