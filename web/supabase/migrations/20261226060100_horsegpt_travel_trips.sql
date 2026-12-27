@@ -57,7 +57,7 @@ create table if not exists horsegpt.trip_horses (
 );
 create index if not exists trip_horses_animal_idx on horsegpt.trip_horses (animal_id) where animal_id is not null;
 create index if not exists trip_horses_owner_idx on horsegpt.trip_horses (owner_user) where owner_user is not null;
-comment on table horsegpt.trip_horses is 'Each horse on a trip, the owner''s or somebody else''s, with its feed, pick-up and drop-off, and whether it is loaded or delivered.';
+comment on table horsegpt.trip_horses is 'Each horse on a trip, the owner''s or somebody else''s, with its feed, pick-up and delivery, and whether it is loaded or delivered.';
 
 create table if not exists horsegpt.trip_stops (
   id uuid primary key default gen_random_uuid(),

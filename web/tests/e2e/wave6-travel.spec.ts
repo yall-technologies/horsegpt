@@ -36,8 +36,8 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await expect(page.getByRole("heading", { name: "Fort Worth futurity" })).toBeVisible();
   await expect(page.getByText("Trip saved.")).toBeVisible();
   await expect(page.getByText("3-horse slant")).toBeVisible();
-  await expect(page.getByText(/Older than 12 months/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /USDA APHIS/ })).toHaveAttribute("href", /aphis\.usda\.gov/);
+  await expect(page.getByText(/older than 365 days/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /USDA’s page/ })).toHaveAttribute("href", /aphis\.usda\.gov/);
   await checkA11y(page, "trip");
   await noSideScroll(page);
 
@@ -65,7 +65,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await page.getByRole("button", { name: "Save date" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/Older than 12 months/)).toHaveCount(0);
+  await expect(page.getByText(/older than 365 days/)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Put leave day on my calendar" }).click();
   await expect(page.getByText(/On your calendar: leave for Fort Worth futurity/)).toBeVisible();
@@ -79,7 +79,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await shot(page, info, "travel-hub");
 });
 
-test("post on the hauling board, a second member sees it and asks for a quote, then it's closed", async ({ page, browser }, info) => {
+test("post on the hauling board, a second member sees it and writes to them, then it's closed", async ({ page, browser }, info) => {
   const a = await signUpMember(page, "hauler");
   const town = `Amarillo ${Math.floor(Math.random() * 1e6)}`;
   await page.goto("/travel/haul");
@@ -104,9 +104,12 @@ test("post on the hauling board, a second member sees it and asks for a quote, t
   await expect(post).toBeVisible();
   await expect(post.getByText("Posted by Casey R.")).toBeVisible();
   await checkA11y(p2, "haul");
-  await post.getByRole("button", { name: "Ask for a quote" }).click();
-  await expect(post.getByLabel(/Quote request to/)).toHaveValue(/Could you give me a quote/);
-  await checkA11y(p2, "haul-quote");
+  // One way to ask for a price: the request form. Message is for everything else.
+  await expect(post.getByRole("button", { name: "Ask for a space" })).toBeVisible();
+  await expect(post.getByRole("button", { name: "Ask for a quote" })).toHaveCount(0);
+  await post.getByRole("button", { name: "Message" }).click();
+  await post.getByLabel(/^Message to/).fill("Could you give me a quote for one horse?");
+  await checkA11y(p2, "haul-message");
   await shot(p2, info, "haul-board");
   await post.getByRole("button", { name: "Send" }).click();
   await expect(p2.getByText(/Sent to Casey R\./)).toBeVisible();
@@ -175,7 +178,7 @@ test("add a travel stop: it shows as waiting for review to me, and not to others
   // Once an admin lists it, everyone sees it.
   await sql("update horsegpt.travel_stops set status = 'listed' where name = $1", [name]);
   await p2.reload();
-  await expect(p2.getByText(name)).toBeVisible();
+  await expect(p2.getByRole("heading", { name })).toBeVisible();
   await expect(p2.getByText("Waiting for review")).toHaveCount(0);
   await ctx.close();
 });
@@ -190,8 +193,8 @@ test("roadside help opens with 911, steps and saved emergency contacts", async (
   await page.getByText("Horse down in the trailer").click();
   await expect(page.getByText(/Don't climb in with a struggling horse/)).toBeVisible();
   await page.getByText("Add an emergency contact").click();
-  await page.getByLabel("Name").fill("Barn manager");
-  await page.getByLabel("Phone").fill("555-010-0199");
+  await page.getByLabel("Name", { exact: true }).fill("Barn manager");
+  await page.getByLabel("Phone", { exact: true }).fill("555-010-0199");
   await page.getByRole("button", { name: "Save contact" }).click();
   await expect(page.getByRole("link", { name: /Call Barn manager/ })).toHaveAttribute("href", "tel:5550100199");
   await checkA11y(page, "roadside");

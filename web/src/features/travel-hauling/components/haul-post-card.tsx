@@ -68,7 +68,7 @@ export function HaulPostCard({ p, facts }: { p: HaulPost; facts: BoardFacts }) {
       {p.mine ? <MyPostTools p={p} x={x} today={facts.today} /> : (
         <>
           {facts.canAsk && !full && <HaulAskForm postId={p.id} offer={!room} horses={facts.horses} />}
-          <HaulContact postId={p.id} name={p.authorName} route={route} date={longDate(p.leaveOn)} kind={p.kind} />
+          <HaulContact postId={p.id} name={p.authorName} route={route} date={longDate(p.leaveOn)} kind={p.kind} asksHere={facts.canAsk && !full} />
         </>
       )}
     </Card>

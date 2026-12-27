@@ -1,6 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { sql } from "./helpers";
+import { finishSetup, joinWithCode, setupInvite, sql, uniqueEmail } from "./helpers";
 
 // Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
 export const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -38,4 +38,16 @@ export async function addHorse(email: string, name: string, barnName: string | n
 export const inDays = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
 export async function noSideScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+}
+
+/** A member whose first name nobody else has, so a search finds only them. */
+export async function joinAs(page: Page, first: string) {
+  const letters = Array.from({ length: 6 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+  const email = uniqueEmail(first.toLowerCase()), name = `${first}${letters}`;
+  await joinWithCode(page, await setupInvite(email), email, name, "Sample");
+  await finishSetup(page);
+  return { email, first: name };
+}
+export async function makeAdmin(email: string) {
+  await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [await userId(email)]);
 }

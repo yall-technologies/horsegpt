@@ -6,7 +6,10 @@ import { Button } from "@core/ui";
 import { Note, Submit, useKeepForm } from "./ui";
 
 // Message the person who posted, or ask for a quote with a ready-made message.
-export function HaulContact({ postId, name, route, date, kind }: { postId: string; name: string; route: string; date: string; kind: "have_room" | "need_ride" }) {
+// `asksHere`: the post already has its own "Ask for a space" form, so only the plain message shows.
+export function HaulContact({ postId, name, route, date, kind, asksHere = false }: {
+  postId: string; name: string; route: string; date: string; kind: "have_room" | "need_ride"; asksHere?: boolean;
+}) {
   const { state: s, run, onSubmit, pending } = useKeepForm<FormResult>(contactHaulAction, null);
   const [open, setOpen] = useState<null | "message" | "quote">(null);
   const id = useId();
@@ -25,9 +28,9 @@ export function HaulContact({ postId, name, route, date, kind }: { postId: strin
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={open === "message" ? "primary" : "secondary"} icon="envelope" aria-expanded={open === "message"} onClick={() => setOpen(open === "message" ? null : "message")}>Message</Button>
-        <Button size="sm" variant={open === "quote" ? "primary" : "secondary"} icon="doc" aria-expanded={open === "quote"} onClick={() => setOpen(open === "quote" ? null : "quote")}>
+        {!asksHere && <Button size="sm" variant={open === "quote" ? "primary" : "secondary"} icon="doc" aria-expanded={open === "quote"} onClick={() => setOpen(open === "quote" ? null : "quote")}>
           {kind === "have_room" ? "Ask for a quote" : "Offer a ride"}
-        </Button>
+        </Button>}
       </div>
       {open && (
         <form action={run} onSubmit={onSubmit} className="grid gap-2" key={open}>
