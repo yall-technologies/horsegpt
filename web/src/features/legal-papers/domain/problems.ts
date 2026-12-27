@@ -22,7 +22,7 @@ const WORDS: readonly [RegExp, string | ((detail: string) => string)][] = [
 export function paperProblem(message: string): string | null {
   for (const [test, words] of WORDS) {
     const m = test.exec(message);
-    if (m) return typeof words === "string" ? words : words(m[1]);
+    if (m) return typeof words === "string" ? words : words(m[1] ?? "");
   }
   return null;
 }

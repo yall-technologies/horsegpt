@@ -100,6 +100,7 @@ begin
     select * into d from horsegpt.dealpapers where id = p_id and made_here and owner_id = v_me for update;
     if d.id is null then raise exception 'HG_NOT_FOUND: paper' using errcode = '22023'; end if;
     if d.status = 'signed' or d.off_at is not null then raise exception 'HG_SIGNED: this paper is finished' using errcode = '22023'; end if;
+    if d.sent_at is not null and (not horsegpt.account_active(d.counterparty_id) or horsegpt.blocked_either(d.counterparty_id)) then raise exception 'HG_NO_MEMBER: other side' using errcode = '22023'; end if;
     p_template := d.template_key;
   elsif not (horsegpt.flag_on('app_contracts_legal') and horsegpt.flag_on('papers_library')) then raise exception 'HG_OFF: library' using errcode = '22023';
   else
@@ -110,7 +111,7 @@ begin
   if t.key is null then raise exception 'HG_NOT_FOUND: template' using errcode = '22023'; end if;
   if t.horse = 'none' then p_animal := null; end if;
   -- A horse goes on a paper only when the maker owns it. Somebody else's is described in words by the person who makes the paper.
-  if p_animal is not null and p_animal is distinct from d.horse_uuid and not horsegpt.papers_owns(v_me, p_animal) then raise exception 'HG_NOT_YOURS: horse' using errcode = '42501'; end if;
+  if p_animal is not null and not horsegpt.papers_owns(v_me, p_animal) then raise exception 'HG_NOT_YOURS: horse' using errcode = '42501'; end if;
   for f in select value from jsonb_array_elements(t.fields) loop
     k := f ->> 'key'; v := nullif(btrim(coalesce(p_facts ->> k, '')), '');
     continue when v is null;
@@ -238,3 +239,8 @@ create trigger accounts_papers_left after delete on horsegpt.accounts for each r
 revoke all on function horsegpt.papers_owns(uuid, uuid), horsegpt.papers_count_send(text, uuid), horsegpt.papers_other(text), horsegpt.papers_words(text, jsonb, jsonb), horsegpt.papers_missing(uuid), horsegpt.paper_save(uuid, text, uuid, jsonb), horsegpt.paper_send(uuid, text, text),
   horsegpt.paper_hand_signed(uuid, date), horsegpt.paper_off(uuid), horsegpt.papers_calendar(uuid), horsegpt.papers_guard(), horsegpt.papers_signed(), horsegpt.papers_left() from public, anon, authenticated;
 grant execute on function horsegpt.papers_missing(uuid), horsegpt.paper_save(uuid, text, uuid, jsonb), horsegpt.paper_send(uuid, text, text), horsegpt.paper_hand_signed(uuid, date), horsegpt.paper_off(uuid) to authenticated, service_role;
+
+insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
+  ('legal_sends', 'id', '{id}', 'document_artifact', 'legal_send', null, null, 'by_user', 'belongs_to', true, true, 'One count toward the daily limit on papers sent, made a node when first looked up')
+on conflict (home_table) do nothing;
+create trigger legal_sends_node after delete on horsegpt.legal_sends for each row execute function core.sync_node_trigger();

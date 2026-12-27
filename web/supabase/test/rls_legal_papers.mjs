@@ -42,6 +42,7 @@ await check("only an owner puts a horse on a paper: not its barn, manager, helpe
   await force(`update horsegpt.animals set owner_id = $2 where id = $1`, [w.dash, w.C.id]);
   await as("authenticated", w.O.id);
   await mustFail(`select horsegpt.paper_send($1, $2, $3)`, [p, h, await words(p)], /HG_NOT_YOURS/);
+  await mustFail(`select horsegpt.paper_save($1, null, $2, $3)`, [p, w.dash, JSON.stringify(SALE)], /HG_NOT_YOURS/);
 });
 
 await check("bad blanks are refused and required ones are asked for before sending", async () => {
@@ -146,6 +147,12 @@ await check("a block stops a paper and a plan, and a member can't send one to th
   const p = await save("boarding", w.dash, BOARD);
   await mustFail(`select horsegpt.paper_send($1, $2, $3)`, [p, h, await words(p)], /HG_NO_MEMBER/);
   await mustFail(`select horsegpt.paper_send($1, $2, $3)`, [p, own, await words(p)], /HG_SELF/);
+  await asOwner(); await db.query(`delete from horsegpt.blocks where blocker = $1`, [w.X.id]);
+  await as("authenticated", w.O.id);
+  await send(p, h);
+  await asOwner(); await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [w.X.id, w.O.id]);
+  await as("authenticated", w.O.id);
+  await mustFail(`select horsegpt.paper_save($1, null, $2, $3)`, [p, w.dash, JSON.stringify({ ...BOARD, price: "1" })], /HG_NO_MEMBER/);
 });
 
 await check("when a side deletes their account a signed paper stays for the other, and an open one goes", async () => {

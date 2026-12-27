@@ -22,6 +22,7 @@ import { addMilestoneAction } from "./add-milestone";
 import { writeHorseStoryAction } from "./write-horse-story";
 import { shareHorseCardAction } from "./share-horse-card";
 import { reportHorseMissingAction } from "./report-horse-missing";
+import { draftContractAction } from "./draft-contract";
 import { followHorseAction } from "./follow-horse";
 
 // Everything the member's AI can do in HorseGPT, one file per action in this folder. Each one calls the same
@@ -56,6 +57,7 @@ export const AGENT_ACTIONS = {
   share_horse_card: shareHorseCardAction,
   report_horse_missing: reportHorseMissingAction,
   follow_horse: followHorseAction,
+  draft_contract: draftContractAction,
 } satisfies Record<string, AnyAgentAction>;
 
 export type AgentKey = keyof typeof AGENT_ACTIONS;

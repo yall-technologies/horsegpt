@@ -20,8 +20,14 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('papers_state_signs', true, false, 'Shows each state''s horse liability law and prints its sign.')
 on conflict (key) do nothing;
 
+-- The assistant can start a contract as the member's own draft. It starts off, until its answer test passes.
+insert into horsegpt.ai_tool_registry (tool_key, app_id, risk_tier, enabled, always_on, ai_tools, description, words, pages) values
+  ('papers_draft', 'legal-papers', 'safe_write', false, false, '{draft_contract}', 'Start a horse contract from the library as a private draft', '{contract,contracts,lease,agreement,"bill of sale",release,waiver,consignment,boarding,contrato,contratos,arrendamiento,acuerdo}', '{/deal-papers}')
+on conflict (tool_key) do nothing;
+
 create table if not exists horsegpt.legal_templates (
-  key text primary key check (key ~ '^[a-z][a-z0-9_]{1,49}$'),
+  id uuid primary key default gen_random_uuid(),
+  key text not null unique check (key ~ '^[a-z][a-z0-9_]{1,49}$'),
   name text not null check (char_length(btrim(name)) between 1 and 80),
   summary text not null check (char_length(btrim(summary)) between 1 and 200),
   kind text not null check (kind in ('contract', 'waiver', 'bill_of_sale')),
@@ -38,7 +44,8 @@ create table if not exists horsegpt.legal_templates (
 );
 comment on table horsegpt.legal_templates is 'The contract library. Admin data: change a row, never the code. A changed wording is a draft again until an attorney reads it.';
 create table if not exists horsegpt.legal_notices (
-  state text primary key check (state ~ '^[A-Z]{2}$'),
+  id uuid primary key default gen_random_uuid(),
+  state text not null unique check (state ~ '^[A-Z]{2}$'),
   name text not null check (char_length(name) between 3 and 40),
   cite text check (char_length(cite) <= 200),
   source_url text check (source_url ~ '^https://[^ ]+$' and char_length(source_url) <= 500),
@@ -52,8 +59,8 @@ alter table horsegpt.legal_templates enable row level security;
 alter table horsegpt.legal_templates force row level security;
 alter table horsegpt.legal_notices enable row level security;
 alter table horsegpt.legal_notices force row level security;
-create policy legal_templates_read on horsegpt.legal_templates for select to authenticated using ((enabled or (select horsegpt.is_admin())) and (select horsegpt.is_member()));
-create policy legal_notices_read on horsegpt.legal_notices for select to authenticated using ((select horsegpt.is_member()));
+create policy legal_templates_read on horsegpt.legal_templates for select to authenticated using ((enabled or (select horsegpt.is_admin())) and (select auth.uid()) is not null and (select horsegpt.is_member()));
+create policy legal_notices_read on horsegpt.legal_notices for select to authenticated using ((select auth.uid()) is not null and (select horsegpt.is_member()));
 revoke all on horsegpt.legal_templates, horsegpt.legal_notices from public, anon, authenticated;
 grant select on horsegpt.legal_templates, horsegpt.legal_notices to authenticated;
 grant select, insert, update, delete on horsegpt.legal_templates, horsegpt.legal_notices to service_role;
@@ -250,3 +257,10 @@ begin
 end $$;
 revoke all on function horsegpt.admin_legal_template(text, jsonb, text), horsegpt.admin_legal_notice(text, jsonb, text) from public, anon, authenticated;
 grant execute on function horsegpt.admin_legal_template(text, jsonb, text), horsegpt.admin_legal_notice(text, jsonb, text) to authenticated, service_role;
+
+insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
+  ('legal_templates', 'id', '{id}', 'document_artifact', 'legal_template', null, 'name', null, 'belongs_to', true, true, 'One contract in the library, made a node when first looked up'),
+  ('legal_notices', 'id', '{id}', 'document_artifact', 'legal_notice', null, 'name', null, 'belongs_to', true, true, 'One state''s horse liability law and sign, made a node when first looked up')
+on conflict (home_table) do nothing;
+create trigger legal_templates_node after delete on horsegpt.legal_templates for each row execute function core.sync_node_trigger();
+create trigger legal_notices_node after delete on horsegpt.legal_notices for each row execute function core.sync_node_trigger();

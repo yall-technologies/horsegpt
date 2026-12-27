@@ -34,6 +34,7 @@ import { manifest as ingestion } from "./ingestion";
 import { manifest as invites_affiliates } from "./invites-affiliates";
 import { manifest as knowledge_vaults } from "./knowledge-vaults";
 import { manifest as learn } from "./learn";
+import { manifest as legal_papers } from "./legal-papers";
 import { manifest as marketplace } from "./marketplace";
 import { manifest as messages } from "./messages";
 import { manifest as money } from "./money";
@@ -102,6 +103,7 @@ export const APPS: readonly AppManifest[] = [
   invites_affiliates,
   knowledge_vaults,
   learn,
+  legal_papers,
   marketplace,
   messages,
   money,

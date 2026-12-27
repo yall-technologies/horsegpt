@@ -105,3 +105,8 @@ returns table (id uuid, mine boolean, animal_id uuid, horse text, writer text, g
 $$;
 revoke all on function horsegpt.care_plan_shown(horsegpt.legal_care_plans, uuid), horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) to authenticated, service_role;
+
+insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
+  ('legal_care_plans', 'id', '{id}', 'document_artifact', 'care_plan', null, null, 'owner_id', 'belongs_to', true, true, 'Who takes a horse if something happens to its owner, made a node when first looked up')
+on conflict (home_table) do nothing;
+create trigger legal_care_plans_node after delete on horsegpt.legal_care_plans for each row execute function core.sync_node_trigger();

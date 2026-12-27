@@ -57,7 +57,7 @@ export const SWITCHES = {
   app_yalls_cash_wallet: { table: F, kind: B, owner: "core", whenOff: "Yalls Cash stays off in this app" },
   cash_money_on: { table: F, kind: B, owner: "plans-billing", whenOff: "Members can ask for money and split bills, but nothing can be sent" },
   app_insurance: { table: F, kind: B, owner: "core", whenOff: "Insurance stays hidden" },
-  app_contracts_legal: { table: F, kind: B, owner: "core", whenOff: "Contracts stay hidden" },
+  app_contracts_legal: { table: F, kind: B, owner: "legal-papers", whenOff: "Contracts stay hidden" },
   app_jobs: { table: F, kind: B, owner: "directory-services", whenOff: "Jobs stay hidden" },
   app_wiki: { table: F, kind: B, owner: "learn", whenOff: "Wiki stays hidden" },
   app_news: { table: F, kind: B, owner: "learn", whenOff: "News stays hidden" },
@@ -99,4 +99,7 @@ export const SWITCHES = {
   market_group_boards: { table: F, kind: B, owner: "marketplace", whenOff: "Ads are not shown on group boards" },
   market_minors: { table: F, kind: B, owner: "marketplace", whenOff: "Members under 18 can look and save, not post or offer" },
   market_card_pay: { table: F, kind: B, owner: "marketplace", whenOff: "No card button; buyer pays the seller directly" },
+  papers_library: { table: F, kind: B, owner: "legal-papers", whenOff: "No new contracts; papers already made stay" },
+  papers_care_plans: { table: F, kind: B, owner: "legal-papers", whenOff: "No new care plans; saved ones stay" },
+  papers_state_signs: { table: F, kind: B, owner: "legal-papers", whenOff: "State signs are hidden" },
 } as const satisfies Record<string, PolicySpec>;

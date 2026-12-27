@@ -7,3 +7,4 @@ drop function if exists horsegpt.care_plan_share(uuid, text);
 drop function if exists horsegpt.care_plan_save(uuid, jsonb);
 drop function if exists horsegpt.care_plan_shown(horsegpt.legal_care_plans, uuid);
 drop table if exists horsegpt.legal_care_plans;
+delete from core.node_sources where home_table in ('legal_care_plans');

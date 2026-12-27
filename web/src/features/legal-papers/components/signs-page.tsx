@@ -37,6 +37,6 @@ const OneState = ({ s }: { s: StateSign }) => (
       <div><dt className="text-[14.5px] text-muted">The law</dt><dd data-no-translate={s.cite ? true : undefined}>{s.cite ?? "We haven't found one."}</dd></div>
       {s.checked_on && <div><dt className="text-[14.5px] text-muted">Wording read on</dt><dd>{longDate(s.checked_on)}</dd></div>}
     </dl>
-    {s.source_url && <p className="no-print"><a href={s.source_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-dark underline underline-offset-4"><span>{s.cite ? "Read the law" : "Where we looked"}</span><Icon name="external" size={16} /></a></p>}
+    {s.source_url && <p className="no-print"><a href={s.source_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-dark underline underline-offset-4"><span>{s.cite ? "Read the law" : "Where we looked"}</span><Icon name="arrowRight" size={16} /></a></p>}
   </>
 );

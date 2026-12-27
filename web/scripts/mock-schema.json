@@ -1693,7 +1693,19 @@
    "owner_signed",
    "owner_signed_at",
    "other_signed",
-   "other_signed_at"
+   "other_signed_at",
+   "made_here",
+   "template_key",
+   "facts",
+   "maker_role",
+   "other_role",
+   "draft_wording",
+   "sent_at",
+   "off_at",
+   "hand_signed_on",
+   "starts_on",
+   "ends_on",
+   "notice_on"
   ],
   "delegates": [
    "owner_id",
@@ -3640,6 +3652,36 @@
    "created_at",
    "reverses_tx"
   ],
+  "legal_care_plans": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "guardian_name",
+   "guardian_contact",
+   "backup_name",
+   "backup_contact",
+   "money_cents",
+   "money_where",
+   "care",
+   "wishes",
+   "papers_at",
+   "guardian_id",
+   "shared_at",
+   "answer",
+   "answered_at",
+   "created_at",
+   "updated_at"
+  ],
+  "legal_notices": [
+   "id",
+   "state",
+   "name",
+   "cite",
+   "source_url",
+   "sign_text",
+   "checked_on",
+   "updated_at"
+  ],
   "legal_requests": [
    "id",
    "kind",
@@ -3650,6 +3692,29 @@
    "created_at",
    "handled_at",
    "admin_note"
+  ],
+  "legal_sends": [
+   "id",
+   "by_user",
+   "what",
+   "ref_id",
+   "created_at"
+  ],
+  "legal_templates": [
+   "id",
+   "key",
+   "name",
+   "summary",
+   "kind",
+   "horse",
+   "maker_role",
+   "other_role",
+   "fields",
+   "body",
+   "sort_order",
+   "enabled",
+   "attorney_ok_on",
+   "updated_at"
   ],
   "lent_card_shares": [
    "id",
@@ -7889,6 +7954,38 @@
     ]
    }
   ],
+  "admin_legal_notice": [
+   {
+    "args": [
+     "p_state",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_state",
+     "p",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_legal_template": [
+   {
+    "args": [
+     "p_key",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_link_claims": [
    {
     "args": [
@@ -11107,6 +11204,117 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "care_plan_answer": [
+   {
+    "args": [
+     "p_plan",
+     "p_yes"
+    ],
+    "required": [
+     "p_plan",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "care_plan_drop": [
+   {
+    "args": [
+     "p_plan"
+    ],
+    "required": [
+     "p_plan"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "care_plan_save": [
+   {
+    "args": [
+     "p_animal",
+     "p"
+    ],
+    "required": [
+     "p_animal",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "care_plan_share": [
+   {
+    "args": [
+     "p_plan",
+     "p_handle"
+    ],
+    "required": [
+     "p_plan",
+     "p_handle"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "care_plan_shown": [
+   {
+    "args": [
+     "p",
+     "p_user"
+    ],
+    "required": [
+     "p",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "care_plan_unshare": [
+   {
+    "args": [
+     "p_plan"
+    ],
+    "required": [
+     "p_plan"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "care_plans_mine": [
+   {
+    "args": [
+     "p_plan"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mine",
+     "animal_id",
+     "horse",
+     "writer",
+     "guardian_member",
+     "guardian_name",
+     "guardian_contact",
+     "backup_name",
+     "backup_contact",
+     "money_cents",
+     "money_where",
+     "care",
+     "wishes",
+     "papers_at",
+     "shared_at",
+     "answer",
+     "still_owner",
+     "updated_at"
+    ]
    }
   ],
   "care_record_add": [
@@ -21752,6 +21960,20 @@
     "type": "text"
    }
   ],
+  "paper_hand_signed": [
+   {
+    "args": [
+     "p_paper",
+     "p_on"
+    ],
+    "required": [
+     "p_paper",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "paper_line_is_horse_fact": [
    {
     "args": [
@@ -21764,6 +21986,156 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "paper_off": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "paper_save": [
+   {
+    "args": [
+     "p_id",
+     "p_template",
+     "p_animal",
+     "p_facts"
+    ],
+    "required": [
+     "p_id",
+     "p_template",
+     "p_animal",
+     "p_facts"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "paper_send": [
+   {
+    "args": [
+     "p_paper",
+     "p_handle",
+     "p_words"
+    ],
+    "required": [
+     "p_paper",
+     "p_handle",
+     "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "papers_calendar": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "papers_count_send": [
+   {
+    "args": [
+     "p_what",
+     "p_ref"
+    ],
+    "required": [
+     "p_what",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "papers_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "papers_left": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "papers_missing": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "papers_other": [
+   {
+    "args": [
+     "p_handle"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "papers_owns": [
+   {
+    "args": [
+     "p_user",
+     "p_animal"
+    ],
+    "required": [
+     "p_user",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "papers_signed": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "papers_words": [
+   {
+    "args": [
+     "p_body",
+     "p_fields",
+     "p_facts"
+    ],
+    "required": [
+     "p_body",
+     "p_fields",
+     "p_facts"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "papertrail_save_format": [

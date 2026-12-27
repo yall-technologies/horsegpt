@@ -9,6 +9,8 @@ export const MEMBERS_READ = [
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
   "visibility_defaults",
+  // DealPapers' list of each state's horse liability law. No member's data.
+  "legal_notices",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
@@ -44,6 +46,7 @@ export const OPENED_BY = {
   learn_courses: { status: ["published"] },
   learn_patterns: { status: ["published"] },
   learn_videos: { status: ["published"] },
+  legal_templates: { enabled: [true] },
   listings: { status: ["active"] },
   news_sources: { status: ["ok"] },
   open_ag_web_finds: { verified: [true] },
