@@ -2,7 +2,7 @@ playbook: ai-rule-change
 playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
 subject:
   kind: pr
-  ref: claude/project-thread-o1uoru
+  ref: claude/project-thread-24ymh8
 roadmap_item: S-6-11-04
 steps:
   AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "One new action, draft_contract: starts a contract from the library as a private draft, with only what the member said, and Undo deletes it. It never sends or signs, and it starts switched off"}]}

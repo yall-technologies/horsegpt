@@ -2,7 +2,7 @@ playbook: db-change
 playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
 subject:
   kind: pr
-  ref: claude/project-thread-o1uoru
+  ref: claude/project-thread-24ymh8
 roadmap_item: S-6-11-04
 steps:
   DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://docs.google.com/document/d/1kcF8-GfMonIKl_Xub-yyl7wjIj_85_p1PoZLVlH31fY part GX-10"}]}

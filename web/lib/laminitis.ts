@@ -63,6 +63,10 @@ export function footFlags(today: FootLog, yesterday?: FootLog): FootNote[] {
   return out;
 }
 
+export const FEET_CALM = "Nothing stronger or warmer than normal in what was checked.";
+/** The feet a check left out or only half read, so a calm result never speaks for them. */
+export const feetLeftOut = (log: FootLog) => FEET.filter((f) => !log[f.key]?.pulse || !log[f.key]?.heat).map((f) => f.label);
+
 // ---------------------------------------------------------------- grazing risk helper
 export type GrazeInput = {
   month: number;            // 1 to 12

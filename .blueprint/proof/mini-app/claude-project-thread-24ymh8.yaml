@@ -2,7 +2,7 @@ playbook: mini-app
 playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
-  ref: claude/project-thread-o1uoru
+  ref: claude/project-thread-24ymh8
 roadmap_item: S-6-11-04
 steps:
   MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start 2026-12-27 11:51 UTC: main, the branch and its last commits, pull request 169, the newest Handoffs rows and the roadmap list in the repository were read"}]}

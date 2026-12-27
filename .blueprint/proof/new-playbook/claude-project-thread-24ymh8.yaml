@@ -2,7 +2,7 @@ playbook: new-playbook
 playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
 subject:
   kind: pr
-  ref: claude/project-thread-o1uoru
+  ref: claude/project-thread-24ymh8
 roadmap_item: S-6-11-04
 steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process or playbook file is changed. This record is needed because Marketplace, which this branch is built on, changes .blueprint/dead-ends.yaml; it falls away once Marketplace is on main"}]}

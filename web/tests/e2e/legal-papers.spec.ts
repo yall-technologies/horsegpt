@@ -1,61 +1,13 @@
-import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
+import { signUpMember, sql } from "./helpers";
+import { idIn, look, newHorse, newPaper, newPlan, openUntil, other, paperRow, pick, prints, setSwitch, twice, userId } from "./legal-papers-helpers";
 
-// DealPapers: a contract from the library filled in, sent and signed by both sides, a printed copy, care plans, state signs and Admin's library.
+// DealPapers: a contract from the library filled in, sent and signed by both sides, a printed copy, state signs and Admin's library. Care plans: legal-care-plans.spec.ts.
 // Runs against a local Supabase with every migration. Every step is checked in the database.
 test.setTimeout(180_000);
 test.use({ actionTimeout: 15_000 });
-
-type One = { id: string };
-const userId = async (email: string) => (await sql<One>("select id from auth.users where email = $1", [email]))[0].id;
-const newHorse = async (owner: string) => (await sql<One>("insert into horsegpt.animals (owner_id, name, barn_name, sex, breed, color, foal_year) values ($1, 'Sample Dusty Rose', 'Dusty', 'mare', 'Quarter Horse', 'Bay', 2018) returning id", [owner]))[0].id;
-const setSwitch = (key: string, on: boolean) => sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]);
-/** The app keeps a switch for a few seconds, so open the page again until it shows. */
-const openUntil = (page: Page, path: string, shows: () => Promise<void>) => expect(async () => { await page.goto(path, { waitUntil: "networkidle" }); await shows(); }).toPass({ timeout: 60_000 });
-const paperRow = async (id: string) => (await sql<{ status: string; owner_signed: string | null; other_signed: string | null; sent: boolean; off: boolean; hand: string | null; horse_uuid: string | null; body: string }>(
-  "select status, owner_signed, other_signed, sent_at is not null sent, off_at is not null off, hand_signed_on::text hand, horse_uuid, body from horsegpt.dealpapers where id = $1", [id]))[0];
-const planRow = async (id: string) => (await sql<{ guardian_id: string | null; answer: string | null; money_cents: number | null; care: string | null }>("select guardian_id, answer, money_cents::int, care from horsegpt.legal_care_plans where id = $1", [id]))[0];
-const idIn = (page: Page) => page.url().split("/").pop()!;
-
-const SALE = { maker_name: "Olive Sample", other_name: "Xavi Sample", horse: "Dusty, bay mare", price: "450000", sale_on: "2027-01-20", paid: "Check at pickup", known: "Cribs a little", state: "Texas" };
-/** A paper or plan made the way the app does it, as that member. */
-async function asMember(user: string, call: string, params: unknown[]): Promise<string> {
-  const [r] = await sql<One>(`with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', $1::text, 'role', 'authenticated')::text, true) c) select ${call} as id from me`, [user, ...params]);
-  return r.id;
-}
-const newPaper = (owner: string, horse: string | null) => asMember(owner, "horsegpt.paper_save(null, 'bill_of_sale', $2::uuid, $3::jsonb)", [horse, JSON.stringify(SALE)]);
-const newPlan = (owner: string, horse: string) => asMember(owner, "horsegpt.care_plan_save($2::uuid, $3::jsonb)", [horse, JSON.stringify({ guardian_name: "Sam Sample", care: "Hay twice a day" })]);
-
-async function other(browser: Browser, tag: string) {
-  const ctx = await browser.newContext({ ...(test.info().project.use as BrowserContextOptions), baseURL: test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000" });
-  const page = await ctx.newPage();
-  const id = await userId(await signUpMember(page, tag));
-  // A name of their own, so the member search finds just them.
-  const last = `Sample${id.replace(/[^a-z]/g, "").slice(0, 6)}`;
-  await sql("update horsegpt.accounts set first_name = 'Xavi', last_name = $2 where user_id = $1", [id, last]);
-  return { ctx, page, id, last };
-}
-async function pick(page: Page, label: string, last: string) {
-  await page.getByLabel(label).fill(last);
-  await page.getByRole("list", { name: "Members found" }).getByRole("button").first().click();
-  await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
-}
-const twice = async (page: Page, ...names: [string, string]) => { for (const name of names) await page.getByRole("button", { name, exact: true }).click(); };
-/** Printed, only the paper, plan or sign is on the page. */
-async function prints(page: Page, sheet: string, name: string) {
-  await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("article", { name: sheet })).toBeVisible();
-  for (const other of [page.getByRole("button", { name: /^Print this/, includeHidden: true }), page.getByRole("heading", { level: 1, includeHidden: true }), page.locator("header, nav"), page.getByRole("region", { name: "Add your cell number", includeHidden: true })]) if (await other.count()) await expect(other.first()).not.toBeVisible();
-  await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
-  await page.emulateMedia({ media: null });
-}
-async function look(page: Page, name: string) {
-  await checkA11y(page, name);
-  await checkFits(page, name);
-  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
-}
 
 test("from a horse's page: fill a bill of sale, send it, change it, and both sides sign", async ({ page, browser }) => {
   const x = await other(browser, "paperbuyer");
@@ -187,64 +139,6 @@ test("more papers than one page holds: older ones are a press away", async ({ pa
   await look(page, "papers-older");
   await page.getByRole("link", { name: "Newer papers" }).click();
   await expect(list).toHaveCount(100);
-});
-
-test("write a care plan, share it, get a yes, stop sharing and delete it", async ({ page, browser }) => {
-  const x = await other(browser, "planfriend");
-  const me = await userId(await signUpMember(page, "planwriter"));
-  await page.goto("/deal-papers/care-plans", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "No care plans yet" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Go to your horses" })).toBeVisible();
-  const horse = await newHorse(me);
-  await page.reload({ waitUntil: "networkidle" });
-  await page.getByLabel("Horse", { exact: true }).selectOption(horse);
-  await page.getByLabel("Who takes the horse").fill("Xavi Sample");
-  await page.getByLabel("Money set aside ($)").fill("plenty");
-  await page.getByLabel("Daily care").fill("Hay twice a day");
-  await look(page, "plans-new");
-  await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("Write a dollar amount, like 1,250 or 1250.50, here:")).toBeVisible();
-  await expect(page.getByLabel("Daily care")).toHaveValue("Hay twice a day");
-  await page.getByLabel("Money set aside ($)").fill("2,500");
-  await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByRole("article", { name: "The plan" })).toContainText("$2,500.00");
-  const id = idIn(page);
-  await x.page.goto(`/deal-papers/care-plans/${id}`, { waitUntil: "networkidle" });
-  await expect(x.page.getByRole("heading", { name: "Plan not found" })).toBeVisible();
-  await pick(page, "The person who takes the horse", x.last);
-  await page.getByRole("button", { name: "Share this plan" }).click();
-  await expect.poll(async () => (await planRow(id)).guardian_id).toBe(x.id);
-  await expect(page.getByText("Waiting for an answer")).toBeVisible();
-  await look(page, "plan-shared");
-  await prints(page, "The plan", "print-plan");
-  await x.page.goto("/deal-papers/care-plans", { waitUntil: "networkidle" });
-  await x.page.getByRole("list", { name: "Shared with you" }).getByRole("link").click();
-  await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay twice a day");
-  await look(x.page, "plan-guardian");
-  await twice(x.page, "Yes, I'll take the horse", "Yes, tell them");
-  await expect.poll(async () => (await planRow(id)).answer).toBe("yes");
-  await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByText("They said yes")).toBeVisible();
-  await page.getByText("Change the plan", { exact: true }).click();
-  await expect(page.getByText("the person named is told and answers again")).toBeVisible();
-  await page.getByLabel("Daily care").fill("Hay three times a day");
-  await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect.poll(async () => (await planRow(id)).care).toBe("Hay three times a day");
-  // the yes was to the old words, so the plan waits for a new one
-  expect((await planRow(id)).answer).toBeNull();
-  await expect(page.getByText("Waiting for an answer")).toBeVisible();
-  await x.page.reload({ waitUntil: "networkidle" });
-  await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay three times a day");
-  await expect(x.page.getByRole("button", { name: "Yes, I'll take the horse" })).toBeVisible();
-  await twice(page, "Stop sharing", "Yes, stop sharing");
-  await expect.poll(async () => (await planRow(id)).guardian_id).toBeNull();
-  await x.page.reload({ waitUntil: "networkidle" });
-  await expect(x.page.getByRole("heading", { name: "Plan not found" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Share this plan" })).toBeVisible();
-  await twice(page, "Delete this plan", "Yes, delete it");
-  await expect(page).toHaveURL(/\/care-plans$/);
-  expect(await sql("select 1 from horsegpt.legal_care_plans where id = $1", [id])).toHaveLength(0);
-  await x.ctx.close();
 });
 
 test("state signs: the checked words print, a state without them says so, and never that no sign is needed", async ({ page }) => {
