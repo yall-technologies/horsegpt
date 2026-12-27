@@ -106,6 +106,15 @@ await check("photos of a visit or a request open only for the people in it", asy
   same([await opens(b.owner, ofAsk), await opens(me, ofAsk), await opens(stranger, ofAsk), await opens(rival.owner, ofAsk)], [true, true, false, false], "a request");
 });
 
+await check("a photo's address has to be a plain one, on a page, a visit and a request", async () => {
+  const b = await business(KIND), me = await person(), c = await client(b.id, me, "Sample Client");
+  const bad = (who) => `${who}/../${b.owner}/x.jpg`, web = (who) => `${who}/%2e%2e/x.jpg`;
+  for (const make of [bad, web]) {
+    await enter(b.owner); await mustFail("select horsegpt.biz_put($1, 'photo', $2)", [b.id, JSON.stringify({ path: make(b.owner) })], /check constraint/);
+    await mustFail("select horsegpt.biz_workbook_save($1, $2)", [b.id, JSON.stringify({ client: c, kind: KIND, horse_name: "Sample Horse", answers: {}, photos: [make(b.owner)] })], /check constraint/);
+    await enter(me); await mustFail("select horsegpt.biz_ask_send($1)", [JSON.stringify({ what: "Reset two horses", city: "Sampleton", state: "TX", pages: [b.id], photos: [make(me)] })], /check constraint/);
+  }
+});
 await check("a request open to every pro nearby shows its photos to those pros only", async () => {
   const [near, vet, me] = [await business(), await business("vet"), await person()];
   const photo = await file(`${me}/directory/open.jpg`);
