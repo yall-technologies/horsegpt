@@ -2,6 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_horse_health.mjs   (links and asks: rls_horse_health_links.mjs)
 import { check, db, mustFail, as, finish } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, ok, one, rows, world } from "./harness/barn_care-helpers.mjs";
+import { WITHDRAWALS } from "../../lib/withdrawal.ts";
 import { add, audience, enter, flag, force, sees, setting } from "./harness/horse-health-helpers.mjs";
 
 const nextYear = "(current_date + 300)::text";
@@ -229,7 +230,9 @@ await check("lists: members read, only admins change, and a new kind can be save
   const w = await world(), row = ["kind", "sample_scan", "Sample scan", { area: "health", kind: "sample_scan", tab: "vet", fields: ["findings"] }];
   await enter(w.O);
   ok(await cnt("select count(*) n from horsegpt.health_lists") > 80, "members read");
-  eq(await cnt("select count(*) n from horsegpt.health_lists where list = 'withdrawal' and checked_on is distinct from '2026-12-04'"), 0, "drug times carry the day the page was read, as lib/withdrawal.ts does");
+  eq(await cnt("select count(*) n from horsegpt.health_lists where list = 'withdrawal' and checked_on is distinct from case key when 'cetirizine' then date '2026-12-27' else date '2026-12-04' end"), 0, "drug times carry the day the page was read, as lib/withdrawal.ts does");
+  const drugs = (await db.query("select key, label, (data ->> 'days')::int as days, data -> 'match' as match, data ->> 'note' as note from horsegpt.health_lists where list = 'withdrawal' order by sort")).rows;
+  eq(JSON.stringify(drugs), JSON.stringify(WITHDRAWALS.map((d) => ({ key: d.key.replace(/-/g, "_"), label: d.label, days: d.days, match: d.match, note: d.note ?? null }))), "the database's drug times are the ones in lib/withdrawal.ts");
   await mustFail("insert into horsegpt.health_lists (list, key, label, data) values ($1, $2, $3, $4)", row, /row-level security/);
   eq((await db.query("update horsegpt.health_lists set label = 'x'")).rowCount, 0, "member changed a list");
   await enter(w.AD); await db.query("insert into horsegpt.health_lists (list, key, label, data) values ($1, $2, $3, $4)", row);

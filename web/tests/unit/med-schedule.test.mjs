@@ -78,6 +78,19 @@ test("every template has a source with a link and a checked note; adequan fills 
   assert.match(templateDefaults(templateByKey("regumate")).notes, /gloves/);
 });
 
+test("cetirizine: allowed by USEF since July 27, 2026, so no wait; hydroxyzine still waits 10 days", () => {
+  for (const name of ["Cetirizine", "Zyrtec", "cetirizine HCl 10 mg tablets", "Cetirizine (Zyrtec)"]) {
+    const c = clearance(name, "2026-12-27", "2026-12-27");
+    assert.equal(c.clear, true, name); assert.match(c.message, /allowed it in competition since July 27, 2026/);
+  }
+  assert.match(clearance("Zyrtec", null, "2026-12-27").message, /allowed/);
+  for (const name of ["Hydroxyzine", "Atarax", "hydroxyzine and cetirizine"]) assert.equal(clearance(name, "2026-12-27", "2026-12-27").daysLeft, 10, name);
+});
+
+test("a mix that holds more than the allowed medicine is never called clear", () => {
+  for (const name of ["Zyrtec-D", "Zyrtec D 12 hour", "cetirizine/pseudoephedrine", "cetirizine + dexamethasone"]) assert.equal(clearance(name, "2026-12-01", "2026-12-27").message, ASK_YOUR_VET, name);
+});
+
 test("withdrawal: USEF detection times", () => {
   assert.equal(findWithdrawal("Bute paste").key, "phenylbutazone");
   assert.equal(findWithdrawal("Banamine").key, "flunixin");
