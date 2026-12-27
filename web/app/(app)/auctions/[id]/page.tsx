@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { after } from "next/server";
 import { confirmCardHold, releaseCardHolds } from "@features/plans-billing/server";
+import { auctionExtras } from "@features/marketplace/server";
 import { auctionLots, getAuction, myCardHold, serverNow } from "@/lib/data/auctions";
 import { getTz } from "@core/config/tz";
-import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT, phaseOf } from "@/lib/sales/auction";
+import { NO_PAYMENT_TEXT, overtimeText, phaseOf } from "@/lib/sales/auction";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -30,6 +31,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
     return <EmptyState className="mt-4" icon="clock" title={state === "missing" ? "Online auctions aren't switched on yet" : "No sale here"}
       body={state === "missing" ? "They open once the backend is switched on." : "It may have been cancelled, or the link is wrong."} action={{ label: "See online auctions", href: "/auctions" }} />;
   }
+  const extras = await auctionExtras(a.id);
   const now = serverNow();
   const phase = phaseOf(a, now);
   const isHost = a.host_id === me;
@@ -52,19 +54,21 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
         <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2">Reserve prices couldn&apos;t be saved yet, so these lots have no reserve. Withdraw a lot before it sells if the price is too low.</p>
       )}
       {a.description && <p className="max-w-prose">{a.description}</p>}
+      {extras.video && <p><a href={extras.video} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">Watch the sale video</a></p>}
 
       {lots.state === "error" ? <ErrorState title="The lots didn't load" body="Bids already placed still count. Try again in a minute." />
         : lots.state === "missing" ? <EmptyState icon="clock" title="Bidding isn't switched on yet" body="The lots show here once it is." action={{ label: "Back to Online auctions", href: "/auctions" }} />
         : !lots.rows.length ? <EmptyState icon="horse" title="No lots in this sale yet" body={isHost ? "Add lots from your active listings." : "Lots appear when the host adds them."} action={isHost ? { label: "Post a listing", href: "/market/new" } : { label: "See other sales", href: "/auctions" }} />
         : <LotsBoard auctionId={a.id} initial={lots.rows} canBid={!isHost && phase === "live"} whyNot={whyNot} serverNow={now}
           openLot={/^\d{1,4}$/.test(sp.lot ?? "") ? Number(sp.lot) : null} presetBid={/^\d{1,8}$/.test(sp.bid ?? "") ? sp.bid! : null}
-          presetTop={/^\d{1,8}$/.test(sp.top ?? "") ? sp.top! : null} cardHold={hold} holdMissed={Boolean(sp.hold && hold && !hold.held)} />}
+          presetTop={/^\d{1,8}$/.test(sp.top ?? "") ? sp.top! : null} cardHold={hold} holdMissed={Boolean(sp.hold && hold && !hold.held)} overtime={extras.overtime} deals={extras.deals} />}
 
       <Card tone="cream" className="grid gap-2 text-[15.5px]">
         <h2 className="text-[17px]">How bidding works</h2>
         <ul className="grid list-disc gap-1 pl-5">
           <li>Each bid is a binding offer to buy at that price if you win, under the terms below.</li>
-          <li>{ANTI_SNIPE_TEXT} Each lot closes on its own clock.</li>
+          {extras.overtime > 0 && <li>{overtimeText(extras.overtime)}</li>}
+          <li>Each lot closes on its own clock.</li>
           {hold && <li>Your first bid in a sale needs a {usd(hold.cents)} hold on your card. It isn&apos;t a charge, and it is let go when the sale ends.</li>}
           <li>A top bid lets the system bid for you, one step at a time, only as needed.</li>
           <li>Reserve: if a lot doesn&apos;t reach the seller&apos;s reserve, it doesn&apos;t sell.</li>

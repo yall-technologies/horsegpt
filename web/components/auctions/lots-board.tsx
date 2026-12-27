@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { bidAction, holdCardAction, refreshLots, type BidState } from "@/app/(app)/auctions/actions";
 import type { CardHold, Lot } from "@/lib/data/auctions";
-import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT, countdown, inSnipeWindow, isOpen, nextMinimum, standingOf } from "@/lib/sales/auction";
+import { NO_PAYMENT_TEXT, countdown, inSnipeWindow, isOpen, nextMinimum, overtimeText, standingOf } from "@/lib/sales/auction";
 import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
@@ -18,8 +18,8 @@ const POLL_MS = 5000;
 
 // The lots of one online sale. Countdowns tick every second on the phone. A new price arrives the moment it is bid; the page
 // also asks every 5 seconds while it is open and visible, in case the live line drops, and right after a bid. Bidding opens a confirm sheet.
-export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openLot = null, presetBid = null, presetTop = null, cardHold = null, holdMissed = false }: {
-  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number; openLot?: number | null; presetBid?: string | null; presetTop?: string | null; cardHold?: CardHold | null; holdMissed?: boolean;
+export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openLot = null, presetBid = null, presetTop = null, cardHold = null, holdMissed = false, overtime, deals }: {
+  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number; openLot?: number | null; presetBid?: string | null; presetTop?: string | null; cardHold?: CardHold | null; holdMissed?: boolean; overtime: number; deals: Record<string, string>;
 }) {
   const [lots, setLots] = useState(initial);
   const [skew] = useState(() => serverNow - Date.now()); // trust the server clock for countdowns
@@ -71,18 +71,18 @@ export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openL
     <>
       {stale && <p role="status" className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">Lost touch with the sale for a moment. Prices may be a few seconds old; it keeps trying.</p>}
       <ol className="grid gap-3 md:grid-cols-2" aria-label="Lots">
-        {lots.map((l) => <LotCard key={l.lot_id} lot={l} now={now} canBid={canBid} whyNot={whyNot} onBid={() => setBidding(l)} />)}
+        {lots.map((l) => <LotCard key={l.lot_id} lot={l} now={now} overtime={overtime} deal={deals[l.lot_id] ?? null} canBid={canBid} whyNot={whyNot} onBid={() => setBidding(l)} />)}
       </ol>
-      <BidSheet lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} preset={preset} presetMax={presetMax} holdMissed={holdMissed} auctionId={auctionId} hold={hold}
+      <BidSheet overtime={overtime} lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} preset={preset} presetMax={presetMax} holdMissed={holdMissed} auctionId={auctionId} hold={hold}
         onHold={(held) => setHold((h) => (h ? { ...h, held } : h))} onClose={() => { setBidding(null); setPreset(null); setPresetMax(""); }} onDone={afterBid} />
     </>
   );
 }
 
-function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number; canBid: boolean; whyNot: string | null; onBid: () => void }) {
+function LotCard({ lot: l, now, canBid, whyNot, onBid, overtime, deal }: { overtime: number; deal: string | null; lot: Lot; now: number; canBid: boolean; whyNot: string | null; onBid: () => void }) {
   const open = isOpen(l, now);
   const standing = standingOf(l);
-  const snipe = open && inSnipeWindow(l.ends_at, now);
+  const snipe = open && overtime > 0 && inSnipeWindow(l.ends_at, now, overtime * 1000);
   const min = nextMinimum(l);
   const ended = !open;
   return (
@@ -116,7 +116,9 @@ function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number
         {ended && l.status === "passed" && <Badge>Passed</Badge>}
         {l.status === "withdrawn" && <Badge>Withdrawn</Badge>}
       </p>
-      {snipe && <p className="text-[14.5px] font-semibold">{ANTI_SNIPE_TEXT}</p>}
+      {snipe && <p className="text-[14.5px] font-semibold">{overtimeText(overtime)}</p>}
+      {ended && l.status === "sold" && (deal ? <Link href={`/market/deals/${deal}`} className="inline-flex min-h-11 items-center font-semibold underline">Open your deal</Link>
+        : l.you_lead ? <Link href="/market/offers" className="inline-flex min-h-11 items-center font-semibold underline">See your offers and deals</Link> : null)}
       {open && (canBid ? (
         <Button variant={standing === "outbid" ? "primary" : standing === "winning" ? "secondary" : "primary"} onClick={onBid} aria-haspopup="dialog" className="w-full">
           Bid {usd(min)}<span className="sr-only"> on lot {l.lot_no}</span>
@@ -126,8 +128,8 @@ function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number
   );
 }
 
-function BidSheet({ lot, now, preset, presetMax, holdMissed, auctionId, hold, onHold, onClose, onDone }: {
-  lot: Lot | null; now: number; preset: string | null; presetMax: string; holdMissed: boolean; auctionId: string; hold: CardHold | null; onHold: (held: boolean) => void; onClose: () => void; onDone: () => Promise<void>;
+function BidSheet({ overtime, lot, now, preset, presetMax, holdMissed, auctionId, hold, onHold, onClose, onDone }: {
+  overtime: number; lot: Lot | null; now: number; preset: string | null; presetMax: string; holdMissed: boolean; auctionId: string; hold: CardHold | null; onHold: (held: boolean) => void; onClose: () => void; onDone: () => Promise<void>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -211,7 +213,7 @@ function BidSheet({ lot, now, preset, presetMax, holdMissed, auctionId, hold, on
               <div className="grid gap-1 rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2.5 text-[15px]">
                 <p className="font-semibold">This is a binding offer.</p>
                 <p>If you win, you agree to buy this horse at your winning bid under the sale&apos;s terms. {NO_PAYMENT_TEXT}</p>
-                <p>{ANTI_SNIPE_TEXT}</p>
+                {overtime > 0 && <p>{overtimeText(overtime)}</p>}
               </div>
               {needsHold && (
                 <div className="grid gap-1 rounded-[12px] border border-line bg-soft px-3 py-2.5 text-[15px]">
