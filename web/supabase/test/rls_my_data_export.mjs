@@ -6,18 +6,22 @@ import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
 
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
-const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start"];
-// Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
-const NOT_SHOWN = ["msg_removed"];
+const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "health_lists", "msg_beat", "job_watch", "biz_terms"];
+// Left out on purpose: copies of deleted messages and which chats a child left, kept for a linked parent and for reports.
+const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
+// Not in the directory's own list yet: page views, paid sponsors, reports on a review, and which businesses a quote request went to.
+const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"]];
 
-await check("every table the four apps added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages and Directory added is in the download", async () => {
   await asOwner();
-  const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure`);
+  // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
-  const tables = readdirSync(dir).filter((f) => f >= "20261225100000" && f < "20261225139999")
-    .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table if not exists horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
-  assert(tables.length > 35, `only ${tables.length} tables looked at`);
-  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
+  const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
+  assert(tables.length > 80, `only ${tables.length} tables looked at`);
+  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });
 

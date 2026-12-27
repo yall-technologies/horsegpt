@@ -1,4 +1,4 @@
-// Horse Health with My Horses (20261226169900): the papers on a horse's card, and health rows when two copies of a horse are put together.
+// Horse Health with My Horses (20261226169900 and 190000): the papers on a horse's card, and health rows when two copies of a horse are put together.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_horse_health_joined.mjs
 import { check, db, finish } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, one, world } from "./harness/barn_care-helpers.mjs";

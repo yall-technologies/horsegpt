@@ -1,0 +1,73 @@
+# Horse Health, Messages, and Directory and Services with HorsePages, in one release: they share the last file, so they go live and come back together.
+# 22 change files, after the safety fixes are live; run in this order before the code of this branch. Undo in the reverse order.
+bundle: 20261226_health_messages_directory
+branch: claude/project-thread-3zq3dm
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226160000_horsegpt_health_rules.sql
+    does: Adds the Horse Health numbers and switches to Admin, three record kinds (surgery, lab result, equine passport) and the starting "who can see this" choice for health groups. Changes no saved record.
+    undo: undo/UNDO_20261226160000_horsegpt_health_rules.sql
+  - file: migrations/20261226160100_horsegpt_health_tables.sql
+    does: Adds the lists Admin can edit, the history of changed records, share links with who opened them, notes back, asks and exposure watches, each with its own access rules. Adds a few empty columns to records, medicine plans, outbreak alerts and horse shares.
+    undo: undo/UNDO_20261226160100_horsegpt_health_tables.sql
+  - file: migrations/20261226160200_horsegpt_health_reading.sql
+    does: Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge. A horse share can carry an end date for its health records.
+    undo: undo/UNDO_20261226160200_horsegpt_health_reading.sql
+  - file: migrations/20261226160300_horsegpt_health_writing.sql
+    does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date.
+    undo: undo/UNDO_20261226160300_horsegpt_health_writing.sql
+  - file: migrations/20261226169900_horsegpt_health_joined.sql
+    does: The papers on a horse card leave out a record the owner keeps, and read a Coggins result more strictly.
+    undo: undo/UNDO_20261226169900_horsegpt_health_joined.sql
+  - file: migrations/20261226170000_horsegpt_messages_settings.sql
+    does: Every number and switch of the Messages app, as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226170000_horsegpt_messages_settings.sql
+  - file: migrations/20261226170100_horsegpt_messages_tables.sql
+    does: Fifteen locked tables for replies, reactions, pins, polls, messages for later, page replies and a parent's choices, and three empty columns, on private chats and barn messages. Chat files may also be voice notes, and open for people in a group or barn chat and a linked parent. Three added stricter rules keep a sent file with its message, open it for the people who see that message, and take a file only from someone who may write there.
+    undo: undo/UNDO_20261226170100_horsegpt_messages_tables.sql
+  - file: migrations/20261226170200_horsegpt_messages_reading.sql
+    does: Functions that list chats and read, search and follow one chat, for the signed-in member only. Read times follow the member's own choice everywhere. Changes no saved row.
+    undo: undo/UNDO_20261226170200_horsegpt_messages_reading.sql
+  - file: migrations/20261226170300_horsegpt_messages_sending.sql
+    does: One place that writes a message, with the same safety checks as before, plus changes, deletes, reactions, polls and messages for later. The older send functions go through it or ask the same questions. Changes no saved row.
+    undo: undo/UNDO_20261226170300_horsegpt_messages_sending.sql
+  - file: migrations/20261226170400_horsegpt_messages_pages.sql
+    does: Members write to a page and its owner answers as the page, with saved and automatic replies and updates to followers. A seller with a live ad gets first messages without a request. Copies any old BarnLine chat into Messages (there were none on Dec 26); the old rows stay.
+    undo: undo/UNDO_20261226170400_horsegpt_messages_pages.sql
+  - file: migrations/20261226170500_horsegpt_messages_parent.sql
+    does: A linked parent sees every kind of chat a child is in, deleted messages included, and what was said in a group or barn chat before the child left it, and can turn private messages or group chats off. Notes when a child leaves a chat, and once for children already off a barn team.
+    undo: undo/UNDO_20261226170500_horsegpt_messages_parent.sql
+  - file: migrations/20261226170600_horsegpt_messages_reports.sql
+    does: Barn messages and page updates can be reported, and staff read a reported message with its earlier words. Changes no saved row.
+    undo: undo/UNDO_20261226170600_horsegpt_messages_reports.sql
+  - file: migrations/20261226170700_horsegpt_closed_accounts.sql
+    does: The job that removes closed accounts for good, off unless the owner turns it on, no longer stops on a member who owns a horse, a group or a barn with a team. Changes no saved row.
+    undo: undo/UNDO_20261226170700_horsegpt_closed_accounts.sql
+  - file: migrations/20261226180000_horsegpt_biz_rules.sql
+    does: The directory's Admin settings at their starting values, eight switches, and the lists pages choose words from (tags, services, review points, papers, ways to pay, visit forms).
+    undo: undo/UNDO_20261226180000_horsegpt_biz_rules.sql
+  - file: migrations/20261226180100_horsegpt_biz_tables.sql
+    does: Twenty-four new tables and a few new columns on booking offers and bookings, each readable only by the member or business it belongs to. The undo deletes what was kept in them and leaves listings, pages and bookings.
+    undo: undo/UNDO_20261226180100_horsegpt_biz_tables.sql
+  - file: migrations/20261226180200_horsegpt_biz_pages.sql
+    does: What a visitor sees on a business page, what the business changes, finding a pro with filters, suggested fixes, and saving any page to my pros. Replaces one function (saving a page); the undo puts it back.
+    undo: undo/UNDO_20261226180200_horsegpt_biz_pages.sql
+  - file: migrations/20261226180300_horsegpt_biz_work.sql
+    does: Quote requests, quotes, jobs from yes to paid, a business's own clients and visit workbooks. No money moves. Asking is for adults.
+    undo: undo/UNDO_20261226180300_horsegpt_biz_work.sql
+  - file: migrations/20261226180400_horsegpt_biz_booking.sql
+    does: Each pro's own booking rules, days off, a waiting list, packs, moving a booking and missed visits. Replaces three booking functions; the undo puts them back.
+    undo: undo/UNDO_20261226180400_horsegpt_biz_booking.sql
+  - file: migrations/20261226180500_horsegpt_biz_reviews.sql
+    does: Reviews, recommendations asked and answered, yearly favorites, saved searches, a business's numbers, labeled sponsors (switched off), and staff decisions, each logged.
+    undo: undo/UNDO_20261226180500_horsegpt_biz_reviews.sql
+  - file: migrations/20261226180600_horsegpt_page_addresses.sql
+    does: HorsePages. Every page a member runs in one list, a short address they pick for each (old ones keep working), and finding a page by name. Two Admin settings.
+    undo: undo/UNDO_20261226180600_horsegpt_page_addresses.sql
+  - file: migrations/20261226180800_horsegpt_directory_photos_open.sql
+    does: Adds the question "may this member see this photo on a business page or a review", and two indexes for it. Hidden and taken-down ones stay shut.
+    undo: undo/UNDO_20261226180800_horsegpt_directory_photos_open.sql
+  - file: migrations/20261226190000_horsegpt_health_messages_directory_joined.sql
+    does: "The three apps together, in five functions more than one of them adds lines to: putting two copies of a horse together, download my data, and which photos open. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226190000_horsegpt_health_messages_directory_joined.sql
+undo_in_order: [20261226190000, 20261226180800, 20261226180600, 20261226180500, 20261226180400, 20261226180300, 20261226180200, 20261226180100, 20261226180000, 20261226170700, 20261226170600, 20261226170500, 20261226170400, 20261226170300, 20261226170200, 20261226170100, 20261226170000, 20261226169900, 20261226160300, 20261226160200, 20261226160100, 20261226160000]
