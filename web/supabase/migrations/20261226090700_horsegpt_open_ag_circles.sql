@@ -82,6 +82,7 @@ create function horsegpt.ag_circle_new(p_name text) returns uuid language plpgsq
 declare v_me uuid := (select auth.uid()); v_id uuid; v_max integer := horsegpt.setting_int('open_ag_circles_max');
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if horsegpt.is_minor_account(v_me) then raise exception 'HG_ADULT: an adult has to start it' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_name, ''))) not between 2 and 80 then raise exception 'HG_BAD_VALUE: name' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.open_ag_circles c where c.owner_user_id = v_me and c.status = 'active') >= v_max then raise exception 'HG_TOO_MANY: % circles', v_max using errcode = '22023'; end if;
   insert into horsegpt.open_ag_circles (owner_user_id, connection_code, circle_name) values (v_me, horsegpt.ag_circle_code(), btrim(p_name)) returning id into v_id;
@@ -92,7 +93,7 @@ $$;
 revoke all on function horsegpt.ag_circle_new(text) from public, anon, authenticated;
 grant execute on function horsegpt.ag_circle_new(text) to authenticated, service_role;
 
--- A minor can only be in a circle with their linked parent, because a circle is a private place to write.
+-- A minor can only be in a circle with their linked parent, because a circle is a private place to write. When the parent goes, they go too.
 
 create function horsegpt.ag_circle_join(p_code text) returns uuid language plpgsql volatile security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); c horsegpt.open_ag_circles; v_max integer := horsegpt.setting_int('open_ag_circle_people_max');
@@ -100,7 +101,7 @@ begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   insert into horsegpt.land_day_counts as d (owner_id, setting_key, saved) values (v_me, 'open_ag_tries_per_day', 1) on conflict (owner_id, setting_key, day) do update set saved = d.saved + 1;
   if (select d.saved from horsegpt.land_day_counts d where d.owner_id = v_me and d.setting_key = 'open_ag_tries_per_day' and d.day = current_date) > horsegpt.setting_int('open_ag_tries_per_day') then return null; end if;
-  select * into c from horsegpt.open_ag_circles where connection_code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')) and status = 'active';
+  select * into c from horsegpt.open_ag_circles where connection_code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')) and status = 'active' for update;
   if not found or horsegpt.blocked_either(c.owner_user_id) then return null; end if;
   if horsegpt.is_minor_account(v_me) and not exists (select 1 from horsegpt.open_ag_circle_people p where p.circle_id = c.id and horsegpt.is_linked_parent(p.owner_id, v_me)) then
     raise exception 'HG_PARENT: your linked parent joins first' using errcode = '42501'; end if;
@@ -118,6 +119,8 @@ begin
   if v_who <> v_me and not exists (select 1 from horsegpt.open_ag_circles c where c.id = p_circle and c.owner_user_id = v_me) then raise exception 'HG_NOT_YOURS: only the person who made it can do that' using errcode = '42501'; end if;
   delete from horsegpt.open_ag_circle_people where circle_id = p_circle and owner_id = v_who and role = 'member';
   if not found then raise exception 'HG_NOT_FOUND: person' using errcode = '22023'; end if;
+  delete from horsegpt.open_ag_circle_people k where k.circle_id = p_circle and k.role = 'member' and horsegpt.is_minor_account(k.owner_id) and horsegpt.is_linked_parent(v_who, k.owner_id)
+    and not exists (select 1 from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.is_linked_parent(p.owner_id, k.owner_id));
 end;
 $$;
 revoke all on function horsegpt.ag_circle_leave(uuid, uuid) from public, anon, authenticated;
@@ -208,6 +211,17 @@ end;
 $$;
 revoke all on function horsegpt.ag_key_make(uuid, text) from public, anon, authenticated;
 grant execute on function horsegpt.ag_key_make(uuid, text) to authenticated, service_role;
+
+-- A key that got out is stopped by its own member at once. Only an admin can let it back in, so a stopped key stays stopped.
+
+create function horsegpt.ag_key_stop(p_key uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update horsegpt.public_api_keys set enabled = false where id = p_key and owner_user_id = (select auth.uid()) and enabled;
+  if not found then raise exception 'HG_NOT_FOUND: key' using errcode = '22023'; end if;
+end;
+$$;
+revoke all on function horsegpt.ag_key_stop(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.ag_key_stop(uuid) to authenticated, service_role;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('open_ag_circles_max', '10', false, false, 'Closing a circle makes room for another.', 'integer', 1, 500, null, false, 'Open circles one member can own', 'Open Ag', 'circles'),

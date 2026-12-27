@@ -30,6 +30,7 @@ const PUBLIC = new Set([
   "app/api/care-share/[token]/route.ts",
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
+  "app/api/ranch/reading/route.ts", // checks the gadget's own key, by its fingerprint, and can only add a reading to that device
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
 ]);
 

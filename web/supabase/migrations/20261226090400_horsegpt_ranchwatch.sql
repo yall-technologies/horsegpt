@@ -266,7 +266,8 @@ create function horsegpt.ranch_gadget_post(p_hash text, p_value numeric, p_state
 declare d horsegpt.ranchwatch_devices; v_max integer := horsegpt.setting_int('ranchwatch_gadget_per_hour');
 begin
   if not horsegpt.flag_on('ranch_gadget_posts') then return 'off'; end if;
-  select * into d from horsegpt.ranchwatch_devices where key_hash = p_hash and status = 'active';
+  -- Holds the device while it counts, so posts that arrive together can't slip past the hourly limit.
+  select * into d from horsegpt.ranchwatch_devices where key_hash = p_hash and status = 'active' for update;
   if not found then return 'no_key'; end if;
   if v_max is null or (select count(*) from horsegpt.ranchwatch_readings r where r.device_id = d.id and r.created_at > now() - interval '1 hour') >= v_max then return 'slow_down'; end if;
   insert into horsegpt.ranchwatch_readings (owner_id, device_id, value, state, came_from) values (d.owner_id, d.id, p_value, p_state, 'gadget');

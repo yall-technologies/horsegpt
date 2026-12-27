@@ -2,6 +2,7 @@
 drop policy if exists open_ag_circle_people_in on horsegpt.open_ag_circle_people;
 drop policy if exists open_ag_circles_in on horsegpt.open_ag_circles;
 drop table if exists horsegpt.open_ag_key_asks, horsegpt.open_ag_circle_items, horsegpt.open_ag_circle_people cascade;
+drop function if exists horsegpt.ag_key_stop(uuid);
 drop function if exists horsegpt.ag_key_make(uuid, text);
 drop function if exists horsegpt.ag_key_answer(uuid, boolean, text);
 drop function if exists horsegpt.ag_circle_names(uuid);
