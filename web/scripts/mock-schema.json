@@ -2372,7 +2372,8 @@
    "business_pct",
    "paid_how",
    "source_table",
-   "source_id"
+   "source_id",
+   "kept_private"
   ],
   "extraction_jobs": [
    "id",
@@ -22801,6 +22802,14 @@
     "type": "trigger"
    }
   ],
+  "money_horse_goes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "money_horse_guard": [
    {
     "args": [],
@@ -22855,6 +22864,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "money_keep_quiet": [
+   {
+    "args": [
+     "p_animal",
+     "p_user"
+    ],
+    "required": [
+     "p_animal",
+     "p_user"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "money_keeper": [

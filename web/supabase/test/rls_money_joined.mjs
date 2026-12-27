@@ -90,6 +90,71 @@ await check("an accountant sees the amount of a kept-private vet cost, and never
   }
 });
 
+/** The owner changes which horses the cost is for, the way the Change form saves it. */
+const CHANGES = {
+  "split between two horses": async (cost, animal, other) => {
+    await db.query(`update horsegpt.expenses set animal_id = null where id = $1`, [cost]);
+    for (const h of [animal, other]) await db.query(`insert into horsegpt.expense_splits (expense_id, animal_id, amount_cents) values ($1, $2, 15000)`, [cost, h]);
+  },
+  "moved to another horse": (cost, _animal, other) => db.query(`update horsegpt.expenses set animal_id = $2 where id = $1`, [cost, other]),
+};
+for (const [how, change] of Object.entries(CHANGES)) {
+  await check(`a kept-private vet cost ${how} reads the same to an accountant, also after the record is taken off`, async () => {
+    const [o, a, b] = [await member(), await member(), await member()];
+    const [animal, other] = [await horse(o, "Sample Echo"), await horse(o, "Sample Two")];
+    const { record, cost } = await costs(o, animal, true);
+    await accountant(o, a);
+    await asOwner();
+    await put(`insert into horsegpt.money_shares (expense_id, animal_id, created_by, user_id, party_name, share_pct, amount_cents) values ($1, $2, $3, $4, 'Pat Sample', 50, 15000)`, [cost, animal, o.id, b.id]);
+    await me(o);
+    await change(cost, animal, other);
+    for (const step of ["while the record stands", "after it is taken off"]) {
+      await me(o);
+      if (step !== "while the record stands") eq((await db.query(`delete from horsegpt.care_records where id = $1`, [record])).rowCount, 1, "taken off");
+      eq((await list(o)).map((r) => [r.who, r.notes, r.parts.length]), [["Dr Hush", SECRET, how.startsWith("split") ? 2 : 1], ["Hill Feed", "Ten bales", 1]], `the owner reads everything ${step}`);
+      await me(a);
+      eq((await list(o)).map((r) => [r.who, r.notes, r.cents, r.category, r.parts.length]), [[null, null, 30000, "Vet", 0], ["Hill Feed", "Ten bales", 2000, "Feed and hay", 1]], `the accountant ${step}`);
+      for (const word of ["surgery", "hush"]) eq(await list(o, word), [], `searching for ${word} finds nothing ${step}`);
+      eq((await byHorse(o)).filter((r) => r.category === "Vet").map((r) => r.animal_id).filter(Boolean), [], `no horse in the totals ${step}`);
+      await me(b);
+      eq((await rows(`select vendor from horsegpt.money_shares_list()`)).map((r) => r.vendor), [null], `the co-owner isn't told the vendor ${step}`);
+    }
+  });
+}
+
+const seenBy = async (o, a) => { await me(a); return (await list(o)).map((r) => [r.who, r.notes, r.cents, r.parts.length]); };
+for (const first of [false, true]) {
+  await check(`a kept-private vet cost stays that way when the horse is deleted${first ? ", its record taken off first and the cost moved" : ""}`, async () => {
+    const [o, a] = [await member(), await member()];
+    const [animal, other] = [await horse(o, "Sample Echo"), await horse(o, "Sample Two")];
+    const { record, cost } = await costs(o, animal, true);
+    await accountant(o, a);
+    await me(o);
+    if (first) {
+      await CHANGES["moved to another horse"](cost, animal, other);
+      await db.query(`delete from horsegpt.care_records where id = $1`, [record]);
+    }
+    await db.query(`update horsegpt.expenses set spent_on = current_date - 2 where created_by = $1`, [o.id]);
+    await db.query(`select horsegpt.money_close(null, current_date - 1)`);
+    eq((await db.query(`delete from horsegpt.animals where id = $1`, [animal])).rowCount, 1, "horse deleted");
+    eq((await list(o)).map((r) => r.who), ["Dr Hush", "Hill Feed"], "the owner reads both vendors, in a closed month too");
+    eq((await seenBy(o, a))[0], [null, null, 30000, 0], "the accountant sees the amount only");
+    eq((await seenBy(o, a))[1].slice(0, 3), ["Hill Feed", "Ten bales", 2000], "and the plain cost as before");
+  });
+}
+
+await check("a manager's kept-private vet cost in a barn's books stays that way when their account is deleted", async () => {
+  const w = await world();
+  const { record, cost } = await costs(w.M, await horse(w.M, "Sample Echo"), true);
+  ok(record, "a record");
+  await asOwner();
+  await db.query(`update horsegpt.expenses set barn_id = $1 where id = $2`, [w.barn, cost]);
+  await db.query(`update horsegpt.barn_members set invited_by = null where invited_by = $1`, [w.M.id]);
+  await db.query(`delete from auth.users where id = $1`, [w.M.id]);
+  const row = await one(`select created_by, care_record_id, horsegpt.money_kept(id) kept from horsegpt.expenses where id = $1`, [cost]);
+  eq(row, { created_by: w.O.id, care_record_id: null, kept: true }, "the barn owner has the cost, still kept private");
+});
+
 await check("a cost from a record that isn't private reads as before", async () => {
   const [o, a] = [await member(), await member()];
   const animal = await horse(o, "Sample Echo");

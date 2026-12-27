@@ -77,14 +77,35 @@ end $$;
 
 -- A cost that came from a health record its owner keeps to themselves, also after that record was taken off. Horse Health keeps the record private;
 -- this keeps its words, its vendor and its horse out of what the books show anybody else. The amount and the category stay, so the totals hold.
+-- The removed record is found by the cost it lists, whichever horses the cost names now. The index keeps that quick, as this runs once per line;
+-- bool_or, not exists, because the planner reads the whole history for an exists.
+alter table horsegpt.expenses add column if not exists kept_private boolean not null default false;
+create index if not exists care_record_history_costs_idx on horsegpt.care_record_history using gin ((linked -> 'expenses')) with (fastupdate = off) where action = 'removed';
 create or replace function horsegpt.money_kept(p_expense uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.expenses e join horsegpt.care_records r on r.id = e.care_record_id
+  select exists (select 1 from horsegpt.expenses e where e.id = p_expense and e.kept_private)
+      or exists (select 1 from horsegpt.expenses e join horsegpt.care_records r on r.id = e.care_record_id
                   where e.id = p_expense and horsegpt.health_kept(r.animal_id, r.area_code, r.kind, r.only_me))
-      or exists (select 1 from horsegpt.expenses e join horsegpt.care_record_history h on h.animal_id = e.animal_id and h.action = 'removed'
-                  where e.id = p_expense and e.care_record_id is null and h.linked -> 'expenses' ? e.id::text
-                    and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean));
+      or coalesce((select bool_or(horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
+                     from horsegpt.expenses e join horsegpt.care_record_history h on h.action = 'removed'
+                    where e.id = p_expense and e.care_record_id is null and h.linked -> 'expenses' ? p_expense::text), false);
 $$;
+-- A horse or an account that goes takes its health records and their history along. What those kept private is written on the cost itself first.
+create or replace function horsegpt.money_keep_quiet(p_animal uuid, p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  update horsegpt.expenses x set kept_private = true
+   where not x.kept_private and horsegpt.money_kept(x.id) and x.id in (
+     select e.id from horsegpt.care_records r join horsegpt.expenses e on e.care_record_id = r.id where r.animal_id = p_animal or r.created_by = p_user
+     union select (j #>> '{}')::uuid from horsegpt.care_record_history h, jsonb_array_elements(case when jsonb_typeof(h.linked -> 'expenses') = 'array' then h.linked -> 'expenses' else '[]'::jsonb end) j
+            where h.action = 'removed' and (h.animal_id = p_animal or h.written_by = p_user));
+$$;
+create or replace function horsegpt.money_horse_goes()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.money_keep_quiet(old.id, null);
+  return old;
+end $$;
+create trigger animals_money_goes before delete on horsegpt.animals for each row execute function horsegpt.money_horse_goes();
 
 -- What the two sides see: the bill's day, kind and total, the horse and the part. Never the receipt, the notes or the rest of the books.
 create or replace function horsegpt.money_shares_list()
@@ -415,6 +436,7 @@ create or replace function horsegpt.money_barn_handover()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare b record;
 begin
+  perform horsegpt.money_keep_quiet(null, old.id);
   perform set_config('horsegpt.money_handover', 'on', true);
   for b in select p.id, p.owner_id from horsegpt.profiles p join auth.users u on u.id = p.owner_id
             where p.owner_id <> old.id and p.id in (
@@ -469,7 +491,7 @@ begin
 end $$;
 create trigger horsegpt_money_handover before delete on auth.users for each row execute function horsegpt.money_barn_handover();
 
-revoke all on function horsegpt.money_share_runs(uuid), horsegpt.money_kept(uuid), horsegpt.money_policy_calendar(uuid), horsegpt.money_barn_reminders(), horsegpt.money_handover_row(), horsegpt.money_barn_handover(), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
+revoke all on function horsegpt.money_share_runs(uuid), horsegpt.money_kept(uuid), horsegpt.money_keep_quiet(uuid, uuid), horsegpt.money_horse_goes(), horsegpt.money_policy_calendar(uuid), horsegpt.money_barn_reminders(), horsegpt.money_handover_row(), horsegpt.money_barn_handover(), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.money_share_runs(uuid), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) to authenticated;
