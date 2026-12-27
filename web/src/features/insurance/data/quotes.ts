@@ -1,4 +1,5 @@
 import "server-only";
+import { ISO_DATE_CHARS } from "@core/config/units";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import type { Quote, QuoteStatus } from "../domain/quote";
@@ -19,7 +20,7 @@ export async function myQuotes(): Promise<{ failed: boolean; quotes: Quote[] }> 
     failed: r.state !== "ok",
     quotes: r.rows.map((q) => ({
       id: q.id, mine: q.owner_id === userId, agentPageId: q.agent_page_id, kind: q.kind_key, coversCents: q.covers_cents, facts: q.facts, words: q.words, reach: q.reach,
-      status: q.status, answer: q.answer, premiumCents: q.premium_cents, sentOn: q.created_at.slice(0, 10),
+      status: q.status, answer: q.answer, premiumCents: q.premium_cents, sentOn: q.created_at.slice(0, ISO_DATE_CHARS),
     })),
   };
 }

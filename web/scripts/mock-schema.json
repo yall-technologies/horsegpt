@@ -3975,7 +3975,9 @@
    "paid_cents",
    "status",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "claim_no",
+   "packet_note"
   ],
   "money_clients": [
    "id",
@@ -5941,6 +5943,54 @@
    "status",
    "created_at"
   ],
+  "stablecover_clocks": [
+   "id",
+   "policy_id",
+   "created_by",
+   "care_record_id",
+   "claim_id",
+   "what",
+   "started_at",
+   "due_at",
+   "agent_told_at",
+   "told_at",
+   "told_how",
+   "closed_at",
+   "created_at"
+  ],
+  "stablecover_covers": [
+   "id",
+   "policy_id",
+   "created_by",
+   "cover_key",
+   "limit_cents",
+   "note",
+   "position",
+   "created_at"
+  ],
+  "stablecover_packet_items": [
+   "id",
+   "claim_id",
+   "created_by",
+   "kind",
+   "ref_id",
+   "happened_on",
+   "title",
+   "words",
+   "amount_cents",
+   "position",
+   "created_at"
+  ],
+  "stablecover_packet_links": [
+   "id",
+   "claim_id",
+   "created_by",
+   "code_hash",
+   "sent_by",
+   "ends_at",
+   "opened_at",
+   "created_at"
+  ],
   "stablecover_policies": [
    "id",
    "owner_id",
@@ -5959,7 +6009,27 @@
    "starts_on",
    "ends_on",
    "notes",
-   "updated_at"
+   "updated_at",
+   "kind_key",
+   "notice_hours",
+   "agent_page_id",
+   "paper_upload_id",
+   "show_insured"
+  ],
+  "stablecover_quotes": [
+   "id",
+   "owner_id",
+   "agent_page_id",
+   "kind_key",
+   "covers_cents",
+   "facts",
+   "words",
+   "reach",
+   "status",
+   "answer",
+   "premium_cents",
+   "answered_at",
+   "created_at"
   ],
   "stall_bookings": [
    "id",
@@ -12338,6 +12408,292 @@
     "type": "horsegpt.corral_posts"
    }
   ],
+  "cover_agent_tell": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cover_by_link": [
+   {
+    "args": [
+     "p_code",
+     "p_visitor"
+    ],
+    "required": [
+     "p_code",
+     "p_visitor"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "cover_claim_mine": [
+   {
+    "args": [
+     "p_claim"
+    ],
+    "required": [
+     "p_claim"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cover_clock_calendar": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "cover_clock_close": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cover_clock_put": [
+   {
+    "args": [
+     "p_policy",
+     "p_what",
+     "p_started",
+     "p_record"
+    ],
+    "required": [
+     "p_policy",
+     "p_what",
+     "p_started",
+     "p_record"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cover_clock_start": [
+   {
+    "args": [
+     "p_policy",
+     "p_what",
+     "p_started"
+    ],
+    "required": [
+     "p_policy",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cover_clock_told": [
+   {
+    "args": [
+     "p_id",
+     "p_how"
+    ],
+    "required": [
+     "p_id",
+     "p_how"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cover_from_care": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "cover_link_make": [
+   {
+    "args": [
+     "p_claim"
+    ],
+    "required": [
+     "p_claim"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cover_link_stop": [
+   {
+    "args": [
+     "p_claim"
+    ],
+    "required": [
+     "p_claim"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cover_mine": [
+   {
+    "args": [
+     "p_policy"
+    ],
+    "required": [
+     "p_policy"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cover_owns": [
+   {
+    "args": [
+     "p_user",
+     "p_animal"
+    ],
+    "required": [
+     "p_user",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cover_packet_set": [
+   {
+    "args": [
+     "p_claim",
+     "p_items",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_items",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "cover_policy_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cover_quote_agent": [
+   {
+    "args": [
+     "p_page",
+     "p_owner"
+    ],
+    "required": [
+     "p_page",
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cover_quote_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_yes",
+     "p_words",
+     "p_premium_cents"
+    ],
+    "required": [
+     "p_id",
+     "p_yes",
+     "p_words",
+     "p_premium_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cover_quote_close": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cover_quote_send": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cover_sales_like": [
+   {
+    "args": [
+     "p_animal",
+     "p_years"
+    ],
+    "required": [
+     "p_animal",
+     "p_years"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "low_cents",
+     "middle_cents",
+     "high_cents",
+     "own_cents",
+     "own_on",
+     "own_sale"
+    ]
+   }
+  ],
+  "cover_word": [
+   {
+    "args": [
+     "p_setting",
+     "p_key"
+    ],
+    "required": [
+     "p_setting",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "create_invite": [
    {
     "args": [
@@ -15533,6 +15889,18 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_insured": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_life_stamp": [

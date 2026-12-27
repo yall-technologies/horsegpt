@@ -1,6 +1,6 @@
 # StableCover, the insurance app. Four change files, run in this order after Money's and before the code of this branch.
 bundle: 20261227_stablecover
-branch: claude/project-thread-0cgu9z
+branch: claude/project-thread-m7zw8p
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227010000_horsegpt_insurance_rules.sql
