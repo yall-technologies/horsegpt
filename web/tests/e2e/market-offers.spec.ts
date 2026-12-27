@@ -46,11 +46,12 @@ test("a question, a report and a trial on an ad", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Send the request" }).click();
   await expect(page.getByText("You'll be told when the seller answers.")).toBeVisible();
 
-  await page.getByText("Report this ad", { exact: true }).click();
-  await page.getByLabel("What is wrong?").selectOption("wrong_facts");
-  await page.getByRole("button", { name: "Send the report" }).click();
-  await expect(page.getByText("HorseGPT will look at this ad.")).toBeVisible();
-  await expect.poll(async () => (await sql<{ reason: string }>("select reason from horsegpt.listing_reports where listing_id = $1", [ad]))[0]?.reason).toBe("wrong_facts");
+  await page.getByText("Report", { exact: true }).click();
+  await page.getByRole("radio", { name: "Something else" }).check();
+  await page.getByLabel("Note for the admin (optional)").fill("The height is wrong.");
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText("Report sent.", { exact: false })).toBeVisible();
+  await expect.poll(async () => (await sql<{ reason: string; note: string }>("select reason, note from horsegpt.reports where exact_kind = 'listing' and target_id = $1", [ad]))[0]).toEqual({ reason: "other", note: "The height is wrong." });
   await shot(page, "market-ad-buyer");
 
   await s.page.goto(`/market/${ad}`, { waitUntil: "networkidle" });

@@ -17,17 +17,20 @@ const ad = async (id: string) => (await sql<Ad>("select status, held_at, hidden_
 async function report(page: Page, id: string, title: string) {
   await page.goto(`/market/${id}`);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await page.getByText("Report this ad", { exact: true }).first().click();
-  await page.getByLabel("What is wrong?").selectOption("scam");
-  await page.getByRole("button", { name: "Send the report" }).click();
+  await page.getByText("Report", { exact: true }).click();
+  await page.getByRole("radio", { name: "Spam or a scam" }).check();
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText("Report sent.", { exact: false })).toBeVisible();
 }
-async function decide(page: Page, id: string, label: string, confirm: string) {
-  await page.goto("/market/desk");
-  await page.locator(`#report-${id}`).fill("We read the ad and the reports.");
-  const form = page.locator("form").filter({ has: page.locator(`#report-${id}`) });
-  await form.getByRole("button", { name: label, exact: true }).click();
-  await form.getByRole("button", { name: confirm, exact: true }).click();
+// Every report on the ad is a line on the staff page; one decision closes them all.
+async function decide(page: Page, title: string, label: string, confirm?: string) {
+  await page.goto("/admin/reports");
+  const line = page.locator("#queue").getByRole("listitem").filter({ hasText: title }).first();
+  await line.getByLabel("Your reason (saved in the log)").fill("We read the ad and the reports.");
+  await line.getByRole("button", { name: label, exact: true }).click();
+  if (confirm) await line.getByRole("button", { name: confirm, exact: true }).click();
 }
+const waiting = async (id: string) => (await sql("select 1 from horsegpt.reports where exact_kind = 'listing' and target_id = $1 and status = 'open'", [id])).length;
 async function shot(page: Page, name: string) {
   await checkA11y(page, name);
   await checkFits(page, name);
@@ -46,7 +49,9 @@ test("reported ads are held, left up as they were, or taken down for good", asyn
     [seller.id, title, JSON.stringify([{ path: `${seller.id}/sample/1-photo.jpg`, alt: null }])]))[0]!;
   // Two members reported it already, so the next one is the third.
   const earlier = [await other(browser, "repone"), await other(browser, "reptwo")];
-  const two = () => sql("insert into horsegpt.listing_reports (listing_id, reporter, reason) select $1, unnest($2::uuid[]), 'scam'", [id, earlier.map((e) => e.id)]);
+  const two = () => sql(
+    "insert into horsegpt.reports (reporter, target_kind, exact_kind, target_id, target_owner, reason) select unnest($2::uuid[]), 'post', 'listing', $1, $3, 'spam'",
+    [id, earlier.map((e) => e.id), seller.id]);
   await two();
 
   await report(page, id, title);
@@ -58,16 +63,19 @@ test("reported ads are held, left up as they were, or taken down for good", asyn
   await expect(seller.page.getByText("Hidden while HorseGPT looks at reports about it.")).toBeVisible();
   await shot(seller.page, "ad-held");
 
-  await decide(staff.page, id, "Keep the ad up", "Yes, keep it up");
+  await decide(staff.page, title, "Leave it up");
   await expect.poll(async () => (await ad(id)).held_at).toBeNull();
   expect(await ad(id)).toMatchObject({ status: "active", hidden_at: null });
+  expect(await waiting(id)).toBe(0);
   await two();
   await report(page, id, title);
   await expect.poll(async () => (await ad(id)).held_at).not.toBeNull();
   await staff.page.goto("/market/desk");
   await expect(staff.page.getByRole("link", { name: title })).toBeVisible();
   await shot(staff.page, "desk-reports");
-  await decide(staff.page, id, "Take it down", "Yes, take it down");
+  await staff.page.getByRole("link", { name: "Open the reports page" }).click();
+  await expect(staff.page).toHaveURL(/\/admin\/reports/);
+  await decide(staff.page, title, "Take the ad down", "Tap again to hide it");
   await expect.poll(async () => (await ad(id)).status).toBe("withdrawn");
   expect((await ad(id)).hidden_at).not.toBeNull();
 

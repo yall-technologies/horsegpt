@@ -157,7 +157,7 @@ test("problems, a card sale and a reported ad go to the staff desk", async ({ pa
   await shot(page, "deal-problem");
 
   await sql(`update horsegpt.tradingpost_orders set status = 'paid', got_money_at = now(), problem_at = now(), problem_by = buyer_id, problem_reason = 'Card sale problem' where id = $1`, [card.order]);
-  await sql("insert into horsegpt.listing_reports (listing_id, reporter, reason) values ($1, $2, 'scam')", [card.listing, me]);
+  await sql("insert into horsegpt.reports (reporter, target_kind, exact_kind, target_id, target_owner, reason) values ($2, 'post', 'listing', $1, $3, 'spam')", [card.listing, me, s.id]);
 
   await page.goto("/market/desk");
   await expect(page.getByRole("heading", { name: "This page isn't for you" })).toBeVisible();
@@ -180,11 +180,11 @@ test("problems, a card sale and a reported ad go to the staff desk", async ({ pa
     await paid.getByRole("button", { name: "Yes, release it" }).click();
     await expect.poll(async () => (await orderRow(card.order)).released_at).not.toBeNull();
 
-    const ad = staff.page.locator("#reports > div").filter({ has: staff.page.getByRole("link", { name: `Card mare ${tag}` }) });
-    await ad.getByLabel("Why? The seller sees this if it comes down.").fill("The ad checks out.");
-    await ad.getByRole("button", { name: "Keep the ad up" }).click();
-    await ad.getByRole("button", { name: "Yes, keep it up" }).click();
-    await expect.poll(async () => (await sql<{ status: string }>("select status from horsegpt.listing_reports where listing_id = $1", [card.listing]))[0].status).toBe("kept");
+    await staff.page.getByRole("link", { name: "Open the reports page" }).click();
+    const ad = staff.page.locator("#queue").getByRole("listitem").filter({ hasText: `Card mare ${tag}` });
+    await ad.getByLabel("Your reason (saved in the log)").fill("The ad checks out.");
+    await ad.getByRole("button", { name: "Leave it up" }).click();
+    await expect.poll(async () => (await sql<{ status: string }>("select status from horsegpt.reports where exact_kind = 'listing' and target_id = $1", [card.listing]))[0].status).toBe("no_action");
   } finally {
     await sql("delete from horsegpt.admins where user_id = $1", [staff.id]);
     await s.ctx.close();
