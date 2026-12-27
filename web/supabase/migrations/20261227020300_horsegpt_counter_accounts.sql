@@ -43,14 +43,14 @@ begin
   return v_id;
 end $$;
 
--- Money and credit not used yet goes on the oldest open statement first.
+-- Money and credit not used yet goes on the oldest open statement first. Two made on one day go by their oldest charge.
 create function horsegpt.store_apply(p_account uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare e record; i record; v_left bigint; v_amt bigint;
 begin
   for e in select * from horsegpt.store_entries x where x.account_id = p_account and x.kind <> 'charge' and not x.voided and x.used_cents < x.cents order by x.created_at for update loop
     v_left := e.cents - e.used_cents;
-    for i in select c.id, horsegpt.invoice_balance(c.id) owed from horsegpt.client_invoices c where c.status in ('sent', 'overdue') and c.id in (select x.invoice_id from horsegpt.store_entries x where x.account_id = p_account) order by c.due_on, c.issued_on, c.id loop
+    for i in select c.id, horsegpt.invoice_balance(c.id) owed from horsegpt.client_invoices c where c.status in ('sent', 'overdue') and c.id in (select x.invoice_id from horsegpt.store_entries x where x.account_id = p_account) order by c.due_on, c.issued_on, (select min(x.created_at) from horsegpt.store_entries x where x.invoice_id = c.id), c.id loop
       exit when v_left < 1;
       v_amt := least(v_left, i.owed);
       if v_amt < 1 then continue; end if;
