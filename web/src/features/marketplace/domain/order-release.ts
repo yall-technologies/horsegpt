@@ -6,11 +6,9 @@ export type SaleOrder = {
 export type SaleSide = "buyer" | "seller" | "admin";
 export type SaleDone = { ok: boolean; message: string } | null;
 export type SaleStep = "release" | "problem" | "settle" | "decide";
-
-export function saleSide(order: SaleOrder, me: string): SaleSide {
-  if (order.buyer_id === me) return "buyer";
-  return order.seller_id === me ? "seller" : "admin";
-}
+/** The steps that are buttons on the sale itself. Problems and decisions have their own forms. */
+export type PayStep = Extract<SaleStep, "release" | "settle">;
+export const isPayStep = (s: SaleStep): s is PayStep => s === "release" || s === "settle";
 
 /** The two steps Admin can switch: sale_needs_buyer_release and sale_problem_freezes. */
 export type SaleRules = { needsRelease: boolean; problemFreezes: boolean };

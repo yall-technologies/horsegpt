@@ -2,19 +2,26 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge, EmptyState, Icon, Tabs, cx } from "@core/ui";
-import { factsLine, KIND_LABEL, placeLine, priceLabel, type Kind } from "@/lib/market/core";
+import { factsLine, placeLine, priceLabel, SECTION_LABEL, sectionOf, usd, type Kind } from "@/lib/market/core";
 import { SaveButton } from "./save-button";
+import { TabInSight } from "./tab-in-sight";
 
 // Small pieces shared by the marketplace screens.
 
-export function MarketNav({ current }: { current: "browse" | "saved" | "mine" | "new" }) {
+export type MarketTab = "browse" | "saved" | "offers" | "mine" | "wanted" | "shops" | "new";
+export function MarketNav({ current }: { current: MarketTab }) {
   return (
-    <Tabs label="Marketplace" current={current} items={[
-      { key: "browse", label: "Browse", href: "/market" },
-      { key: "saved", label: "Saved", href: "/market/saved" },
-      { key: "mine", label: "My ads", href: "/market/mine" },
-      { key: "new", label: "Post an ad", href: "/market/new" },
-    ]} />
+    <TabInSight current={current}>
+      <Tabs label="Marketplace" current={current} items={[
+        { key: "browse", label: "Browse", href: "/market" },
+        { key: "saved", label: "Saved", href: "/market/saved" },
+        { key: "offers", label: "Offers and deals", href: "/market/offers" },
+        { key: "mine", label: "My ads", href: "/market/mine" },
+        { key: "wanted", label: "Wanted", href: "/market/wanted" },
+        { key: "shops", label: "Shops", href: "/shop" },
+        { key: "new", label: "Post an ad", href: "/market/new" },
+      ]} />
+    </TabInSight>
   );
 }
 
@@ -44,25 +51,37 @@ export function PhotoBox({ url, alt, className, sizes = "(max-width: 768px) 100v
 export type CardData = {
   id: string; kind: Kind; title: string; price_cents: number | null; price_mode: string | null; breed: string | null; sex: string | null;
   foal_year: number | null; city: string | null; state: string | null; featured: boolean; saved: boolean; photo_url?: string | null; seller_label?: string;
+  category?: string | null; was_cents?: number | null; sold_at?: string | null; has_video?: boolean; miles?: number | null;
 };
+
+const soldOn = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 // One ad in a results grid: photo, title, price, facts, place. The heart saves it without leaving the page.
 export function ListingCard({ c, compact }: { c: CardData; compact?: boolean }) {
   const facts = factsLine(c);
   const place = placeLine(c);
+  const sold = Boolean(c.sold_at);
+  const price = sold && c.price_cents == null && c.price_mode !== "free" ? "Price not shown" : priceLabel(c.price_cents, sold ? "fixed" : c.price_mode, sold ? undefined : c.kind);
+  const was = !sold && c.was_cents != null && c.price_cents != null && c.was_cents > c.price_cents ? usd(c.was_cents) : null;
   return (
     <article className="relative flex h-full flex-col overflow-hidden rounded-[16px] border border-line bg-card">
       <PhotoBox url={c.photo_url} alt={c.title} className={compact ? "aspect-[16/10]" : "aspect-[4/3]"} sizes={compact ? "250px" : undefined} />
       {c.featured && <span className="absolute left-3 top-3"><Badge tone="gold">Featured</Badge></span>}
       <div className="absolute right-2 top-2 z-10"><SaveButton id={c.id} saved={c.saved} title={c.title} floating /></div>
       <div className="grid flex-1 content-start gap-1 p-3.5 md:p-4">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">{KIND_LABEL[c.kind] ?? "Ad"}</p>
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">{SECTION_LABEL[sectionOf(c.kind, c.category)] ?? "Ad"}</p>
         <h3 className="text-[17px] leading-snug long-text">
           <Link href={`/market/${c.id}`} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline">{c.title}</Link>
         </h3>
-        <p className="text-[17px] font-bold num">{priceLabel(c.price_cents, c.price_mode, c.kind)}</p>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[17px] font-bold num">
+          <span>{price}</span>
+          {was && <span className="text-[15px] font-normal text-muted"><span className="sr-only">was</span> <s>{was}</s></span>}
+        </p>
+        {c.sold_at && <p className="flex flex-wrap gap-x-1 text-[15px] font-semibold"><span>Sold</span><span>{soldOn(c.sold_at)}</span></p>}
         {facts && <p className="text-[15px] text-muted">{facts}</p>}
         {place && <p className="flex items-center gap-1 text-[15px] text-muted"><Icon name="pin" size={16} />{place}</p>}
+        {c.miles != null && <p className="flex gap-x-1 text-[15px] text-muted num"><span>{c.miles}</span><span>{c.miles === 1 ? "mile away" : "miles away"}</span></p>}
+        {c.has_video && <p className="flex items-center gap-1 text-[15px] text-muted"><Icon name="video" size={16} />Video</p>}
       </div>
     </article>
   );

@@ -123,3 +123,12 @@ export async function signInReal(page: Page, base: string) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 20_000 });
 }
+
+/** Nothing may run off the side of the screen. The app scrolls inside its own frame, so the frame is measured too. */
+export async function checkFits(page: Page, label: string) {
+  const over = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll("body *")]
+    .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientWidth > window.innerWidth / 2 || e === document.documentElement)
+    .filter((e) => /^(HTML|MAIN|DIV|SECTION)$/.test(e.tagName) && e.querySelector("h1"))
+    .map((e) => e.scrollWidth - e.clientWidth).filter((n) => n > 1));
+  expect(over, `${label}: pixels past the side of the screen`).toEqual([]);
+}

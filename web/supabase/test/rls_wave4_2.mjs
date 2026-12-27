@@ -49,8 +49,10 @@ await check("closing job: ended lots close as sold (reserve met) or passed and t
   await db.query(`select set_config('horsegpt.allow_auction_system', 'off', true)`);
   await db.query(`select horsegpt.market_tick()`);
   assert((await one(`select status from horsegpt.auction_lots where id = $1`, [w1.lot])).status === "sold", "lot sold");
-  const note = await one(`select body from horsegpt.notifications where user_id = $1 and kind like 'auction_won%'`, [a]);
-  assert(note && /doesn't take payment/.test(note.body || ""), "winner told to pay the seller directly");
+  const note = await one(`select body, link from horsegpt.notifications where user_id = $1 and kind like 'auction_won%'`, [a]);
+  const deal = await one(`select id, status, amount_cents from horsegpt.tradingpost_orders where lot_id = $1 and buyer_id = $2`, [w1.lot, a]);
+  assert(deal?.status === "open", "the winner and the seller get a deal to finish it in");
+  assert(note && /Open your deal/.test(note.body || "") && note.link === `/market/deals/${deal.id}`, "winner sent to the deal");
 });
 await check("stallion directory lists only stallions taking bookings, without contact or owner data", async () => {
   const owner = await member();
