@@ -20,17 +20,17 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
   if (!a) notFound();
   const [entries, classes, cg] = await Promise.all([eventEntries(id), eventClasses(id), gateCogginsFor(id)]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? "America/Denver") });
-  const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null, today); };
+  const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on, result: r.result } : null, today); };
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
   const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
-  const noPapers = cg.failed ? null : live.filter((e) => ["none", "expired"].includes(papers(e.id).state)).length;
+  const noPapers = cg.failed ? null : live.filter((e) => !papers(e.id).good).length;
   const cname = (cid: string) => classes.rows.find((c) => c.id === cid)?.name ?? "";
   return (
     <div className="mx-auto grid max-w-[700px] gap-4">
       <p><Link href={`/producer/events/${id}?tab=entries`} className="underline">Back to {a.event.name}</Link></p>
       <PageHeader title="Gate check-in" sub={`${live.filter((e) => e.status === "checked_in").length} of ${live.length} runs checked in.`} />
       {entries.state === "error" ? <ErrorState title="Entries can't be read right now" body="Try again in a minute." /> : <CheckInBox eventId={id} />}
-      {noPapers != null && <p className="text-[15.5px]" data-testid="gate-papers">Coggins check: {noPapers === 0 ? "every entered horse has a current Coggins on file." : `${noPapers} entered horse${noPapers === 1 ? " has" : "s have"} no current Coggins on file. Ask to see the paper at the gate.`}</p>}
+      {noPapers != null && <p className="text-[15.5px]" data-testid="gate-papers">Coggins check: {noPapers === 0 ? "every entered horse has a current negative Coggins on file." : `${noPapers} entered horse${noPapers === 1 ? " has" : "s have"} no current negative Coggins on file. Ask to see the paper at the gate.`}</p>}
       <Card className="grid gap-2">
         <h2 className="text-[19px]">Just checked in</h2>
         {!recent.length ? <p className="text-[15.5px] text-muted">Nobody yet.</p> : (

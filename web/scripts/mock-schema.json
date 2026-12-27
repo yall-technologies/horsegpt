@@ -7435,6 +7435,34 @@
     "type": "boolean"
    }
   ],
+  "_kept_for": [
+   {
+    "args": [
+     "p_place",
+     "p_chat",
+     "p_links"
+    ],
+    "required": [
+     "p_place",
+     "p_chat",
+     "p_links"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "_kept_words": [
+   {
+    "args": [
+     "p_body"
+    ],
+    "required": [
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "_occurrences": [
    {
     "args": [
@@ -7496,6 +7524,30 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_still_assigned": [
+   {
+    "args": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "required": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "_wiki_mark_dirty": [
@@ -11015,6 +11067,14 @@
     "type": "void"
    }
   ],
+  "calendar_horse_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "calendar_range": [
    {
     "args": [
@@ -13704,6 +13764,18 @@
     ]
    }
   ],
+  "event_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "event_search": [
    {
     "args": [
@@ -15412,6 +15484,14 @@
     "type": "trigger"
    }
   ],
+  "guard_log_rider": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_lot_ad": [
    {
     "args": [],
@@ -15980,6 +16060,18 @@
     ],
     "required": [
      "p_token"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "horse_card_papers": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
     ],
     "returns": "value",
     "type": "jsonb"
@@ -17429,6 +17521,14 @@
     "type": "text"
    }
   ],
+  "keep_barn_messages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "keep_created_by": [
    {
     "args": [],
@@ -17437,7 +17537,23 @@
     "type": "trigger"
    }
   ],
+  "keep_group_messages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "keep_inviter_rollup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_removed_message": [
    {
     "args": [],
     "required": [],
@@ -23198,6 +23314,50 @@
     "type": "boolean"
    }
   ],
+  "photo_may_attach": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "photo_on_member": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "photo_on_my_event": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "photo_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "pick_key": [
    {
     "args": [
@@ -23232,6 +23392,42 @@
      "reserve_met",
      "bid_count"
     ]
+   }
+  ],
+  "plain_path": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "plain_paths": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "plain_photo_list": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "plan_allows": [
@@ -24356,6 +24552,30 @@
      "campaign_tag",
      "status"
     ]
+   }
+  ],
+  "real_date": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "real_day": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "record_market_payment": [
@@ -25487,6 +25707,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "ride_video_may_attach": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "rider_visible": [
@@ -30357,6 +30585,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "video_comment_unblocked": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "visibility_default_audience": [
