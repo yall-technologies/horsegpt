@@ -16,6 +16,7 @@ export type WrongTarget = {
   postedAt?: string | null;
   imported?: boolean;
   fields?: ClaimField[];
+  needsProof?: boolean;
 };
 
 const FIELDS_FOR: Record<WrongTarget["kind"], ClaimField[]> = {
@@ -72,6 +73,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
   const [sent, setSent] = useState<Sent | null>(null);
   const id = useId();
   const rule = claimRule(field, target.postedAt ?? null, Boolean(target.imported));
+  const proofFirst = rule.evidenceRequired || Boolean(target.needsProof);
   const meta = CLAIM_FIELDS.find((f) => f.key === field)!;
   const current = target.current?.[field] ?? null;
   const hasProof = files.length > 0 || link.trim().length > 0;
@@ -99,7 +101,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
     e.preventDefault();
     setError(null);
     const form = new FormData(e.currentTarget);
-    if (rule.evidenceRequired && !hasProof) { setError("Add a photo, PDF or link as proof. This record needs proof to be questioned."); return; }
+    if (proofFirst && !hasProof) { setError("Add a photo, PDF or link as proof. This record needs proof to be questioned."); return; }
     if (files.length && !form.get("mine")) { setError("Tick the box to say the proof is yours to share."); return; }
     if (!navigator.onLine) { setError("No signal. Your claim is still here: send it when you have signal."); return; }
     form.set("target_kind", target.kind);
@@ -150,7 +152,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
       ) : <input type="hidden" name="proposed_value" value={meta.answer} />}
 
       <Field label="Proof (photo, PDF or a link)" htmlFor={`${id}-f`}
-        hint={rule.evidenceRequired ? "Proof is needed for this one." : "Optional, but claims with proof are reviewed first. Without proof it goes in as a question."}>
+        hint={proofFirst ? "Proof is needed for this one." : "Optional, but claims with proof are reviewed first. Without proof it goes in as a question."}>
         <input id={`${id}-f`} type="file" accept="image/*,application/pdf,.heic,.heif" multiple aria-describedby={`${id}-f-hint`}
           onChange={(e) => setFiles([...(e.target.files ?? [])].slice(0, 4))}
           className="block w-full text-[15px] file:mr-3 file:min-h-12 file:rounded-[12px] file:border-[1.5px] file:border-line file:bg-card file:px-4 file:font-semibold file:text-ink hover:file:bg-soft" />

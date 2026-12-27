@@ -12,7 +12,8 @@ const BARE_160 = 160;
 export type PageAction =
   | "add_horse" | "log_care" | "log_vitals" | "add_reminder" | "add_expense" | "log_ride" | "add_goal" | "enter_show" | "post_listing"
   | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse"
-  | "mark_goal_met" | "save_market_search" | "set_ad_status" | "add_training_plan" | "add_stock" | "log_stock_use";
+  | "mark_goal_met" | "save_market_search" | "set_ad_status" | "add_training_plan" | "add_stock" | "log_stock_use"
+  | "add_milestone" | "write_horse_story" | "share_horse_card" | "report_horse_missing" | "follow_horse";
 
 export type PageHelp = {
   /** Path prefix this entry covers, e.g. "/calendar". "" is the fallback for any page. */
@@ -32,6 +33,11 @@ export type PageHelp = {
 export const ACTION_WORDS: Record<PageAction, { words: string; confirm: boolean }> = {
   add_horse: { words: "Add a horse to your list", confirm: false },
   update_horse: { words: "Fix a horse's details (breed, color, year, sire, dam)", confirm: false },
+  add_milestone: { words: "Add a win, first ride or other moment to a horse's story", confirm: false },
+  write_horse_story: { words: "Write a horse's About text from its own records", confirm: false },
+  share_horse_card: { words: "Make a link that shows your horse to someone with no account", confirm: true },
+  report_horse_missing: { words: "Post your horse as missing or stolen", confirm: true },
+  follow_horse: { words: "Follow a horse", confirm: false },
   log_care: { words: "Log shots, Coggins, deworming, farrier, dental, vet visits, meds", confirm: false },
   log_vitals: { words: "Log temperature, heart rate, weight and other vitals", confirm: false },
   add_reminder: { words: "Add a reminder or due date", confirm: false },
