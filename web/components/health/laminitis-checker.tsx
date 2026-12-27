@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
+import { useCallVet } from "./call-vet";
 import { useSubmit } from "./use-submit";
 import { saveLaminitisCheckAction } from "@/app/(app)/health/actions";
 import { Field, TextInput, Select } from "@/components/care/fields";
@@ -47,6 +48,8 @@ export function LaminitisChecker({ horses, horseId, today }: { horses: { id: str
   const r = useMemo(() => laminitisCheck(signs, risks, Number(obel) || 0), [signs, risks, obel]);
   const { result, pending, onSubmit } = useSubmit((fd) => saveLaminitisCheckAction(null, fd));
   const t = TONE[r.level];
+  const { setChecklist } = useCallVet(), callVet = r.level === "high" || r.level === "now";
+  useEffect(() => setChecklist(callVet), [setChecklist, callVet]);
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
       <div className="grid gap-4">
