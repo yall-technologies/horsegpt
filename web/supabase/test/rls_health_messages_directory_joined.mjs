@@ -42,7 +42,9 @@ await check("no two kinds of row share a place in the merge list, and each one l
   const listed = [...(await src("horse_merge_lines")).matchAll(/select (\d+), '([\w.]+)'/g)].map((m) => [Number(m[1]), m[2]]);
   same(listed.map(([place]) => place), listed.map((_, i) => i), "places");
   const moves = [...(await src("horse_merge_move")).matchAll(/when '([\w.]+)' then/g)].map((m) => m[1]);
-  same(moves.sort(), listed.map(([, home]) => home).sort(), "listed and moved");
+  // A pair kept apart names two horses, so it is listed once for each side and moved by one line.
+  const twice = listed.findIndex(([, home]) => home === "barn_keep_apart");
+  same(moves.sort(), listed.filter((_, i) => i !== twice).map(([, home]) => home).sort(), "listed and moved");
 });
 
 const NAMED = {
