@@ -60,6 +60,30 @@ await check("a linked parent sees the teen's trips, check-ins, haul words, place
   await as(other); await says(SEEN, [teen], "HG_NOT_PARENT", "a stranger read a teen's activity");
 });
 
+await check("a linked parent reads somebody else's check-in no further than their teen does: another teen's, or a driver's who blocked theirs", async () => {
+  const [me, driver, parentA, parentB] = [await member(), await member(), await member(), await member()]; const teenA = await teenOf(parentA, me); const teenB = await teenOf(parentB, me); const t = await trip(me);
+  await join(me, t, teenA, "follower"); await join(me, t, teenB, "driver"); await join(me, t, driver, "driver");
+  await asOwner(); await db.query(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'member', $2)`, [teenA, driver]);
+  const GOT = `select detail from horsegpt.guardian_teen_activity($1, 50) where kind = 'trip_checkin_received'`; const OWN = `select detail from horsegpt.guardian_teen_activity($1, 50) where kind = 'trip_checkin'`;
+  const got = async (parent, teen) => { await as(parent); return (await all(GOT, [teen])).map((x) => x.detail); }; const LEAK = /red barn|32\.75|Tina/;
+  await as(teenB); await db.query(CHECKIN, [t]);
+  await as(teenA); const u = (await all(UPDATES, [t]))[0]; assert(u && u.lat === null && u.body === null, "teen A reads teen B's place");
+  let d = await got(parentA, teenA); assert(d.length === 1 && d[0].includes(SAFE) && !LEAK.test(d[0]), `teen A's parent reads ${JSON.stringify(d)}`);
+  await as(parentB); d = (await all(OWN, [teenB])).map((x) => x.detail); assert(d.length === 1 && /red barn.*32\.75/.test(d[0]), "teen B's own parent lost the check-in");
+  await asOwner(); await db.query(`delete from horsegpt.trip_updates where trip_id = $1`, [t]); await as(driver); await db.query(CHECKIN, [t]);
+  d = await got(parentA, teenA); assert(d.length === 1 && /red barn.*32\.75/.test(d[0]), `the parent lost what the teen can read: ${JSON.stringify(d)}`);
+  const name = d[0].split(",")[0]; await block(driver, teenA);
+  d = await got(parentA, teenA); assert(d.length === 1 && !LEAK.test(d[0]) && !d[0].includes(name), `after the block the parent reads ${JSON.stringify(d)}`);
+});
+
+await check("a linked parent's page names another under 18 who joined by age group no more than one with a birth date", async () => {
+  const [me, parentA, parentB] = [await member(), await member(), await member()]; const teenA = await teenOf(parentA, me); const teenB = await teenOf(parentB, me); const t = await trip(me);
+  await asOwner(); await db.query("set local session_replication_role = replica"); await db.query(`update horsegpt.accounts set adult_on = null, is_18_plus = null where user_id = $1`, [teenB]); await db.query("set local session_replication_role = origin");
+  await join(me, t, teenA, "follower"); await join(me, t, teenB, "driver"); await as(teenB); await db.query(CHECKIN, [t]);
+  await as(parentA); const d = (await all(`select detail from horsegpt.guardian_teen_activity($1, 50) where kind = 'trip_checkin_received'`, [teenA]));
+  assert(d.length === 1 && d[0].detail.includes(SAFE) && !/Tina/.test(d[0].detail), `the parent reads ${JSON.stringify(d)}`);
+});
+
 await check("a review can be reported once by each member, staff hide it or leave it up, and a hidden one can't be written again", async () => {
   const [hauler, rider, a, staff] = [await member(), await member(), await member(), await admin()]; const r = await haulDone(hauler, rider);
   const REPORT = `select horsegpt.review_report_send('haul', $1, $2, $3)`; const DECIDE = `select horsegpt.review_report_decide('haul', $1, $2)`; const LIST = `select id from horsegpt.haul_reviews_of($1)`;
