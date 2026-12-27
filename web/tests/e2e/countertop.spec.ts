@@ -143,7 +143,7 @@ test("feed running low becomes an order to my store, then an invoice in Money", 
   await expect.poll(async () => (await sql("select shown from horsegpt.store_members where user_id = $1 and shop_id = $2", [buyer.id, s.shop]))[0]).toEqual({ shown: true });
   const account = await openAccount(s, "Sample Ranch", buyer.id);
 
-  await sql("insert into horsegpt.inventory_items (created_by, name, kind, unit, on_hand, use_per_day, reorder_days) values ($1, 'Barn sweet feed', 'feed', 'bag', 2, 1, 7)", [buyer.id]);
+  await sql("insert into horsegpt.inventory_items (created_by, name, kind, unit, on_hand, use_per_day, reorder_days) values ($1, 'Barn sweet feed', 'grain', 'bag', 2, 1, 7)", [buyer.id]);
   await b.goto("/barn/stock", { waitUntil: "networkidle" });
   await expect(b.getByText("Running low and not matched to a product yet:")).toBeVisible();
   const match = await open(b, "Match my stock to what the store sells");

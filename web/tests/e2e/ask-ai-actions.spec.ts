@@ -194,13 +194,16 @@ test("feed running low: over the most it may cost it stops, under it the order w
   test.setTimeout(120_000);
   const storeTool = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'reorder_feed_from_store'", [on]);
   const id = async (q: string, args: unknown[]) => (await sql<{ id: string }>(q, args))[0].id;
-  const [{ owner }] = await sql<{ owner: string }>("select owner_id owner from horsegpt.events where slug = $1", [w.eventSlug]);
+  // The store's owner is a real second member: a store whose owner has no account isn't shown to anyone.
+  const seller = await page.context().browser()!.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
+  const owner = await id("select id from auth.users where email = $1", [await signUpMember(await seller.newPage(), "feedowner")]);
+  await seller.close();
   const shop = await id("insert into horsegpt.shops (owner_id, name) values ($1, $2) returning id", [owner, `Sample Feed ${w.tag}`]);
   await sql("insert into horsegpt.store_setup (shop_id, tax_percent) values ($1, 0)", [shop]);
   const product = await id("insert into horsegpt.shop_products (shop_id, title, status) values ($1, 'Sample sweet feed', 'live') returning id", [shop]);
   const size = await id("insert into horsegpt.shop_variants (product_id, price_cents, stock) values ($1, 2000, 50) returning id", [product]);
   await sql("insert into horsegpt.store_members (user_id, shop_id) values ($1, $2)", [w.memberId, shop]);
-  const item = await id("insert into horsegpt.inventory_items (created_by, name, kind, on_hand, use_per_day, reorder_days) values ($1, 'Barn sweet feed', 'feed', 1, 1, 7) returning id", [w.memberId]);
+  const item = await id("insert into horsegpt.inventory_items (created_by, name, kind, on_hand, use_per_day, reorder_days) values ($1, 'Barn sweet feed', 'grain', 1, 1, 7) returning id", [w.memberId]);
   await sql("insert into horsegpt.store_barn_links (item_id, user_id, variant_id, qty) values ($1, $2, $3, 3)", [item, w.memberId, size]);
   const orders = () => sql<{ total_cents: number; buyer_id: string }>("select total_cents, buyer_id from horsegpt.shop_orders where shop_id = $1", [shop]);
   await storeTool(true);

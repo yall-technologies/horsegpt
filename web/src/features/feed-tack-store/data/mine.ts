@@ -21,9 +21,9 @@ export type FoundStore = { id: string; name: string; about: string | null };
 export async function findStores(q: string): Promise<Loaded<FoundStore>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const { data, error } = await sb.from("store_setup").select("shops!inner(id, name, about, open)").eq("shops.open", true).ilike("shops.name", `%${q.replace(/[\\%_]/g, "\\$&")}%`).limit(LIST_MAX);
-  const rows = ((data ?? []) as unknown as { shops: FoundStore }[]).map((r) => r.shops).sort((a, b) => a.name.localeCompare(b.name));
-  return loaded(rows, error, "store_setup");
+  const { data, error } = await sb.from("shops").select("id, name, about, store_setup!inner(id)").eq("open", true).ilike("name", `%${q.replace(/[\\%_]/g, "\\$&")}%`).order("name").limit(LIST_MAX);
+  const rows = ((data ?? []) as unknown as FoundStore[]).map(({ id, name, about }) => ({ id, name, about }));
+  return loaded(rows, error, "shops");
 }
 export const isStore = async (shop: string): Promise<boolean> => {
   const { sb, userId } = await db();
