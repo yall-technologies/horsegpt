@@ -130,11 +130,32 @@ returns uuid language sql stable security definer set search_path = '' as $$
      and not exists (select 1 from horsegpt.results r where r.entry_id = n.id and r.status in ('unofficial', 'official', 'corrected')) order by n.draw_position limit 1;
 $$;
 
+-- A finish becomes the run's first result, in the name of the person who paired the timer, and only while that person still runs this office.
+-- The same row and the same steps as office_save_run, which goes by who is signed in; a timer isn't signed in.
+create or replace function horsegpt.timer_save_run(p_entry uuid, p_by uuid, p_seconds numeric, p_read uuid, p_device text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare en horsegpt.entries%rowtype;
+begin
+  select * into en from horsegpt.entries where id = p_entry;
+  if not exists (select 1 from horsegpt.accounts a where a.user_id = p_by and a.status = 'active') or not (
+       exists (select 1 from horsegpt.events e where e.id = en.event_id and e.owner_id = p_by)
+    or exists (select 1 from horsegpt.event_staff s where s.event_id = en.event_id and s.user_id = p_by and s.role in ('secretary', 'scorer'))
+    or exists (select 1 from horsegpt.admins ad where ad.user_id = p_by)) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
+  insert into horsegpt.results (event_id, class_id, entry_id, data_source_id, back_number, run_order, horse_name, animal_id, registry_horse_id, rider_name, rider_profile_id,
+    time_seconds, time_text, status, recorded_by, recorded_device, recorded_by_scorer, client_uuid)
+  select en.event_id, en.class_id, en.id, e.data_source_id, en.back_number, en.draw_position, coalesce(en.horse_name, (select a.name from horsegpt.animals a where a.id = en.animal_id)), en.animal_id, en.registry_horse_id,
+    coalesce(en.rider_name, (select p.name from horsegpt.profiles p where p.id = en.rider_profile_id)), en.rider_profile_id, p_seconds, p_seconds::text, 'unofficial', p_by, left(p_device, 80),
+    exists (select 1 from horsegpt.event_staff s where s.event_id = en.event_id and s.user_id = p_by and s.role = 'scorer'), p_read
+    from horsegpt.events e where e.id = en.event_id;
+  update horsegpt.classes set status = 'running' where id = en.class_id and status in ('open', 'closed', 'drawn');
+  update horsegpt.events set status = 'live' where id = en.event_id and status = 'published';
+end $$;
+
 -- A reading sent twice counts once. A start takes the run on course; splits and the finish belong to the run that started last.
 create or replace function horsegpt.timer_take(p_key text, p_reads jsonb)
 returns table (taken integer, saved integer, problem text) language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
-declare t horsegpt.event_timers%rowtype; r record; v_open record; v_entry uuid; v_taken integer := 0; v_saved integer := 0; v_problem text; v_new uuid; v_was text := current_setting('request.jwt.claims', true);
+declare t horsegpt.event_timers%rowtype; r record; v_open record; v_entry uuid; v_taken integer := 0; v_saved integer := 0; v_problem text; v_new uuid;
 begin
   select * into t from horsegpt.event_timers x where x.key_hash = encode(extensions.digest(coalesce(p_key, ''), 'sha256'), 'hex') and x.stopped_at is null for update;
   if not found or not horsegpt.flag_on('event_timers') then raise exception 'HG_NOT_ALLOWED: this timer is not paired' using errcode = '42501'; end if;
@@ -154,13 +175,10 @@ begin
     if v_entry is null then v_problem := coalesce(v_problem, 'A finish came in with no run on course. Draw the class first.'); continue; end if;
     continue when not horsegpt.flag_on('event_timer_saves') or exists (select 1 from horsegpt.results y where y.entry_id = v_entry and y.status in ('unofficial', 'official', 'corrected')); -- what a person saved stays
     begin
-      -- saved as the person who paired it, through the scorer's own function, so the same rules hold
-      perform set_config('request.jwt.claims', jsonb_build_object('sub', t.paired_by, 'role', 'authenticated')::text, true);
-      perform horsegpt.office_save_run(p_entry => v_entry, p_time_seconds => round(r.seconds, 3), p_client_uuid => v_new, p_device => 'timer: ' || t.name);
+      perform horsegpt.timer_save_run(v_entry, t.paired_by, round(r.seconds, 3), v_new, 'timer: ' || t.name);
       v_saved := v_saved + 1;
     exception when others then v_problem := left('The time came in but the run was not saved: ' || sqlerrm, 200);
     end;
-    perform set_config('request.jwt.claims', coalesce(v_was, ''), true);
   end loop;
   update horsegpt.event_timers set last_seen_at = now(), last_problem = v_problem where id = t.id;
   return query select v_taken, v_saved, v_problem;
@@ -249,7 +267,7 @@ begin
   return v_share;
 end $$;
 
-revoke all on function horsegpt.timer_pair(uuid, text, text, uuid), horsegpt.timer_set(uuid, uuid, boolean), horsegpt.class_up_now(uuid), horsegpt.timer_take(text, jsonb), horsegpt.class_splits(uuid), horsegpt.run_clips_add(uuid, uuid, jsonb),
+revoke all on function horsegpt.timer_pair(uuid, text, text, uuid), horsegpt.timer_set(uuid, uuid, boolean), horsegpt.class_up_now(uuid), horsegpt.timer_save_run(uuid, uuid, numeric, uuid, text), horsegpt.timer_take(text, jsonb), horsegpt.class_splits(uuid), horsegpt.run_clips_add(uuid, uuid, jsonb),
   horsegpt.run_clip_drop(uuid), horsegpt.run_clips_list(uuid), horsegpt.run_clip_opened(uuid), horsegpt.video_partners_on(), horsegpt.admin_video_partner_save(uuid, text, text, numeric, boolean), horsegpt.admin_video_sales_save(uuid, date, bigint) from public, anon, authenticated;
 grant execute on function horsegpt.timer_pair(uuid, text, text, uuid), horsegpt.timer_set(uuid, uuid, boolean), horsegpt.class_splits(uuid), horsegpt.run_clips_add(uuid, uuid, jsonb), horsegpt.run_clip_drop(uuid), horsegpt.run_clips_list(uuid),
   horsegpt.run_clip_opened(uuid), horsegpt.video_partners_on(), horsegpt.admin_video_partner_save(uuid, text, text, numeric, boolean), horsegpt.admin_video_sales_save(uuid, date, bigint) to authenticated;

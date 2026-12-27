@@ -1,7 +1,7 @@
 // Events and Entries: who can enter a class, and the newer event facts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blankLine, horseRuleWords, lineNotes, needsRegNumber, needsRiderAge, readLines, regWords } from "../../src/features/events-entries/domain/entry-lines.ts";
+import { blankLine, horseRuleWords, lineNotes, needsRegNumber, needsRiderAge, readLines } from "../../src/features/events-entries/domain/entry-lines.ts";
 import { readClassRules, readEventRules } from "../../src/features/events-entries/domain/entry-rules.ts";
 import { filterWords, finderHref, readFilters } from "../../src/features/events-entries/domain/filters.ts";
 
@@ -23,7 +23,6 @@ test("extra fields are asked for only when the class needs them", () => {
   assert.equal(needsRegNumber(klass({ registeredOnly: true }), horse()), false);
   assert.equal(needsRegNumber(klass({ registeredOnly: true }), horse({ registered: false })), true);
   assert.equal(needsRegNumber(klass({ registeredOnly: true }), undefined), true);
-  assert.deepEqual([regWords(false), regWords(true), regWords(null)], ["Unregistered", null, null]);
 });
 test("rider age and registration number are read safely", () => {
   const read = (o) => readLines(JSON.stringify([blankLine(0, { classId: ID, horse: ID, ...o })])).lines[0];

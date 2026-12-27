@@ -89,6 +89,20 @@ await check("a paired timer saves the run on course once, with its splits, and a
   await as("service_role");
   await mustFail(`select * from horsegpt.timer_take($1, $2)`, [key, JSON.stringify([{ id: "9", kind: "start" }])], /HG_NOT_ALLOWED/);
 });
+await check("a timer saves in the name of who paired it, and stops saving once they leave the office", async () => {
+  const s = await drawn(), help = await member();
+  await asOwner(); await db.query(`insert into horsegpt.event_staff (event_id, user_id, role, added_by) values ($1, $2, 'secretary', $3)`, [s.event, help, s.owner]);
+  await signIn(help); const key = (await one(`select horsegpt.timer_pair($1, 'Gate timer', null, $2) k`, [s.event, s.cls])).k;
+  must((await reads(key, [{ id: "1", kind: "start" }, { id: "2", kind: "finish", seconds: 15.25 }])).saved === 1, "saved");
+  await asOwner();
+  const got = await one(`select r.recorded_by, r.recorded_device, r.run_order, r.time_text, r.horse_name, c.status class_status, e.status event_status from horsegpt.results r join horsegpt.classes c on c.id = r.class_id join horsegpt.events e on e.id = r.event_id`);
+  must(got.recorded_by === help && got.recorded_device === "timer: Gate timer" && got.run_order === 1 && got.time_text === "15.250" && got.horse_name === "Horse 1" && got.class_status === "running" && got.event_status === "live", JSON.stringify(got));
+  await db.query(`delete from horsegpt.event_staff where user_id = $1`, [help]);
+  const after = await reads(key, [{ id: "3", kind: "start" }, { id: "4", kind: "finish", seconds: 16 }]);
+  must(after.saved === 0 && /not saved/.test(after.problem), JSON.stringify(after));
+  await signIn(s.riders[0]);
+  await mustFail(`select horsegpt.timer_save_run($1, $2, 1, null, 'x')`, [s.ids[1], s.owner], /permission denied/);
+});
 await check("a timer never writes over a run a person saved, and says when something is missing", async () => {
   const s = await drawn(); const key = await pair(s);
   await signIn(s.owner);

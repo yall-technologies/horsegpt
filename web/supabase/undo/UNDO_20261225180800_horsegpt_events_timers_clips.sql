@@ -9,6 +9,7 @@ drop function if exists horsegpt.run_clip_drop(uuid);
 drop function if exists horsegpt.run_clips_add(uuid, uuid, jsonb);
 drop function if exists horsegpt.class_splits(uuid);
 drop function if exists horsegpt.timer_take(text, jsonb);
+drop function if exists horsegpt.timer_save_run(uuid, uuid, numeric, uuid, text);
 drop function if exists horsegpt.class_up_now(uuid);
 drop function if exists horsegpt.timer_set(uuid, uuid, boolean);
 drop function if exists horsegpt.timer_pair(uuid, text, text, uuid);

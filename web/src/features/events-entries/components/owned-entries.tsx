@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { dateRange, ENTRY_STATUS } from "@/lib/events-core";
 import { ownedEntries } from "../data/owned-entries";
-import { linkClass, Section } from "./section";
+import { Line, linkClass, Section } from "./section";
 
-/** Entries someone else sent on a horse this member owns. Nothing shows when there are none. */
+/** Entries someone else sent on a horse this member owns. Nothing shows when there are none, but a failed read says so. */
 export async function OwnedEntries({ today }: { today: string }) {
-  const { rows } = await ownedEntries(today);
+  const { rows, failed } = await ownedEntries(today);
+  if (failed) return <Section id="owned" title="Your horses, entered by others"><Line>These can&apos;t be read right now. Try again in a minute.</Line></Section>;
   if (!rows.length) return null;
   return (
     <Section id="owned" title="Your horses, entered by others">

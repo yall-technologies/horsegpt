@@ -34,7 +34,6 @@ function wrongAge(c: CartClass, h: CartHorse | undefined): string | null {
 }
 export const needsRiderAge = (c: CartClass | undefined) => c != null && (c.minAge != null || c.maxAge != null);
 export const needsRegNumber = (c: CartClass | undefined, h: CartHorse | undefined) => Boolean(c?.registeredOnly) && !h?.registered;
-export const regWords = (horse_registered: boolean | null): string | null => (horse_registered === false ? "Unregistered" : null);
 
 /** Things to know about a line before it is sent. */
 export function lineNotes(l: Line, c: CartClass | undefined, h: CartHorse | undefined): string[] {
