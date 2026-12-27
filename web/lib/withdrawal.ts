@@ -31,12 +31,14 @@ export const WITHDRAWALS: Withdrawal[] = [
   { key: "depo-provera", label: "Medroxyprogesterone (Depo-Provera)", days: 90, match: ["medroxyprogesterone", "depo-provera", "depo provera"] },
 ];
 
+/** Does this text name one of these drugs? Whole words only, so "bute" does not match "distribute". */
+export function namesDrug(text: string | null | undefined, names: string[]): boolean {
+  const s = (text ?? "").toLowerCase().trim();
+  return s !== "" && names.some((m) => new RegExp(`(^|[^a-z])${esc(m)}($|[^a-z])`).test(s));
+}
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export function findWithdrawal(drugName: string | null | undefined): Withdrawal | null {
-  const s = (drugName ?? "").toLowerCase().trim();
-  if (!s) return null;
-  // Whole words only, so "bute" does not match "distribute".
-  return WITHDRAWALS.find((w) => w.match.some((m) => new RegExp(`(^|[^a-z])${esc(m)}($|[^a-z])`).test(s))) ?? null;
+export function findWithdrawal(drugName: string | null | undefined, list: Withdrawal[] = WITHDRAWALS): Withdrawal | null {
+  return list.find((w) => namesDrug(drugName, w.match)) ?? null;
 }
 export const withdrawalByKey = (k: string | null | undefined) => WITHDRAWALS.find((w) => w.key === k) ?? null;
 
@@ -45,10 +47,10 @@ export type Clearance =
   | { known: true; label: string; days: number; clearOn: string; daysLeft: number; clear: boolean; message: string };
 
 /** Last day given -> the first day the USEF detection time has passed, and days left from today. */
-export function clearance(drugName: string, lastGivenYmd: string | null, today: string): Clearance {
-  const w = findWithdrawal(drugName);
+export function clearance(drugName: string, lastGivenYmd: string | null, today: string, list: Withdrawal[] = WITHDRAWALS): Clearance {
+  const w = findWithdrawal(drugName, list);
   if (!w) return { known: false, message: ASK_YOUR_VET };
-  if (!lastGivenYmd) return { known: false, message: `${w.label}: USEF lists ${w.days} day${w.days === 1 ? "" : "s"}. Give a dose first to see the date.` };
+  if (!lastGivenYmd) return { known: false, message: `${w.label}: the list says ${w.days} day${w.days === 1 ? "" : "s"}. Give a dose first to see the date.` };
   const clearOn = addDays(lastGivenYmd, w.days);
   const daysLeft = Math.max(0, daysBetween(today, clearOn));
   const clear = daysLeft === 0;

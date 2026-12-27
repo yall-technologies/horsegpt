@@ -21,7 +21,7 @@ import { AlertNotice, PublishedResults, followNow, loadAlert, loadLives, loadPla
 import { Badge, ButtonLink, EntityShell, Icon, Tabs } from "@core/ui";
 import { PostsAbout } from "@features/social-feed/server";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
-import { CARE_KINDS } from "@/lib/care-kinds";
+import { OpenHealth, PapersBadge, healthLists } from "@features/horse-health/server";
 
 import { InfoTab } from "./_tabs/info";
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
@@ -56,6 +56,7 @@ export default async function HorsePage({ params, searchParams }: {
     ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
     : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
   const isMine = Boolean(mineRows?.length);
+  const lists = await healthLists();
   const access = await getHorseAccess(ref);
   const canEdit = access.canEdit;
   const [lives, place, follow, alert, titles] = await Promise.all([loadLives(access.animalId ? [access.animalId] : []), access.animalId ? loadPlace(access.animalId) : null, access.animalId && !isMine ? followNow(access.animalId, me.userId) : null, access.animalId ? loadAlert(access.animalId) : null, access.animalId ? loadTitles(access.animalId) : []]);
@@ -128,6 +129,7 @@ export default async function HorsePage({ params, searchParams }: {
             {lifeLine && <Badge>{lifeLine}</Badge>}
             {titles.map((t) => <Badge key={t.id} tone="ok"><Icon name="trophy" size={14} />{t.title}</Badge>)}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
+            {access.animalId && <PapersBadge animalId={access.animalId} />}
             {canEdit && access.animalId && (
               <ButtonLink href={`/horses/${encodeURIComponent(ref)}/edit${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="primary" icon="pencil">Edit horse</ButtonLink>
             )}
@@ -186,10 +188,11 @@ export default async function HorsePage({ params, searchParams }: {
             // 2.105: health records could only be read here, not added. Same form as the care pages.
             <div className="mb-3">
               <AddRecordSheet label="Add a health record" buttonClassName="max-md:w-full" title={`Add a health record for ${horse.callName || horse.name}`} variant="primary"
-                form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: CARE_KINDS.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
-                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", today: todayIn(await getTz()) }} />
+                form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: lists.kinds.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
+                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", spots: lists.bodySpots, ranges: lists.vitals, today: todayIn(await getTz()) }} />
             </div>
           )}
+          {!canEdit && access.animalId && <OpenHealth animalId={access.animalId} name={horse.callName || horse.name} />}
           <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />
         </>
       )}
