@@ -247,11 +247,10 @@ meet|meetSetAction|Not yet: will need Confirm|
 meet|meetChooseAction|Not yet: will need Confirm|
 meet|meetMessageAction|Not yet: will need Confirm|
 money|addExpenseAction|YES: saves with Undo|add_expense
-money|deleteExpenseAction|Not yet: will need Confirm|
+money|removeLineAction|Not yet: will need Confirm|
 money|importExpensesAction|Not yet: will save with Undo|
 money|saveReceiptPathAction|Not yet: will save with Undo|
 money|addMileageAction|Not yet: will save with Undo|
-money|makeMonthAction|Not yet: will save with Undo|
 news|toggleNewsFollow|Not yet: will save with Undo|
 news|addNewsSource|Not yet: will save with Undo|
 news|adminSourceAction|Never|
