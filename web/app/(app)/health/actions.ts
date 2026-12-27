@@ -8,7 +8,7 @@ import { countySpot, healthLists } from "@features/horse-health/server";
 import { isState } from "@core/config/states";
 import { getTz } from "@core/config/tz";
 import { checkVital, readEntered, VITALS, ageGroupFor, callVetNow, examFlags, type VitalKey } from "@/lib/vitals";
-import { laminitisCheck, savedWords, obelFor, footFlags, FEET, type FootLog } from "@/lib/laminitis";
+import { laminitisCheck, savedWords, obelFor, FEET_CALM, feetLeftOut, footFlags, FEET, type FootLog } from "@/lib/laminitis";
 
 // Writes for the health tools. Each returns plain words the screen shows (and reads out).
 export type ActionResult = { ok: boolean; message: string; id?: string } | null;
@@ -140,7 +140,7 @@ export async function saveFootLogAction(_: ActionResult, f: FormData): Promise<A
     const saved = await addFootLog(horse.id, date, feet, str(f, "note", 300) || null);
     if (!saved.ok) return { ok: false, message: saved.error };
     refresh(horse.id);
-    const fl = footFlags(feet).map((x) => x.text).join(" ");
-    return { ok: true, id: saved.id, message: `Saved for ${callName(horse)}. ${fl || "Nothing stronger or warmer than normal."}` };
+    const fl = footFlags(feet).map((x) => x.text).join(" "), left = feetLeftOut(feet);
+    return { ok: true, id: saved.id, message: `Saved for ${callName(horse)}. ${fl || FEET_CALM}${left.length ? ` Not fully checked: ${left.join(", ")}.` : ""}` };
   } catch { return { ok: false, message: OFFLINE }; }
 }

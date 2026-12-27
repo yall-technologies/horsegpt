@@ -39,7 +39,7 @@ export async function HealthHome() {
           <>
             <section aria-labelledby="h-due" className="grid max-w-4xl gap-3">
               <h2 id="h-due">Due soon</h2>
-              {items.length ? <DueSoon items={items} horses={mine} today={due.today} /> : !due.failed && <p className="text-muted">Nothing is due. Log a shot, a trim or a test and the next one shows up here by itself.</p>}
+              {items.length ? <DueSoon items={items} horses={mine} today={due.today} /> : !due.failed && <p className="text-muted">Nothing on file is due. Log a shot, a trim or a test and the next one shows up here by itself.</p>}
             </section>
             <HorseCards horses={horses.rows} next={nextByHorse(due.items)} today={due.today} />
           </>
