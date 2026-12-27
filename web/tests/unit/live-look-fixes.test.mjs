@@ -53,7 +53,7 @@ test("a lookup that met a fault is asked once more, and a plain no is not", asyn
 const MAY = [/^app\/\(app\)\/admin\//, /\/admin-cash-page\.tsx$/, /\/nav-pillars\.ts$/, /\/switches\.ts$/, /\/legal-pages\.json$/, /\/legal-index-page\.tsx$/];
 const NOTE = /^\s*(?:\/\/|\*|\/\*|\{\/\*)/;
 const NAME = /\bYalls?\b(?![-_])|\bYallsify\b/;
-const CHOSEN = /\bYalls (?:Cash|Affiliates)\b/g; // the owner's names for the wallet and the invite earnings program
+const CHOSEN = /\bYalls (?:Cash|Affiliates)\b|\bAfiliados de Yalls\b/g; // the owner's names for the wallet and the invite earnings program
 const NOT_WORDS = /"status": "[^"]*"/g; // the app list's own build notes
 function* files(dir) {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
