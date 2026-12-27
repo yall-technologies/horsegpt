@@ -1,5 +1,6 @@
 import "server-only";
 import type { supabaseService } from "@core/supabase/service";
+import { sellerChargePaid } from "./seller-charge-paid";
 import { stripe } from "./stripe-request";
 import {
   judgeLearnSession, periodEndIso, sessionInvoiceId, sessionPaymentIntent, sessionSubscriptionId, type LearnSession, type SessionVerdict,
@@ -21,6 +22,7 @@ export async function applyLearnSession(svc: Svc, session: LearnSession, signedI
       p_payment_intent: sessionPaymentIntent(session), p_livemode: Boolean(session.livemode),
     });
     if (error) throw new Error(`purchase paid: ${error.message}`);
+    await sellerChargePaid(svc, session);
     return { verdict, result: String(data) };
   }
   let sub = session.subscription;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
+import { openSellerCheckout, saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, problemCode, purchaseCheckoutParams, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -26,12 +26,15 @@ export async function POST(req: Request) {
   const { data, error } = await sb.rpc("learn_purchase_start", { p_kind: kind, p_id: id });
   const row = (Array.isArray(data) ? data[0] : data) as { purchase_id: string; amount_cents: number; item_title: string; creator_name: string } | null;
   if (error || !row) return problem(problemCode(error?.message));
+  const page = (purchaseId: string) => purchaseCheckoutParams(
+    { purchaseId, buyerId: me.userId, title: row.item_title, creatorName: row.creator_name, amountCents: row.amount_cents },
+    learnUrls(origin, back),
+  );
+  // While seller sign-up is on, the creator's own Stripe account is paid. Off, the sale goes on below as always.
+  const toSeller = await openSellerCheckout({ kind, sale: row.purchase_id, buyer: me.userId, page });
+  if (toSeller) return "url" in toSeller ? NextResponse.redirect(toSeller.url, 303) : problem(toSeller.problem === "no_cards" ? "nocards" : "failed");
   try {
-    const params = purchaseCheckoutParams(
-      { purchaseId: row.purchase_id, buyerId: me.userId, title: row.item_title, creatorName: row.creator_name, amountCents: row.amount_cents },
-      learnUrls(origin, back),
-    );
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-learn-buy-${row.purchase_id}`);
+    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", page(row.purchase_id), `hg-learn-buy-${row.purchase_id}`);
     if (!session.url) return problem("failed");
     const rec = await svc.rpc("svc_learn_session_created", { p_kind: "purchase", p_id: row.purchase_id, p_session: session.id });
     if (rec.error) console.error("learn.buy session record", rec.error.message);
