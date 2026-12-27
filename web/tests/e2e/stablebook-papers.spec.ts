@@ -33,18 +33,20 @@ test("make papers, check them signed out, and see them change, get replaced and 
   await expect(page.getByTestId("paper-sheet")).toContainText("not checked by DNA");
   await checkA11y(page, "horse-papers");
   await shot(page, "horse-papers");
-  // Made two days ago: the owners listed are today's, so today's date stands beside them and the day it was made has its own line.
-  await sql(`update horsegpt.horse_papers set created_at = created_at - interval '2 days' where animal_id = $1`, [id]);
+  // Made one evening in March, already the next day in UTC: the paper says the evening's own day, and today stands beside today's owners.
+  await sql(`update horsegpt.horse_papers set created_at = '2026-03-11 02:30+00' where animal_id = $1`, [id]);
   await open(page, papers);
   const sheet = page.getByTestId("paper-sheet");
-  const [{ now, made }] = await sql<{ now: string; made: string }>(`select to_char(now() at time zone 'America/Denver', 'Mon FMDD, YYYY') now, to_char((now() - interval '2 days') at time zone 'America/Denver', 'Mon FMDD, YYYY') made`);
-  await expect(sheet).toContainText(`Owner on ${now}`);
-  await expect(sheet).toContainText(`Papers made on ${made}`);
+  await expect(sheet).toContainText("Papers made on Mar 10, 2026");
+  await expect(sheet).toContainText(/Owner on [A-Z][a-z]{2} \d{1,2}, \d{4}: /);
+  await expect(sheet).not.toContainText("Owner on Mar 10, 2026");
+  await shot(page, "horse-papers-dates");
 
   const visitor = await (await browser.newContext(use)).newPage();
   await open(visitor, `/paper/${first}`);
   await expect(visitor.getByRole("heading", { level: 1 })).toHaveText("These papers are current");
   await expect(visitor.getByRole("main")).toContainText("Sample Paper Moon");
+  await expect(visitor.getByRole("main")).toContainText("Made on Mar 10, 2026");
   await checkA11y(visitor, "paper-check");
   await shot(visitor, "paper-check");
   await open(visitor, "/paper/nothing");

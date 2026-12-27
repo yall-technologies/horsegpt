@@ -23,7 +23,7 @@ export function PaperSheet({ paper: p, photo, owners, today, words, site }: { pa
         <PaperFactsList facts={p.facts} checked={p.dna_checked} breedPapers={p.breed_papers} />
         {owners === null ? <p role="alert" className="error-box">The owner&rsquo;s name didn&rsquo;t load. Reload before you print.</p>
           : <p className="long-text"><span className="font-semibold">Owner on</span> <span className="font-semibold">{fmtDay(today)}</span>: {owners || "Not listed"}</p>}
-        <p><span>Papers made on</span> {fmtDay(p.created_at)}</p>
+        <p><span>Papers made on</span> {fmtDay(p.made_on)}</p>
         <div className="flex flex-wrap items-center gap-4 [break-inside:avoid]">
           <QrSvg text={`${site}${paperPage(p.code)}`} label={`Code to check the papers for ${name}`} size={CODE.size} />
           <div className="min-w-0"><p className="text-[14px] text-muted">Code</p><p className="text-[20px] font-bold tabular-nums" data-testid="paper-code">{showCode(p.code)}</p><p>Scan to check these papers, or open this address:</p><p className="break-all">{`${site.replace(/^https?:\/\//, "")}${paperPage(p.code)}`}</p></div>

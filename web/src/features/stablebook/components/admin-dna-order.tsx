@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { ReasonForm } from "@features/admin-support";
-import { fmtDay } from "@/lib/care-dates";
+import { fmtDay, ymdIn } from "@/lib/care-dates";
 import { adminDna } from "../actions/admin-dna";
 import { FIELD } from "../config/limits";
 import { RESULTS, STAGE_WORDS, dollars, resultWords, stageOf, type DnaOrder } from "../domain/dna-order";
 
 /** One test, with only the steps that are open for it now. */
-export function AdminDnaOrder({ order: o, horse, lab }: { order: DnaOrder; horse: string; lab: string }) {
+export function AdminDnaOrder({ order: o, horse, lab, tz }: { order: DnaOrder; horse: string; lab: string; tz: string }) {
   const stage = stageOf(o);
   const id = (k: string) => `${k}-${o.id}`;
   return (
     <li className="grid gap-3 rounded-[16px] border border-line bg-card p-4" data-testid="admin-dna-order">
       <p className="long-text"><Link href={`/horses/a-${o.animal_id}`} className="font-semibold underline">{horse}</Link></p>
-      <p><span className="font-semibold">{STAGE_WORDS[stage]}</span>. <span className="long-text">{lab}, {dollars(o.price_cents)}</span>. Asked on <span>{fmtDay(o.created_at)}</span></p>
+      <p><span className="font-semibold">{STAGE_WORDS[stage]}</span>. <span className="long-text">{lab}, {dollars(o.price_cents)}</span>. Asked on <span>{fmtDay(ymdIn(o.created_at, tz))}</span></p>
       <p className="long-text"><span className="font-semibold">Sire: </span>{o.sire}. <span className="font-semibold">Dam: </span>{o.dam}</p>
       {o.lab_number && <p className="long-text"><span className="font-semibold">Lab number: </span>{o.lab_number}</p>}
       {o.note && <p className="long-text"><span className="font-semibold">Note to the member: </span>{o.note}</p>}

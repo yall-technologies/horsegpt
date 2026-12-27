@@ -16,7 +16,7 @@ export function DnaOrderCard({ order: o, lab, today, tz, pedigree }: { order: Dn
           {STEPS.map((s) => <li key={s} aria-current={s === stage ? "step" : undefined} className={s === stage ? "notice font-semibold" : "text-muted"}>{STAGE_WORDS[s]}</li>)}
         </ol>
       )}
-      <p className="text-muted">Asked on <span>{fmtDay(o.created_at)}</span></p>
+      <p className="text-muted">Asked on <span>{fmtDay(ymdIn(o.created_at, tz))}</span></p>
       {o.lab_number && <p className="long-text"><span className="font-semibold">Lab number: </span>{o.lab_number}</p>}
       {o.note && <p className="long-text whitespace-pre-wrap"><span className="font-semibold">Note from staff: </span>{o.note}</p>}
       {stage === "asked" && <DnaNeverMind order={o.id} />}

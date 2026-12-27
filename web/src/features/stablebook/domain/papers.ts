@@ -3,7 +3,7 @@ import { CODE } from "../config/limits.ts";
 export const BREED_PAPERS = [["none", "This horse has no breed papers"], ["held", "The owner has the breed papers"], ["never_signed", "Breed papers exist but were never signed over"], ["lost", "The breed papers are lost"]] as const;
 export type BreedPapers = (typeof BREED_PAPERS)[number][0];
 export type PaperFacts = { name: string; barn_name: string | null; species: string; breed: string | null; sex: string | null; color: string | null; foaled: string | null; markings: string | null; sire: string | null; dam: string | null };
-export type Paper = { id: string; code: string; facts: PaperFacts; dna_checked: boolean; breed_papers: BreedPapers; created_at: string; stopped_at: string | null };
+export type Paper = { id: string; code: string; facts: PaperFacts; dna_checked: boolean; breed_papers: BreedPapers; made_on: string; stopped_at: string | null };
 export type PaperState = "current" | "changed" | "replaced" | "sold" | "stopped";
 /** What a code shows to anyone. It never names a person. */
 export type PaperView = Pick<Paper, "facts" | "dna_checked" | "breed_papers"> & { made_on: string; state: PaperState };

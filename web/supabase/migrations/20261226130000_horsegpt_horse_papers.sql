@@ -97,7 +97,7 @@ end $$;
 -- Nobody's name is in the answer.
 create or replace function horsegpt.horse_papers_open(p_code text)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('facts', p.facts, 'dna_checked', p.dna_checked, 'breed_papers', p.breed_papers, 'made_on', p.created_at::date,
+  select jsonb_build_object('facts', p.facts, 'dna_checked', p.dna_checked, 'breed_papers', p.breed_papers, 'made_on', p.created_at,
            'state', case when p.stopped_at is not null then 'stopped'
                          when p.for_owner is distinct from a.owner_id then 'sold'
                          when exists (select 1 from horsegpt.horse_papers n where n.animal_id = p.animal_id and n.created_at > p.created_at) then 'replaced'
