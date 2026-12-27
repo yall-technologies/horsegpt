@@ -28,7 +28,7 @@ apply_in_order:
     does: Makes a block end a page helper either way round, and end an ask to connect a parent that is still open. A block on a connected parent tells our team instead. Rewrites can_act_for with that one check; changes no saved row.
     undo: undo/UNDO_20261226212700_horsegpt_blocks_end_links.sql
   - file: migrations/20261226212800_horsegpt_child_names_kept.sql
-    does: Taking a child rider off keeps their name in the lockbox instead of writing "Removed" over it, and closes that record. Adds what these apps keep to the member's own download. Rewrites guardian_remove_child and my_data_export; changes no saved row.
+    does: Taking a child rider off keeps their name in the lockbox instead of writing "Removed" over it, and closes that record. Rewrites guardian_remove_child; changes no saved row.
     undo: undo/UNDO_20261226212800_horsegpt_child_names_kept.sql
   - file: migrations/20261226212900_horsegpt_account_can_go.sql
     does: Lets any account be deleted whatever the member did, keeping money lines, signed papers, results sheets, staff logs and hidden posts with only the link emptied. The nightly job stays off; when on it takes accounts one at a time and leaves one still owed real money. Makes twelve links optional, rewrites eleven functions; changes no saved row.
@@ -36,4 +36,7 @@ apply_in_order:
   - file: migrations/20261226213000_horsegpt_records_stay.sql
     does: When somebody is deleted, what they typed for a barn or on another member's horse is handed to that barn's or horse's owner instead of going with them. Private dates and their own words still go. Changes no saved row.
     undo: undo/UNDO_20261226213000_horsegpt_records_stay.sql
-undo_in_order: [20261226213000, 20261226212900, 20261226212800, 20261226212700, 20261226212600, 20261226212500, 20261226212400, 20261226212300, 20261226212200, 20261226212100, 20261226212000]
+  - file: migrations/20261226213900_horsegpt_accounts_joined.sql
+    does: Fits these apps to Horse Health, Messages and Directory. Adds what they keep to the member's own download, lets an owner named twice on their own barn, group or horse be deleted, and hands a care record's history and a fever watch to the horse's owner. Changes no saved row.
+    undo: undo/UNDO_20261226213900_horsegpt_accounts_joined.sql
+undo_in_order: [20261226213900, 20261226213000, 20261226212900, 20261226212800, 20261226212700, 20261226212600, 20261226212500, 20261226212400, 20261226212300, 20261226212200, 20261226212100, 20261226212000]

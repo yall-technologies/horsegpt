@@ -63,9 +63,9 @@ await check("a child who is still on the list can be changed as before", async (
 });
 await check("every table these apps added is in the download", async () => {
   await asOwner();
-  const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure`);
+  const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.accounts_my_data()'::regprocedure`);
   const dir = new URL("../migrations/", import.meta.url);
-  const tables = readdirSync(dir).filter((f) => f >= "20261226212000" && f < "20261226130000")
+  const tables = readdirSync(dir).filter((f) => f >= "20261226212000" && f < "20261226214000")
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table if not exists horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
   assert(tables.length > 0, "no tables looked at");
   const left = tables.filter((t) => !new RegExp(`\\b${t}\\b`).test(prosrc));
