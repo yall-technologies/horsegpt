@@ -47,7 +47,7 @@ async function Losses({ book }: { book: Book }) {
   return (
     <Part title="Losses">{r.rows.length === 0 ? <None /> : <><ul>{r.rows.map((l) => (
       <Line key={l.id} left={<><span className="num">{longDate(l.day)}</span> <span>{nameOf(kinds, l.kind)}</span>, <span>{nameOf(causes, l.cause)}</span></>} right={amount(l.worthCents)}
-        under={<><Own>{[l.what, l.horseId && names.get(l.horseId), l.place, l.witness].filter(Boolean).join(". ")}</Own>{l.howMany !== null && <> <span>How many:</span> <span className="num">{l.howMany}</span></>}</>} />
+        under={<><Own>{[l.what, l.horseId && names.get(l.horseId), l.place, l.witness].filter(Boolean).join(". ")}</Own>{l.howMany !== null && <span className="block"><span>How many:</span> <span className="num">{l.howMany}</span></span>}</>} />
     ))}</ul><p className="flex justify-between gap-3 font-semibold"><span>Total</span>{amount(worthOf(r.rows))}</p></>}</Part>
   );
 }

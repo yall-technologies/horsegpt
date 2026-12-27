@@ -1,6 +1,6 @@
-# FarmFund: farm loans, grants, disaster help, scholarships, a loss log and loan payments. Four change files, run in this order after Money's and before the code of this branch.
+# FarmFund: farm loans, grants, disaster help, scholarships, a loss log and loan payments. Five change files, run in this order after Money's and before the code of this branch.
 bundle: 20261227_farmfund
-branch: claude/project-thread-qjw24g
+branch: claude/project-thread-phj1im
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227040000_horsegpt_farmfund_rules.sql
@@ -15,4 +15,7 @@ apply_in_order:
   - file: migrations/20261227040300_horsegpt_farmfund_loans.sql
     does: Adds loans and their payment days. Marking a payment made writes its interest in Money. Also keeps a barn's papers with the barn when a person leaves. Changes no saved row.
     undo: undo/UNDO_20261227040300_horsegpt_farmfund_loans.sql
-undo_in_order: [20261227040300, 20261227040200, 20261227040100, 20261227040000]
+  - file: migrations/20261227040400_horsegpt_farmfund_merges.sql
+    does: When an owner puts two copies of a horse together, a logged loss goes with the horse, and comes back if it is taken apart. Changes no saved row.
+    undo: undo/UNDO_20261227040400_horsegpt_farmfund_merges.sql
+undo_in_order: [20261227040400, 20261227040300, 20261227040200, 20261227040100, 20261227040000]

@@ -139,6 +139,18 @@ await check("a loss's photo opens for everyone who handles those books, stays wh
   eq(await seen(), 0, "and theirs to delete");
 });
 
+await check("two copies of a horse put together: the loss goes with the horse, and comes back when they are taken apart", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const copy = async () => (await one(`insert into horsegpt.animals (name, visibility) values ('SAMPLE TWO COPIES', 'private') returning id`)).id;
+  const kept = await copy(), extra = await copy();
+  const id = await lose({ animal_id: extra }), horseOf = async () => (await one(`select animal_id from horsegpt.fund_losses where id = $1`, [id])).animal_id;
+  const merge = (await one(`select horsegpt.horse_merge($1, $2) r`, [kept, extra])).r;
+  eq(await horseOf(), kept, "went with the horse");
+  await db.query(`select horsegpt.horse_unmerge($1)`, [merge.id]);
+  eq(await horseOf(), extra, "came back");
+});
+
 await check("answers are private and keep only yes or no to questions the program has", async () => {
   const w = await world();
   await as("authenticated", w.O.id);
