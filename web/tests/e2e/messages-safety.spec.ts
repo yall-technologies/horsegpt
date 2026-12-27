@@ -5,6 +5,8 @@ import { another, join, options, pair, say, type Member } from "./messages-helpe
 
 // Messages, what must never happen: one person's words going out under another's name on a shared phone, a chat with a page
 // reaching someone who no longer runs it, or a report that staff can't read.
+// With the page helper on, a send can slip past the browser's pretend "no signal" and go out at once, so it stays off here.
+test.use({ serviceWorkers: "block" });
 const WAITS = /It goes out by itself/;
 const LONGER_THAN_A_TRY = 12_000;
 const box = (page: Page) => page.getByLabel(/^Write a message/);
