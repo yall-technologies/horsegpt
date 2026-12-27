@@ -35,10 +35,11 @@ comment on table horsegpt.legal_sends is 'Counts papers and care plans sent, for
 create policy dealpapers_unsent on horsegpt.dealpapers as restrictive for select to authenticated
   using (not made_here or sent_at is not null or owner_id = (select auth.uid()));
 
+-- The horse's owner, or a co-owner who may edit its record. A share that only looks can't sell, lease or plan for the whole horse.
 create or replace function horsegpt.papers_owns(p_user uuid, p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = p_user)
-      or exists (select 1 from horsegpt.horse_ownership_shares h where h.animal_id = p_animal and h.user_id = p_user and h.status = 'active');
+      or exists (select 1 from horsegpt.horse_ownership_shares h where h.animal_id = p_animal and h.user_id = p_user and h.status = 'active' and h.permission = 'edit');
 $$;
 
 -- Counts one send, or refuses it.
@@ -213,6 +214,10 @@ declare v_own boolean := coalesce(current_setting('horsegpt.allow_paper_change',
 begin
   if (new.owner_signed is not null and old.owner_signed is null) or (new.other_signed is not null and old.other_signed is null) then
     if new.sent_at is null or new.off_at is not null then raise exception 'HG_NOT_SENT: this paper is not open for signing' using errcode = '22023'; end if;
+    -- the horse may have been sold since the paper was sent. Sold to the other side of this same paper is fine.
+    if new.horse_uuid is not null and not horsegpt.papers_owns(new.owner_id, new.horse_uuid) and not coalesce(horsegpt.papers_owns(new.counterparty_id, new.horse_uuid), false) then
+      raise exception 'HG_HORSE_MOVED: the horse has another owner now' using errcode = '22023';
+    end if;
   end if;
   if not v_own and ((old.owner_signed is not null and new.owner_signed is null) or (old.other_signed is not null and new.other_signed is null)
      or new.terms is distinct from old.terms or new.liens is distinct from old.liens or new.body is distinct from old.body) then

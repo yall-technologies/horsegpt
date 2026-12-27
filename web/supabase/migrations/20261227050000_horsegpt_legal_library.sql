@@ -233,6 +233,7 @@ begin
   if not horsegpt.is_admin() then raise exception 'Only an admin can change the library' using errcode = '42501'; end if;
   select * into v_old from horsegpt.legal_templates where key = p_key for update;
   if v_old.key is null then raise exception 'HG_NOT_FOUND: paper' using errcode = '22023'; end if;
+  if (nullif(p ->> 'attorney_ok_on', ''))::date > current_date + 1 then raise exception 'HG_BAD_DATE: Day an attorney read this wording' using errcode = '22023'; end if;
   -- every blank in the wording must be one the form asks for, or it would print as a hole
   for v_key in select m[1] from regexp_matches(v_body, '\{([^{}]*)\}', 'g') m loop
     if not exists (select 1 from jsonb_array_elements(v_old.fields) f where f ->> 'key' = v_key) then raise exception 'HG_BAD_BLANK: %', v_key using errcode = '22023'; end if;
@@ -251,6 +252,7 @@ begin
   select to_jsonb(n) into v_old from horsegpt.legal_notices n where n.state = p_state for update;
   if v_old is null then raise exception 'HG_NOT_FOUND: state' using errcode = '22023'; end if;
   if v_text is not null and (nullif(p ->> 'checked_on', '') is null or nullif(btrim(p ->> 'source_url'), '') is null) then raise exception 'HG_NEEDS_SOURCE: say where and when the wording was read' using errcode = '22023'; end if;
+  if v_text is not null and (p ->> 'checked_on')::date > current_date + 1 then raise exception 'HG_BAD_DATE: Day it was read' using errcode = '22023'; end if;
   update horsegpt.legal_notices set cite = nullif(btrim(p ->> 'cite'), ''), source_url = nullif(btrim(p ->> 'source_url'), ''), sign_text = v_text,
     checked_on = case when v_text is not null then (p ->> 'checked_on')::date end, updated_at = now() where state = p_state;
   perform horsegpt.audit_write('papers.state_sign', 'legal_notice', p_state, v_old, (select to_jsonb(n) from horsegpt.legal_notices n where n.state = p_state), p_reason);

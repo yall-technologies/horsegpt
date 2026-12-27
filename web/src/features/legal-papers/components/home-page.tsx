@@ -1,14 +1,15 @@
 import "server-only";
 import Link from "next/link";
-import { Badge, EmptyState } from "@core/ui";
+import { Badge, ButtonLink, EmptyState } from "@core/ui";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { getMe } from "@core/supabase/server";
 import { PaperListPage } from "@features/marketplace/server";
+import { SHOWN } from "../config/limits";
 import { papers } from "../data/papers";
 import { templates } from "../data/templates";
 import { isUnder18 } from "../data/under-18";
 import { isUuid } from "../domain/form";
-import { GROUPS, groupOf, stateOf, type LegalPaper } from "../domain/paper";
+import { GROUPS, groupOf, pageHref, pageOf, stateOf, type LegalPaper } from "../domain/paper";
 import { AdultsOnly, Failed, PapersFrame, partOn } from "./frame";
 import { boxClass, Part } from "./part";
 
@@ -16,14 +17,21 @@ const cover = "font-semibold text-ink long-text after:absolute after:inset-0 aft
 const ATTORNEYS = "/directory?q=attorney";
 
 /** Every paper the member is on, and the contracts they can start. With the app switched off, the papers of their deals still show. */
-export async function PapersHomePage({ searchParams }: { searchParams: Promise<{ horse?: string }> }) {
+export async function PapersHomePage({ searchParams }: { searchParams: Promise<{ horse?: string; page?: string }> }) {
   if (!(await readLiveFlag("app_contracts_legal"))) return <PaperListPage />;
-  const [{ horse }, me, mine, library, canStart, young] = await Promise.all([searchParams, getMe(), papers(), templates(), partOn("papers_library"), isUnder18()]);
+  const { horse, page: asked } = await searchParams;
+  const page = pageOf(asked);
+  const [me, mine, library, canStart, young] = await Promise.all([getMe(), papers(undefined, page), templates(), partOn("papers_library"), isUnder18()]);
   const start = isUuid(horse) ? `?horse=${horse}` : "";
   return (
     <PapersFrame title="DealPapers" sub="Horse contracts you fill in, sign and keep." tab="papers">
-      {mine.state !== "ok" || !me ? <Failed what="Your papers didn't load" /> : !mine.rows.length ? <EmptyState icon="pencil" title="No papers yet" body="Start one below. Papers from your Marketplace deals show up here too." />
-        : GROUPS.map((g) => ({ ...g, rows: mine.rows.filter((p) => groupOf(p, me.userId) === g.key) })).filter((g) => g.rows.length).map((g) => <PaperGroup key={g.key} id={g.key} title={g.title} rows={g.rows} me={me.userId} />)}
+      {mine.state !== "ok" || !me ? <Failed what="Your papers didn't load" /> : !mine.rows.length && !page ? <EmptyState icon="pencil" title="No papers yet" body="Start one below. Papers from your Marketplace deals show up here too." />
+        : GROUPS.map((g) => ({ ...g, rows: mine.rows.slice(0, SHOWN).filter((p) => groupOf(p, me.userId) === g.key) })).filter((g) => g.rows.length).map((g) => <PaperGroup key={g.key} id={g.key} title={g.title} rows={g.rows} me={me.userId} />)}
+      {(page > 0 || mine.rows.length > SHOWN) && (
+        <nav aria-label="More papers" className="flex flex-wrap gap-3">
+          {page > 0 && <ButtonLink href={pageHref(page - 1)} variant="secondary">Newer papers</ButtonLink>}
+          {mine.rows.length > SHOWN && <ButtonLink href={pageHref(page + 1)} variant="secondary">Older papers</ButtonLink>}
+        </nav>)}
       {canStart && young && <AdultsOnly />}
       {canStart && !young && (
         <Part id="start" title="Start a paper" sub="Pick a contract. You can save it half done and finish later.">

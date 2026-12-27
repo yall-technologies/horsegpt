@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { isUuid, say } from "../../src/features/legal-papers/domain/form.ts";
 import { horseWords } from "../../src/features/legal-papers/domain/horse-words.ts";
-import { groupOf, stateOf } from "../../src/features/legal-papers/domain/paper.ts";
+import { groupOf, pageHref, pageOf, stateOf } from "../../src/features/legal-papers/domain/paper.ts";
 import { planState } from "../../src/features/legal-papers/domain/care-plan.ts";
 import { paperProblem } from "../../src/features/legal-papers/domain/problems.ts";
 import { readFacts } from "../../src/features/legal-papers/domain/read-facts.ts";
@@ -62,4 +62,9 @@ test("every refusal the database can give has words a member can act on, and the
 });
 test("only a whole id opens a paper", () => {
   assert.deepEqual([isUuid("6f9619ff-8b86-4d01-b42d-00cf4fc964ff"), isUuid("6f9619ff"), isUuid(undefined)], [true, false, false]);
+});
+
+test("the page of papers in the address: counted from 1 there, and anything odd is the first page", () => {
+  assert.deepEqual(["2", "1", "0", "-1", "x", "1e3", undefined, ["2"]].map(pageOf), [1, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([pageHref(0), pageHref(1), pageOf(new URL(pageHref(4), "https://x.test").searchParams.get("page"))], ["/deal-papers", "/deal-papers?page=2", 4]);
 });

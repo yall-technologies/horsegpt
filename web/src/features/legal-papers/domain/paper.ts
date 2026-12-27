@@ -21,3 +21,7 @@ export function groupOf(p: LegalPaper, me: string): PaperGroup {
 }
 const STATE: Readonly<Record<PaperGroup, string>> = { you: "Your turn to sign", them: "Waiting for the other side", draft: "Not sent yet", signed: "Signed by both sides", off: "Called off" };
 export const stateOf = (p: LegalPaper, me: string) => (p.hand_signed_on ? "Signed on paper" : STATE[groupOf(p, me)]);
+
+/** The page asked for in the address, counted from 0. Anything odd is the first page. */
+export const pageOf = (asked: unknown) => (typeof asked === "string" && /^[1-9]\d{0,3}$/.test(asked) ? Number(asked) - 1 : 0);
+export const pageHref = (page: number) => (page ? `/deal-papers?page=${page + 1}` : "/deal-papers");

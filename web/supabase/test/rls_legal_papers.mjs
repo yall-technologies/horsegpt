@@ -212,6 +212,104 @@ await check("a guardian who says no loses the plan, and sharing counts toward th
   await mustFail(`select horsegpt.care_plan_share($1, $2)`, [c, h], /HG_DAY_LIMIT/);
 });
 
+const PLAN = { guardian_name: "Xavier", money_cents: "1000000", care: "Two flakes" };
+const planSave = async (w, p) => (await one(`select horsegpt.care_plan_save($1, $2) id`, [w.dash, JSON.stringify(p)])).id;
+const planRow = async (c) => { await asOwner(); return one(`select guardian_id, shared_at is not null shared, answer, updated_at::text at from horsegpt.legal_care_plans where id = $1`, [c]); };
+const told = async (who, c) => { await asOwner(); return (await rows(`select title from horsegpt.notifications where user_id = $1 and ref_id = $2 order by created_at, id`, [who.id, c])).map((r) => r.title); };
+const sharedYes = async (w) => {
+  const h = await handle(w.X.id);
+  await as("authenticated", w.O.id);
+  const c = await planSave(w, PLAN);
+  await db.query(`select horsegpt.care_plan_share($1, $2)`, [c, h]);
+  await as("authenticated", w.X.id);
+  await db.query(`select horsegpt.care_plan_answer($1, true)`, [c]);
+  return c;
+};
+
+await check("a yes is to the words that were read: a changed plan asks again, tells the guardian and counts; a new name ends the sharing", async () => {
+  const w = await world();
+  await set("papers_sends_per_day", 2);
+  const c = await sharedYes(w);
+  const before = await planRow(c), said = (await told(w.X, c)).length;
+  await as("authenticated", w.O.id);
+  eq(await planSave(w, { ...PLAN, guardian_name: " Xavier " }), c, "the same words again");
+  eq([await planRow(c), (await told(w.X, c)).length], [before, said], "change nothing and tell nobody");
+  await as("authenticated", w.O.id);
+  await planSave(w, { ...PLAN, money_cents: "0" });
+  const r = await planRow(c), list = await told(w.X, c);
+  eq([r.guardian_id, r.shared, r.answer, list.length], [w.X.id, true, null, said + 1], "still shared, asked again, told once");
+  ok(list.some((t) => t.includes("Read it and answer again")), "in words that say so");
+  await as("authenticated", w.O.id);
+  await mustFail(`select horsegpt.care_plan_save($1, $2)`, [w.dash, JSON.stringify({ ...PLAN, money_cents: "5" })], /HG_DAY_LIMIT/);
+  await as("authenticated", w.X.id);
+  await db.query(`select horsegpt.care_plan_answer($1, true)`, [c]);
+  await as("authenticated", w.O.id);
+  await planSave(w, { ...PLAN, guardian_name: "Vera", guardian_contact: "555-0100", money_cents: "0" });
+  const v = await planRow(c);
+  eq([v.guardian_id, v.shared, v.answer], [null, false, null], "somebody else is named: not shared, no answer");
+  ok((await told(w.X, c)).some((t) => t.includes("names somebody else")), "the person who said yes hears it");
+  await as("authenticated", w.X.id);
+  eq(await cnt(`select count(*) n from horsegpt.care_plans_mine()`), 0, "and can't read the new person's phone");
+  await mustFail(`select horsegpt.care_plan_answer($1, true)`, [c], /HG_NOT_FOUND/);
+});
+
+await check("a no stays a no when the plan changes, and nobody is told", async () => {
+  const w = await world();
+  const c = await sharedYes(w);
+  await as("authenticated", w.X.id);
+  await db.query(`select horsegpt.care_plan_answer($1, false)`, [c]);
+  const said = (await told(w.X, c)).length;
+  await as("authenticated", w.O.id);
+  await planSave(w, { ...PLAN, care: "Three flakes" });
+  eq([(await planRow(c)).answer, (await told(w.X, c)).length], ["no", said], "left in peace");
+});
+
+await check("a block by either side ends what the guardian reads and answers, and the next change ends the sharing without a word", async () => {
+  for (const by of ["owner", "guardian"]) {
+    const w = await world();
+    const c = await sharedYes(w);
+    const pair = by === "owner" ? [w.O.id, w.X.id] : [w.X.id, w.O.id];
+    await asOwner(); await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, pair);
+    await as("authenticated", w.X.id);
+    eq([await cnt(`select count(*) n from horsegpt.care_plans_mine()`), await cnt(`select count(*) n from horsegpt.care_plans_mine($1)`, [c])], [0, 0], `blocked by the ${by}: not on the list, not by its address`);
+    await mustFail(`select horsegpt.care_plan_answer($1, false)`, [c], /HG_NOT_FOUND/);
+    const said = (await told(w.X, c)).length;
+    await as("authenticated", w.O.id);
+    eq(await cnt(`select count(*) n from horsegpt.care_plans_mine()`), 1, "its writer still has it");
+    await planSave(w, { ...PLAN, care: "Three flakes" });
+    eq([(await planRow(c)).shared, (await told(w.X, c)).length], [false, said], "sharing over, nobody told");
+  }
+});
+
+await check("a horse sold to somebody else after the paper was sent: neither side can sign; sold to the other side, they can", async () => {
+  const w = await world();
+  const h = await handle(w.X.id);
+  await as("authenticated", w.O.id);
+  const p = await save("bill_of_sale", w.dash, SALE);
+  await send(p, h);
+  await force(`update horsegpt.animals set owner_id = $2 where id = $1`, [w.dash, w.C.id]);
+  for (const [who, name] of [[w.O, "Olive Owner"], [w.X, "Xavier Buyer"]]) { await as("authenticated", who.id); await mustFail(`select horsegpt.deal_paper_sign($1, $2, $3)`, [p, name, await words(p)], /HG_HORSE_MOVED/); }
+  await force(`update horsegpt.animals set owner_id = $2 where id = $1`, [w.dash, w.X.id]);
+  await as("authenticated", w.O.id);
+  eq(await sign(p, "Olive Owner"), "waiting", "the buyer already has the horse");
+  await as("authenticated", w.X.id);
+  eq(await sign(p, "Xavier Buyer"), "signed", "both");
+});
+
+await check("a co-owner starts a paper or a plan only with the right to edit the horse's record", async () => {
+  const w = await world();
+  await force(`insert into horsegpt.horse_ownership_shares (animal_id, user_id, share_bps, permission) values ($1, $2, 100, 'view')`, [w.dash, w.X.id]);
+  for (const may of ["view", "add_records"]) {
+    await force(`update horsegpt.horse_ownership_shares set permission = $3 where animal_id = $1 and user_id = $2`, [w.dash, w.X.id, may]);
+    await as("authenticated", w.X.id);
+    await mustFail(`select horsegpt.paper_save(null, 'bill_of_sale', $1, '{}')`, [w.dash], /HG_NOT_YOURS/);
+    await mustFail(`select horsegpt.care_plan_save($1, '{"guardian_name":"A"}')`, [w.dash], /HG_NOT_YOURS/);
+  }
+  await force(`update horsegpt.horse_ownership_shares set permission = 'edit' where animal_id = $1 and user_id = $2`, [w.dash, w.X.id]);
+  await as("authenticated", w.X.id);
+  ok(await save("bill_of_sale", w.dash, SALE), "with it, yes");
+});
+
 await check("only an admin changes the library; new wording is a draft again; a sign needs its source", async () => {
   const w = await world();
   const t = { name: "Bill of sale", summary: "Selling a horse", enabled: true, body: "{maker_name} sells {horse} to {other_name} for {price}. That is all.", attorney_ok_on: "2026-12-27" };
@@ -229,6 +327,8 @@ await check("only an admin changes the library; new wording is a draft again; a 
   eq(await day(), null, "a draft again");
   await mustFail(`select horsegpt.admin_legal_notice('TX', '{"sign_text":"WARNING some words"}', 'test')`, [], /HG_NEEDS_SOURCE/);
   await db.query(`select horsegpt.admin_legal_notice('TX', '{"sign_text":"WARNING some words","source_url":"https://example.test/law","checked_on":"2026-12-27"}', 'test')`);
+  await mustFail(...edit({ ...t, attorney_ok_on: "2999-01-01" }), /HG_BAD_DATE/);
+  await mustFail(`select horsegpt.admin_legal_notice('TX', '{"sign_text":"WARNING some words","source_url":"https://example.test/law","checked_on":"2999-01-01"}', 'test')`, [], /HG_BAD_DATE/);
   await as("anon");
   await mustFail(`select count(*) from horsegpt.legal_notices`, [], /permission denied/);
 });

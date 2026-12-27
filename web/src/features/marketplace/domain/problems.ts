@@ -7,6 +7,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_NEEDS_PARENT/, "Link a parent or guardian to your account first. They say yes before it goes out."],
   [/HG_PARENT_WRITES/, "Your linked parent or guardian writes this one. Send it without words."],
   [/HG_PRICE_MOVED/, "The price changed while you had this open. Look at the new price, then try again."],
+  [/HG_HORSE_MOVED/, "This horse has another owner now, so this paper can't be signed. Its new owner can start one."],
   [/HG_NOT_SENT/, "This paper isn't open for signing. Refresh the page."],
   [/HG_CHANGED/, "The paper changed since you opened it. Refresh the page, read it again, then sign."],
   [/HG_ASKED/, "You already asked. The other side has to agree."],

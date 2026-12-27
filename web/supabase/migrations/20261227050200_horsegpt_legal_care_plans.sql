@@ -31,15 +31,18 @@ revoke all on horsegpt.legal_care_plans from public, anon, authenticated;
 grant select on horsegpt.legal_care_plans to authenticated;
 grant select, insert, update, delete on horsegpt.legal_care_plans to service_role;
 
--- True while the person named may read the plan. The writer's account need not be open: that is when a plan is needed.
+-- True while the person named may read the plan: not after a no, a sale, or a block between the two. The writer's account need not be open: that is when a plan is needed.
 create or replace function horsegpt.care_plan_shown(p horsegpt.legal_care_plans, p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select p.guardian_id = p_user and p.shared_at is not null and p.answer is distinct from 'no' and horsegpt.papers_owns(p.owner_id, p.animal_id);
+  select p.guardian_id = p_user and p.shared_at is not null and p.answer is distinct from 'no' and horsegpt.papers_owns(p.owner_id, p.animal_id)
+     and not exists (select 1 from horsegpt.blocks b where (b.blocker = p.owner_id and b.blocked = p_user) or (b.blocker = p_user and b.blocked = p.owner_id));
 $$;
 
+-- Saves a plan from its form. The same words again change nothing. On a shared plan, new words take the answer off, tell the person named and count as a send, as a changed paper does.
+-- A new name for who takes the horse ends the sharing, and so does a person who can't be reached any more. A no stays a no until the plan is shared again.
 create or replace function horsegpt.care_plan_save(p_animal uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid; v_money text := nullif(btrim(coalesce(p ->> 'money_cents', '')), '');
+declare v_me uuid := (select auth.uid()); v_id uuid; v_money text := nullif(btrim(coalesce(p ->> 'money_cents', '')), ''); n horsegpt.legal_care_plans%rowtype; c horsegpt.legal_care_plans%rowtype; v_reach boolean; v_stop boolean;
 begin
   if not horsegpt.is_member() then raise exception 'HG_NOT_MEMBER: sign in' using errcode = '42501'; end if;
   if not (horsegpt.flag_on('app_contracts_legal') and horsegpt.flag_on('papers_care_plans')) then raise exception 'HG_OFF: care plans' using errcode = '22023'; end if;
@@ -47,13 +50,32 @@ begin
   if not horsegpt.papers_owns(v_me, p_animal) then raise exception 'HG_NOT_YOURS: horse' using errcode = '42501'; end if;
   if nullif(btrim(coalesce(p ->> 'guardian_name', '')), '') is null then raise exception 'HG_MISSING: Who takes the horse' using errcode = '22023'; end if;
   if v_money is not null and v_money !~ '^[0-9]{1,11}$' then raise exception 'HG_BAD_NUMBER: Money set aside' using errcode = '22023'; end if;
-  insert into horsegpt.legal_care_plans as c (owner_id, animal_id, guardian_name, guardian_contact, backup_name, backup_contact, money_cents, money_where, care, wishes, papers_at)
-  values (v_me, p_animal, left(btrim(p ->> 'guardian_name'), 120), left(nullif(btrim(p ->> 'guardian_contact'), ''), 200), left(nullif(btrim(p ->> 'backup_name'), ''), 120), left(nullif(btrim(p ->> 'backup_contact'), ''), 200), v_money::bigint,
-          left(nullif(btrim(p ->> 'money_where'), ''), 300), left(nullif(btrim(p ->> 'care'), ''), 2000), left(nullif(btrim(p ->> 'wishes'), ''), 2000), left(nullif(btrim(p ->> 'papers_at'), ''), 300))
-  on conflict (owner_id, animal_id) do update set guardian_name = excluded.guardian_name, guardian_contact = excluded.guardian_contact, backup_name = excluded.backup_name, backup_contact = excluded.backup_contact, money_cents = excluded.money_cents,
-    money_where = excluded.money_where, care = excluded.care, wishes = excluded.wishes, papers_at = excluded.papers_at, updated_at = now()
-  returning c.id into v_id;
-  return v_id;
+  n.guardian_name := left(btrim(p ->> 'guardian_name'), 120); n.guardian_contact := left(nullif(btrim(p ->> 'guardian_contact'), ''), 200);
+  n.backup_name := left(nullif(btrim(p ->> 'backup_name'), ''), 120); n.backup_contact := left(nullif(btrim(p ->> 'backup_contact'), ''), 200);
+  n.money_cents := v_money::bigint; n.money_where := left(nullif(btrim(p ->> 'money_where'), ''), 300);
+  n.care := left(nullif(btrim(p ->> 'care'), ''), 2000); n.wishes := left(nullif(btrim(p ->> 'wishes'), ''), 2000); n.papers_at := left(nullif(btrim(p ->> 'papers_at'), ''), 300);
+  insert into horsegpt.legal_care_plans (owner_id, animal_id, guardian_name, guardian_contact, backup_name, backup_contact, money_cents, money_where, care, wishes, papers_at)
+  values (v_me, p_animal, n.guardian_name, n.guardian_contact, n.backup_name, n.backup_contact, n.money_cents, n.money_where, n.care, n.wishes, n.papers_at)
+  on conflict (owner_id, animal_id) do nothing returning id into v_id;
+  if v_id is not null then return v_id; end if;
+  select * into c from horsegpt.legal_care_plans where owner_id = v_me and animal_id = p_animal for update;
+  if c.id is null then raise exception 'HG_NOT_FOUND: plan' using errcode = '22023'; end if;
+  if (c.guardian_name, c.guardian_contact, c.backup_name, c.backup_contact, c.money_cents, c.money_where, c.care, c.wishes, c.papers_at)
+     is not distinct from (n.guardian_name, n.guardian_contact, n.backup_name, n.backup_contact, n.money_cents, n.money_where, n.care, n.wishes, n.papers_at) then return c.id; end if;
+  v_reach := coalesce(c.guardian_id is not null and horsegpt.account_active(c.guardian_id) and not horsegpt.blocked_either(c.guardian_id), false);
+  v_stop := c.shared_at is not null and (c.guardian_name <> n.guardian_name or not v_reach);
+  if c.shared_at is not null and v_reach and c.answer is distinct from 'no' then
+    if v_stop then perform horsegpt.notify(c.guardian_id, 'messages', 'care_plan', 'A care plan you were named in now names somebody else', null, '/deal-papers/care-plans', v_me, 'care_plan', c.id);
+    else
+      perform horsegpt.papers_count_send('care_plan', c.id);
+      perform horsegpt.notify(c.guardian_id, 'messages', 'care_plan', 'A care plan that names you changed. Read it and answer again', null, '/deal-papers/care-plans/' || c.id, v_me, 'care_plan', c.id);
+    end if;
+  end if;
+  update horsegpt.legal_care_plans set guardian_name = n.guardian_name, guardian_contact = n.guardian_contact, backup_name = n.backup_name, backup_contact = n.backup_contact, money_cents = n.money_cents,
+    money_where = n.money_where, care = n.care, wishes = n.wishes, papers_at = n.papers_at, updated_at = now(),
+    guardian_id = case when not v_stop then c.guardian_id end, shared_at = case when not v_stop then c.shared_at end,
+    answer = case when not v_stop and c.answer = 'no' then c.answer end, answered_at = case when not v_stop and c.answer = 'no' then c.answered_at end where id = c.id;
+  return c.id;
 end $$;
 
 create or replace function horsegpt.care_plan_share(p_plan uuid, p_handle text)

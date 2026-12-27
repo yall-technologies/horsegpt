@@ -20,6 +20,7 @@ export function CarePlanForm({ plan, horses, horse }: { plan?: CarePlan; horses:
   );
   return (
     <form action={run} onSubmit={keepTyped(run)} className="grid gap-4">
+      {plan?.shared_at && <p>If you change something, the person named is told and answers again. If you change who takes the horse, sharing stops.</p>}
       {plan ? <input type="hidden" name="horse" value={plan.animal_id ?? ""} /> : (
         <Field label="Horse" htmlFor="plan-horse"><Select id="plan-horse" name="horse" defaultValue={horse ?? ""} required><option value="">Pick a horse</option><HorseOptions horses={horses} /></Select></Field>)}
       {line("guardian_name", "Who takes the horse", plan?.guardian_name, BOXES.name, "Ask them first.", true)}

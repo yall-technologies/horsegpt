@@ -174,6 +174,21 @@ test("a printed copy is marked signed, a draft is deleted, a sent paper is calle
   await x.ctx.close();
 });
 
+test("more papers than one page holds: older ones are a press away", async ({ page }) => {
+  const me = await userId(await signUpMember(page, "manypapers"));
+  await sql("insert into horsegpt.dealpapers (owner_id, kind, title, status, made_here, created_at) select $1, 'contract', 'Boarding ' || n, 'draft', true, now() - n * interval '1 minute' from generate_series(1, 103) n", [me]);
+  await page.goto("/deal-papers", { waitUntil: "networkidle" });
+  const list = page.getByRole("list", { name: "Not sent yet" }).getByRole("link");
+  await expect(list).toHaveCount(100);
+  await expect(page.getByRole("link", { name: "Newer papers" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Older papers" }).click();
+  await expect(list).toHaveText(["Boarding 101", "Boarding 102", "Boarding 103"]);
+  await expect(page.getByRole("link", { name: "Older papers" })).toHaveCount(0);
+  await look(page, "papers-older");
+  await page.getByRole("link", { name: "Newer papers" }).click();
+  await expect(list).toHaveCount(100);
+});
+
 test("write a care plan, share it, get a yes, stop sharing and delete it", async ({ page, browser }) => {
   const x = await other(browser, "planfriend");
   const me = await userId(await signUpMember(page, "planwriter"));
@@ -211,9 +226,16 @@ test("write a care plan, share it, get a yes, stop sharing and delete it", async
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.getByText("They said yes")).toBeVisible();
   await page.getByText("Change the plan", { exact: true }).click();
+  await expect(page.getByText("the person named is told and answers again")).toBeVisible();
   await page.getByLabel("Daily care").fill("Hay three times a day");
   await page.getByRole("button", { name: "Save the plan" }).click();
   await expect.poll(async () => (await planRow(id)).care).toBe("Hay three times a day");
+  // the yes was to the old words, so the plan waits for a new one
+  expect((await planRow(id)).answer).toBeNull();
+  await expect(page.getByText("Waiting for an answer")).toBeVisible();
+  await x.page.reload({ waitUntil: "networkidle" });
+  await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay three times a day");
+  await expect(x.page.getByRole("button", { name: "Yes, I'll take the horse" })).toBeVisible();
   await twice(page, "Stop sharing", "Yes, stop sharing");
   await expect.poll(async () => (await planRow(id)).guardian_id).toBeNull();
   await x.page.reload({ waitUntil: "networkidle" });
