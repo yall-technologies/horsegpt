@@ -29,6 +29,11 @@ export async function landMember(browser: Browser, tag: string) {
   const [{ id }] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
   return { page, id };
 }
+/** An account's age can't be edited, so the test writes it past the guard. */
+export const makeTeen = (id: string) => sql(`begin; set local session_replication_role = replica; update horsegpt.accounts set is_18_plus = false, age_group = '13_17', adult_on = current_date + 900 where user_id = '${id}'; commit`);
+/** The first account becomes the linked parent of the second. */
+export const linkParent = (parent: string, teen: string) => sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+  select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt where gp.user_id = $1 and gt.user_id = $2`, [parent, teen]);
 /** A farm the first member runs, with the second one on its team. */
 export async function farmFor(owner: string, helper: string, rights: { edit: boolean; money: boolean }, name = "Sample Creek Farm") {
   const [{ id }] = await sql<{ id: string }>("insert into horsegpt.profiles (owner_id, kind, slug, name) values ($1, 'farm', $2, $3) returning id", [owner, `land-${Date.now().toString(36)}-${helper.slice(0, 6)}`, name]);

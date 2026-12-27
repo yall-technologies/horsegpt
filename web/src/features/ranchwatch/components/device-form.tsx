@@ -15,7 +15,7 @@ const Pick = ({ id, name, label, none, list, value }: { id: string; name: string
 ));
 function Levels({ kind, d, rules }: { kind: KindKey; d?: Device; rules?: { fenceVolts: number; tankLowPct: number } }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid items-start gap-4 sm:grid-cols-2">
       <Box label="Measured in" htmlFor="dev-unit"><TextInput id="dev-unit" name="unit" maxLength={FIELD.unit} defaultValue={d ? box(d.unit) : KIND[kind].unit} /></Box>
       {HOLDS.includes(kind) && <Box label="How much it holds" htmlFor="dev-holds"><TextInput id="dev-holds" name="holds" inputMode="decimal" defaultValue={box(d?.holds)} /></Box>}
       <Box label="Tell me at or under" htmlFor="dev-low" hint={lowHint(kind, rules)}><TextInput id="dev-low" name="low_at" defaultValue={box(d?.low_at)} /></Box>
@@ -39,7 +39,7 @@ export function DeviceForm({ kind, d, choices, rules }: { kind: KindKey; d?: Dev
           <Pick id="dev-land" name="parcel_id" label="On which land" none="None picked" list={choices.land} value={d?.parcel_id} /></div>
       </MoreBox>
       <Pick id="dev-camera" name="camera_id" label="A camera that shows it" none="No camera" list={choices.cameras} value={d?.camera_id} />
-      {SUPPLIED.includes(kind) && <div className="grid gap-4 sm:grid-cols-2">
+      {SUPPLIED.includes(kind) && <div className="grid items-start gap-4 sm:grid-cols-2">
         <Box label="Who fills or fixes it" htmlFor="dev-supplier"><TextInput id="dev-supplier" name="supplier" maxLength={FIELD.supplier} defaultValue={box(d?.supplier)} /></Box>
         <Box label="Their phone" htmlFor="dev-phone"><TextInput id="dev-phone" name="supplier_phone" type="tel" maxLength={FIELD.phone} defaultValue={box(d?.supplier_phone)} /></Box>
       </div>}

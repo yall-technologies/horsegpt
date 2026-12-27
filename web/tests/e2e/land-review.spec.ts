@@ -1,13 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
-import { fits, landMember, open, removeTwice, shot } from "./land-helpers";
+import { fits, landMember, linkParent, makeTeen, open, removeTwice, shot } from "./land-helpers";
 
 // What people under 18, their linked parents, sitters and quiet devices get told in BarnPets, Homestead and RanchWatch.
 test.setTimeout(240_000);
-/** An account's age can't be edited, so the test writes it past the guard. */
-const makeTeen = (id: string) => sql(`begin; set local session_replication_role = replica; update horsegpt.accounts set is_18_plus = false, age_group = '13_17', adult_on = current_date + 900 where user_id = '${id}'; commit`);
-const link = (parent: string, teen: string) => sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
-  select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt where gp.user_id = $1 and gt.user_id = $2`, [parent, teen]);
+const ES = { sitAhead: "Las hojas de cuidado, las notas de la casa y cómo contactar al dueño se abren el primer día.", quiet: "Marcar sin señal después de estas horas sin lectura" };
 const inSpanish = (page: Page) => page.context().addCookies([{ name: "hg_lang", value: "es", url: new URL(page.url()).origin }]);
 
 test("before the first day a sitter gets the days only; on the first day the house notes and phone number open", async ({ browser }) => {
@@ -23,6 +20,12 @@ test("before the first day a sitter gets the days only; on the first day the hou
   await checkA11y(page, "pets-sit-ahead");
   await fits(page);
   await shot(page, "pets-sit-ahead");
+  await inSpanish(page);
+  await open(page, "/pets/sitting");
+  await expect(page.getByText(ES.sitAhead)).toBeVisible();
+  await fits(page);
+  await shot(page, "pets-sit-ahead-es");
+  await page.context().clearCookies({ name: "hg_lang" });
   await sql("update horsegpt.barnpets_sits set starts_on = current_date - 1 where id = $1", [sit]);
   await open(page, "/pets/sitting");
   await expect(page.getByText("key under the mat")).toBeVisible();
@@ -43,7 +46,7 @@ test("someone who saw a teen's lost pet is sent to the linked parent, and told w
   await expect(page.getByText("Sample creek road")).toBeVisible();
   await expect(page.getByText("Its owner can't get messages from you here.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Tell the owner/ })).toHaveCount(0);
-  await link(parent.id, teen.id);
+  await linkParent(parent.id, teen.id);
   await open(page, `/pets/${pet}`);
   const tell = page.getByRole("link", { name: "Tell the owner's parent" });
   await expect(tell).toHaveAttribute("href", `/messages/new?to=${parent.id}`);
@@ -60,7 +63,7 @@ test("someone who saw a teen's lost pet is sent to the linked parent, and told w
 test("when a teen's linked parent is gone, their household is shut to them, says why, and they can leave it", async ({ browser }) => {
   const owner = await landMember(browser, "shutowner"), parent = await landMember(browser, "shutparent"), { page, id: teen } = await landMember(browser, "shutteen");
   await makeTeen(teen);
-  await link(parent.id, teen);
+  await linkParent(parent.id, teen);
   const [{ id: place }] = await sql<{ id: string }>("insert into horsegpt.homestead_places (owner_id, place_label) values ($1, 'Sample House') returning id", [owner.id]);
   await sql("insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role, status) values ($1, $2, $3, 'Sample Parent', 'adult', 'in'), ($1, $2, $4, 'Sample Teen', 'kid', 'in')", [owner.id, place, parent.id, teen]);
   await sql("insert into horsegpt.homestead_lists (owner_id, place_id, name) values ($1, $2, 'Sample shop')", [owner.id, place]);
@@ -94,8 +97,15 @@ test("the quiet hours say what happens now: shown on the page while the timed jo
   await expect(page.getByText("It shows when you open RanchWatch.")).toBeVisible();
   await fits(page);
   await shot(page, "ranch-quiet-off");
+  await inSpanish(page);
+  await open(page, "/ranch/watch/new?kind=water_tank");
+  await expect(page.getByLabel(ES.quiet)).toBeVisible();
+  await fits(page);
+  await shot(page, "ranch-quiet-off-es");
+  await page.context().clearCookies({ name: "hg_lang" });
   try {
     await flag(true);
     await expect(async () => { await open(page, "/ranch/watch/new?kind=water_tank"); await expect(told).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 60_000 });
+    await shot(page, "ranch-quiet-on");
   } finally { await flag(false); }
 });

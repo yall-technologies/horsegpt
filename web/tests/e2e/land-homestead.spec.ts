@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, pageAlert, sql } from "./helpers";
-import { dayFrom, fits, landMember, open, removeTwice, shot, unfold } from "./land-helpers";
+import { dayFrom, fits, landMember, linkParent, makeTeen, open, removeTwice, shot, unfold } from "./land-helpers";
 
 // Homestead from an empty start: a household with lists, meals, chores that pay, dates, bills and rides, then the same house seen by another adult and a teen.
 test.setTimeout(300_000);
@@ -159,8 +159,9 @@ test("another adult says yes and drives without the place or time; a teen sees c
 
   await sql(`insert into horsegpt.homestead_rides (owner_id, place_id, rider_id, driver_id, title, on_date, pick_up_time, pick_up_place)
     select $1, $2, t.id, a.id, 'Sample practice', current_date + 2, '3:15', 'Sample south gate' from horsegpt.homestead_people t, horsegpt.homestead_people a where t.place_id = $2 and t.user_id = $3 and a.place_id = $2 and a.user_id = $4`, [owner.id, place, teen.id, adult.id]);
-  // An account's age can't be edited, so the test writes it past the guard.
-  await sql(`begin; set local session_replication_role = replica; update horsegpt.accounts set is_18_plus = false, age_group = '13_17', adult_on = current_date + 900 where user_id = '${teen.id}'; commit`);
+  // A teen shares a household with adults only while their linked parent is in it: here, the one who runs it.
+  await makeTeen(teen.id);
+  await linkParent(owner.id, teen.id);
   await open(adult.page, "/homestead/dates");
   await expect(adult.page.getByText("You're driving")).toBeVisible();
   await expect(adult.page.getByText("Ask for the place and time:")).toBeVisible();
