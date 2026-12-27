@@ -52,6 +52,7 @@ DESCRIPTION: dict[str, str] = {
     "posttime": "Free race picks for fun and points. No real-money bets.",
     "rideout": "Trail rides with a simple GPS track.",
     "prodesk": "Client desk for vets, farriers, trainers, and haulers.",
+    "feed-tack-store": "Feed and tack stores ring up sales, keep accounts and deliver; members order from theirs.",
     "stablebook": "Every horse's profile, pedigree, papers and ownership shares in one place.",
     "papertrail": "Snap or upload papers and files; the reader files them to the right horse.",
     "vetvault": "Coggins, shots, farrier visits, medicines and vet notes, with reminders.",

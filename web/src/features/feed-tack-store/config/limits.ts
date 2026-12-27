@@ -1,0 +1,9 @@
+export const FIELD = { short: 40, name: 60, line: 120, address: 300, long: 500, note: 1000 } as const;
+export const LIST_MAX = 1000;
+export const TERMS_MAX = 120, STATEMENT_DAY_MAX = 28, TAX_MAX = 20, QTY_MAX = 9999, REPEAT_DAYS_MAX = 365;
+export const DELIVER_AHEAD = 28;
+export const MONTH_DAYS = 30, WEEK_DAYS = 7;
+export const REPEAT_START = 30;
+export const PAID_HOW: Record<string, string> = { cash: "Cash", check: "Check", card: "Card", other: "Another way" };
+export const ENTRY_WORDS = { charge: "Charge", payment: "Payment", credit: "Credit" } as const;
+export const SPECIAL_WORDS = { ordered: "Ordered in", arrived: "Here, waiting for pickup", done: "Picked up", cancelled: "Called off" } as const;

@@ -60,6 +60,7 @@ NAMES = {
     "posttime": "PostTime",
     "rideout": "RideOut",
     "prodesk": "ProDesk",
+    "feed-tack-store": "CounterTop",
 }
 
 MANIFEST = """import type {{ AppManifest }} from "@core/manifest";
