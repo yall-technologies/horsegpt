@@ -10,7 +10,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
-import { ENDO_GUIDE, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, footFlags, obelFor, testReminder } from "@/lib/laminitis";
+import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, footFlags, obelFor, testReminder } from "@/lib/laminitis";
 import { getTz } from "@core/config/tz";
 
 import { need } from "@core/data/need";
@@ -31,6 +31,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const reminder = horse ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
+  const leftOut = logsNew[0] ? feetLeftOut(logsNew[0].feet) : [];
   return (
     <CallVetProvider feet={flags.some((f) => f.level === "call")}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
@@ -54,7 +55,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
               <FootChart logs={logs.rows} />
               <div className="grid gap-2">
                 {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
-                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): nothing stronger or warmer than normal.</p>}
+                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): <span>{FEET_CALM}</span></p>}
+                {leftOut.length > 0 && <p className="rounded-[12px] border border-line bg-card p-3"><span className="font-semibold">Not fully checked:</span> {leftOut.map((f, i) => <span key={f}>{i > 0 && ", "}<span>{f}</span></span>)}</p>}
               </div>
             </div>
           )}
