@@ -28,7 +28,7 @@ export type SharedStop = { id: string; name: string; place: string | null; lat: 
 export type SharedTrip = {
   id: string; title: string; leave_on: string; leave_time: string | null; return_on: string | null; from_state: string | null; to_states: string[]; destination: string | null; road_status: string; purpose: string | null;
   owner_id: string; owner_name: string; role: string; status: "invited" | "accepted"; person_id: string; share_until: string | null; hand: boolean;
-  notes?: string | null; from_place?: string | null; rig?: string | null; people?: { name: string; role: string }[]; horses?: SharedHorse[]; other_horses?: string[]; stops?: SharedStop[];
+  notes?: string | null; from_place?: string | null; rig?: string | null; people?: { name: string; role: string }[]; horses?: SharedHorse[]; other_horses?: { id: string; name: string }[]; stops?: SharedStop[];
 };
 /** A trip somebody shared with the signed-in member, cut down by the database to what their part in it lets them see. */
 export async function sharedTrip(id: string): Promise<SharedTrip | null> {

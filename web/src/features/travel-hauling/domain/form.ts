@@ -7,7 +7,11 @@ export const text = (f: FormData, k: string, max = TEXT_MAX) => String(f.get(k) 
 export const textOrNull = (f: FormData, k: string, max = TEXT_MAX) => text(f, k, max) || null;
 export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 export const uuidOrNull = (f: FormData, k: string) => { const v = text(f, k); return isUuid(v) ? v : null; };
-export const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+/** A real day on the calendar: February 31 is read as March 3, so it has to come back the same. */
+export const isDay = (s: string) => {
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00Z`) : null;
+  return at !== null && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(s);
+};
 export const dayOrNull = (f: FormData, k: string) => { const v = text(f, k); return isDay(v) ? v : null; };
 export const timeOrNull = (f: FormData, k: string) => { const v = text(f, k); return /^([01]\d|2[0-3]):[0-5]\d/.test(v) ? v : null; };
 export const isPhone = (s: string) => /^[0-9+() .-]{7,25}$/.test(s);

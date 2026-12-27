@@ -220,7 +220,7 @@ begin
   end if;
   insert into horsegpt.trip_people as x (trip_id, user_id, role, status, share_until, added_by)
   values (p_trip, p_user, p_role, 'invited', coalesce(p_until, coalesce(t.return_on, t.leave_on) + horsegpt.setting_int('trip_share_days')), v_me)
-  on conflict (trip_id, user_id) do update set role = excluded.role, share_until = excluded.share_until,
+  on conflict (trip_id, user_id) do update set share_until = excluded.share_until, role = excluded.role,
     status = case when x.status = 'accepted' and x.role = excluded.role then 'accepted' else 'invited' end
   returning id into v_id;
   -- Asking the same person about the same trip over and over tells them once a day.
@@ -285,6 +285,21 @@ begin
   end if;
 end $$;
 
+-- Marks one of the trip's own picked horses, which has no line of its own until somebody writes details or marks it.
+create or replace function horsegpt.trip_own_horse_mark(p_trip uuid, p_animal uuid, p_status text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if not horsegpt.trip_hand(p_trip) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  insert into horsegpt.trip_horses (trip_id, animal_id, horse_name)
+  select t.id, a.id, left(coalesce(nullif(btrim(a.barn_name), ''), a.name), 120) from horsegpt.trips t join horsegpt.animals a on a.id = any (t.animal_ids)
+   where t.id = p_trip and a.id = p_animal
+  on conflict (trip_id, animal_id) do nothing;
+  select id into v_id from horsegpt.trip_horses where trip_id = p_trip and animal_id = p_animal;
+  if v_id is null then raise exception 'HG_NOT_FOUND' using errcode = 'P0002'; end if;
+  perform horsegpt.trip_horse_mark(v_id, p_status);
+end $$;
+
 create or replace function horsegpt.trip_stop_reached(p_id uuid, p_yes boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_trip uuid;
@@ -319,7 +334,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'horses', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'name', h.horse_name, 'owner_name', h.owner_name, 'feed_notes', h.feed_notes, 'care_notes', h.care_notes, 'pickup_place', h.pickup_place, 'pickup_on', h.pickup_on,
                               'pickup_time', h.pickup_time, 'dropoff_place', h.dropoff_place, 'dropoff_on', h.dropoff_on, 'dropoff_time', h.dropoff_time, 'stall', h.stall, 'status', h.status) order by h.created_at) from horsegpt.trip_horses h
                            where h.trip_id = t.id and (v.hand or h.owner_user = (select auth.uid()))), '[]'::jsonb),
-      'other_horses', case when v.hand then coalesce((select jsonb_agg(coalesce(nullif(a.barn_name, ''), a.name)) from horsegpt.animals a where a.id = any (t.animal_ids)
+      'other_horses', case when v.hand then coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', coalesce(nullif(btrim(a.barn_name), ''), a.name)) order by a.name, a.id) from horsegpt.animals a where a.id = any (t.animal_ids)
                               and not exists (select 1 from horsegpt.trip_horses h where h.trip_id = t.id and h.animal_id = a.id)), '[]'::jsonb) else '[]'::jsonb end,
       'stops', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'place', s.place, 'lat', s.lat, 'lng', s.lng, 'reason', s.reason, 'arrive_on', s.arrive_on, 'arrive_time', s.arrive_time, 'nights', s.nights, 'reached_at', s.reached_at,
                               'phone', case when v.hand then s.phone end, 'confirmation', case when v.hand then s.confirmation end, 'notes', case when v.hand then s.notes end) order by s.sort, s.created_at) from horsegpt.trip_stops s
@@ -346,10 +361,10 @@ $$;
 
 revoke all on function horsegpt.guard_trip_rows(), horsegpt.guard_packing_lists(), horsegpt._trip_tell(uuid, text, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.trip_role(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
-  horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
+  horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_own_horse_mark(uuid, uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
   horsegpt.trip_updates_list(uuid), horsegpt.trip_people_list(uuid) from public, anon;
 grant execute on function horsegpt.trip_role(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
-  horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
+  horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_own_horse_mark(uuid, uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
   horsegpt.trip_updates_list(uuid), horsegpt.trip_people_list(uuid) to authenticated, service_role;
 
 insert into core.node_sources

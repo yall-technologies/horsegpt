@@ -17,3 +17,6 @@ export function editTripHorse(id: string, h: TripHorseEdit) {
 }
 export const dropTripHorse = (id: string) => save("dropTripHorse", (sb) => sb.from("trip_horses").delete().eq("id", id).select("id"));
 export const markTripHorse = (id: string, status: string) => save("markTripHorse", (sb) => sb.rpc("trip_horse_mark", { p_id: id, p_status: status }));
+/** A horse picked for the trip that has no line yet: the database makes the line and marks it. */
+export const markOwnHorse = (trip: string, animal: string, status: string) =>
+  save("markOwnHorse", (sb) => sb.rpc("trip_own_horse_mark", { p_trip: trip, p_animal: animal, p_status: status }));

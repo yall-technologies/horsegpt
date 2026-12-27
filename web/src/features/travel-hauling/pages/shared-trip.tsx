@@ -18,7 +18,7 @@ import { PERSON_ROLES, PURPOSES, ROAD_STATUS, wordFor } from "../domain/words";
 function horseLines(t: SharedTrip): HorseLine[] {
   return [
     ...(t.horses ?? []).map((h): HorseLine => ({ key: h.id, rowId: h.id, name: h.name, status: h.status, details: h })),
-    ...(t.other_horses ?? []).map((name, i): HorseLine => ({ key: `other-${i}`, rowId: null, name, status: null, details: {} })),
+    ...(t.other_horses ?? []).map((h): HorseLine => ({ key: h.id, rowId: null, name: h.name, status: "listed", details: { animal_id: h.id } })),
   ];
 }
 

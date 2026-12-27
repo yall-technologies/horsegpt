@@ -75,6 +75,23 @@ await check("a trip is its owner's until someone is asked and says yes; stranger
   await says(`insert into horsegpt.trip_stops (trip_id, name, reason) values ($1, 'Mine', 'rest')`, [t], "row-level security", "a stranger added a stop");
 });
 
+await check("a driver marks the owner's own horse loaded, only one picked for that trip, and it keeps one line", async () => {
+  const [me, driver, rider, stranger] = [await member(), await member(), await member(), await member()];
+  const [h, home] = [await horse(me), await horse(me)]; const t = await trip(me, [h]);
+  const MARK = `select horsegpt.trip_own_horse_mark($1, $2, $3)`;
+  await as(me); for (const [who, role] of [[driver, "driver"], [rider, "horse_owner"]]) await db.query(ADD, [t, who, null, role]);
+  await as(driver); await says(MARK, [t, h, "loaded"], "HG_NOT_YOURS", "marked before saying yes");
+  await db.query(ANSWER, [t, true]);
+  assert((await one(SHARED, [t])).t.other_horses[0].id === h, "the driver isn't told which horse it is");
+  for (const s of ["loaded", "loaded", "delivered"]) await db.query(MARK, [t, h, s]);
+  const s = (await one(SHARED, [t])).t;
+  assert(s.horses.length === 1 && s.horses[0].status === "delivered" && s.other_horses.length === 0, "the horse isn't marked once");
+  await says(MARK, [t, home, "loaded"], "HG_NOT_FOUND", "marked a horse that isn't on the trip");
+  await says(MARK, [t, h, "gone"], "trip_horses_status_check", "saved a made-up word");
+  await as(rider); await db.query(ANSWER, [t, true]); await says(MARK, [t, h, "loaded"], "HG_NOT_YOURS", "a horse owner marked somebody else's horse");
+  await as(stranger); await says(MARK, [t, h, "loaded"], "HG_NOT_YOURS", "a stranger marked a horse");
+});
+
 await check("a horse owner sees their own horse and the route, not booking numbers, notes or other horses", async () => {
   const [me, rider] = [await member(), await member()]; const t = await trip(me);
   await as(me);

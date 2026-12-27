@@ -10,6 +10,7 @@ drop function if exists horsegpt.trip_updates_list(uuid);
 drop function if exists horsegpt.trip_shared(uuid);
 drop function if exists horsegpt.trips_shared_with_me();
 drop function if exists horsegpt.trip_stop_reached(uuid, boolean);
+drop function if exists horsegpt.trip_own_horse_mark(uuid, uuid, text);
 drop function if exists horsegpt.trip_horse_mark(uuid, text);
 drop function if exists horsegpt.trip_update_add(uuid, text, text, double precision, double precision);
 drop function if exists horsegpt.trip_person_drop(uuid);

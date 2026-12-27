@@ -26729,6 +26729,22 @@
     "type": "void"
    }
   ],
+  "trip_own_horse_mark": [
+   {
+    "args": [
+     "p_trip",
+     "p_animal",
+     "p_status"
+    ],
+    "required": [
+     "p_trip",
+     "p_animal",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "trip_people_list": [
    {
     "args": [

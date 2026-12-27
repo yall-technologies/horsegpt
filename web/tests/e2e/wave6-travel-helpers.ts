@@ -21,10 +21,12 @@ export async function checkA11y(page: Page, label: string) {
 
 const PROOF = process.env.PROOF_DIR ?? "test-results/proof/wave6/travel"; // CI runners have no /home/claude
 export async function shot(page: Page, info: TestInfo, name: string) {
-  // The app shell scrolls inside <main>; let it grow for the full-page picture, then put it back.
-  await page.addStyleTag({ content: ".h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}", });
+  // The app scrolls inside #main, so a full-page picture needs a window as tall as what's in it. Put it back after.
+  const size = page.viewportSize();
+  const tall = await page.evaluate(() => { const m = document.getElementById("main"); return m ? m.scrollHeight - m.clientHeight : 0; });
+  if (size) await page.setViewportSize({ width: size.width, height: size.height + tall });
   await page.screenshot({ path: `${PROOF}/${name}-${info.project.name}.png`, fullPage: true });
-  await page.evaluate(() => document.head.lastElementChild?.remove());
+  if (size) await page.setViewportSize(size);
 }
 export async function userId(email: string) {
   const [u] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
