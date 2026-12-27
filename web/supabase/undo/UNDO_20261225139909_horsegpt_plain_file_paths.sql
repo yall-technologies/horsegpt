@@ -1,0 +1,22 @@
+-- Takes the plain file address checks off again. No saved row changes.
+alter table horsegpt.listings drop constraint if exists listings_plain_paths;
+alter table horsegpt.posts drop constraint if exists posts_plain_paths;
+alter table horsegpt.training_logs drop constraint if exists training_logs_plain_path;
+alter table horsegpt.event_sanctions drop constraint if exists event_sanctions_plain_path;
+alter table horsegpt.event_sponsors drop constraint if exists event_sponsors_plain_path;
+alter table horsegpt.events drop constraint if exists events_plain_paths;
+alter table horsegpt.rehoming_listings drop constraint if exists rehoming_plain_path;
+alter table horsegpt.fundraisers drop constraint if exists fundraisers_plain_path;
+alter table horsegpt.profiles drop constraint if exists profiles_plain_path;
+alter table horsegpt.animal_photos drop constraint if exists animal_photos_plain_path;
+alter table horsegpt.animals drop constraint if exists animals_plain_path;
+alter table horsegpt.accounts drop constraint if exists accounts_plain_path;
+alter table horsegpt.app_runs drop constraint if exists app_runs_plain_path;
+alter table horsegpt.support_tickets drop constraint if exists support_tickets_plain_path;
+alter table horsegpt.saved_patterns drop constraint if exists saved_patterns_plain_path;
+alter table horsegpt.result_uploads drop constraint if exists result_uploads_plain_path;
+alter table horsegpt.record_files drop constraint if exists record_files_plain_path;
+alter table horsegpt.uploads drop constraint if exists uploads_plain_path;
+drop function if exists horsegpt.plain_photo_list(jsonb);
+drop function if exists horsegpt.plain_paths(text[]);
+drop function if exists horsegpt.plain_path(text);
