@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getListing, myInquiriesFor, profileName, sellerAds, sellerReviews, sellerVerified, signedInId, signPaths } from "@/lib/data/market";
+import { getListing, profileName, sellerAds, sellerReviews, sellerVerified, signedInId, signPaths } from "@/lib/data/market";
 import { isUuid, ratingLabel, sinceLabel } from "@/lib/market/core";
 import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { CardGrid, Failed, ListingCard, Notice, Stars } from "@/components/market/bits";
 import { ReplyForm, ReviewForm } from "@/components/market/forms";
+import { dealsToReview } from "@features/marketplace/server";
 
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Seller" };
 
-// A seller's reviews and other live ads. Buyers who contacted them about an ad can leave one review per ad.
+// A seller's reviews and other live ads. A buyer can leave one review per ad once a deal with them is finished.
 export default async function SellerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ l?: string; reviewed?: string }> }) {
   const { id } = await params;
   const { l, reviewed: justReviewed } = await searchParams;
@@ -22,11 +23,8 @@ export default async function SellerPage({ params, searchParams }: { params: Pro
   const label = fromAd?.seller_label || page?.name || "Member seller";
   const verified = await sellerVerified(fromAd?.seller_profile_slug ?? page?.slug);
   const isMe = me === id;
-  const asked = isMe ? null : await myInquiriesFor(ads.rows.map((a) => a.id).concat(fromAd ? [fromAd.id] : []));
   const reviewed = new Set(reviews.rows.filter((r) => r.reviewer_id && r.reviewer_id === me).map((r) => r.listing_id));
-  const canReview = [...new Map((asked?.rows ?? []).map((q) => [q.listing_id, q])).values()]
-    .map((q) => ({ id: q.listing_id, title: ads.rows.find((a) => a.id === q.listing_id)?.title ?? (fromAd?.id === q.listing_id ? fromAd.title : "An ad you asked about") }))
-    .filter((a) => !reviewed.has(a.id));
+  const canReview = isMe ? [] : (await dealsToReview(id)).filter((a) => !reviewed.has(a.id));
   const avg = reviews.rows.length ? reviews.rows.reduce((s, r) => s + r.rating, 0) / reviews.rows.length : null;
   const urls = await signPaths(ads.rows.map((a) => (Array.isArray(a.photos) ? a.photos[0]?.path : "") ?? ""));
 
@@ -43,7 +41,7 @@ export default async function SellerPage({ params, searchParams }: { params: Pro
       {canReview.length > 0 && (
         <section aria-labelledby="leave-h" className="mb-5 grid gap-3 rounded-[16px] border border-line bg-side p-4">
           <h2 id="leave-h" className="text-[19px]">Review this seller</h2>
-          <p className="text-[15px] text-muted">You contacted them about {canReview.length === 1 ? need(canReview[0], "canReview[0]").title : "their ads"}. Be fair and stick to what happened.</p>
+          <p className="text-[15px] text-muted">You finished a deal with them about {canReview.length === 1 ? need(canReview[0], "canReview[0]").title : "their ads"}. Be fair and stick to what happened.</p>
           <ReviewForm sellerId={id} ads={canReview} from={l && isUuid(l) ? l : null} />
         </section>
       )}
@@ -51,7 +49,7 @@ export default async function SellerPage({ params, searchParams }: { params: Pro
       <section aria-labelledby="rev-h" className="mb-6 grid gap-3">
         <h2 id="rev-h" className="text-[19px]">Reviews</h2>
         {reviews.state === "error" ? <Failed what="reviews" href={`/market/sellers/${id}`} />
-          : !reviews.rows.length ? <EmptyState icon="ribbon" title={reviews.state === "missing" ? "Reviews aren't switched on yet" : "No reviews yet"} body="Buyers who contact a seller about an ad can review them afterward." />
+          : !reviews.rows.length ? <EmptyState icon="ribbon" title={reviews.state === "missing" ? "Reviews aren't switched on yet" : "No reviews yet"} body="A buyer can leave a review after a deal with this seller is finished." />
           : (
             <ul className="grid gap-2" aria-label="Reviews">
               {reviews.rows.map((r) => (

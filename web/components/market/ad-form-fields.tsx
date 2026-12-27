@@ -4,13 +4,16 @@ import type { AdValues } from "./ad-form-core";
 
 type Errs = Record<string, string>;
 
-export function HorseFields({ v, err, yearNow }: { v: AdValues; err: Errs; yearNow: number }) {
+export function HorseFields({ v, err, yearNow, breeds, disciplines }: { v: AdValues; err: Errs; yearNow: number; breeds?: string[]; disciplines?: string[] }) {
+  // Admin's lists, with the built-in ones when there are none. What an ad already has stays ticked.
+  const breedList = breeds?.length ? breeds : [...BREEDS];
+  const picks = [...new Set([...(disciplines?.length ? disciplines : DISCIPLINES), ...v.disciplines])];
   return (
     <>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Breed" htmlFor="ad-breed">
               <TextInput id="ad-breed" name="breed" list="breeds" defaultValue={v.breed} maxLength={40} />
-              <datalist id="breeds">{BREEDS.map((b) => <option key={b} value={b} />)}</datalist>
+              <datalist id="breeds">{breedList.map((b) => <option key={b} value={b} />)}</datalist>
             </Field>
             <Field label="Sex" htmlFor="ad-sex">
               <Select id="ad-sex" name="sex" defaultValue={v.sex.toLowerCase()}>
@@ -33,7 +36,7 @@ export function HorseFields({ v, err, yearNow }: { v: AdValues; err: Errs; yearN
           <fieldset className="grid gap-2">
             <legend className="mb-1 font-semibold">Disciplines</legend>
             <div className="flex flex-wrap gap-2">
-              {DISCIPLINES.map((d) => (
+              {picks.map((d) => (
                 <label key={d} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] font-medium has-[:checked]:border-teal has-[:checked]:bg-teal-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
                   <input type="checkbox" name="disciplines" value={d} defaultChecked={v.disciplines.includes(d)} className="h-4 w-4 accent-[var(--color-teal)]" />{d}
                 </label>
