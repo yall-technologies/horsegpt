@@ -8,11 +8,11 @@ import { callLink, looksLike, tagToken } from "../domain/tag-view";
 import { openCard } from "../services/open-card";
 
 const DOLLAR = 100;
-const PAPER = { coggins: "Coggins", cvi: "Health certificate" } as const;
+const PAPER = { coggins: "Coggins", health_certificate: "Health certificate" } as const;
 const money = (cents: number) => (cents / DOLLAR).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const Frame = ({ children }: { children: ReactNode }) => <main id="main" className="mx-auto grid min-h-dvh max-w-[640px] content-start gap-6 bg-main px-5 pb-12 pt-6"><Logo />{children}</main>;
 const Part = ({ title, rows }: { title: string; rows: string[] | null }) => rows && (
-  <section className="grid gap-1"><h2>{title}</h2>{rows.length ? <ul className="divide-y divide-line">{rows.map((r) => <li key={r} className="py-2 long-text">{r}</li>)}</ul> : <p className="text-muted">Nothing on file yet.</p>}</section>
+  <section className="grid gap-1"><h2>{title}</h2>{rows.length ? <ul className="divide-y divide-line">{rows.map((r) => <li key={r} className="py-2 long-text">{r}</li>)}</ul> : <p className="text-muted">Nothing to show.</p>}</section>
 );
 const parts = (h: CardView): [string, string[] | null][] => [
   ["Papers", h.papers && h.papers.map((p) => `${PAPER[p.kind]}: ${fmtDay(p.occurred_on)}${p.expires_on ? ` to ${fmtDay(p.expires_on)}` : ""}`)],
