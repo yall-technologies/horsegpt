@@ -110,10 +110,43 @@ insert into horsegpt.app_catalog (app_key, name, tagline, description, category,
   ('ingestion', 'Ingestion', 'Scrapers & 3-way match', 'Continuous ingestion workers with Admin Studio kill switches.', 'Admin', 'database', 'ink', '/admin/ingestion', 650, true, 'admins', null, '4+', '{}', 'placeholder')
 on conflict (app_key) do nothing;
 
--- Every app has a switch. The ones that had none start on, as they are today.
-insert into horsegpt.feature_flags (key, enabled, description)
-select 'app_' || replace(a.app_key, '-', '_'), true, 'The ' || a.name || ' app. Off: it leaves the Apps list and the menu, and its screens say it is off.'
-  from horsegpt.app_catalog a
+-- Every app has a switch. These 35 had none; they start on, as they are today. One plain row each, so scripts/policy_check.py can read them.
+insert into horsegpt.feature_flags (key, enabled, description) values
+  ('app_corral', true, 'The Barn Corral app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_horsepages', true, 'The Open HorsePages app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_crm', true, 'The Follow CRM app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_business_studio', true, 'The Owner Studio app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_yallsify', true, 'The Yallsify app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_clubs', true, 'The ClubBarn app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_academy', true, 'The Barn Explainers app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_stablebook', true, 'The StableBook app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_papertrail', true, 'The PaperTrail app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_vetvault', true, 'The VetVault app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_barnboss', true, 'The BarnBoss app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_stallionrow', true, 'The StallionRow app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_daysheet', true, 'The DaySheet app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_haulroute', true, 'The HaulRoute app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_ranchsky', true, 'The RanchSky app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_herdbook', true, 'The HerdBook app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_acrebook', true, 'The AcreBook app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_hayfield', true, 'The HayField app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_homestead', true, 'The Homestead app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_barnpets', true, 'The BarnPets app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_safehaven', true, 'The SafeHaven app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_ranchwatch', true, 'The RanchWatch app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_barnkit', true, 'The BarnKit app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_brandbook', true, 'The BrandBook app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_showoffice', true, 'The Free ShowOffice app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_runclock', true, 'The Practice Clock app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_ridelog', true, 'The Drill RideLog app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_posttime', true, 'The Fan PostTime app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_rideout', true, 'The RideOut app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_prodesk', true, 'The ProDesk app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_safety', true, 'The Family Safety app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_knowledge_vaults', true, 'The Knowledge Vaults app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_proactive_ai', true, 'The Proactive AI app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_open_ag', true, 'The Open Ag app. Off: it leaves the Apps list and the menu, and its screens say it is off.'),
+  ('app_ingestion', true, 'The Ingestion app. Off: it leaves the Apps list and the menu, and its screens say it is off.')
 on conflict (key) do nothing;
 
 -- Admin already keeps the list of switches nobody can turn off. These three join it: a parent's controls, the plans pages, and the

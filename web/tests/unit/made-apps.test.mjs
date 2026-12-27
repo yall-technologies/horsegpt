@@ -63,6 +63,10 @@ test("the AI's draft keeps only parts that work here", () => {
   for (const none of [null, {}, { blocks: [] }, { blocks: [{ type: "history" }] }]) assert.equal(draftFrom(none), null);
   assert.deepEqual(Object.keys(draftPromptVars()).sort(), ["icons", "parts", "screens"]);
 });
+test("a button in a made app opens only a screen on the list", () => {
+  for (const to of ["/api/export", "/admin", "/horses/new", "https://bad.example"]) assert.equal(blocksSchema.safeParse([{ type: "link", label: "Out", to }]).success, false, to);
+  assert.equal(blocksSchema.safeParse([{ type: "link", label: "Barn", to: "/barn" }]).success, true);
+});
 test("how an app stands is said in plain words", () => {
   assert.equal(madeState({ state: "live", open_state: "in_review" }).words, "Being checked");
   assert.equal(madeState({ state: "private", open_state: "draft" }).words, "Only you");

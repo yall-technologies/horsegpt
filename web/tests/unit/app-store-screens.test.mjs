@@ -1,7 +1,7 @@
 // Every signed-in page belongs to an app, so opens are counted and an app's page can list its screens. The addresses are read from the folders.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MADE_LINKS } from "../../src/features/app-store/domain/made-links.ts";
 import { appsAt, screensOf } from "../../src/features/app-store/config/screens.ts";
@@ -26,4 +26,12 @@ test("an app's own screens are real pages", () => {
 });
 test("every screen a button in a made app can open is a real page that hasn't moved", () => {
   for (const { href } of MADE_LINKS) { assert.ok(pages.includes(href), href); assert.equal(MOVED_SCREENS[href], undefined, href); }
+});
+test("the database allows the same screens on a made app's buttons", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20261226080100_horsegpt_mini_apps.sql", import.meta.url), "utf8");
+  const list = /function horsegpt\.mini_app_screens\(\)[\s\S]*?array\[([\s\S]*?)\]/.exec(sql)[1];
+  assert.deepEqual([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort(), MADE_LINKS.map((l) => l.href).sort());
+});
+test("the sale counter, deal papers and crew pay close with the Marketplace", () => {
+  for (const path of ["/pos", "/deal-papers", "/crew"]) assert.deepEqual(appsAt(path), ["marketplace"], path);
 });

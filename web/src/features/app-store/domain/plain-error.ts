@@ -12,6 +12,8 @@ const WORDS: readonly [RegExp, string][] = [
   [/HG_BAD_VALUE: reason/, "Write a longer reason."],
   [/HG_BAD_VALUE: horse/, "Pick a horse you can see."],
   [/HG_STALE/, "Someone else changed this list. Open the page again."],
+  [/HG_CHANGED/, "The maker changed this after you opened it, so nothing was decided. Open the page again and read it first."],
+  [/HG_NEEDS_OTHER/, "You made this app. Somebody else on staff has to say yes to it."],
   [/HG_NOT_OPEN/, "This was already settled. Open the page again."],
   [/HG_NOT_FOUND/, "This app isn't here anymore."],
   [/Only the Owner/, "Only the Owner can do that."],

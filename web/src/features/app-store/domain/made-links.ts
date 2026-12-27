@@ -1,4 +1,4 @@
-/** The screens a button in a made app can open. Each must be a real page. */
+/** The screens a button in a made app can open. Each must be a real page. horsegpt.mini_app_screens holds the same list in the database. */
 export const MADE_LINKS: readonly { href: string; label: string }[] = [
   { href: "/horses", label: "My horses" },
   { href: "/health", label: "Health tools" },

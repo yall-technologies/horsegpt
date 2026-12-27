@@ -24,19 +24,21 @@ export function AdminMadeWaiting({ app }: { app: AdminMadeRow }) {
       <p className="long-text whitespace-pre-wrap">{app.description}</p>
       {app.what_changed && <p className="notice long-text"><span className="font-semibold">What changed:</span> <span>{app.what_changed}</span></p>}
       <AdminPartsReadout blocks={app.blocks} />
-      <AdminStep label="Pass it">
-        <AdminForm action={adminDecideMade} hidden={{ version: app.version_id, pass: "true" }} submit="Pass">
-          {change ? (
-            <label className="field"><span className="label">Percent of members to start with (1 to 100)</span>
-              <span className="hint">The rest keep the version before.</span>
-              <input className="input" type="number" name="pct" inputMode="numeric" min={1} max={100} step={1} required defaultValue={ALL} />
-            </label>
-          ) : <p className="text-muted">A new app goes to every member.</p>}
-        </AdminForm>
-      </AdminStep>
+      {app.needs_other ? <p className="notice">You made this app. Somebody else on staff has to pass it.</p> : (
+        <AdminStep label="Pass it">
+          <AdminForm action={adminDecideMade} hidden={{ version: app.version_id, mark: app.mark, pass: "true" }} submit="Pass">
+            {change ? (
+              <label className="field"><span className="label">Percent of members to start with (1 to 100)</span>
+                <span className="hint">The rest keep the version before.</span>
+                <input className="input" type="number" name="pct" inputMode="numeric" min={1} max={100} step={1} required defaultValue={ALL} />
+              </label>
+            ) : <p className="text-muted">A new app goes to every member.</p>}
+          </AdminForm>
+        </AdminStep>
+      )}
       <AdminStep label="Send it back">
         <p className="notice">The maker reads your reason. Say what to change.</p>
-        <AdminForm action={adminDecideMade} hidden={{ version: app.version_id, pass: "false" }} submit="Send back" />
+        <AdminForm action={adminDecideMade} hidden={{ version: app.version_id, mark: app.mark, pass: "false" }} submit="Send back" />
       </AdminStep>
     </li>
   );

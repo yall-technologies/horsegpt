@@ -8159,12 +8159,14 @@
    {
     "args": [
      "p_version",
+     "p_mark",
      "p_pass",
      "p_pct",
      "p_reason"
     ],
     "required": [
      "p_version",
+     "p_mark",
      "p_pass",
      "p_pct",
      "p_reason"
@@ -8218,7 +8220,9 @@
      "prior_version",
      "maker",
      "sent_at",
-     "used_by"
+     "used_by",
+     "mark",
+     "needs_other"
     ]
    }
   ],
@@ -20571,6 +20575,14 @@
     "type": "uuid"
    }
   ],
+  "mini_app_last_entry_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "mini_app_list": [
    {
     "args": [
@@ -20616,6 +20628,30 @@
     "type": "text"
    }
   ],
+  "mini_app_mark": [
+   {
+    "args": [
+     "v"
+    ],
+    "required": [
+     "v"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "mini_app_needs_other": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "mini_app_open": [
    {
     "args": [
@@ -20627,6 +20663,14 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "mini_app_owner_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "mini_app_release": [
@@ -20658,6 +20702,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "mini_app_screens": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "mini_app_send": [

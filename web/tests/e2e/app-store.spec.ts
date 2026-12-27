@@ -124,6 +124,14 @@ test("a member makes an app, staff send it back, then pass it, and another membe
   await expect(mine.getByText("Being checked")).toBeVisible();
   await goAdmin(staff, "/admin/apps/made");
   await waiting.getByText("Pass it", { exact: true }).click();
+  // The maker changes it while staff have the old words on the screen: Pass must not put the new ones out.
+  await sql("update horsegpt.mini_app_versions set description = 'Words nobody on staff has read' where mini_app_id = $1", [madeId(maker)]);
+  await formWith(waiting, "Pass").getByRole("textbox").fill(WHY);
+  await formWith(waiting, "Pass").getByRole("button", { name: "Pass", exact: true }).click();
+  await expect(staff.getByText(/The maker changed this after you opened it/)).toBeVisible();
+  await goAdmin(staff, "/admin/apps/made");
+  await expect(waiting.getByText("Words nobody on staff has read")).toBeVisible();
+  await waiting.getByText("Pass it", { exact: true }).click();
   await formWith(waiting, "Pass").getByRole("textbox").fill(WHY);
   await formWith(waiting, "Pass").getByRole("button", { name: "Pass", exact: true }).click();
   await expect(staff.getByText("Passed. It is live now.")).toBeVisible();
