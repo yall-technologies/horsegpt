@@ -12,7 +12,7 @@ import { StatePicker } from "./state-picker";
 /** One state's horse liability law, and its sign to print when we have its exact words. */
 export async function SignsPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const frame = { title: "State signs", sub: "Many states have a law about the risks of horses, and some tell barns to post a sign.", tab: "signs" } as const;
-  if (!(await partOn("papers_state_signs"))) return <PapersFrame {...frame}><PartOff name="State signs" /></PapersFrame>;
+  if (!(await partOn("papers_state_signs"))) return <PapersFrame {...frame}><PartOff name="The state signs page" /></PapersFrame>;
   const [{ state }, signs, me] = await Promise.all([searchParams, stateSigns(), getMe()]);
   if (signs.state !== "ok") return <PapersFrame {...frame}><Failed what="The state signs didn't load" /></PapersFrame>;
   const home = state || !me ? null : (await (await db()).sb.from("accounts").select("residence_state").eq("user_id", me.userId).maybeSingle()).data?.residence_state;

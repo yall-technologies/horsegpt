@@ -4,9 +4,10 @@ import { getMe } from "@core/supabase/server";
 import { ownHorses } from "../data/own-horses";
 import { papers } from "../data/papers";
 import { templates } from "../data/templates";
+import { isUnder18 } from "../data/under-18";
 import { isUuid } from "../domain/form";
 import { horseWords, shortName } from "../domain/horse-words";
-import { Failed, PapersFrame, PartOff, partOn } from "./frame";
+import { AdultsOnly, Failed, PapersFrame, PartOff, partOn } from "./frame";
 import { PaperForm } from "./paper-form";
 
 const DATES = ["starts", "ends", "sale_on", "adopt_on"];
@@ -20,6 +21,7 @@ const choices = async () => {
 export async function NewPaperPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ horse?: string; from?: string }> }) {
   const [{ key }, { horse, from }, on] = await Promise.all([params, searchParams, partOn("papers_library")]);
   if (!on) return <PapersFrame title="Start a paper" back={back}><PartOff name="The contract library" /></PapersFrame>;
+  if (await isUnder18()) return <PapersFrame title="Start a paper" back={back}><AdultsOnly /></PapersFrame>;
   const [found, horses, me, older] = await Promise.all([templates(key), choices(), getMe(), isUuid(from) ? papers(from) : null]);
   if (found.state !== "ok") return <PapersFrame title="Start a paper" back={back}><Failed what="This contract didn't load" /></PapersFrame>;
   const t = found.rows[0];

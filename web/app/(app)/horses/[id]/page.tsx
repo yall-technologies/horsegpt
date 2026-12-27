@@ -24,6 +24,7 @@ import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
 
 import { InfoTab } from "./_tabs/info";
+import { StartPaperLink } from "@features/legal-papers/server";
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
 import { PhotosTab } from "./_tabs/photos";
 import { RecordsTab } from "./_tabs/records";
@@ -142,6 +143,7 @@ export default async function HorsePage({ params, searchParams }: {
             {canEdit && access.animalId && (
               <ButtonLink href={`/health/coggins?horse=${access.animalId}`} variant="secondary" icon="camera">Scan Coggins</ButtonLink>
             )}
+            {isMine && access.animalId && <StartPaperLink animalId={access.animalId} />}
             {follow && access.animalId && <FollowHorseButton animalId={access.animalId} name={horse.callName || horse.name} following={follow.following} />}
             {access.animalId && <ButtonLink href={`/horses/${encodeURIComponent(ref)}/passport`} variant="secondary" icon="file">Passport</ButtonLink>}
             {canEdit && access.animalId && (

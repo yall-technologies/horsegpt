@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { keepTyped } from "@core/ui/keep-typed";
 import { Button, ConfirmButton } from "@core/ui";
 import { FormNote } from "@/components/care/fields";
 import { PersonPicker } from "@/components/people/person-picker";
@@ -9,7 +10,7 @@ import { planStepAction } from "../actions/plan-step-action";
 export function PlanShareForm({ plan }: { plan: string }) {
   const [r, run, pending] = useActionState(planShareAction, null);
   return (
-    <form action={run} className="grid gap-3">
+    <form action={run} onSubmit={keepTyped(run)} className="grid gap-3">
       <input type="hidden" name="plan" value={plan} />
       <PersonPicker idPrefix="plan-share" label="The person who takes the horse" hint="Search for a member by name." />
       <div><Button type="submit" disabled={pending}>Share this plan</Button></div>

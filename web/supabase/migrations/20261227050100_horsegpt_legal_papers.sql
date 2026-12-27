@@ -72,7 +72,7 @@ begin
   for f in select value from jsonb_array_elements(p_fields) loop
     k := f ->> 'key';
     v_say := nullif(btrim(translate(coalesce(p_facts ->> k, ''), '{}', '()')), '');
-    v_say := case when v_say is null then case f ->> 'type' when 'date' then 'no date set' when 'number' then 'an agreed number of' else 'none' end
+    v_say := case when v_say is null and (f ->> 'required')::boolean then '__________' when v_say is null then case f ->> 'type' when 'date' then 'no date set' when 'number' then 'an agreed number of' else 'none' end
                   when f ->> 'type' = 'date' then to_char(v_say::date, 'FMMonth FMDD, YYYY')
                   when f ->> 'type' = 'money' then '$' || to_char(v_say::numeric / 100, 'FM999,999,999,990.00')
                   else v_say end;

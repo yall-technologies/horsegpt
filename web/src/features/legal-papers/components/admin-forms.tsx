@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useId } from "react";
+import { keepTyped } from "@core/ui/keep-typed";
 import { Button } from "@core/ui";
 import { Field, FormNote, TextArea, TextInput } from "@/components/care/fields";
 import { signSaveAction } from "../actions/sign-save-action";
@@ -14,7 +15,7 @@ export function TemplateForm({ t }: { t: Template }) {
   const [r, run, pending] = useActionState(templateSaveAction, null);
   const id = useId();
   return (
-    <form action={run} className="grid gap-3" aria-label={`Change ${t.name}`}>
+    <form action={run} onSubmit={keepTyped(run)} className="grid gap-3" aria-label={`Change ${t.name}`}>
       <input type="hidden" name="key" value={t.key} />
       <Field label="Name" htmlFor={`${id}-n`}><TextInput id={`${id}-n`} name="name" defaultValue={t.name} maxLength={BOXES.name} required /></Field>
       <Field label="What it's for" htmlFor={`${id}-s`}><TextInput id={`${id}-s`} name="summary" defaultValue={t.summary} maxLength={BOXES.line} required /></Field>
@@ -31,7 +32,7 @@ export function SignTextForm({ s }: { s: StateSign }) {
   const [r, run, pending] = useActionState(signSaveAction, null);
   const id = useId();
   return (
-    <form action={run} className="grid gap-3" aria-label={`Change ${s.name}`}>
+    <form action={run} onSubmit={keepTyped(run)} className="grid gap-3" aria-label={`Change ${s.name}`}>
       <input type="hidden" name="state" value={s.state} />
       <Field label="The law" htmlFor={`${id}-c`}><TextInput id={`${id}-c`} name="cite" defaultValue={s.cite ?? ""} maxLength={BOXES.line} /></Field>
       <Field label="Page the wording was read on" htmlFor={`${id}-u`}><TextInput id={`${id}-u`} type="url" name="source_url" defaultValue={s.source_url ?? ""} maxLength={BOXES.link} /></Field>

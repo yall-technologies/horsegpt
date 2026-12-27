@@ -12,10 +12,10 @@ export function readFacts(fields: readonly PaperField[], typed: (key: string) =>
     if (!v) continue;
     if (f.type === "money") {
       const clean = v.replace(/[$,\s]/g, "");
-      if (!MONEY.test(clean)) return { problem: `Write a dollar amount for "${f.label}", like 1,250 or 1250.50.` };
+      if (!MONEY.test(clean)) return { problem: `Write a dollar amount, like 1,250 or 1250.50, here: ${f.label}` };
       facts[f.key] = String(Math.round(Number(clean) * CENTS));
-    } else if (f.type === "number" && !WHOLE.test(v)) return { problem: `Write a whole number for "${f.label}".` };
-    else if (f.type === "date" && !DAY.test(v)) return { problem: `Pick a day for "${f.label}".` };
+    } else if (f.type === "number" && !WHOLE.test(v)) return { problem: `Write a whole number here: ${f.label}` };
+    else if (f.type === "date" && !DAY.test(v)) return { problem: `Pick a day here: ${f.label}` };
     else facts[f.key] = v;
   }
   return { facts };

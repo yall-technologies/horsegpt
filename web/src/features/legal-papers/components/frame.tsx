@@ -22,4 +22,5 @@ type PartSwitch = "papers_library" | "papers_care_plans" | "papers_state_signs";
 /** True while the app and this part of it are switched on in Admin. */
 export const partOn = async (part: PartSwitch) => (await Promise.all([readLiveFlag("app_contracts_legal"), readLiveFlag(part)])).every(Boolean);
 export const PartOff = ({ name }: { name: string }) => <EmptyState icon="clock" title={`${name} is off right now`} body="Everything you saved is still here. It opens again as soon as it's switched on." />;
+export const AdultsOnly = () => <EmptyState icon="shield" title="Papers are for adults" body="Your parent or guardian makes and signs papers for you." />;
 export const Failed = ({ what }: { what: string }) => <ErrorState title={what} body="It may be a weak signal. Reload the page to try again." />;

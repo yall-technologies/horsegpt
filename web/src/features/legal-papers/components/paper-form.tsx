@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
+import { keepTyped } from "@core/ui/keep-typed";
 import { Button } from "@core/ui";
 import { US_STATES } from "@core/config/states";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -27,12 +28,12 @@ export function PaperForm({ template: t, horses, paper, horse, facts }: { templa
     if (!typed[HORSE] || typed[HORSE] === auto.current) { put(HORSE, words); auto.current = words; }
   };
   return (
-    <form action={run} className="grid gap-4">
+    <form action={run} onSubmit={keepTyped(run)} className="grid gap-4">
       <input type="hidden" name="template" value={t.key} />
       {paper && <input type="hidden" name="paper" value={paper} />}
       {t.horse !== "none" && horses.length > 0 && (
-        <Field label="Pick your horse" htmlFor="paper-horse" hint="Fills in the horse from its page. Leave it empty to describe a horse in your own words.">
-          <Select id="paper-horse" name="horse" value={picked} onChange={(e) => pick(e.target.value)} aria-describedby="paper-horse-hint"><option value="">No horse picked</option><HorseOptions horses={horses} /></Select>
+        <Field label="Pick your horse" htmlFor="paper-pick" hint="Fills in the horse from its page. Leave it empty to describe a horse in your own words.">
+          <Select id="paper-pick" name="horse" value={picked} onChange={(e) => pick(e.target.value)} aria-describedby="paper-pick-hint"><option value="">No horse picked</option><HorseOptions horses={horses} /></Select>
         </Field>)}
       {t.fields.map((f) => <PaperBox key={f.key} f={f} value={typed[f.key] ?? ""} onChange={(v) => put(f.key, v)} />)}
       <div><Button type="submit" disabled={pending}>Save and read it</Button></div>

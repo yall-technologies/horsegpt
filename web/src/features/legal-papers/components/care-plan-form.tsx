@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { keepTyped } from "@core/ui/keep-typed";
 import { Button } from "@core/ui";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { HorseOptions } from "@/components/horses/horse-options";
@@ -18,7 +19,7 @@ export function CarePlanForm({ plan, horses, horse }: { plan?: CarePlan; horses:
     <Field label={label} htmlFor={`plan-${name}`} hint={hint}><TextArea id={`plan-${name}`} name={name} defaultValue={value ?? ""} maxLength={BOXES.care} aria-describedby={`plan-${name}-hint`} /></Field>
   );
   return (
-    <form action={run} className="grid gap-4">
+    <form action={run} onSubmit={keepTyped(run)} className="grid gap-4">
       {plan ? <input type="hidden" name="horse" value={plan.animal_id ?? ""} /> : (
         <Field label="Horse" htmlFor="plan-horse"><Select id="plan-horse" name="horse" defaultValue={horse ?? ""} required><option value="">Pick a horse</option><HorseOptions horses={horses} /></Select></Field>)}
       {line("guardian_name", "Who takes the horse", plan?.guardian_name, BOXES.name, "Ask them first.", true)}

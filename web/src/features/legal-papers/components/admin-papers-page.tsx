@@ -27,6 +27,6 @@ export async function AdminPapersPage() {
 const Row = ({ name, badges, children }: { name: string; badges: ReactNode; children: ReactNode }) => (
   <li className={boxClass}>
     <div className="flex flex-wrap items-center gap-2"><h3 className="long-text min-w-0 text-[17px]">{name}</h3>{badges}</div>
-    <details><summary className="flex min-h-11 cursor-pointer items-center font-semibold">Change it</summary><div className="pt-2">{children}</div></details>
+    <details><summary className="flex min-h-11 cursor-pointer items-center font-semibold text-teal-dark underline underline-offset-4">Change it</summary><div className="pt-2">{children}</div></details>
   </li>
 );

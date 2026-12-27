@@ -24,6 +24,10 @@ await check("a paper is filled from its form, and a draft is its maker's alone, 
   ok(d.body.includes("for $4,500.00 on December 20, 2026") && d.body.includes("a claim on it except: none.") && d.body.includes("Cribs (state)"), "blanks filled, braces from a member are only words");
   ok(!/[{}]/.test(d.body), "no blank left open");
   for (const who of [w.X, w.M, w.AD]) { await as("authenticated", who.id); eq(await seen(p), 0, "nobody else reads a draft"); }
+  await as("authenticated", w.O.id);
+  const half = await save("bill_of_sale", null, { maker_name: "Olive Owner" });
+  const h = (await one(`select body from horsegpt.dealpapers where id = $1`, [half])).body;
+  ok(h.includes("has told the buyer about: __________.") && h.includes("a claim on it except: none."), "a blank that must be filled prints as a line, never as none");
   await as("authenticated", w.X.id);
   await mustFail(`select horsegpt.paper_save($1, 'bill_of_sale', null, '{}')`, [p], /HG_NOT_FOUND/);
   await mustFail(`select horsegpt.paper_off($1)`, [p], /HG_NOT_FOUND/);
