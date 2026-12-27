@@ -126,7 +126,9 @@ create or replace function horsegpt._day_count(p_user uuid, p_from timestamptz, 
 returns table (n integer, first_title text, first_at timestamptz, first_all_day boolean) language sql stable security definer set search_path = '' as $$
   with mine as (
     select e.* from horsegpt.calendar_events e
-    where e.status = 'open' and horsegpt.real_date(e.ends_at) and e.starts_at < p_to and (p_daily or e.repeat_freq not in ('hourly', 'daily'))
+    where e.status = 'open' and horsegpt.real_date(e.ends_at) and (p_daily or e.repeat_freq not in ('hourly', 'daily'))
+      -- A date planned for later can have been moved forward into these days.
+      and (e.starts_at < p_to or exists (select 1 from horsegpt.calendar_occurrences mv where mv.event_id = e.id and mv.status = 'open' and mv.moved_to >= p_from and mv.moved_to < p_to))
       and (e.created_by = p_user or p_user = any (e.assignees) or e.animal_id in (select a.id from horsegpt.animals a where a.owner_id = p_user))
       and horsegpt._event_still(p_user, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)
   ), dates as (

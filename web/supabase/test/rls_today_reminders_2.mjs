@@ -216,6 +216,29 @@ await check("the morning summary comes once, counts today and overdue, and stays
   eq((await bell(w.C.id, "morning_summary")).length + (await bell(w.S.id, "morning_summary")).length, 0, "nobody else");
 });
 
+await check("the morning summary counts a date moved forward to today, or to a day already gone, and not one moved away", async () => {
+  const w = await world();
+  await asOwner();
+  for (const uid of [w.O.id, w.C.id]) {
+    await db.query("insert into horsegpt.member_alert_times (user_id, quiet_on, quiet_from, quiet_to, morning_on, morning_at, tz) values ($1, false, '21:00', '06:00', true, (now() at time zone 'UTC' - interval '1 minute')::time, 'UTC')", [uid]);
+  }
+  await as("authenticated", w.O.id);
+  const day = (n) => `((now() at time zone 'UTC')::date + ${n})::timestamp at time zone 'UTC'`;
+  const move = async (title, from, to, freq = "none") => {
+    const id = (await one(`insert into horsegpt.calendar_events (animal_id, area_code, title, starts_at, all_day, repeat_freq, tz) values ($1, 'health', $2, ${day(from)}, true, $3, 'UTC') returning id`, [w.dash, title, freq])).id;
+    await db.query(`select horsegpt.calendar_complete($1, ${day(from)}, p_action => 'move', p_move_to => ${day(to)})`, [id]);
+  };
+  await move("Vet visit", 7, 0);
+  await tick();
+  eq((await bell(w.O.id, "morning_summary")).map((x) => [x.title, x.body]), [["1 thing today", "First: Vet visit"]], "moved to today");
+  await move("Trim", 7, -2, "weekly");
+  await move("Dentist", 0, 5);
+  await move("Bath", 9, 3);
+  const n = async (from, to) => { await asOwner(); return (await one(`select n from horsegpt._day_count($1, ${day(from)}, ${day(to)}, true)`, [w.O.id])).n; };
+  eq([await n(0, 1), await n(-14, 0), await n(3, 4), await n(5, 6)], [1, 1, 1, 1], "today, overdue, and the days the others moved to");
+  eq((await bell(w.C.id, "morning_summary")).length, 0, "nobody else");
+});
+
 await check("the next date a care record books gets the usual alert, unless the member picked one or it comes back with its own", async () => {
   const w = await world();
   await as("authenticated", w.O.id);
