@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { BlanketPanel } from "@/components/barn/blanket-panel";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { Bar } from "@/components/riding/dialog";
@@ -31,7 +31,7 @@ export default async function BarnPage() {
     <>
       <TzCookie current={tz} />
       <PageHeader title={barn ? `${barn.name}: barn care` : "Barn care"} sub={`${dayTitle(today)}. Rounds, feeding, stalls, stock and tack.`} />
-      <BarnTabs current="home" />
+      <BarnTop current="home" />
       <BarnChoice />
       <div className="mb-4 max-w-2xl"><QuickLogBox /></div>
       <div className="mb-4 grid gap-4"><MissedAlert missed={ov.missed} /></div>

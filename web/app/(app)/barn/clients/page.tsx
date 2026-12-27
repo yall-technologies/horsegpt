@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { workPick } from "@/lib/data/work-barn";
 import { BarnChoice } from "@features/barn-manager/server";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -45,7 +45,7 @@ export default async function BarnClients() {
   return (
     <>
       <PageHeader title="Clients" sub="Everyone who boards, trains or takes lessons with your barn: horses, board, what they owe and what they've paid." />
-      <BarnTabs current="clients" />
+      <BarnTop current="clients" />
       <BarnChoice barns={barns} current={barn} />
       {!barn && <EmptyState title="No barn where you handle money" body="Clients show here for a barn where you're the owner or have money access." action={{ label: "Barn care", href: "/barn" }} />}
       {barn && (

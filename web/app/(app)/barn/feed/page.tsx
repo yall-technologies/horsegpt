@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { FeedBoard, FeedPlans } from "@/components/barn/feed-board";
 import { FeedSwitch } from "@/components/barn/feed-switch";
 import { FeedTv, type TvHorse } from "@/components/barn/feed-tv";
@@ -57,7 +57,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <TzCookie current={tz} />
       <PageHeader title={head} sub={mode === "plans" ? "What each horse gets at each feeding." : mode === "switch" ? "Move a horse to a new feed in small steps." : `${dayTitle(today)}. Tick each horse when it's fed.`}
         action={mode !== "board" ? <ButtonLink href="/barn/feed">Back to the board</ButtonLink> : <div className="flex flex-wrap gap-2"><ButtonLink href="/barn/feed?view=plans">Feed plans</ButtonLink><ButtonLink href="/tools/ration">Ration calculator</ButtonLink></div>} />
-      <BarnTabs current="feed" />
+      <BarnTop current="feed" />
       <BarnChoice />
       {missing ? <NotSwitchedOn what="The feed board" />
         : (board.state === "error" || plans.state === "error") && mode !== "switch" ? <ErrorState title="The feed board didn't load." body="It may be a weak signal. Reload the page to try again." />

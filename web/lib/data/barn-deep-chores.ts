@@ -20,7 +20,12 @@ export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate:
   const tz = await getTz();
   const patch: Record<string, unknown> = { title: v.title.slice(0, 200), notes: v.notes, assignees: v.assignees.slice(0, 20), repeat_freq: v.repeat, repeat_byday: v.repeat === "weekly" && v.byday.length ? v.byday : null, all_day: !v.time };
   if (v.time) patch.starts_at = zonedToUtc(firstDate, v.time, tz);
-  return write(sb.from("calendar_events").update(patch).eq("id", eventId).select("id"), "editChoreSeries");
+  const { data, error } = await sb.from("calendar_events").update(patch).eq("id", eventId).select("id");
+  if (error && /HG_/.test(error.message)) {
+    const said = friendly(error.message);
+    return { ok: false, error: `${said.charAt(0).toUpperCase()}${said.slice(1)}.` };
+  }
+  return write(Promise.resolve({ data, error }), "editChoreSeries");
 }
 /** Change one date only: that date is skipped and a one-time chore with the new details is added. */
 export async function editChoreOnce(eventId: string, at: string, v: SeriesEdit, date: string, barn: string): Promise<Saved> {

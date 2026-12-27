@@ -1,5 +1,5 @@
 # The barn manager app: locations, care sheets, turnout ticks, repairs, stock moves and orders, hay work, bookings, boarder requests, the shared tablet,
-# the barn TV, linked ranches and splitting one. Five change files, run in this order before the code.
+# the barn TV, linked ranches, splitting one, work sent later with no signal and announcements for one location. Six change files, run in this order before the code.
 # No existing record changes who can see it. Its turn is with the second group of apps.
 bundle: 20261225_barn_manager
 branch: claude/project-thread-klesst
@@ -20,4 +20,7 @@ apply_in_order:
   - file: migrations/20261225170350_horsegpt_barn_merges.sql
     does: Putting two copies of a horse together takes the barn's records along - care sheet, jobs, chores, requests, kept-apart pairs and turnout groups. A copy with a barn charge is refused.
     undo: undo/UNDO_20261225170350_horsegpt_barn_merges.sql
-undo_in_order: [20261225170350, 20261225170300, 20261225170200, 20261225170100, 20261225170000]
+  - file: migrations/20261225170400_horsegpt_barn_no_signal.sql
+    does: Hours and stock changes a phone kept with no signal land once. An announcement can go to one location. Only money access changes how often a priced chore repeats. The undo makes notices for one location notices for the whole barn.
+    undo: undo/UNDO_20261225170400_horsegpt_barn_no_signal.sql
+undo_in_order: [20261225170400, 20261225170350, 20261225170300, 20261225170200, 20261225170100, 20261225170000]

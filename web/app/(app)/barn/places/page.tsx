@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { PlacesBoard } from "@/components/barn/places-board";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -22,7 +22,7 @@ export default async function PlacesPage() {
   const tz = await getTz();
   const today = todayIn(tz);
   const barn = await workBarn();
-  const head = <><TzCookie current={tz} /><PageHeader title="Stalls and pastures" sub="Where each horse lives, who goes out together, and where each horse has been." /><BarnTabs current="places" /><BarnChoice /></>;
+  const head = <><TzCookie current={tz} /><PageHeader title="Stalls and pastures" sub="Where each horse lives, who goes out together, and where each horse has been." /><BarnTop current="places" /><BarnChoice /></>;
   if (!barn) {
     return <>{head}<EmptyState icon="farm" title="Make a farm page first" body="Stalls, pastures and turnout groups belong to your barn. Make a farm page, then come back to set them up." action={{ label: "Go to profiles", href: "/profiles" }} /></>;
   }

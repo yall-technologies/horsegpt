@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { ChecklistBoard } from "@/components/barn/checklist-board";
 import { HistoryList, MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { TzCookie } from "@/components/care/tz-cookie";
@@ -31,7 +31,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
       <TzCookie current={tz} />
       <PageHeader title={history ? "Who did what" : "Daily checklists"} sub={history ? "Every tick from the last 14 days." : `${dayTitle(today)}. Tick things off as you do them; it saves right away.`}
         action={history ? <ButtonLink href="/barn/checklists">Back to today</ButtonLink> : <ButtonLink href="/barn/checklists?view=history">Who did what</ButtonLink>} />
-      <BarnTabs current="checklists" />
+      <BarnTop current="checklists" />
       <BarnChoice />
       {o.state === "missing" ? <NotSwitchedOn what="Daily checklists" />
         : o.state === "error" && o.lists.length === 0 ? <ErrorState title="Your checklists didn't load." body="It may be a weak signal. Reload the page to try again." />

@@ -1,0 +1,82 @@
+// Barn work with no signal: ticks, hours and stock are kept on the phone, survive closing the page, and land once when the signal is back.
+import type { Page } from "@playwright/test";
+import { checkA11y, expect, fillForm, fitsScreen, HAND, sql, test, windowFor } from "./kit";
+
+test.describe.configure({ mode: "serial" });
+const waiting = (page: Page) => page.getByTestId("barn-waiting");
+const offline = (page: Page, off: boolean) => page.context().setOffline(off);
+const back = async (page: Page) => {
+  await offline(page, false);
+  await expect(page.getByText("Signal is back. What this phone kept is saved now.")).toBeVisible({ timeout: 20_000 });
+  await expect(waiting(page)).toHaveCount(0);
+};
+const feedPlan = async (barn: string, horse: string) => (await sql<{ id: string }>(
+  "insert into horsegpt.feed_plans (animal_id, feeding_time, created_by, audience) select id, 'morning', owner_id, 'shared' from horsegpt.animals where farm_id = $1 and barn_name = $2 returning id", [barn, horse]))[0]!.id;
+
+test("a feed ticked with no signal shows as done, stays after a reload, and saves once the signal is back", async ({ owner: page, ranch }) => {
+  const plan = await feedPlan(ranch.barn, "Pepper");
+  await sql("insert into horsegpt.feed_items (plan_id, kind, product, amount, unit, created_by) values ($1, 'grain', 'Senior feed', 2, 'scoops', $2)", [plan, ranch.owner]);
+  const ticks = async () => (await sql("select 1 from horsegpt.feed_ticks where plan_id = $1", [plan])).length;
+  await page.goto("/barn/feed");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  const box = page.getByRole("checkbox", { name: /Pepper/ }).first();
+  await expect(box).toBeVisible();
+  await offline(page, true);
+  await expect(page.getByText(/^No signal\. Keep working/)).toBeVisible();
+  await box.click();
+  await expect(waiting(page)).toHaveText("1 waiting to send");
+  await expect(box).toBeChecked();
+  expect(await ticks()).toBe(0);
+  await page.reload();
+  await expect(waiting(page)).toHaveText("1 waiting to send");
+  await expect(page.getByRole("checkbox", { name: /Pepper/ }).first()).toBeChecked();
+  await checkA11y(page, "feed board with no signal");
+  await fitsScreen(page);
+  await back(page);
+  expect(await ticks()).toBe(1);
+  await expect(page.getByRole("checkbox", { name: /Pepper/ }).first()).toBeChecked();
+});
+
+test("a barn hand clocks in and out with no signal, and both times are kept", async ({ browser, ranch }, info) => {
+  const page = await windowFor(browser, HAND, ranch.barn, info.project.use);
+  await page.goto("/barn/team?tab=hours");
+  const clock = page.getByLabel("Time clock");
+  await expect(clock.getByText("You are clocked out.")).toBeVisible();
+  await offline(page, true);
+  await clock.getByRole("button", { name: "Clock in" }).click();
+  await expect(clock.getByText("This phone has you clocked in at")).toBeVisible();
+  await clock.getByRole("button", { name: "Clock out" }).click();
+  await expect(clock.getByText("This phone has you clocked out at")).toBeVisible();
+  await expect(waiting(page)).toHaveText("2 waiting to send");
+  await back(page);
+  const rows = await sql<{ out: boolean; why: string }>("select clock_out is not null as out, away_why as why from horsegpt.time_entries where barn_id = $1 and user_id = $2", [ranch.barn, ranch.hand]);
+  expect(rows).toEqual([{ out: true, why: "No signal: the time came from the phone" }]);
+  await page.context().close();
+});
+
+test("stock used with no signal comes off once", async ({ owner: page, ranch }) => {
+  const [hay] = await sql<{ id: string }>("insert into horsegpt.inventory_items (created_by, barn_id, kind, name, unit, on_hand) values ($1, $2, 'hay', 'Grass hay', 'bales', 40) returning id", [ranch.owner, ranch.barn]);
+  await page.goto("/barn/stock");
+  await expect(page.getByRole("button", { name: "Used or moved: Grass hay" })).toBeVisible();
+  await offline(page, true);
+  await fillForm(page, "Used or moved: Grass hay", { "What happened": "Used", "How much": "6" }, "Save", "No signal. It's kept on this phone and sends when you're back.");
+  await expect(waiting(page)).toHaveText("1 waiting to send");
+  await back(page);
+  expect((await sql<{ n: number }>("select on_hand::int n from horsegpt.inventory_items where id = $1", [hay!.id]))[0]!.n).toBe(34);
+});
+
+test("work that can't be saved any more says why, and can be left out", async ({ owner: page, ranch }) => {
+  const plan = await feedPlan(ranch.barn, "Ace");
+  await page.goto("/barn/feed");
+  await expect(page.getByRole("checkbox", { name: /Ace/ }).first()).toBeVisible();
+  await offline(page, true);
+  await page.getByRole("checkbox", { name: /Ace/ }).first().click();
+  await expect(waiting(page)).toHaveText("1 waiting to send");
+  await sql("delete from horsegpt.feed_plans where id = $1", [plan]);
+  await offline(page, false);
+  const refused = page.getByRole("region", { name: "These didn't save" });
+  await expect(refused).toContainText("Ace", { timeout: 20_000 });
+  await refused.getByRole("button", { name: /^Leave it out/ }).click();
+  await expect(refused).toHaveCount(0);
+});

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { workPick } from "@/lib/data/work-barn";
 import { BarnChoice } from "@features/barn-manager/server";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { EndPlan, InvoiceActions, PlanForm, RunBillingForm } from "@/components/billing/owner-forms";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -41,7 +41,7 @@ export default async function BarnBilling() {
     <>
       <TzCookie current={tz} />
       <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and get paid online or by cash or check." />
-      <BarnTabs current="billing" />
+      <BarnTop current="billing" />
       <BarnChoice barns={barns} current={barn} />
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Online payments are in test mode.</p>

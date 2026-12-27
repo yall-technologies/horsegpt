@@ -736,7 +736,8 @@
    "sent_count",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "site_id"
   ],
   "barn_cameras": [
    "id",
@@ -847,6 +848,12 @@
    "barn_id",
    "user_id",
    "at"
+  ],
+  "barn_late_sends": [
+   "id",
+   "user_id",
+   "what",
+   "sent_at"
   ],
   "barn_links": [
    "id",
@@ -7071,6 +7078,22 @@
     "type": "boolean"
    }
   ],
+  "_barn_at_site": [
+   {
+    "args": [
+     "p_barn",
+     "p_site",
+     "p_user"
+    ],
+    "required": [
+     "p_barn",
+     "p_site",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_barn_people": [
    {
     "args": [
@@ -10006,6 +10029,26 @@
     "type": "uuid"
    }
   ],
+  "barn_announce_at": [
+   {
+    "args": [
+     "p_barn",
+     "p_audience",
+     "p_title",
+     "p_body",
+     "p_site"
+    ],
+    "required": [
+     "p_barn",
+     "p_audience",
+     "p_title",
+     "p_body",
+     "p_site"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "barn_announcement_for_me": [
    {
     "args": [
@@ -10016,6 +10059,22 @@
     "required": [
      "p_barn",
      "p_audience",
+     "p_sender"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "barn_announcement_here": [
+   {
+    "args": [
+     "p_barn",
+     "p_site",
+     "p_sender"
+    ],
+    "required": [
+     "p_barn",
+     "p_site",
      "p_sender"
     ],
     "returns": "value",
@@ -10158,6 +10217,25 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "barn_clock_late": [
+   {
+    "args": [
+     "p_barn",
+     "p_dir",
+     "p_at",
+     "p_ref",
+     "p_job"
+    ],
+    "required": [
+     "p_barn",
+     "p_dir",
+     "p_at",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "barn_code_set": [
@@ -15708,6 +15786,14 @@
    }
   ],
   "guard_plan_code": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_priced_repeat": [
    {
     "args": [],
     "required": [],
@@ -25654,6 +25740,28 @@
      "p_from"
     ],
     "required": [
+     "p_item",
+     "p_amount",
+     "p_why"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "stock_change_once": [
+   {
+    "args": [
+     "p_ref",
+     "p_item",
+     "p_amount",
+     "p_why",
+     "p_note",
+     "p_to_site",
+     "p_cents",
+     "p_from"
+    ],
+    "required": [
+     "p_ref",
      "p_item",
      "p_amount",
      "p_why"

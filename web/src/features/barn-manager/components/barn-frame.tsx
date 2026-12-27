@@ -7,6 +7,7 @@ import { NotSwitchedOn } from "@/components/riding/dialog";
 import type { BarnView } from "../data/barn";
 import { screenOf, type Need } from "../domain/screens";
 import { BarnPicker } from "./barn-picker";
+import { BarnWaiting } from "./barn-waiting";
 
 const NEEDS: Record<Exclude<Need, "any">, string> = {
   team: "Only the barn's team can open this.", edit: "Only people who can edit at this barn can open this.", manage: "Only the owner or a manager can open this.",
@@ -33,6 +34,7 @@ export async function BarnFrame({ view, screen, title, sub, action, children }: 
       <TzCookie current={view.tz} />
       <PageHeader title={title ?? info?.label ?? ""} sub={sub ?? info?.about} action={stop ? undefined : action} />
       <BarnTabs current={screen} />
+      <BarnWaiting />
       <BarnPicker barns={view.barns.map((b) => ({ id: b.barn_id, name: b.name }))} current={view.barn?.barn_id ?? ""} />
       {/* Room at the end, so the round Ask AI button never sits on the last button. */}
       <div className="md:pb-14">{stop ?? children}</div>

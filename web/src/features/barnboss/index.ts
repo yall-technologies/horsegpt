@@ -4,5 +4,5 @@ export { normalizeFreeText, type TaxonKind } from "./domain/taxonomy";
 export { OutboxBoard } from "./components/outbox-board";
 export type { Waiting } from "./domain/waiting";
 export { sendOrKeep, type Work } from "./hooks/send-or-keep";
-export { useTick } from "./hooks/use-kept";
+export { useKept, useTick } from "./hooks/use-kept";
 export { WaitingBar } from "./components/waiting-bar";

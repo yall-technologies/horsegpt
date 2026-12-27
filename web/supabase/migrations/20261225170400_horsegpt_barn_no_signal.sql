@@ -1,5 +1,5 @@
 -- Work done with no signal: a clock-in or a stock change sent later lands once, at the time it happened.
--- An announcement can go to the people at one location only.
+-- An announcement can go to the people at one location only. A priced chore repeats only as often as somebody with money access says.
 -- Undo: supabase/undo/UNDO_20261225170400_horsegpt_barn_no_signal.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('barn_late_hours', '72'::jsonb, false, false, 'How old work done with no signal can be when the phone sends it. Anything older has to be typed in by a manager.', 'integer', 1, 336, null, false, 'Hours a phone can keep barn work', 'Barn', 'hours')
@@ -43,8 +43,9 @@ begin
 end $$;
 
 -- Clock in or out at the time the phone wrote down. The entry says so, and the manager sees it beside the hours.
+-- It checks the person itself and only ever touches their own hours.
 create or replace function horsegpt.barn_clock_late(p_barn uuid, p_dir text, p_at timestamptz, p_ref uuid, p_job text default null) returns uuid
-language plpgsql set search_path to '' as $$
+language plpgsql security definer set search_path to '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid; v_said constant text := 'No signal: the time came from the phone';
 begin
   if not horsegpt.barn_can(p_barn, 'team') then raise exception 'HG_NOT_ALLOWED: only the barn team clocks in' using errcode = '42501'; end if;
@@ -137,7 +138,24 @@ AS $function$
   limit greatest(1, least(coalesce(p_limit, 50), 200));
 $function$;
 
-revoke all on function horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text), horsegpt._barn_at_site(uuid, uuid, uuid),
+-- Each time a priced chore comes up it bills again, so how often it repeats is part of its price. Everything else about it stays open to the staff.
+-- It looks the price up itself, because most people who change a chore can't read one.
+create or replace function horsegpt.guard_priced_repeat() returns trigger
+language plpgsql security definer set search_path to '' as $$
+begin
+  if (select auth.uid()) is not null and new.barn_id is not null
+     and exists (select 1 from horsegpt.chore_details d where d.event_id = new.id and d.charge_cents > 0)
+     and not horsegpt.barn_can(new.barn_id, 'money') then
+    raise exception 'HG_NOT_ALLOWED: this chore has a price, so only somebody with money access can change how often it repeats' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger calendar_events_priced_repeat before update of repeat_freq, repeat_interval, repeat_byday, repeat_count, repeat_until, repeat_after_done_days on horsegpt.calendar_events
+  for each row when ((old.repeat_freq, old.repeat_interval, old.repeat_byday, old.repeat_count, old.repeat_until, old.repeat_after_done_days)
+    is distinct from (new.repeat_freq, new.repeat_interval, new.repeat_byday, new.repeat_count, new.repeat_until, new.repeat_after_done_days))
+  execute function horsegpt.guard_priced_repeat();
+
+revoke all on function horsegpt.guard_priced_repeat(), horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text), horsegpt._barn_at_site(uuid, uuid, uuid),
   horsegpt.barn_announcement_here(uuid, uuid, uuid), horsegpt.barn_announce_at(uuid, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.stock_change_once(uuid, uuid, numeric, text, text, uuid, bigint, text), horsegpt.barn_clock_late(uuid, text, timestamptz, uuid, text),
   horsegpt.barn_announcement_here(uuid, uuid, uuid), horsegpt.barn_announce_at(uuid, text, text, text, uuid) to authenticated, service_role;

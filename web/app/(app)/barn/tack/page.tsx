@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { TackBoard } from "@/components/barn/tack-board";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -26,7 +26,7 @@ export default async function TackPage() {
     <>
       <TzCookie current={tz} />
       <PageHeader title="Tack and equipment" sub="Saddles, bridles, blankets, trailer and truck: photos, value, fit, repairs, who borrowed what, and service dates." />
-      <BarnTabs current="tack" />
+      <BarnTop current="tack" />
       <BarnChoice />
       {t.state === "missing" ? <NotSwitchedOn what="Tack" />
         : t.state === "error" && t.rows.length === 0 ? <ErrorState title="Your tack didn't load." body="It may be a weak signal. Reload the page to try again." />

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { StockBoard } from "@/components/barn/stock-board";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -20,7 +20,7 @@ export default async function StockPage() {
     <>
       <TzCookie current={tz} />
       <PageHeader title="Feed and supply stock" sub="What you have, how long it lasts, what to buy, and what it costs. Medicines you give are taken out of stock." />
-      <BarnTabs current="stock" />
+      <BarnTop current="stock" />
       <BarnChoice />
       {s.state === "missing" ? <NotSwitchedOn what="Stock" />
         : s.state === "error" && s.rows.length === 0 ? <ErrorState title="Your stock didn't load." body="It may be a weak signal. Reload the page to try again." />
