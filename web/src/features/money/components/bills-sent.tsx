@@ -29,10 +29,10 @@ export async function BillsSent({ today }: { today: string }) {
         : bills.state === "error" ? <ErrorState title="Your bills didn't load." body="It may be a weak signal. Reload the page to try again." />
           : bills.rows.length === 0 ? <p className="text-muted">No barn or vet has sent you a bill.</p> : (
             <>
-              {open.length > 0 && (
+              {online && open.length > 0 && (
                 <Card tone="cream">
-                  <p className="font-semibold">Card payments are in test mode.</p>
-                  <p className="text-[15px]">Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Paying barn owners directly needs Stripe Connect, which isn&apos;t built yet.</p>
+                  <p className="font-semibold">Card payments are only for practice right now.</p>
+                  <p className="text-[15px]">No real money moves and your barn or vet isn&apos;t paid. Pay them the way you usually do, and they will mark the bill paid.</p>
                 </Card>
               )}
               {estimates.length > 0 && (

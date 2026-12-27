@@ -1,6 +1,6 @@
 # The Money app. Seven change files, run in this order before the code of this branch.
 bundle: 20261226_money_app
-branch: claude/project-thread-q8815q
+branch: claude/project-thread-il0ahs
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226211000_horsegpt_money_rules.sql
