@@ -3,6 +3,7 @@ import { useActionState, useRef, useState } from "react";
 import { Button } from "@core/ui";
 import { US_STATES } from "@core/config/states";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { paperSaveAction } from "../actions/paper-save-action";
 import { BOXES } from "../config/limits";
 import { inBox, type Facts, type PaperField, type Template } from "../domain/template";
@@ -31,7 +32,7 @@ export function PaperForm({ template: t, horses, paper, horse, facts }: { templa
       {paper && <input type="hidden" name="paper" value={paper} />}
       {t.horse !== "none" && horses.length > 0 && (
         <Field label="Pick your horse" htmlFor="paper-horse" hint="Fills in the horse from its page. Leave it empty to describe a horse in your own words.">
-          <Select id="paper-horse" name="horse" value={picked} onChange={(e) => pick(e.target.value)} aria-describedby="paper-horse-hint"><option value="">No horse picked</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>
+          <Select id="paper-horse" name="horse" value={picked} onChange={(e) => pick(e.target.value)} aria-describedby="paper-horse-hint"><option value="">No horse picked</option><HorseOptions horses={horses} /></Select>
         </Field>)}
       {t.fields.map((f) => <PaperBox key={f.key} f={f} value={typed[f.key] ?? ""} onChange={(v) => put(f.key, v)} />)}
       <div><Button type="submit" disabled={pending}>Save and read it</Button></div>

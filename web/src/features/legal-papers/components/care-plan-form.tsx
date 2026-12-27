@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { Button } from "@core/ui";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { planSaveAction } from "../actions/plan-save-action";
 import { BOXES } from "../config/limits";
 import type { CarePlan } from "../domain/care-plan";
@@ -19,7 +20,7 @@ export function CarePlanForm({ plan, horses, horse }: { plan?: CarePlan; horses:
   return (
     <form action={run} className="grid gap-4">
       {plan ? <input type="hidden" name="horse" value={plan.animal_id ?? ""} /> : (
-        <Field label="Horse" htmlFor="plan-horse"><Select id="plan-horse" name="horse" defaultValue={horse ?? ""} required><option value="">Pick a horse</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>)}
+        <Field label="Horse" htmlFor="plan-horse"><Select id="plan-horse" name="horse" defaultValue={horse ?? ""} required><option value="">Pick a horse</option><HorseOptions horses={horses} /></Select></Field>)}
       {line("guardian_name", "Who takes the horse", plan?.guardian_name, BOXES.name, "Ask them first.", true)}
       {line("guardian_contact", "Their phone or email", plan?.guardian_contact, BOXES.line)}
       {line("backup_name", "Second choice, if they can't", plan?.backup_name, BOXES.name)}
