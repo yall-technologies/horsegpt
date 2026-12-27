@@ -1,5 +1,6 @@
 // Barn work with no signal: ticks, hours and stock are kept on the phone, survive closing the page, and land once when the signal is back.
 import type { Page } from "@playwright/test";
+import { SEED_MEMBER } from "../../fixtures/seed";
 import { checkA11y, expect, fillForm, fitsScreen, HAND, sql, test, windowFor } from "./kit";
 
 test.describe.configure({ mode: "serial" });
@@ -11,8 +12,8 @@ const back = async (page: Page) => {
   await expect(page.getByText("Signal is back. What this phone kept is saved now.")).toBeVisible({ timeout: 20_000 });
   await expect(waiting(page)).toHaveCount(0);
 };
-const feedPlan = async (barn: string, horse: string) => (await sql<{ id: string }>(
-  "insert into horsegpt.feed_plans (animal_id, feeding_time, created_by, audience) select id, 'morning', owner_id, 'shared' from horsegpt.animals where farm_id = $1 and barn_name = $2 returning id", [barn, horse]))[0]!.id;
+const feedPlan = async (barn: string, horse: string, time = "morning") => (await sql<{ id: string }>(
+  "insert into horsegpt.feed_plans (animal_id, feeding_time, created_by, audience) select id, $3, owner_id, 'shared' from horsegpt.animals where farm_id = $1 and barn_name = $2 returning id", [barn, horse, time]))[0]!.id;
 
 test("a feed ticked with no signal shows as done, stays after a reload, and saves once the signal is back", async ({ owner: page, ranch }) => {
   const plan = await feedPlan(ranch.barn, "Pepper");
@@ -40,9 +41,9 @@ test("a feed ticked with no signal shows as done, stays after a reload, and save
 });
 
 test("a feeding kept overnight isn't ticked the next morning, and each day saves on its own", async ({ owner: page, ranch }) => {
-  const plan = await feedPlan(ranch.barn, "Pepper");
+  const plan = await feedPlan(ranch.barn, "Pepper", "evening");
   await page.goto("/barn/feed");
-  const box = page.getByRole("checkbox", { name: /Pepper/ }).last();
+  const box = page.getByRole("region", { name: "Evening" }).getByRole("checkbox", { name: /Pepper/ });
   await expect(box).toBeVisible();
   await offline(page, true);
   await box.click();
@@ -65,6 +66,29 @@ test("a feeding kept overnight isn't ticked the next morning, and each day saves
   await expect(waiting(page)).toHaveText("2 waiting to send");
   await back(page);
   expect((await sql<{ d: string }>("select on_date::text d from horsegpt.feed_ticks where plan_id = $1 order by 1", [plan])).map((r) => r.d)).toEqual([last, today]);
+});
+
+test("a page saved on an earlier day shows none of that day's work as today's", async ({ browser, ranch }, info) => {
+  const TODAY = "(now() at time zone 'America/Chicago')::date";
+  const [group] = await sql<{ id: string }>("insert into horsegpt.turnout_groups (barn_id, name, animal_ids, created_by) select $1, 'Overnight group', array_agg(id), $2 from horsegpt.animals where farm_id = $1 returning id", [ranch.barn, ranch.owner]);
+  await sql(`insert into horsegpt.turnout_ticks (barn_id, group_id, on_date, out_at, in_at, created_by) values ($1, $2, ${TODAY}, now(), now(), $3)`, [ranch.barn, group!.id, ranch.owner]);
+  const [list] = await sql<{ id: string }>("insert into horsegpt.checklists (barn_id, created_by, name, items) values ($1, $2, 'Overnight round', $3) returning id", [ranch.barn, ranch.owner, JSON.stringify([{ key: "look", label: "Look every horse over", perHorse: true }])]);
+  await sql(`insert into horsegpt.checklist_ticks (checklist_id, item_key, on_date, done_by) select $1, 'look_h' || right(replace(id::text, '-', ''), 12), ${TODAY}, $3 from horsegpt.animals where farm_id = $2 and barn_name = 'Pepper'`, [list!.id, ranch.barn, ranch.owner]);
+  const page = await windowFor(browser, SEED_MEMBER, ranch.barn, info.project.use);
+  const round = page.getByRole("button", { name: /^Look every horse over/ });
+  await page.goto("/barn/turnout");
+  await expect(page.getByText("Back in", { exact: true })).toBeVisible();
+  await page.goto("/barn/checklists");
+  await expect(round).toContainText("1 of");
+  // The phone's clock says tomorrow, and the page is still today's.
+  await page.clock.setFixedTime(Date.now() + 86_400_000);
+  await page.reload();
+  await expect(page.getByText(/^This page was saved on an earlier day/)).toBeVisible();
+  await expect(round).toContainText("0 of");
+  await page.goto("/barn/turnout");
+  await expect(page.getByRole("button", { name: "They're out: Overnight group" })).toBeVisible();
+  await expect(page.getByText("Back in", { exact: true })).toHaveCount(0);
+  await page.context().close();
 });
 
 test("a barn hand clocks in and out with no signal, and both times are kept", async ({ browser, ranch }, info) => {
