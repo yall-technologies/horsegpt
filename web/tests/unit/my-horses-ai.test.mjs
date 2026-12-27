@@ -13,6 +13,8 @@ const ROW = read("supabase/migrations/20261225118000_horsegpt_horse_ai_tools.sql
 const ACTION_DIR = "src/features/chat-ai/config/agent-actions";
 const ACTIONS = readdirSync(new URL(`../../${ACTION_DIR}`, import.meta.url)).flatMap((f) => [...read(`${ACTION_DIR}/${f}`).matchAll(/^\s+key: "([a-z_]+)".*$/gm)]
   .map(([line, key]) => ({ key, startsOff: line.includes("startsOff: true") })));
+// DealPapers' row on the same list, off as well: starting a contract.
+const PAPERS_ROW = /\('papers_draft', 'legal-papers', 'safe_write', (\w+), \w+, '\{([a-z_,]+)\}'/.exec(read("supabase/migrations/20261227050000_horsegpt_legal_library.sql"));
 const listed = /'\{(horse_timeline[^}]*)\}'/.exec(ROW)[1].split(",");
 
 test("every horse lookup and action is on Admin's list, and nothing else is", () => {
@@ -55,10 +57,13 @@ test("the row starts off, and while it is off it changes nothing about which too
   assert.equal(switchedOffNames([...rows, { ...mine, enabled: true }]).size, 0);
   // An action that starts off is named only while a switched-on row holds it, so also not when the list is empty or couldn't be read.
   const starts = ACTIONS.filter((a) => a.startsOff).map((a) => a.key);
-  assert.deepEqual([...starts].sort(), listed.filter((name) => ACTIONS.some((a) => a.key === name)).sort());
+  assert.equal(PAPERS_ROW[1], "false");
+  const papers = { tool_key: "papers_draft", app_id: "legal-papers", enabled: true, risk_tier: "safe_write", ai_tools: PAPERS_ROW[2].split(","), words: ["contract"], pages: [] };
+  assert.deepEqual([...starts].sort(), [...listed, ...papers.ai_tools].filter((name) => ACTIONS.some((a) => a.key === name)).sort());
   assert.deepEqual([...switchedOffNames([], starts)], starts);
   assert.deepEqual([...switchedOffNames(rows, starts)], starts);
-  assert.equal(switchedOffNames([...rows, { ...mine, enabled: true }], starts).size, 0);
+  assert.deepEqual([...switchedOffNames([...rows, { ...mine, enabled: true }], starts)], papers.ai_tools);
+  assert.equal(switchedOffNames([...rows, { ...mine, enabled: true }, papers], starts).size, 0);
 });
 
 test("the instructions leave out what starts off when the router gives nothing back", () => {

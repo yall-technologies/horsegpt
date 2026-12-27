@@ -229,4 +229,32 @@ await check("only an admin changes the library; new wording is a draft again; a 
   await mustFail(`select count(*) from horsegpt.legal_notices`, [], /permission denied/);
 });
 
+await check("two copies of a horse put together: its care plan and papers go along, the signed words stay, and it all comes back", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const horse = async () => (await one(`insert into horsegpt.animals (owner_id, name) values ($1, 'SAMPLE BRISK ARROW') returning id`, [w.O.id])).id;
+  const kept = await horse(); const copy = await horse();
+  const plan = async (a) => (await one(`select horsegpt.care_plan_save($1, '{"guardian_name":"Xavier"}') id`, [a])).id;
+  const c = await plan(copy); const draft = await save("bill_of_sale", copy, SALE); const signed = await save("bill_of_sale", copy, SALE);
+  const h = await handle(w.X.id);
+  await as("authenticated", w.O.id);
+  await send(signed, h); await sign(signed, "Olive Owner");
+  await as("authenticated", w.X.id);
+  eq(await sign(signed, "Xavier Buyer"), "signed", "both signed");
+  const before = await words(signed);
+  const at = async () => { await asOwner(); return [(await one(`select animal_id a from horsegpt.legal_care_plans where id = $1`, [c])).a, ...(await rows(`select horse_uuid a from horsegpt.dealpapers where id = any($1) order by id = $2`, [[draft, signed], signed])).map((r) => r.a)]; };
+  await as("authenticated", w.O.id);
+  const merge = async () => { await as("authenticated", w.O.id); return (await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy])).r; };
+  const r = await merge();
+  eq(await at(), [kept, kept, kept], "all three name the horse that was kept");
+  eq(await words(signed), before, "the signed words didn't change");
+  await as("authenticated", w.O.id);
+  await send(draft, h);
+  await db.query(`select horsegpt.horse_unmerge($1)`, [r.id]);
+  eq(await at(), [copy, copy, copy], "back on the copy");
+  await as("authenticated", w.O.id);
+  await plan(kept);
+  eq([(await merge()).left, (await at())[0]], [1, copy], "a second plan for the same horse stays where it was");
+});
+
 await finish();

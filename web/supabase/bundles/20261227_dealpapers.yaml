@@ -1,6 +1,6 @@
-# DealPapers: a contract library, papers two members sign, care plans and state signs. Three change files, run in this order after Marketplace's and before the code of this branch.
+# DealPapers: a contract library, papers two members sign, care plans and state signs. Four change files, run in this order after Marketplace's and before the code of this branch.
 bundle: 20261227_dealpapers
-branch: claude/project-thread-6z3gjf
+branch: claude/project-thread-t7k9bj
 after_live_entry: "20261225210400"
 apply_in_order:
   - file: migrations/20261227050000_horsegpt_legal_library.sql
@@ -12,4 +12,7 @@ apply_in_order:
   - file: migrations/20261227050200_horsegpt_legal_care_plans.sql
     does: "Adds care plans: who takes a horse if something happens to its owner. Private to the writer and the person it is shared with."
     undo: undo/UNDO_20261227050200_horsegpt_legal_care_plans.sql
-undo_in_order: [20261227050200, 20261227050100, 20261227050000]
+  - file: migrations/20261227050300_horsegpt_legal_merges.sql
+    does: "When an owner puts two copies of a horse together, its care plan and its papers go with it. Changes no saved row."
+    undo: undo/UNDO_20261227050300_horsegpt_legal_merges.sql
+undo_in_order: [20261227050300, 20261227050200, 20261227050100, 20261227050000]
