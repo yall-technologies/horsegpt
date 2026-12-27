@@ -87,7 +87,7 @@ test("proxy refuses signed-out member API calls with 401 and leaves webhook, cro
   const src = readFileSync(join(ROOT, "proxy.ts"), "utf8");
   assert.match(src, /PUBLIC_API/);
   assert.match(src, /status: 401/);
-  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share"]) {
+  for (const bit of ["stripe", "reminders", "seller-pages", "calendar-feed", "care-share"]) {
     assert.equal(src.includes(bit), true, bit);
   }
 });

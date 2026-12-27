@@ -2,11 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import { signUpMember, sql } from "./helpers";
-import { flag, other, sellsTickets, userId } from "./pay-seller-helpers";
+import { flag, other, sellsTickets, staffPage, userId } from "./pay-seller-helpers";
 
 // A buyer presses the real buttons for each kind of card sale, pays on a made-up Stripe page, and comes back. Checked here: whose
 // account Stripe was asked to pay, and that the sale is on the books once. Start the app as pay-seller-stripe.spec.ts says, with
-// STRIPE_WEBHOOK_SECRET=whsec_mock as well.
+// STRIPE_WEBHOOK_SECRET=whsec_mock and CRON_SECRET=cron_mock as well.
 test.setTimeout(180_000);
 test.use({ actionTimeout: 15_000 });
 
@@ -173,5 +173,42 @@ test("a ticket and a course do too; a seller who isn't cleared any more is never
   await expect(b.getByRole("heading", { name: "Made-up card page" })).toBeVisible();
   const { sent } = pages.at(-1)!;
   expect([goingTo(pages.at(-1)!), sent.get("expires_at"), sent.get("metadata[seller_charge]")]).toEqual([null, null, null]);
+  await buyer.ctx.close();
+});
+
+test("staff put a seller on hold, and an event changes hands: the card pages buyers have open are closed", async ({ page, browser }) => {
+  const buyer = await other(browser, "chargebuyer3"), b = buyer.page, s = await stand(page, buyer.id, "chargeseller3");
+  const staff = await staffPage(browser, "chargestaff3", s.seller);
+  await flag("seller_signup", true);
+  const open = async () => {
+    await b.goto(s.event, { waitUntil: "networkidle" });
+    await b.getByRole("button", { name: /^Pay by card/ }).click();
+    await expect(b.getByRole("heading", { name: "Made-up card page" })).toBeVisible();
+    return pages.at(-1)!;
+  };
+  const timer = (secret: string) => fetch(`${APP}/api/cron/seller-pages`, { headers: { authorization: `Bearer ${secret}` } });
+
+  // Nobody reports this one: the timer finds it.
+  const first = await open();
+  await sql(`set session_replication_role = replica;
+    update horsegpt.events set owner_id = '${staff.id}' where owner_id = '${s.seller}';
+    set session_replication_role = origin;`);
+  expect((await timer("wrong")).status).toBe(401);
+  expect(first.status).toBe("open");
+  expect((await timer(process.env.CRON_SECRET ?? "cron_mock")).status).toBe(200);
+  expect(first.status).toBe("expired");
+  await sql(`set session_replication_role = replica;
+    update horsegpt.events set owner_id = '${s.seller}' where owner_id = '${staff.id}';
+    set session_replication_role = origin;`);
+
+  const second = await open();
+  await staff.page.goto(staff.at, { waitUntil: "networkidle" });
+  const hold = staff.page.locator("form").filter({ has: staff.page.getByRole("button", { name: "Put on hold" }) });
+  await hold.getByRole("textbox").fill("Trying the hold");
+  await hold.getByRole("button", { name: "Put on hold" }).click();
+  await staff.page.getByRole("button", { name: "Tap again to put on hold" }).click();
+  await expect.poll(() => second.status).toBe("expired");
+  await expect.poll(async () => (await books(s.seller)).map((c) => c.state)).toEqual(["closed", "closed"]);
+  await staff.ctx.close();
   await buyer.ctx.close();
 });
