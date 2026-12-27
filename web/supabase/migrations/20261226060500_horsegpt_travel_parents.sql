@@ -87,7 +87,7 @@ begin
         from horsegpt.trip_updates u join horsegpt.trips t on t.id = u.trip_id where u.user_id = p_teen or horsegpt._trip_role_of(u.trip_id, p_teen) is not null
       union all
       select case when r.sent_by = p_teen then 'haul_request' else 'haul_request_received' end, r.updated_at, r.id,
-             left(concat_ws(', ', horsegpt.safe_name(case when r.rider = p_teen then r.hauler else r.rider end), r.status, 'pick up: ' || r.pickup_place, 'drop off: ' || r.dropoff_place, r.message, horsegpt.cash_dollars(r.quote_cents), r.quote_note), 2500)
+             left(concat_ws(', ', horsegpt.safe_name(case when r.rider = p_teen then r.hauler else r.rider end), r.status, 'pick up: ' || r.pickup_place, 'take to: ' || r.dropoff_place, r.message, horsegpt.cash_dollars(r.quote_cents), r.quote_note), 2500)
         from horsegpt.haul_requests r where p_teen in (r.hauler, r.rider)
       union all
       select 'haul_post', h.created_at, h.id, left(concat_ws(', ', case h.kind when 'need_ride' then 'Needs a ride' else 'Has room' end, concat_ws(' ', h.from_city, h.from_state) || ' to ' || concat_ws(' ', h.to_city, h.to_state), 'leaving ' || h.leave_on, h.notes), 1500)
