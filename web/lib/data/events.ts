@@ -6,7 +6,7 @@ import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@features/uploads-documents";
 import { myHorsesRpc } from "./horses";
 import { err, eventFileUrl } from "./events-shared";
-import { EVENT_COLS, type BoardRow, type ClassRow, type DrawRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Live, type Plan, type Rsvp, type ScheduleRow, type Shift, type Sponsor, type StallBooking, type Total, type UpdateRow } from "./events-types";
+import { EVENT_COLS, type BoardRow, type ClassRow, type DrawRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Live, type Plan, type Rsvp, type ScheduleRow, type Shift, type StallBooking, type Total, type UpdateRow } from "./events-types";
 
 export * from "./events-types";
 export { eventFileUrl } from "./events-shared";
@@ -17,7 +17,7 @@ export type { DraftDetail, DraftPatch } from "./events-drafts";
 
 // Member side of events, on the HorseGPT APP tables (schema horsegpt; see migration 20261216120000):
 // events, classes, class_divisions, event_extras, entries, entry_extras, stall_bookings, event_schedule, event_updates,
-// event_sponsors, volunteer_shifts, event_rsvps, show_day_plans, watches, and the functions event_search, my_entries,
+// volunteer_shifts, event_rsvps, show_day_plans, watches, and the functions event_search, my_entries,
 // my_event_total, volunteer_take, volunteer_drop, live_class_board, event_draw_list, show_day_steps.
 // Every call acts as the signed-in member, so row security decides what they see and change.
 
@@ -88,13 +88,12 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
   if (!ev.data) return { page: null, failed: false };
   const event = { ...(ev.data as EventFull), lat: num(ev.data.lat), lng: num(ev.data.lng), added_money_cents: Number(ev.data.added_money_cents) };
   const id = event.id;
-  const [classes, extras, schedule, updates, sponsors, shifts, entries, entryExtras, stalls, total, rsvp, watch, plans] = await Promise.all([
+  const [classes, extras, schedule, updates, shifts, entries, entryExtras, stalls, total, rsvp, watch, plans] = await Promise.all([
     sb.from("classes").select("id,name,discipline,kind,division_count,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,go_rounds,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider")
       .eq("event_id", id).is("revoked_at", null).order("sort").order("name").limit(300),
     sb.from("event_extras").select("id,kind,label,price_cents,per_night,qty_available").eq("event_id", id).order("sort").limit(100),
     sb.from("event_schedule").select("id,class_id,starts_at,label,arena").eq("event_id", id).order("starts_at").order("sort").limit(300),
     sb.from("event_updates").select("id,class_id,kind,message,created_at").eq("event_id", id).order("created_at", { ascending: false }).limit(12),
-    sb.from("event_sponsors").select("id,name,website,level,thanks_text").eq("event_id", id).order("sort").limit(60),
     sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,volunteer_id,status,note").eq("event_id", id).order("starts_at").limit(200),
     sb.from("entries").select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,paid_how,horse_registered,animals(name)")
       .eq("event_id", id).eq("entrant_id", userId).order("created_at").limit(200),
@@ -123,7 +122,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
     });
   }));
   const parts = [cl, loaded(extras.data as Extra[] | null, extras.error, "extras"), loaded(schedule.data as ScheduleRow[] | null, schedule.error, "schedule"),
-    loaded(updates.data as UpdateRow[] | null, updates.error, "updates"), loaded(sponsors.data as Sponsor[] | null, sponsors.error, "sponsors"),
+    loaded(updates.data as UpdateRow[] | null, updates.error, "updates"),
     loaded(shifts.data as Shift[] | null, shifts.error, "shifts"), loaded(entries.data as Entry[] | null, entries.error, "entries"),
     loaded(stalls.data as StallBooking[] | null, stalls.error, "stalls")];
   const t = (total.data as Total[] | null)?.[0];
@@ -134,7 +133,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
       classes: cl.rows.map((c) => ({ ...c, entry_fee_cents: Number(c.entry_fee_cents), office_fee_cents: Number(c.office_fee_cents), added_money_cents: Number(c.added_money_cents), payback_pct: num(c.payback_pct) })),
       divisions: ((divs.data ?? []) as Division[]).map((d) => ({ ...d, purse_cents: num(d.purse_cents), payout_pcts: (d.payout_pcts ?? []).map(Number) })),
       extras: ((extras.data ?? []) as Extra[]).map((x) => ({ ...x, price_cents: Number(x.price_cents) })),
-      schedule: (schedule.data ?? []) as ScheduleRow[], updates: (updates.data ?? []) as UpdateRow[], sponsors: (sponsors.data ?? []) as Sponsor[],
+      schedule: (schedule.data ?? []) as ScheduleRow[], updates: (updates.data ?? []) as UpdateRow[],
       shifts: (shifts.data ?? []) as Shift[],
       entries: ((entries.data ?? []) as unknown as (Entry & { animals: { name: string } | null })[]).map(({ animals, ...e }) => ({ ...e, horse_name: e.horse_name ?? animals?.name ?? null, fee_cents: Number(e.fee_cents) })),
       entryExtras: ((entryExtras.data ?? []) as EntryExtra[]).map((x) => ({ ...x, price_cents: Number(x.price_cents) })),

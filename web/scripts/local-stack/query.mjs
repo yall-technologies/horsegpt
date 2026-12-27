@@ -131,17 +131,22 @@ export function logicSql(kind, body, a, params) {
   return parts.join(kind === "or" ? " or " : " and ") || "true";
 }
 export const RESERVED = new Set(["select", "order", "limit", "offset", "columns", "on_conflict"]);
-export function whereSql(q, a, params) {
+/** `inner` names the !inner embeds: a filter on one of those (rel.col=op.value) belongs to its own exists clause, see embedFilters. */
+export function whereSql(q, a, params, inner = new Set()) {
   const conds = [];
   for (const [k, v] of q) {
     if (RESERVED.has(k)) continue;
     if (k === "or" || k === "and") { conds.push(`(${logicSql(k, v, a, params)})`); continue; }
     if (k === "not.or" || k === "not.and") { conds.push(`not (${logicSql(k.slice(4), v, a, params)})`); continue; }
+    if (inner.has(k.split(".")[0])) continue;
     if (k.includes(".") && !k.includes("->")) throw new ApiError(400, "PGRST100", `filters on embedded rows are not supported here: ${k}`);
     conds.push(filterSql(k, v, a, params));
   }
   return conds.length ? `where ${conds.join(" and ")}` : "";
 }
+// Filters on the rows of one !inner embed, for its exists clause.
+export const embedFilters = (q, name, a, params) =>
+  [...q].filter(([k]) => k.startsWith(`${name}.`)).map(([k, v]) => ` and ${filterSql(k.slice(name.length + 1), v, a, params)}`).join("");
 export function orderSql(q, a) {
   const o = q.get("order");
   if (!o) return "";
