@@ -1,0 +1,52 @@
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
+
+const ES: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "src/core/i18n/es-ui.json"), "utf8"));
+export const flag = (key: string, on: boolean) => sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]);
+export const userId = async (email: string) => (await sql<{ id: string }>("select id from auth.users where email = $1", [email]))[0]!.id;
+
+export async function other(browser: Browser, tag: string) {
+  const use = test.info().project.use;
+  const ctx = await browser.newContext({ ...(use as BrowserContextOptions), baseURL: use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000" });
+  const page = await ctx.newPage();
+  return { ctx, page, id: await userId(await signUpMember(page, tag)) };
+}
+
+/** Members can't change their own age group, so the test sets it with that guard off, as the other child tests do. */
+export const makeTeen = (id: string) => sql(`set session_replication_role = replica;
+  update horsegpt.accounts set age_group = '13_17', is_18_plus = false where user_id = '${id}';
+  set session_replication_role = origin;`);
+export const linkParent = (parent: string, child: string) => sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+  select p.link_id, c.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links c where p.user_id = $1 and c.user_id = $2`, [parent, child]);
+
+/** Every fixed sentence on the page, as the Spanish list looks it up. Names, dates and what a member typed are left out. */
+const sentences = (page: Page) => page.locator("main").first().evaluate((root) => {
+  const out: string[] = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const text = (n.nodeValue ?? "").replace(/\s+/g, " ").trim(), el = n.parentElement!;
+    if (text.length > 1 && !el.closest("script,style,[data-no-translate]") && el.checkVisibility()) out.push(text);
+  }
+  return out;
+});
+
+/** Checks and photographs a page in English, then in Spanish: no sentence may be missing from the list or left in English. */
+export async function bothLanguages(page: Page, name: string, isDate = /^[A-Z][a-z]{2,8},? .*\d{4}$/) {
+  const shot = async (lang: string) => {
+    await checkA11y(page, `${name} ${lang}`);
+    await checkFits(page, `${name} ${lang}`);
+    await page.screenshot({ path: test.info().outputPath(`${name}-${lang}.png`), fullPage: true });
+  };
+  await expect(page.locator("main h1").first()).toBeVisible();
+  const english = (await sentences(page)).filter((s) => !isDate.test(s));
+  expect(english.filter((s) => !ES[s]), `${name}: no Spanish for`).toEqual([]);
+  await shot("en");
+  const spanish = { name: "hg_lang", value: "es", url: new URL(page.url()).origin };
+  await page.context().addCookies([spanish]);
+  await page.reload();
+  await expect.poll(async () => (await sentences(page)).filter((s) => ES[s] && ES[s] !== s), { message: `${name}: still in English` }).toEqual([]);
+  await shot("es");
+  await page.context().clearCookies({ name: "hg_lang" });
+  await page.reload();
+}

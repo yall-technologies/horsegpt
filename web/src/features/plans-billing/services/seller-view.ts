@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
-import { supabaseService } from "@core/supabase/service";
 import type { SellerState } from "../domain/seller-state";
+import { sellerAccount } from "./seller-account";
 import { stripeReady } from "./stripe-ready";
 import { syncSeller } from "./sync-seller";
 
@@ -13,13 +13,6 @@ export type SellerView = {
 async function read(child: string | null) {
   const { data, error } = await (await supabaseServer()).rpc("seller_signup_view", { p_child: child });
   return { view: (data as SellerView | null) ?? null, refused: error?.message.includes("HG_NOT_PARENT") === true };
-}
-
-/** The Stripe account saved for a row. */
-export async function sellerAccount(row: string): Promise<string | null> {
-  const got = await supabaseService()?.rpc("svc_seller_account", { p_row: row });
-  if (!got || got.error) throw new Error(got?.error?.message ?? "no server key");
-  return (got.data as string | null) ?? null;
 }
 
 /** The seller's page: what we last heard, after asking Stripe again when that is old. `old` means Stripe didn't answer. */

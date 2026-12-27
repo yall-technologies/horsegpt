@@ -200,8 +200,9 @@ await check("under 13, or no parent linked: refused", async () => {
   await nope(alone, /HG_NEEDS_PARENT/, "seller_signup_ask");
 });
 
-await check("opening is limited to the number Admin set", async () => {
+await check("opening needs a signed-in member and is limited to the number Admin set", async () => {
   await on();
+  assert.equal(await openSignUp(null), "http://localhost/sign-in?next=/pay/seller", "signed out");
   const uid = await member();
   await q("update horsegpt.system_settings set value = '2' where key = 'seller_opens_per_day'");
   assert.deepEqual([await openSignUp(uid), await openSignUp(uid)], [LINK, LINK]);

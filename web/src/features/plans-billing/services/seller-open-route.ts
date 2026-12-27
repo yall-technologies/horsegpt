@@ -5,7 +5,7 @@ import { supabaseService } from "@core/supabase/service";
 import { liveText } from "@core/policy/live";
 import { safeOrigin } from "../domain/billing-rules";
 import { newSeller, sellerProblem, type StripeAccount } from "../domain/seller-state";
-import { sellerAccount } from "./seller-view";
+import { sellerAccount } from "./seller-account";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { syncSeller } from "./sync-seller";

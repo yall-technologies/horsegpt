@@ -26,7 +26,8 @@ const Choice = ({ name, value, now, pick, children }: { name: string; value: str
 export function BasketView({ member, shop, minor, card }: Props) {
   const { lines, save, ready } = useBasket(member, shop.id);
   const [get, setGet] = useState(shop.pickup ? "pickup" : "ship");
-  const [pay, setPay] = useState("direct");
+  const [picked, setPay] = useState("direct");
+  const pay = card ? picked : "direct"; // the shop can stop taking cards while the basket is open
   const [typed, setTyped] = useState("");
   const [code, setCode] = useState("");
   const [address, setAddress] = useState("");
@@ -97,7 +98,8 @@ export function BasketView({ member, shop, minor, card }: Props) {
         </Field>
       </div>
 
-      <form action={run} className="grid gap-4">
+      {/* A refused order keeps what was picked: without this the form jumps back to its first choices while the order doesn't. */}
+      <form action={run} onReset={(e) => e.preventDefault()} className="grid gap-4">
         <input type="hidden" name="shop" value={shop.id} />
         <input type="hidden" name="lines" value={JSON.stringify(lines)} />
         <input type="hidden" name="code" value={code} />
