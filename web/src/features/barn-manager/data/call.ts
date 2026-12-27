@@ -3,6 +3,9 @@ import { friendly } from "@/lib/data/barn-team";
 import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
+/** The row is there already: this phone sent it before and didn't hear back. */
+const sentBefore = (e: { code?: string; message?: string }) => e.code === "23505" && /_pkey"/.test(e.message ?? "");
+
 export type Sent<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const NOT_YET = "This isn't switched on yet. Nothing was changed.";
@@ -19,7 +22,7 @@ export async function send<T = unknown>(where: string, call: (sb: Awaited<Return
     const { sb, userId } = await db();
     if (!userId) return { ok: false, error: "Sign in again to save." };
     const { data, error } = await call(sb);
-    if (!error) return { ok: true, data: data as T };
+    if (!error || sentBefore(error)) return { ok: true, data: data as T };
     console.error(`[barn] ${where}:`, error.code, error.message);
     return { ok: false, error: isMissing(error) ? NOT_YET : sentence(friendly(error.message, REFUSED)) };
   } catch (e) {

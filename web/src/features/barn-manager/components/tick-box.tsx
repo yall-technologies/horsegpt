@@ -2,17 +2,22 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
+import { sendOrKeep, useTick } from "@features/barnboss";
 import { tickFeed } from "../actions/tick-feed";
 import { tickJob } from "../actions/tick-job";
 
-/** A big box to tick with a glove on. It shows at once and goes back if it didn't save. */
+/** A big box to tick with a glove on. It shows at once, waits on the phone when there is no signal, and goes back if it couldn't save. */
 export function TickBox({ what, barn, id, on, label, more }: { what: "job" | "feed"; barn: string; id: string; on: boolean; label: string; more?: string }) {
-  const [shown, show] = useOptimistic(on);
+  const target = `${what}:${id}`;
+  const now = useTick()(target, on);
+  const [shown, show] = useOptimistic(now);
   const [wrong, setWrong] = useState("");
   const [busy, start] = useTransition();
   const flip = () => start(async () => {
-    show(!on);
-    const r = await (what === "job" ? tickJob(barn, id, !on) : tickFeed(id, !on)).catch(() => ({ ok: false, message: "No signal. That tick didn't save: try again." }));
+    const next = !now;
+    show(next);
+    const args = what === "job" ? { barn, id, on: next } : { plan: id, on: next };
+    const r = await sendOrKeep({ kind: what, target, label, args, on: next }, () => (what === "job" ? tickJob(barn, id, next) : tickFeed(id, next)));
     setWrong(r.ok ? "" : r.message);
   });
   return (

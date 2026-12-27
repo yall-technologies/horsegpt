@@ -1,7 +1,7 @@
 // HorseGPT service worker. Plain script, no libraries.
 // 1. App shell: the signed-out home page, the offline page, built CSS/JS/fonts and the logos (kept for good).
 // 2. Recent pages: the signed-in pages a member opens most away from signal (their horses, records, Today,
-//    chats, riding, tools, travel). Always fetched fresh when there is signal; the last good copy opens
+//    chats, riding, tools, travel, the barn's work screens but not its money or client lists). Always fetched fresh when there is signal; the last good copy opens
 //    when there is none. Kept only for the member signed in on this phone: cleared on sign-out and when a
 //    different member signs in. Never /api/*, never other signed-in pages.
 // 3. Alerts: shows a notice sent to this phone, also when HorseGPT is closed, and opens it when tapped.
@@ -15,7 +15,7 @@ const SHELL = [
   "/apple-touch-icon.png", "/favicon-32.png",
 ];
 const STATIC = /^\/(_next\/static\/|logo-[a-z0-9-]+\.png$|apple-touch-icon\.png$|favicon-32\.png$|manifest\.webmanifest$)/;
-const KEEP = /^\/(horses|records|chat|today|ride|tools|travel)(\/|$)/;
+const KEEP = /^\/(horses|records|chat|today|ride|tools|travel|barn(?!\/(billing|clients|charges|waivers|settings|tablet|join)(\/|$)))(\/|$)/;
 const MAX_PAGES = 80;
 
 self.addEventListener("install", (event) => {
@@ -111,12 +111,16 @@ self.addEventListener("message", (event) => {
       }
     } else if (msg.type === "warm") {
       // The first visit ran before this worker: keep that page and the files it loaded.
-      if (typeof msg.page === "string") {
-        const url = new URL(msg.page, self.location.origin);
-        if (url.origin === self.location.origin && KEEP.test(url.pathname)) {
-          const res = await fetch(url.href, { credentials: "same-origin" }).catch(() => null);
-          if (keepable(url, res)) await remember(new Request(url.href), res);
-        }
+      // A barn also asks for the screens people work from, so they open in a barn with no signal.
+      for (const page of [msg.page, ...(Array.isArray(msg.pages) ? msg.pages.slice(0, 12) : [])]) {
+        if (typeof page !== "string") continue;
+        const url = new URL(page, self.location.origin);
+        if (url.origin !== self.location.origin || !KEEP.test(url.pathname)) continue;
+        const res = await fetch(url.href, { credentials: "same-origin" }).catch(() => null);
+        if (!keepable(url, res)) continue;
+        const words = await res.clone().text();
+        await remember(new Request(url.href), res);
+        await keepFiles([...new Set(words.match(/\/_next\/static\/[^"'\\ )]+/g) || [])]);
       }
       if (Array.isArray(msg.files)) await keepFiles(msg.files.slice(0, 200));
     }

@@ -11,7 +11,7 @@ const GEAR_KINDS: ReadonlySet<string> = new Set(["truck", "trailer", "tool"]);
 
 export const STOCK_FORMS = {
   stockMove: {
-    fn: "stock_change", title: "Used, bought or moved", save: "Save", saved: "Stock updated.",
+    fn: "stock_change", once: "stock_change_once", title: "Used, bought or moved", save: "Save", saved: "Stock updated.",
     fields: [
       { key: "why", label: "What happened", kind: "choice", fixed: MOVES, required: true, half: true },
       { key: "amount", label: "How much", kind: "number", min: 0, required: true, half: true },

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { TextInput } from "@/components/care/fields";
 import { Badge } from "@core/ui";
+import { sendOrKeep } from "@features/barnboss";
 import { tickTurnout } from "../actions/tick-turnout";
 import { RunButton } from "./tap-button";
 
@@ -11,20 +12,21 @@ export type TurnoutState = "waiting" | "out" | "in" | "kept";
 export function TurnoutButtons({ barn, group, name, state, kept }: { barn: string; group: string; name: string; state: TurnoutState; kept: string | null }) {
   const [keeping, setKeeping] = useState(false);
   const [why, setWhy] = useState("");
+  const mark = (step: Parameters<typeof tickTurnout>[2], said = "") => () => sendOrKeep({ kind: "turnout", target: `turnout:${group}`, label: name, args: { barn, group, step, why: said } }, () => tickTurnout(barn, group, step, said));
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state === "waiting" && <RunButton label="They're out" variant="primary" icon="check" about={name} go={() => tickTurnout(barn, group, "out")} />}
+      {state === "waiting" && <RunButton label="They're out" variant="primary" icon="check" about={name} go={mark("out")} />}
       {state === "waiting" && !keeping && <RunButton label="Keep them in" about={name} go={async () => { setKeeping(true); return { ok: true, message: "Say why, so the next person knows." }; }} />}
       {state === "waiting" && keeping && (
         <>
           <TextInput aria-label={`Why ${name} stays in`} placeholder="Mud, vet visit, storm" maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} className="min-w-0 flex-1 basis-52" />
-          <RunButton label="Keep them in today" go={() => tickTurnout(barn, group, "kept", why)} />
+          <RunButton label="Keep them in today" go={mark("kept", why)} />
         </>
       )}
-      {state === "out" && <><Badge tone="teal">Out now</Badge><RunButton label="They're in" variant="primary" icon="check" about={name} go={() => tickTurnout(barn, group, "in")} /></>}
+      {state === "out" && <><Badge tone="teal">Out now</Badge><RunButton label="They're in" variant="primary" icon="check" about={name} go={mark("in")} /></>}
       {state === "in" && <Badge tone="ok">Back in</Badge>}
       {state === "kept" && <Badge tone="warn">{kept || "Kept in"}</Badge>}
-      {state !== "waiting" && <RunButton label="Undo" variant="ghost" about={name} go={() => tickTurnout(barn, group, "undo")} />}
+      {state !== "waiting" && <RunButton label="Undo" variant="ghost" about={name} go={mark("undo")} />}
     </div>
   );
 }

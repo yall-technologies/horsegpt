@@ -2,7 +2,7 @@
 # the barn TV, linked ranches and splitting one. Five change files, run in this order before the code.
 # No existing record changes who can see it. Its turn is with the second group of apps.
 bundle: 20261225_barn_manager
-branch: claude/project-thread-y0qi6j
+branch: claude/project-thread-klesst
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261225170000_horsegpt_barn_rules.sql

@@ -3,10 +3,12 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { Dialog, Note } from "@/components/riding/dialog";
 import { Button, type ButtonSize, type ButtonVariant, type IconName } from "@core/ui";
 import { keepTyped } from "@core/ui/keep-typed";
+import { sendOrKeep } from "@features/barnboss";
 import { dropRow } from "../actions/drop-row";
 import { saveForm } from "../actions/save-form";
 import { FORMS, type FormKey } from "../domain/forms";
 import type { FormSpec, Options, Values } from "../domain/spec";
+import { canWait } from "../domain/waiting";
 import { FormFields } from "./form-fields";
 
 export type FormProps = {
@@ -28,11 +30,20 @@ function DropButton({ form, id, onDone }: { form: FormKey; id: string; onDone: (
 
 function FormBody({ form, barn, options = {}, values = {}, carry = {}, skip = [], canDrop, onDone }: Omit<FormProps, "label" | "name"> & { onDone: (r: Told) => void }) {
   const spec: FormSpec = FORMS[form];
-  const [r, run, busy] = useActionState(saveForm, null);
+  const id = typeof values.id === "string" ? values.id : null;
+  // One number for this form on this phone, so a save that was sent twice counts once.
+  const [ref, setRef] = useState(() => crypto.randomUUID());
+  const [r, run, busy] = useActionState(async (last: Told | null, f: FormData): Promise<Told> => {
+    if (!canWait(spec, Boolean(id))) return saveForm(last, f);
+    const boxes = [...f.entries()].filter((b): b is [string, string] => typeof b[1] === "string");
+    f.set("ref", ref);
+    const done = await sendOrKeep({ ref, kind: "form", target: `form:${ref}`, label: spec.title, args: { boxes } }, () => saveForm(last, f));
+    if (done.ok) setRef(crypto.randomUUID());
+    return done;
+  }, null);
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
   useEffect(() => { if (r?.ok) done.current(r); }, [r]);
-  const id = typeof values.id === "string" ? values.id : null;
   const withIds = spec.table && !id ? { barn_id: barn, ...carry } : carry;
   return (
     <form onSubmit={keepTyped(run)} className="grid gap-4">

@@ -13,6 +13,7 @@ import { BarnFrame } from "./barn-frame";
 import { FeedTicks } from "./feed-ticks";
 import { FormButton } from "./form-button";
 import { Part, Quiet, Row, Rows } from "./panel";
+import { ShareSheet } from "./share-sheet";
 import { TickBox } from "./tick-box";
 
 type Job = { id: string; duty_key: string; user_id: string | null; days: number[]; at_time: string | null; minutes: number | null; note: string | null };
@@ -42,6 +43,7 @@ async function Body({ barn, horse, view }: { barn: string; horse: string; view: 
           <ButtonLink href={`/horses/${horse}`} size="sm" icon="horse">The horse&apos;s own page</ButtonLink>
           <ButtonLink href="/print/barn-feed?view=cards" size="sm" icon="doc">Print stall cards</ButtonLink>
         </div>
+        {(edit || (s.owner !== null && s.owner === view.me)) && <ShareSheet barn={barn} horse={horse} name={s.name} />}
       </Part>
       <Part title="Feed today" action={edit && <Link href="/barn/feed?view=plans">Change the plan</Link>}>{view.can.team ? <FeedTicks feeds={s.feeds} barn={barn} /> : <Quiet>The barn team ticks this off.</Quiet>}</Part>
       {view.can.team && s.jobs.length > 0 && <Part title="To do today">{s.jobs.map((j) => <TickBox key={j.id} what="job" barn={barn} id={j.id} on={j.done} label={labelOf(options.duties, j.duty_key)} more={dots(who(j.user_id), clock(j.at_time), j.note)} />)}</Part>}

@@ -32,8 +32,9 @@ export function verifyToken(token: string, secret: string, nowSec: number): { pa
   } catch { return null; }
 }
 
-export type SnapshotMeta = { title: string; subtitle: string; made: string; expires: string; sections: SectionKey[] };
-export function snapshotCsv(meta: SnapshotMeta, tables: Table[]): string {
+export type SnapshotMeta = { title: string; subtitle: string; made: string; expires: string; sections: string[] };
+/** A care report's tables, or any others that name themselves: the page a link opens only draws what it is handed. */
+export function snapshotCsv(meta: SnapshotMeta, tables: (Omit<Table, "key"> & { key: string })[]): string {
   const pad = (c: string[]) => [...c, ...Array(Math.max(0, MAX_SHARE_COLS - c.length)).fill("")].slice(0, MAX_SHARE_COLS);
   const L = [csvLine(["Kind", ...Array.from({ length: MAX_SHARE_COLS }, (_, i) => `C${i + 1}`)])];
   L.push(csvLine(["meta", JSON.stringify(meta), ...Array(MAX_SHARE_COLS - 1).fill("")]));
