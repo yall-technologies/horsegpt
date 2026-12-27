@@ -9,4 +9,5 @@ export { PapersPage, papersMetadata } from "./components/papers-page";
 export { HousingPage, housingMetadata } from "./components/housing-page";
 export { MinePage, mineMetadata } from "./components/mine-page";
 export { RulesPage, rulesMetadata } from "./components/rules-page";
+export { crewPayTools } from "./services/ai-tools";
 export { manifest } from "./manifest";
