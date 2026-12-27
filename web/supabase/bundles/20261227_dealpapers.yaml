@@ -1,6 +1,6 @@
 # DealPapers: a contract library, papers two members sign, care plans and state signs. Four change files, run in this order after Marketplace's and before the code of this branch.
 bundle: 20261227_dealpapers
-branch: claude/project-thread-t7k9bj
+branch: claude/project-thread-o1uoru
 after_live_entry: "20261225210400"
 apply_in_order:
   - file: migrations/20261227050000_horsegpt_legal_library.sql
