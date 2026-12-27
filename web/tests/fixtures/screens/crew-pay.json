@@ -1,0 +1,46 @@
+{
+  "/crew": {
+    "make": [
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, 'Sam Sample', 'employee', 'hour', 2000 where not exists (select 1 from horsegpt.money_crew where created_by = :member and name = 'Sam Sample')",
+      "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - d, 9, c.rate_cents, 'Feeding and stalls' from horsegpt.money_crew c cross join generate_series(1, 6) d where c.created_by = :member and c.name = 'Sam Sample' and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
+      "insert into horsegpt.crew_setup (created_by, work_state, work_kind) select :member, 'CA', 'farm' where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_applicants (created_by, name, for_job, stage, notes) select :member, 'Jo Sample', 'Barn help', 'interview', 'Has worked with young horses.' where not exists (select 1 from horsegpt.crew_applicants where created_by = :member and name = 'Jo Sample')",
+      "insert into horsegpt.crew_housing (created_by, name, inspected_on) select :member, 'Sample bunkhouse', current_date - 30 where not exists (select 1 from horsegpt.crew_housing where created_by = :member)"
+    ],
+    "address": "select '/crew'"
+  },
+  "/crew/hiring": {
+    "under": "/crew"
+  },
+  "/crew/hours": {
+    "under": "/crew"
+  },
+  "/crew/housing": {
+    "under": "/crew"
+  },
+  "/crew/papers": {
+    "under": "/crew"
+  },
+  "/crew/pay-run": {
+    "under": "/crew"
+  },
+  "/crew/hiring/[id]": {
+    "make": [
+      "insert into horsegpt.crew_applicants (created_by, name, for_job, stage, notes) select :member, 'Jo Sample', 'Barn help', 'interview', 'Has worked with young horses.' where not exists (select 1 from horsegpt.crew_applicants where created_by = :member and name = 'Jo Sample')",
+      "insert into horsegpt.crew_references (applicant_id, created_by, name, relation, called_on, said, hire_again) select a.id, :member, 'Sample Stables', 'Last job', current_date - 1, 'On time and kind to horses.', 'yes' from horsegpt.crew_applicants a where a.created_by = :member and a.name = 'Jo Sample' and not exists (select 1 from horsegpt.crew_references r where r.applicant_id = a.id)",
+      "insert into horsegpt.crew_offers (applicant_id, created_by, title, pay_by, rate_cents, hours_week, starts_on) select a.id, :member, 'Barn help', 'hour', 1900, 30, current_date + 14 from horsegpt.crew_applicants a where a.created_by = :member and a.name = 'Jo Sample' and not exists (select 1 from horsegpt.crew_offers o where o.applicant_id = a.id)"
+    ],
+    "address": "select '/crew/hiring/' || id from horsegpt.crew_applicants where created_by = :member and name = 'Jo Sample' limit 1"
+  },
+  "/crew/people/[id]": {
+    "make": [
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, 'Sam Sample', 'employee', 'hour', 2000 where not exists (select 1 from horsegpt.money_crew where created_by = :member and name = 'Sam Sample')",
+      "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - d, 9, c.rate_cents, 'Feeding and stalls' from horsegpt.money_crew c cross join generate_series(1, 6) d where c.created_by = :member and c.name = 'Sam Sample' and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
+      "insert into horsegpt.crew_setup (created_by, work_state, work_kind) select :member, 'CA', 'farm' where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_terms (crew_id, created_by, started_on, emergency_name) select c.id, :member, current_date - 90, 'Robin Sample' from horsegpt.money_crew c where c.created_by = :member and c.name = 'Sam Sample' on conflict (crew_id) do nothing"
+    ],
+    "address": "select '/crew/people/' || id from horsegpt.money_crew where created_by = :member and name = 'Sam Sample' limit 1"
+  }
+}
