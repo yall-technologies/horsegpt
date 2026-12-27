@@ -13419,6 +13419,14 @@
     "type": "uuid[]"
    }
   ],
+  "entry_already_paid": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "entry_back_in": [
    {
     "args": [],

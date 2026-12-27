@@ -156,6 +156,26 @@ end $$;
 create trigger entries_request_back before update of status on horsegpt.entries for each row
   when (old.status in ('scratched', 'cancelled') and new.status not in ('scratched', 'cancelled')) execute function horsegpt.entry_back_in();
 
+-- The office marks an entry paid. When the member's own payments here already cover it, it stays on those payments: written down as new office money, the fee would count twice.
+-- An entry that was on them before (scratched and brought back in, say) is still covered unless that money went back or other entries now stand on it. Any other entry has to fit in what is left after everything they owe.
+create or replace function horsegpt.entry_already_paid()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare o record; v_fees bigint; v_office bigint;
+begin
+  if new.fee_cents = 0 or exists (select 1 from horsegpt.entry_requests r where r.entry_id = new.id and r.from_user = new.entrant_id and r.kind in ('credit', 'refund') and r.status = 'yes') then return new; end if;
+  select * into o from horsegpt.event_owed_by(new.event_id, new.entrant_id);
+  if old.paid_how = 'card' then
+    select coalesce(sum(n.fee_cents) filter (where n.paid_how = 'card'), 0), coalesce(sum(n.fee_cents) filter (where n.paid_how = 'office'), 0) into v_fees, v_office
+      from horsegpt.entries n where n.event_id = new.event_id and n.entrant_id = new.entrant_id and n.id <> new.id and n.status not in ('scratched', 'cancelled');
+    if v_fees + new.fee_cents <= o.paid_cents - v_office then new.paid_how := 'card'; end if;
+  elsif o.total_cents + (case when old.status in ('scratched', 'cancelled') then new.fee_cents else 0 end) <= o.paid_cents then new.paid_how := 'card';
+  end if;
+  return new;
+end $$;
+-- After entries_paid_how: triggers run in the order of their names.
+create trigger entries_paid_how_already before update of status on horsegpt.entries for each row
+  when (new.status = 'paid' and old.status <> 'paid' and new.entrant_id is not null and new.paid_how = 'office' and old.paid_how is distinct from 'office') execute function horsegpt.entry_already_paid();
+
 -- How much of a refund can go back on the member's card: what they paid here by card, less what already went back. The rest is the office's own money to hand over.
 create or replace function horsegpt.entry_card_back(p_entry uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
@@ -194,7 +214,7 @@ begin
   elsif r.kind = 'pass' then
     if n.paid_how = 'card' then update horsegpt.entry_requests set card_cents = n.fee_cents where id = r.id; end if;
     update horsegpt.entries set entrant_id = r.to_user, rider_profile_id = null, animal_id = r.to_animal, registry_horse_id = null, horse_name = left(v_name, 120), horse_reg_number = r.to_reg_number,
-           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, terms_agreed_at = r.to_agreed_at, notes = null, paid_how = case when paid_how is not null then 'office' end where id = n.id;
+           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, terms_agreed_at = r.to_agreed_at, notes = null, division_pick = null, paid_how = case when paid_how is not null then 'office' end where id = n.id;
     perform horsegpt.event_office_charge(r.event_id, r.to_user);
     -- the office charge goes with entries: it leaves with the last one, while entries are still open
     if not exists (select 1 from horsegpt.entries x where x.event_id = r.event_id and x.entrant_id = r.from_user and x.status not in ('scratched', 'cancelled'))
@@ -370,7 +390,7 @@ begin
 end $$;
 create trigger event_payments_refunded after update of status on horsegpt.event_payments for each row when (new.status = 'refunded' and old.status = 'paid') execute function horsegpt.event_payment_refunded();
 
-revoke all on function horsegpt.event_settle(uuid, uuid), horsegpt.event_office_charge(uuid, uuid), horsegpt.entry_office_charge(), horsegpt.entry_extras_keep(), horsegpt.entry_card_back(uuid), horsegpt.entry_words_ok(uuid, uuid), horsegpt.entry_back_in(), horsegpt.entry_request_do(uuid), horsegpt.entry_request(uuid, text, jsonb),
+revoke all on function horsegpt.event_settle(uuid, uuid), horsegpt.event_office_charge(uuid, uuid), horsegpt.entry_office_charge(), horsegpt.entry_extras_keep(), horsegpt.entry_card_back(uuid), horsegpt.entry_words_ok(uuid, uuid), horsegpt.entry_back_in(), horsegpt.entry_already_paid(), horsegpt.entry_request_do(uuid), horsegpt.entry_request(uuid, text, jsonb),
   horsegpt.entry_request_answer(uuid, boolean, jsonb), horsegpt.entry_requests_list(uuid), horsegpt.event_credit_left(uuid), horsegpt.event_credit_use(uuid), horsegpt.event_owed_list(uuid),
   horsegpt.office_take_payment(uuid, uuid, bigint, text, text), horsegpt.event_payment_refunded() from public, anon, authenticated;
 grant execute on function horsegpt.entry_request(uuid, text, jsonb), horsegpt.entry_request_answer(uuid, boolean, jsonb), horsegpt.entry_requests_list(uuid), horsegpt.event_credit_left(uuid), horsegpt.event_credit_use(uuid),

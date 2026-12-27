@@ -26,6 +26,7 @@ for (const [who, adultGives] of [["an adult hands to a teen", true], ["a teen ha
     await (teenFollows ? follow(teen, adult) : follow(adult, teen));
     const [from, to] = adultGives ? [adult, teen] : [teen, adult];
     const [id] = await send(from, s, [line(s, "text me tonight", { notes: "text me privately" })]);
+    await db.query(`update horsegpt.entries set division_pick = 'call 555 0100' where id = $1`, [id]); // no screen writes it, but a member can
     await close(s);
     for (const yes of [false, true]) { // asking again after a no is no way around it
       await signIn(from);
@@ -45,7 +46,8 @@ for (const [who, adultGives] of [["an adult hands to a teen", true], ["a teen ha
     await signIn(s.owner); must((await one(...answer(open.id, true))).r === "yes", "done");
     must((await listed(from, s)).horse_name === null, "still not after it is done");
     must((await listed(to, s)).horse_name === mine.horse_name, "the new person reads their own");
-    must((await one(`select notes from horsegpt.entries where id = $1`, [id])).notes === null, "the first person's note to the office stays behind");
+    const left = await one(`select notes, division_pick from horsegpt.entries where id = $1`, [id]);
+    must(left.notes === null && left.division_pick === null, `the first person's words to the office stay behind: ${JSON.stringify(left)}`);
   });
 }
 await check("with a linked parent and a follow, or between adults, the note goes along both ways", async () => {
@@ -87,6 +89,43 @@ await check("an entry brought back in keeps no money ask, and money given back n
   await signIn(s.owner); await db.query(...answer(r.id, true));
   await put(z, "checked_in");
   same(await owed(a, s), [15000, 10000], "they hold the credit, so the entry is owed again");
+});
+await check("an entry already paid by card counts its fee once when the office marks it paid again", async () => {
+  const s = await show(); const [a, b, c, d] = [await member(), await member(), await member(), await member()];
+  const put = async (id, status) => { await signIn(s.owner); await db.query(`update horsegpt.entries set status = $2 where id = $1`, [id, status]); };
+  const how = async (id) => { await asOwner(); return (await one(`select paid_how from horsegpt.entries where id = $1`, [id])).paid_how; };
+  const [x] = await send(a, s, [line(s, "Card")]);
+  await card(a, s, 5000, "again");
+  await scratch(a, x); await put(x, "paid");
+  same(await owed(a, s), [5000, 5000], "brought back in as paid");
+  must(await how(x) === "card", "still on the card, so a refund can go back there");
+  for (const first of ["entered", "checked_in"]) { await scratch(a, x); await put(x, first); await put(x, "paid"); same(await owed(a, s), [5000, 5000], `back in as ${first}, then paid`); }
+  await scratch(a, x); const [y] = await send(a, s, [line(s, "Second")]);
+  await put(y, "paid"); same(await owed(a, s), [5000, 5000], "the card money moves to a new entry");
+  await put(x, "paid"); same(await owed(a, s), [10000, 10000], "and can't cover both: the office took money for the other");
+  must(await how(x) === "office" && await how(y) === "card", "one on each");
+  // money the office really took still counts, also after a scratch
+  const [z] = await send(b, s, [line(s, "Cash")]);
+  await put(z, "paid"); same(await owed(b, s), [5000, 5000], "cash");
+  await scratch(b, z); await put(z, "paid"); same(await owed(b, s), [5000, 5000], "cash, back in");
+  // the card payment was given back in full, so paid means new money
+  const [w] = await send(c, s, [line(s, "Gone")]);
+  await card(c, s, 5000, "gone"); await scratch(c, w);
+  await as("service_role"); await db.query(`select horsegpt.refund_event_payment('pi_gone')`);
+  await put(w, "paid"); same(await owed(c, s), [5000, 5000], "new money, once"); must(await how(w) === "office", "from the office");
+  // the member holds credit for it, so paid means new money
+  const [v] = await send(d, s, [line(s, "Credit")]);
+  await card(d, s, 5000, "credit"); await scratch(d, v); await signIn(d); await db.query(...ask(v, "credit"));
+  const r = await request("credit"); await signIn(s.owner); await db.query(...answer(r.id, true));
+  await put(v, "paid"); same(await owed(d, s), [5000, 5000], "paid again, once"); must(await how(v) === "office", "from the office");
+});
+await check("something else still unpaid doesn't turn a card-paid entry into office money", async () => {
+  const s = await show(); const a = await member();
+  const [x] = await send(a, s, [line(s, "Card")]);
+  await card(a, s, 5000, "stall"); await scratch(a, x);
+  await send(a, s, [line(s, "Not paid yet")]);
+  await signIn(s.owner); await db.query(`update horsegpt.entries set status = 'paid' where id = $1`, [x]);
+  same(await owed(a, s), [10000, 5000], "one paid, one still owed");
 });
 await check("a hand-over keeps the new person's own yes to the rules, and the class rules hold", async () => {
   const s = await show({ ev: { entry_terms: "Helmets on." } }); const [a, b] = [await member(), await member()];
