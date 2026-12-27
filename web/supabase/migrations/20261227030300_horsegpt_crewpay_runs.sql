@@ -159,19 +159,19 @@ begin
   v_state := coalesce(t.work_state, s.work_state); v_kind := coalesce(t.work_kind, s.work_kind); v_start := coalesce(s.week_starts, 0);
   select coalesce(sum(x.amount_cents), 0), case when c.pay_by = 'hour' then coalesce(sum(x.qty), 0) else 0 end, md5(coalesce(string_agg(x.id || ':' || x.qty || ':' || x.rate_cents || ':' || x.worked_on, ',' order by x.id), ''))
     into v_work, v_hours, v_key from horsegpt.money_work x where x.crew_id = c.id and x.run_id is null and x.worked_on <= p_through;
-  if horsegpt.crew_young(c.id) then v_flags := v_flags || 'under_18'; end if;
+  if horsegpt.crew_young(c.id) then v_flags := array_append(v_flags, 'under_18'); end if;
   if c.barn_id is not null and c.user_id is not null and c.pay_by = 'hour' and exists (select 1 from horsegpt.time_entries e where e.barn_id = c.barn_id and e.user_id = c.user_id and e.clock_in < (p_through + 1)::timestamptz and e.clock_in > p_through - 62
-       and not exists (select 1 from horsegpt.money_work x where x.time_entry_id = e.id)) then v_flags := v_flags || 'hours_waiting'; end if;
+       and not exists (select 1 from horsegpt.money_work x where x.time_entry_id = e.id)) then v_flags := array_append(v_flags, 'hours_waiting'); end if;
   if c.worker_type = 'employee' and v_work > 0 then
-    if c.pay_by <> 'hour' then v_flags := v_flags || 'not_by_hour';
-    elsif t.no_overtime then v_flags := v_flags || 'no_overtime';
-    elsif v_state is null or v_kind is null then v_flags := v_flags || 'no_setup';
+    if c.pay_by <> 'hour' then v_flags := array_append(v_flags, 'not_by_hour');
+    elsif t.no_overtime then v_flags := array_append(v_flags, 'no_overtime');
+    elsif v_state is null or v_kind is null then v_flags := array_append(v_flags, 'no_setup');
     else
       for w in select k.wk, sum(k.qty) hrs, sum(k.amount_cents) cents from (select x.*, x.worked_on - ((extract(dow from x.worked_on)::int - v_start + 7) % 7) wk from horsegpt.money_work x where x.crew_id = c.id and x.worked_on <= p_through) k
                 group by k.wk having bool_or(k.run_id is null) order by k.wk loop
         -- A rule that starts during the week counts for the whole week, which never pays less.
         r := horsegpt.crew_rule_on(v_state, v_kind, w.wk + 6);
-        if r.state = 'US' and v_state <> 'US' and not 'state_not_listed' = any (v_flags) then v_flags := v_flags || 'state_not_listed'; end if;
+        if r.state = 'US' and v_state <> 'US' and not 'state_not_listed' = any (v_flags) then v_flags := array_append(v_flags, 'state_not_listed'); end if;
         select array_agg(coalesce((select sum(x.qty) from horsegpt.money_work x where x.crew_id = c.id and x.worked_on = w.wk + d.i and x.worked_on <= p_through), 0) order by d.i) into v_days from generate_series(0, 6) d(i);
         v_split := horsegpt.crew_week_split(v_days, r);
         v_avg := w.cents / w.hrs;
