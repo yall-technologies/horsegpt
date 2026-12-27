@@ -43,7 +43,7 @@ export async function ChatInfoPage({ params }: { params: Promise<{ id: string }>
       {two && head.other_id ? (
         <section aria-labelledby="safe" className="grid justify-items-start gap-2 border-t border-line pt-4">
           <h2 id="safe" className="text-[19px]">Safety</h2>
-          {head.blocked ? null : <ReportSheet kind="member" id={head.other_id} what={head.title} />}
+          {head.blocked ? null : <ReportSheet kind="member" id={head.other_id} what="this member" />}
           <BlockButton userId={head.other_id} back="/messages" blocked={head.blocked} />
         </section>
       ) : null}

@@ -69,7 +69,7 @@ test("a group chat: a muted person's messages fold away until unmuted, and a mes
   await a.page.goto(`/messages/${g.id}`);
   await expect(a.page.getByText(words)).toBeVisible();
   await (await options(a.page, words)).getByRole("button", { name: /^Mute Robin/ }).click();
-  const fold = a.page.getByText(/^You muted Robin.*Tap to show this/);
+  const fold = a.page.getByText(/^You muted Robin.*tap to show this/);
   await expect(fold).toBeVisible();
   await expect(a.page.getByText(words)).toBeHidden();
   await a.page.reload();
