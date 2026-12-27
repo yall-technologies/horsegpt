@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { inParts } from "../../src/features/farm-funding/data/in-parts.ts";
 import { inOrder } from "../../src/features/farm-funding/domain/application.ts";
 import { ahead, bigLast, lastPaid, nextOf, totalOf } from "../../src/features/farm-funding/domain/loan.ts";
 import { keepPick } from "../../src/features/farm-funding/domain/loss.ts";
@@ -66,4 +67,12 @@ test("the assistant's program lookup starts off, also when Admin's list can't be
 test("no FarmFund screen or saved fact tells a member they qualify", () => {
   const facts = read("supabase/migrations/20261227040100_horsegpt_farmfund_programs.sql");
   assert.doesNotMatch(facts, /you qualify|you are eligible|you're eligible/i);
+});
+test("a very big barn's horses are read in parts the web address has room for, and one part that fails fails the list", async () => {
+  const ADDRESS_ROOM = 8000, ids = Array.from({ length: 750 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  const door = async (some) => (encodeURIComponent(some.join(",")).length > ADDRESS_ROOM ? { rows: [], state: "error" } : { rows: some, state: "ok" });
+  assert.equal((await door(ids)).state, "error");
+  assert.deepEqual(await inParts(ids, door), { rows: ids, state: "ok" });
+  assert.deepEqual(await inParts([], door), { rows: [], state: "ok" });
+  assert.deepEqual(await inParts(ids, async (some) => (some.includes(ids[700]) ? { rows: [], state: "error" } : door(some))), { rows: [], state: "error" });
 });

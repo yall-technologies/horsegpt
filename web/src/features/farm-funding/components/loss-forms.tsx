@@ -15,7 +15,7 @@ import type { Choice } from "../domain/choices";
 import type { Loss } from "../domain/loss";
 import { sendFiles } from "../services/send-files";
 
-export type LossChoices = { kinds: Choice[]; causes: Choice[]; horses: HorseChoice[]; programs: { id: string; name: string }[] };
+export type LossChoices = { kinds: Choice[]; causes: Choice[]; horses: HorseChoice[]; horsesLost: boolean; programs: { id: string; name: string }[] };
 const Options = ({ list }: { list: readonly Choice[] }) => <>{list.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}</>;
 /** A saved pick that Admin has since taken off the list stays pickable on its own loss. */
 const withOwn = (list: Choice[], key: string | undefined) => (key && !list.some((c) => c.key === key) ? [...list, { key, name: key }] : list);
@@ -34,7 +34,7 @@ export function LossSheet({ barnId, loss, today, choices }: { barnId: string | n
         </div>
         <Field label="What was lost" htmlFor={`${id}-what`}><TextArea id={`${id}-what`} name="what" required maxLength={BOXES.what} defaultValue={loss?.what ?? ""} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Horse" htmlFor={`${id}-horse`}><Select id={`${id}-horse`} name="horse" defaultValue={loss?.horseId ?? ""}><option value="">No single horse</option><HorseOptions horses={choices.horses} /></Select></Field>
+          <Field label="Horse" htmlFor={`${id}-horse`} hint={choices.horsesLost && "Your horses didn’t load. Reload the page to try again."}><Select id={`${id}-horse`} name="horse" defaultValue={loss?.horseId ?? ""} aria-describedby={choices.horsesLost ? `${id}-horse-hint` : undefined}><option value="">No single horse</option><HorseOptions horses={choices.horses} /></Select></Field>
           <Field label="How many" htmlFor={`${id}-many`}><TextInput id={`${id}-many`} name="how_many" inputMode="numeric" autoComplete="off" defaultValue={loss?.howMany ?? ""} /></Field>
           <Field label="Weight of each (lb)" htmlFor={`${id}-weight`}><TextInput id={`${id}-weight`} name="weight" inputMode="numeric" autoComplete="off" defaultValue={loss?.weightLb ?? ""} /></Field>
           <Field label="What it was worth ($)" htmlFor={`${id}-worth`}><TextInput id={`${id}-worth`} name="worth" inputMode="decimal" autoComplete="off" defaultValue={boxAmount(loss?.worthCents)} /></Field>

@@ -1,6 +1,6 @@
 # FarmFund: farm loans, grants, disaster help, scholarships, a loss log and loan payments. Five change files, run in this order after Money's and before the code of this branch.
 bundle: 20261227_farmfund
-branch: claude/project-thread-jv238q
+branch: claude/project-thread-hhrafi-farmfund
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227040000_horsegpt_farmfund_rules.sql

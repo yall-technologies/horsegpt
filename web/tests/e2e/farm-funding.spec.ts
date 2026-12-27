@@ -252,3 +252,20 @@ test("switched off by Admin: every FarmFund screen says so", async ({ page }) =>
   } finally { await setSwitch("app_farmfund", true); }
   await openUntil(page, "/fund", () => expect(page.getByRole("link", { name: "Sample barn grant" }).first()).toBeVisible({ timeout: 2_000 }));
 });
+
+test("the loss form of a very big barn lists every horse the barn's owner has there, and saves one", async ({ page }) => {
+  const HORSES = 650, me = await userId(await signUpMember(page, "fundbig"));
+  const [barn] = await sql<{ id: string }>("insert into horsegpt.profiles (owner_id, kind, slug, name, visibility) values ($1, 'farm', $2, 'Sample Big Barn', 'private') returning id", [me, `sample-big-${me}`]);
+  await sql("insert into horsegpt.animals (owner_id, name, created_at) select $1, 'Sample Horse ' || lpad(n::text, 4, '0'), now() - interval '2 days' from generate_series(1, $2::int) n", [me, HORSES]);
+  await sql("insert into horsegpt.barn_horses (barn_id, animal_id, added_by) select $2, id, $1 from horsegpt.animals where owner_id = $1", [me, barn.id]);
+  await page.goto(`/fund/losses?book=b-${barn.id}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Log a loss" }).click();
+  const add = sheet(page, "Log a loss"), pick = add.getByLabel("Horse", { exact: true });
+  await expect(pick.locator("option")).toHaveCount(HORSES + 1);
+  await expect(add.getByText("Your horses didn’t load.", { exact: false })).toHaveCount(0);
+  await pick.selectOption({ label: "Sample Horse 0650" });
+  await add.getByLabel("What was lost").fill("Sample gelding in the far field");
+  await add.getByRole("button", { name: "Log loss" }).click();
+  await expect(page.getByRole("link", { name: "Sample gelding in the far field" })).toBeVisible();
+  expect(await sql("select a.name from horsegpt.fund_losses l join horsegpt.animals a on a.id = l.animal_id where l.barn_id = $1", [barn.id])).toEqual([{ name: "Sample Horse 0650" }]);
+});

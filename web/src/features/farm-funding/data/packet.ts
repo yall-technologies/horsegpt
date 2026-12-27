@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@core/data/db";
-import { loadRows } from "@core/data/safe";
+import { loadRows, type Loaded } from "@core/data/safe";
 import { myResultsByHorse } from "@/lib/data/results";
 import type { Book } from "@features/money";
 import { SHOWN } from "../config/limits";
+import { inParts } from "./in-parts";
 
 export type StockRow = { id: string; name: string; breed: string | null; sex: string | null; year: number | null };
 type HorseRow = { id: string; name: string; breed: string | null; sex: string | null; foal_year: number | null };
@@ -19,10 +20,16 @@ export async function stockOf(book: Book): Promise<{ failed: boolean; rows: Stoc
   const { sb } = await db();
   const owner = await keeperOf(book);
   if (!owner) return { failed: true, rows: [] };
-  const own = sb.from("animals").select("id,name,breed,sex,foal_year").eq("owner_id", owner).order("name");
-  const kept = book.barnId ? await loadRows<{ animal_id: string }>(sb.from("barn_horses").select("animal_id").eq("barn_id", book.barnId)) : null;
-  const r = await loadRows<HorseRow>(kept ? own.in("id", kept.rows.map((h) => h.animal_id)) : own);
-  return { failed: r.state !== "ok" || (kept !== null && kept.state !== "ok"), rows: r.rows.map((h) => ({ id: h.id, name: h.name, breed: h.breed, sex: h.sex, year: h.foal_year })) };
+  const own = () => sb.from("animals").select("id,name,breed,sex,foal_year").eq("owner_id", owner);
+  const r = book.barnId ? await keptOf(book.barnId, (some) => loadRows<HorseRow>(own().in("id", some))) : await loadRows<HorseRow>(own());
+  const rows = [...r.rows].sort((a, b) => a.name.localeCompare(b.name));
+  return { failed: r.state !== "ok", rows: rows.map((h) => ({ id: h.id, name: h.name, breed: h.breed, sex: h.sex, year: h.foal_year })) };
+}
+/** The horses on a barn's list. One that left the barn stays in: a loss is often written down after the horse is gone. */
+async function keptOf(barnId: string, read: (some: string[]) => Promise<Loaded<HorseRow>>): Promise<Loaded<HorseRow>> {
+  const { sb } = await db();
+  const kept = await loadRows<{ animal_id: string }>(sb.from("barn_horses").select("animal_id").eq("barn_id", barnId));
+  return kept.state === "ok" ? inParts(kept.rows.map((h) => h.animal_id), read) : { rows: [], state: kept.state };
 }
 /** Places on the member's own AcreBook. Its acres join this once that app is live. */
 export async function placesOf(book: Book): Promise<{ failed: boolean; names: string[] }> {
