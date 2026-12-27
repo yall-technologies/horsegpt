@@ -43,10 +43,10 @@ create policy homestead_people_see on horsegpt.homestead_people for select to au
 
 create policy homestead_people_add on horsegpt.homestead_people for insert to authenticated with check (owner_id = (select auth.uid()) and horsegpt.home_role(place_id) = 'adult' and user_id is null);
 
-create policy homestead_people_remove on horsegpt.homestead_people for delete to authenticated using ((horsegpt.home_role(place_id) = 'adult') or user_id = (select auth.uid()));
+-- Taking a person away takes their rides and allowance too, so only the household's owner or an adult who answers for them can. People leave with home_answer, which keeps the records. The owner's own row stays.
 
 revoke all on horsegpt.homestead_people from public, anon, authenticated;
-grant select, insert, delete on horsegpt.homestead_people to authenticated;
+grant select, insert, delete, update (name) on horsegpt.homestead_people to authenticated;
 grant all on horsegpt.homestead_people to service_role;
 
 create trigger homestead_people_guard before insert or update on horsegpt.homestead_people for each row execute function horsegpt.land_row_guard('homestead_rows_per_day');
@@ -66,6 +66,11 @@ begin
   if v_who is null or v_who = v_me then raise exception 'HG_NO_MEMBER: nobody by that name' using errcode = '22023'; end if;
   v_parent := horsegpt.is_linked_parent(v_me, v_who);
   if horsegpt.is_under_13_account(v_who) and not v_parent then raise exception 'HG_PARENT: only their linked parent can add them' using errcode = '42501'; end if;
+  -- Someone under 18 shares a household with adults only through their linked parent: the parent asks, or is already in it.
+  if horsegpt.is_minor_account(v_who) <> horsegpt.is_minor_account(v_me) and not v_parent and not exists (
+      select 1 from horsegpt.homestead_people h where h.place_id = p_place and h.status = 'in' and h.user_id is not null
+        and horsegpt.is_linked_parent(h.user_id, case when horsegpt.is_minor_account(v_who) then v_who else v_me end)) then
+    raise exception 'HG_PARENT: their linked parent has to be in the household' using errcode = '42501'; end if;
   if horsegpt.is_minor_account(v_who) and p_role <> 'kid' then raise exception 'HG_BAD_VALUE: role' using errcode = '22023'; end if;
   v_status := case when v_parent then 'in' else 'asked' end;
   insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role, status) values (v_me, p_place, v_who, btrim(p_name), p_role, v_status)
@@ -83,7 +88,8 @@ grant execute on function horsegpt.home_invite(uuid, text, text, text) to authen
 create function horsegpt.home_answer(p_person uuid, p_yes boolean) returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   update horsegpt.homestead_people set status = case when p_yes then 'in' else 'left' end, updated_at = now()
-   where id = p_person and user_id = (select auth.uid()) and status in ('asked', 'in');
+   where id = p_person and user_id = (select auth.uid()) and status in ('asked', 'in')
+     and not exists (select 1 from horsegpt.homestead_places p where p.id = place_id and p.owner_id = (select auth.uid()));
   if not found then raise exception 'HG_NOT_FOUND: ask' using errcode = '22023'; end if;
 end;
 $$;
@@ -260,6 +266,11 @@ $$;
 revoke all on function horsegpt.home_answers_for(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.home_answers_for(uuid) to authenticated, service_role;
 
+create policy homestead_people_change on horsegpt.homestead_people for update to authenticated using (horsegpt.home_role(place_id) = 'adult' and horsegpt.home_answers_for(id)) with check (horsegpt.home_role(place_id) = 'adult');
+
+create policy homestead_people_remove on horsegpt.homestead_people for delete to authenticated using (horsegpt.home_role(place_id) = 'adult'
+  and exists (select 1 from horsegpt.homestead_places p where p.id = place_id and p.owner_id is distinct from homestead_people.user_id and (p.owner_id = (select auth.uid()) or horsegpt.home_answers_for(homestead_people.id))));
+
 create table horsegpt.homestead_allowance (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -318,7 +329,7 @@ grant execute on function horsegpt.home_chore_done(uuid) to authenticated, servi
 create function horsegpt.home_chore_next(p_chore uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   update horsegpt.homestead_chores set done_at = null, done_by = null, closed_at = case when every_days is null then now() end,
-    due_on = case when every_days is null then due_on else greatest(due_on, current_date) + every_days end where id = p_chore;
+    due_on = case when every_days is null then due_on else greatest(due_on, (now() at time zone tz)::date) + every_days end where id = p_chore;
 end;
 $$;
 revoke all on function horsegpt.home_chore_next(uuid) from public, anon, authenticated;
@@ -332,7 +343,7 @@ begin
   if c.person_id is null and horsegpt.home_role(c.place_id) <> 'adult' then raise exception 'HG_NOT_YOURS: an adult approves this' using errcode = '42501'; end if;
   if not p_yes then update horsegpt.homestead_chores set done_at = null, done_by = null where id = c.id; return; end if;
   if c.person_id is not null and coalesce(c.allowance_cents, 0) > 0 then
-    insert into horsegpt.homestead_allowance (owner_id, place_id, person_id, chore_id, title, amount_cents) values ((select auth.uid()), c.place_id, c.person_id, c.id, c.title, c.allowance_cents);
+    insert into horsegpt.homestead_allowance (owner_id, place_id, person_id, chore_id, title, amount_cents, on_date) values ((select auth.uid()), c.place_id, c.person_id, c.id, c.title, c.allowance_cents, (now() at time zone c.tz)::date);
   end if;
   perform horsegpt.home_chore_next(c.id);
 end;
@@ -349,6 +360,7 @@ create table horsegpt.homestead_dates (
   title text not null check (char_length(btrim(title)) between 1 and 160),
   due_on date not null,
   repeats text not null default 'no' check (repeats in ('no', 'week', 'month', 'year')),
+  on_day integer check (on_day between 1 and 31),
   amount_cents bigint check (amount_cents between 0 and 100000000000),
   done_at timestamptz,
   last_done_on date,
@@ -432,7 +444,8 @@ create trigger homestead_rides_node after delete on horsegpt.homestead_rides for
 create function horsegpt.home_my_drives() returns table (ride_id uuid, on_date date, title text, rider text, ask_name text) language sql stable security definer set search_path = '' as $$
   select r.id, r.on_date, r.title, p.name, horsegpt.display_name(r.owner_id) from horsegpt.homestead_rides r
     join horsegpt.homestead_people p on p.id = r.rider_id
-   where horsegpt.home_mine(r.driver_id) and r.done_at is null and r.on_date >= current_date order by r.on_date;
+    join horsegpt.homestead_places h on h.id = r.place_id
+   where horsegpt.home_mine(r.driver_id) and r.done_at is null and r.on_date >= (now() at time zone h.tz)::date order by r.on_date;
 $$;
 revoke all on function horsegpt.home_my_drives() from public, anon, authenticated;
 grant execute on function horsegpt.home_my_drives() to authenticated, service_role;
@@ -474,8 +487,9 @@ create trigger homestead_dates_due after insert or update or delete on horsegpt.
 
 create function horsegpt.home_date_next(p_date uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
-  update horsegpt.homestead_dates set last_done_on = current_date, done_at = case when repeats = 'no' then now() end,
-    due_on = case repeats when 'week' then due_on + 7 when 'month' then (due_on + interval '1 month')::date when 'year' then (due_on + interval '1 year')::date else due_on end where id = p_date;
+  update horsegpt.homestead_dates set last_done_on = (now() at time zone tz)::date, done_at = case when repeats = 'no' then now() end,
+    due_on = case repeats when 'week' then due_on + 7 when 'month' then (date_trunc('month', due_on) + interval '1 month')::date
+      + least(coalesce(on_day, extract(day from due_on)::integer), extract(day from date_trunc('month', due_on) + interval '2 months' - interval '1 day')::integer) - 1 when 'year' then (due_on + interval '1 year')::date else due_on end where id = p_date;
 end;
 $$;
 revoke all on function horsegpt.home_date_next(uuid) from public, anon, authenticated;
@@ -537,3 +551,36 @@ insert into core.node_sources (home_table, id_column, key_columns, entity_type, 
   ('homestead_dates', 'id', '{id}', 'task_schedule_trip', 'household_date', null, 'title', 'owner_id', 'belongs_to', true, true, 'A birthday, bill, repair or other household date'),
   ('homestead_rides', 'id', '{id}', 'task_schedule_trip', 'household_ride', null, 'title', 'owner_id', 'belongs_to', true, true, 'A ride for someone in the household. Only the rider and whoever answers for them sees where and when')
   on conflict (home_table) do nothing;
+
+-- Whoever starts a household is its first person, so chores and rides can be theirs too.
+
+create function horsegpt.home_owner_in() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role) values (new.owner_id, new.id, new.owner_id, coalesce(horsegpt.display_name(new.owner_id), 'Owner'), 'adult')
+    on conflict (place_id, user_id) where user_id is not null do nothing;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.home_owner_in() from public, anon, authenticated;
+
+insert into horsegpt.homestead_people (owner_id, place_id, user_id, name, role)
+  select p.owner_id, p.id, p.owner_id, coalesce(nullif(btrim(a.first_name), ''), 'Owner'), 'adult' from horsegpt.homestead_places p left join horsegpt.accounts a on a.user_id = p.owner_id;
+
+create trigger homestead_places_owner_in after insert on horsegpt.homestead_places for each row execute function horsegpt.home_owner_in();
+
+-- Someone who joins gets the household's open dates and chores on their calendar, and someone who leaves loses them.
+
+create function horsegpt.home_people_moved() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+declare v_place uuid := case when tg_op = 'DELETE' then old.place_id else new.place_id end; v_user uuid := case when tg_op = 'DELETE' then old.user_id else new.user_id end;
+begin
+  if v_user is null or not exists (select 1 from horsegpt.homestead_places p where p.id = v_place) then return null; end if;
+  update horsegpt.homestead_dates set updated_at = now() where place_id = v_place and done_at is null;
+  update horsegpt.homestead_chores set updated_at = now() where place_id = v_place and closed_at is null and done_at is null;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.home_people_moved() from public, anon, authenticated;
+
+create trigger homestead_people_moved after delete or update of status on horsegpt.homestead_people for each row execute function horsegpt.home_people_moved();
+
+create trigger homestead_people_joined after insert on horsegpt.homestead_people for each row when (new.status = 'in') execute function horsegpt.home_people_moved();

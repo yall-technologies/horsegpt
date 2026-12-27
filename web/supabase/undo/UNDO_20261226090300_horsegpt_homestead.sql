@@ -1,10 +1,13 @@
 -- Undo for migrations/20261226090300_horsegpt_homestead.sql: takes out only what that file added.
 drop trigger if exists homestead_places_guard on horsegpt.homestead_places;
+drop trigger if exists homestead_places_owner_in on horsegpt.homestead_places;
 drop trigger if exists home_calendar_done on horsegpt.calendar_events;
 drop policy if exists homestead_places_home_see on horsegpt.homestead_places;
 delete from horsegpt.calendar_events where source_table in ('homestead_chores', 'homestead_dates');
 drop table if exists horsegpt.homestead_rides, horsegpt.homestead_dates, horsegpt.homestead_allowance, horsegpt.homestead_chores, horsegpt.homestead_meals, horsegpt.homestead_items, horsegpt.homestead_lists, horsegpt.homestead_people cascade;
 alter table horsegpt.homestead_places drop column if exists tz, drop column if exists updated_at;
+drop function if exists horsegpt.home_people_moved();
+drop function if exists horsegpt.home_owner_in();
 drop function if exists horsegpt.home_people_cap();
 drop function if exists horsegpt.home_calendar_done();
 drop function if exists horsegpt.home_date_done(uuid);

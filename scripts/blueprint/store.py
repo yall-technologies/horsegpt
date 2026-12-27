@@ -94,7 +94,7 @@ _VISIBLE = {
                  "Gold fence line and field", SLATE, "4+", ["location"], "/acres"),
     "hayfield": ("HayField", "Hay lots, cut & stored tons", "Barn & Care",
                  "Cream bale and gold twine", TEAL, "4+", [], "/hay"),
-    "homestead": ("Homestead", "Ranch house & home places", "Barn & Care",
+    "homestead": ("Homestead", "Lists, meals, chores & dates", "Barn & Care",
                   "Cream house and teal door", TEAL, "4+", [], "/homestead"),
     "barnpets": ("BarnPets", "Barn dogs, cats & companions", "Horses",
                  "Cream paw and teal collar", TEAL, "4+", ["photos"], "/pets"),
