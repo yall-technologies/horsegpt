@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@core/data/db";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { myPolicies, type MyPolicy } from "../../services/my-policies";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
@@ -18,6 +19,7 @@ export const startClaimClockAction = define({
   input: z.object({ what: str(BARE_200).describe("What happened, in the member's words"), horse: opt(BARE_120), company: opt(BARE_120).describe("The insurance company, when the member named one") }),
   preview: async (a) => `Start the clock to tell your insurer: ${a.what}`,
   run: async (a, ctx) => {
+    if (!(await readLiveFlag("app_insurance"))) return { ok: false, error: "StableCover is switched off right now." };
     const h = await horseFor(a.horse);
     if (isErr(h)) return { ok: false, error: h.error };
     const all = await myPolicies();

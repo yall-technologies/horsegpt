@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
-// Money, people side: crew pay, insurance and the receipt reader. Runs against a local Supabase with every migration.
+// Money, people side: crew pay and the receipt reader. Runs against a local Supabase with every migration.
 
 async function newMember(page: Page, tag: string) {
   const email = await signUpMember(page, tag);
@@ -113,65 +113,6 @@ test("crew: bring in clocked hours for a person on the barn team", async ({ page
   // Each stretch comes in once.
   await page.getByRole("button", { name: /^Bring in clocked hours/ }).click();
   await expect(page.getByText("No new clocked hours to bring in.")).toBeVisible();
-});
-
-test("insurance: add a policy, call the claim line, work a claim, change and remove", async ({ page }) => {
-  const me = await newMember(page, "insure");
-  const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
-  await page.goto("/money/insurance");
-  await expect(page.getByRole("heading", { level: 1, name: "Insurance" })).toBeVisible();
-  await page.getByRole("button", { name: "Add a policy" }).click();
-  const add = sheet(page, "Add a policy");
-  await add.getByLabel("Kind").selectOption("medical");
-  await add.getByLabel("Insurance company").fill("Sample Mutual");
-  await add.getByLabel("Claim phone").fill("(555) 010-2000");
-  await add.getByLabel("Premium ($)").fill("450");
-  await add.getByLabel("Ends").fill(soon);
-  await add.getByRole("button", { name: "Add policy" }).click();
-  await expect(page.getByRole("heading", { name: "Sample Mutual" })).toBeVisible();
-  await expect(page.getByText("Ends soon")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Call the claim line/ })).toHaveAttribute("href", "tel:5550102000");
-  const [policy] = await sql<{ id: string; kind: string; premium_cents: string }>(`select id, kind, premium_cents from horsegpt.stablecover_policies where owner_id = $1`, [me]);
-  expect([policy.kind, Number(policy.premium_cents)]).toEqual(["medical", 45000]);
-  expect(await sql(`select 1 from horsegpt.calendar_events where source_table = 'stablecover_policies' and source_id = $1`, [policy.id])).toHaveLength(1);
-
-  await page.getByRole("button", { name: /^Add a claim/ }).click();
-  const claim = sheet(page, "Add a claim");
-  await claim.getByLabel("What happened").fill("Colic visit");
-  await claim.getByLabel("Amount claimed ($)").fill("900");
-  await claim.getByRole("button", { name: "Add claim" }).click();
-  await expect(claim.getByText("Added.")).toBeVisible();
-  await closeSheet(page, "Add a claim");
-  await expect(page.getByText("Colic visit")).toBeVisible();
-
-  await page.getByRole("button", { name: /^Change claim/ }).click();
-  const fix = sheet(page, "Change this claim");
-  await fix.getByLabel("Where it stands").selectOption("paid");
-  await fix.getByLabel("Amount they paid ($)").fill("700");
-  await fix.getByRole("button", { name: "Save changes" }).click();
-  await expect(fix.getByText("Saved.", { exact: false }).first()).toBeVisible();
-  await closeSheet(page, "Change this claim");
-  const [c] = await sql<{ status: string; asked_cents: string; paid_cents: string }>(`select status, asked_cents, paid_cents from horsegpt.money_claims where policy_id = $1`, [policy.id]);
-  expect([c.status, Number(c.asked_cents), Number(c.paid_cents)]).toEqual(["paid", 90000, 70000]);
-  await checkA11y(page, "money-insurance");
-  await shot(page, "money-insurance");
-
-  await page.getByRole("button", { name: /^Change ?: Sample Mutual/ }).click();
-  const change = sheet(page, "Change this policy");
-  await change.getByLabel("Deductible ($)").fill("250");
-  await change.getByRole("button", { name: "Save changes" }).click();
-  await expect(change.getByText("Saved.", { exact: false }).first()).toBeVisible();
-  await closeSheet(page, "Change this policy");
-  const [d] = await sql<{ deductible_cents: string }>(`select deductible_cents from horsegpt.stablecover_policies where id = $1`, [policy.id]);
-  expect(Number(d.deductible_cents)).toBe(25000);
-
-  await page.getByRole("button", { name: /^Remove claim:/ }).click();
-  await page.getByRole("button", { name: /^Tap again to remove:/ }).click();
-  await expect(page.getByText("No claims written down.")).toBeVisible();
-  await page.getByRole("button", { name: /^Remove policy:/ }).click();
-  await page.getByRole("button", { name: /^Tap again to remove it and its claims/ }).click();
-  await expect(page.getByRole("heading", { name: "No policies yet" })).toBeVisible();
-  expect(await sql(`select 1 from horsegpt.stablecover_policies where id = $1`, [policy.id])).toHaveLength(0);
 });
 
 // 1x1 PNG

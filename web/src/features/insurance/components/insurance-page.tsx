@@ -34,7 +34,7 @@ async function Policies({ searchParams }: { searchParams: Search }) {
   if (state !== "ok") return frame(null, <ErrorState title="Insurance didn't load." body="It may be a weak signal. Reload the page to try again." />);
   const add = <PolicySheet barnId={book.barnId} choices={choices} />;
   if (policies.length === 0) {
-    return frame(null, <EmptyState icon="shield" title="No policies yet" body="Put in a policy to keep the claim number handy and get a reminder before it ends.">{add}</EmptyState>);
+    return frame(null, <EmptyState icon="shield" title="No policies yet" body="Put in a policy to keep the claim number handy and get a reminder before it ends."><div className="text-left">{add}</div></EmptyState>);
   }
   const { clocks, failed, now } = await openClocks(policies.map((p) => p.id));
   return frame(add, (

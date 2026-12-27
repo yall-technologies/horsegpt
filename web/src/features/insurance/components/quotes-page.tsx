@@ -51,7 +51,7 @@ async function Quotes() {
   if (failed) return frame(null, <ErrorState title="Your requests didn't load." body="It may be a weak signal. Reload the page to try again." />);
   const ask = here.length > 0 ? <QuoteSheet agents={here} kinds={kinds} horses={horses} /> : null;
   if (quotes.length === 0) {
-    return frame(null, ask ? <EmptyState icon="shield" title="No requests yet" body="Pick an agent, tick what they may know about your horse, and send.">{ask}</EmptyState>
+    return frame(null, ask ? <EmptyState icon="shield" title="No requests yet" body="Pick an agent, tick what they may know about your horse, and send."><div className="text-left">{ask}</div></EmptyState>
       : <EmptyState icon="shield" title="No agents to ask yet" body="No insurance agent runs a page on HorseGPT yet. When one does, you can ask them here." />);
   }
   const groups = [{ title: "Sent to you", list: quotes.filter((q) => !q.mine) }, { title: "Your requests", list: quotes.filter((q) => q.mine) }];
