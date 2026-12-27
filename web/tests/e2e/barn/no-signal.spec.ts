@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { checkA11y, expect, fillForm, fitsScreen, HAND, sql, test, windowFor } from "./kit";
 
 test.describe.configure({ mode: "serial" });
+test.use({ file: "no-signal" });
 const waiting = (page: Page) => page.getByTestId("barn-waiting");
 const offline = (page: Page, off: boolean) => page.context().setOffline(off);
 const back = async (page: Page) => {

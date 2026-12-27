@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { checkA11y, expect, fillForm, fitsScreen, HAND, sql, test, windowFor } from "./kit";
 
 test.describe.configure({ mode: "serial" });
+test.use({ file: "day-and-land" });
 const TILE = readFileSync(join(__dirname, "../../../public/logo-48.png"));
 const place = async (barn: string, owner: string, name: string, kind = "stall") => (await sql<{ id: string }>("insert into horsegpt.barn_places (barn_id, created_by, kind, name) values ($1, $2, $3, $4) returning id", [barn, owner, kind, name]))[0]!.id;
 const livesIn = async (barn: string, horse: string) => (await sql<{ name: string }>(
@@ -21,6 +22,8 @@ test("a horse moves on the barn map by dragging, or by a tap and a place from th
   await expect(chip(map.getByRole("group", { name: "Stall 2" }))).toBeVisible();
   await expect.poll(() => livesIn(ranch.barn, "Pepper")).toEqual(["Stall 2"]);
   if (info.project.name === "laptop") {
+    // The answer pushes the map down a line, so measure once it is there.
+    await expect(page.getByText("Moved.", { exact: true })).toBeVisible();
     const from = (await chip(map).boundingBox())!, to = (await map.getByRole("button", { name: /^Stall 10/ }).boundingBox())!;
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();

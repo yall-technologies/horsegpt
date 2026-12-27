@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { checkA11y, expect, fillForm, fitsScreen, sql, test } from "./kit";
 
 test.describe.configure({ mode: "serial" });
+test.use({ file: "run-the-barn" });
 const PHOTO = join(__dirname, "../../fixtures/horse-photo.jpg");
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 

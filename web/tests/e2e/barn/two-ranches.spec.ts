@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { checkA11y, expect, fitsScreen, sql, test } from "./kit";
 
 test.describe.configure({ mode: "serial" });
+test.use({ file: "two-ranches" });
 
 type Ranch = { barn: string; name: string; horse: string; hay: string; saddle: string; round: string };
 let south: Ranch, north: Ranch;

@@ -20,8 +20,10 @@ export async function windowFor(browser: Browser, who: typeof SEED_MEMBER, barn:
   return page;
 }
 
-export const test = base.extend<object, { ranch: SampleBarn; owner: Page }>({
-  ranch: [async ({}, use, info) => { await use(await seedBarn(`Sample Creek ${info.project.name} ${Date.now().toString(36)}`)); }, { scope: "worker" }],
+/** Each file names itself in `file`, which gives it its own barn, so one file's records never land in another's. */
+export const test = base.extend<object, { file: string; ranch: SampleBarn; owner: Page }>({
+  file: ["", { option: true, scope: "worker" }],
+  ranch: [async ({ file: _file }, use, info) => { await use(await seedBarn(`Sample Creek ${info.project.name} ${Date.now().toString(36)}`)); }, { scope: "worker" }],
   owner: [async ({ browser, ranch }, use, info) => {
     const page = await windowFor(browser, SEED_MEMBER, ranch.barn, info.project.use);
     await use(page);

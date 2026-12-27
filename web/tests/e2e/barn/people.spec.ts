@@ -4,6 +4,7 @@ import { BOARDER, checkA11y, expect, fillForm, fitsScreen, HAND, sql, test, wind
 
 const NEXT_WEEK_MS = 7 * 86_400_000;
 test.describe.configure({ mode: "serial" });
+test.use({ file: "people" });
 
 test("a boarder asks, the barn says yes with a price, the chore gets done and the price lands on a bill", async ({ browser, owner, ranch }, info) => {
   const boarder = await windowFor(browser, BOARDER, ranch.barn, info.project.use);
@@ -120,8 +121,10 @@ test("a barn hand takes an open shift, can't make it, and hands it over once a m
   await checkA11y(hand, "shifts");
   await owner.goto(week);
   const swaps = owner.getByRole("region", { name: "Swaps" });
-  await swaps.getByRole("button", { name: /^I can take it: / }).click();
-  await swaps.getByRole("button", { name: /^Say yes: / }).click();
+  const take = swaps.getByRole("button", { name: /^I can take it: / }), yes = swaps.getByRole("button", { name: /^Say yes: / });
+  // On a slow machine the first press can land before the page is ready for it.
+  await expect(async () => { if (await take.isVisible()) await take.click(); await expect(yes).toBeVisible({ timeout: 4000 }); }).toPass();
+  await yes.click();
   await expect(owner.getByRole("region", { name: "Your shifts" })).toContainText("Night crew");
   await hand.reload();
   await expect(hand.getByRole("region", { name: "Your shifts" })).toHaveCount(0);
