@@ -124,12 +124,17 @@ create or replace function horsegpt.trip_sees(p_writer uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt._travel_pair_ok((select auth.uid()), p_writer);
 $$;
--- A name as one reader may see it. safe_name answers for whoever is signed in; an alert or a saved name is read by somebody else. No reader: safe for anyone.
+-- A name as one reader may see it. travel_name answers for whoever is signed in; an alert or a saved name is read by somebody else. No reader: safe for anyone.
 create or replace function horsegpt._travel_name(p_reader uuid, p_user uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select case when p_reader is distinct from p_user and horsegpt.is_minor_account(p_user) and not coalesce(horsegpt.is_connected(p_reader, p_user), false)
               then 'Young rider ' || horsegpt.initials(a.first_name, a.last_name) else horsegpt.display_name(p_user) end
     from horsegpt.accounts a where a.user_id = p_user;
+$$;
+-- The same for the signed-in member. safe_name counts only members with a birth date on file; most under 18s joined by picking an age group, and is_minor_account counts both.
+create or replace function horsegpt.travel_name(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select horsegpt._travel_name((select auth.uid()), p_user) where horsegpt.is_member();
 $$;
 -- An alert from the signed-in member. None across a block; the alerts page writes the sender's name, so an under 18's is left off for somebody they don't know.
 create or replace function horsegpt._travel_notify(p_user uuid, p_kind text, p_title text, p_body text, p_link text, p_ref_kind text, p_ref_id uuid)
@@ -197,7 +202,7 @@ declare v_old uuid[] := '{}'; v_trailer uuid; v_truck uuid;
 begin
   if (select auth.uid()) is null then return new; end if;
   if tg_op = 'UPDATE' then v_old := old.animal_ids; v_trailer := old.trailer_id; v_truck := old.truck_id; end if;
-  if exists (select 1 from unnest(new.animal_ids) x where x <> all (v_old) and not horsegpt.can_view_animal(x))
+  if exists (select 1 from unnest(new.animal_ids) x where x <> all (v_old) and not horsegpt.can_view_animal(x) and x <> all (horsegpt.my_care_animal_ids()))
      or (new.trailer_id is distinct from v_trailer and new.trailer_id is not null and not horsegpt.rig_can(new.trailer_id, 'team'))
      or (new.truck_id is distinct from v_truck and new.truck_id is not null and not horsegpt.rig_can(new.truck_id, 'team')) then
     raise exception 'HG_NOT_YOURS: pick horses and rigs from your own list' using errcode = '42501';
@@ -229,7 +234,7 @@ create policy trip_people_read on horsegpt.trip_people for select to authenticat
 create policy trip_horses_read on horsegpt.trip_horses for select to authenticated
   using (horsegpt.trip_role(trip_id) in ('edit', 'team') or (owner_user = (select auth.uid()) and horsegpt.trip_role(trip_id) is not null));
 create policy trip_horses_add on horsegpt.trip_horses for insert to authenticated
-  with check (horsegpt.trip_role(trip_id) = 'edit' and (animal_id is null or horsegpt.can_view_animal(animal_id)));
+  with check (horsegpt.trip_role(trip_id) = 'edit' and (animal_id is null or horsegpt.can_view_animal(animal_id) or animal_id = any (horsegpt.my_care_animal_ids())));
 create policy trip_horses_edit on horsegpt.trip_horses for update to authenticated
   using (horsegpt.trip_role(trip_id) = 'edit') with check (horsegpt.trip_role(trip_id) = 'edit');
 create policy trip_horses_drop on horsegpt.trip_horses for delete to authenticated using (horsegpt.trip_role(trip_id) = 'edit');
@@ -376,7 +381,7 @@ end $$;
 create or replace function horsegpt.trips_shared_with_me()
 returns table (trip_id uuid, title text, leave_on date, return_on date, destination text, owner_name text, role text, status text, road_status text)
 language sql stable security definer set search_path = '' as $$
-  select t.id, t.title, t.leave_on, t.return_on, t.destination, horsegpt.safe_name(t.created_by), p.role, p.status, t.road_status
+  select t.id, t.title, t.leave_on, t.return_on, t.destination, horsegpt.travel_name(t.created_by), p.role, p.status, t.road_status
     from horsegpt.trip_people p join horsegpt.trips t on t.id = p.trip_id
    where p.user_id = (select auth.uid()) and p.status in ('invited', 'accepted') and horsegpt._trip_open_to(p, t)
    order by t.leave_on;
@@ -394,7 +399,7 @@ create or replace function horsegpt.trip_horses_list(p_trip uuid)
 returns table (id uuid, animal_id uuid, horse_name text, owner_name text, owner_user uuid, feed_notes text, care_notes text, pickup_place text, pickup_on date, pickup_time time, dropoff_place text, dropoff_on date, dropoff_time time,
   stall text, status text, request_id uuid)
 language sql stable security definer set search_path = '' as $$
-  select h.id, h.animal_id, h.horse_name, case when h.owner_user is null then h.owner_name else coalesce(horsegpt.safe_name(h.owner_user), 'A member') end, h.owner_user, h.feed_notes, h.care_notes,
+  select h.id, h.animal_id, h.horse_name, case when h.owner_user is null then h.owner_name else coalesce(horsegpt.travel_name(h.owner_user), 'A member') end, h.owner_user, h.feed_notes, h.care_notes,
          case when a.open then h.pickup_place end, h.pickup_on, h.pickup_time, case when a.open then h.dropoff_place end, h.dropoff_on, h.dropoff_time, h.stall, h.status, h.request_id
     from horsegpt.trip_horses h cross join lateral (select horsegpt._trip_address_open(h) as open) a
    where h.trip_id = p_trip and horsegpt.trip_role(p_trip) in ('edit', 'team') order by h.created_at;
@@ -404,14 +409,14 @@ $$;
 create or replace function horsegpt.trip_shared(p_trip uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', t.id, 'title', t.title, 'leave_on', t.leave_on, 'leave_time', t.leave_time, 'return_on', t.return_on, 'from_state', t.from_state, 'to_states', t.to_states, 'destination', t.destination,
-      'road_status', t.road_status, 'purpose', t.purpose, 'owner_id', t.created_by, 'owner_name', horsegpt.safe_name(t.created_by), 'role', p.role, 'status', p.status, 'person_id', p.id, 'share_until', p.share_until, 'hand', v.hand, 'barn_trip', t.barn_id is not null)
+      'road_status', t.road_status, 'purpose', t.purpose, 'owner_id', t.created_by, 'owner_name', horsegpt.travel_name(t.created_by), 'role', p.role, 'status', p.status, 'person_id', p.id, 'share_until', p.share_until, 'hand', v.hand, 'barn_trip', t.barn_id is not null)
     || case when p.status <> 'accepted' then '{}'::jsonb else jsonb_build_object(
       'notes', case when v.hand then t.notes end,
       'from_place', case when v.hand then t.from_place end,
       'rig', (select string_agg(e.name, ' and ') from horsegpt.equipment e where e.id in (t.trailer_id, t.truck_id)),
-      'people', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(x.person_name, case when not horsegpt.blocked_either(x.user_id) then horsegpt.safe_name(x.user_id) end, 'A member'), 'role', x.role) order by x.created_at) from horsegpt.trip_people x
+      'people', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(x.person_name, case when not horsegpt.blocked_either(x.user_id) then horsegpt.travel_name(x.user_id) end, 'A member'), 'role', x.role) order by x.created_at) from horsegpt.trip_people x
                            where x.trip_id = t.id and x.status in ('listed', 'accepted') and (v.hand or x.role in ('driver', 'hauler'))), '[]'::jsonb),
-      'horses', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'name', h.horse_name, 'owner_name', case when h.owner_user is null then h.owner_name else horsegpt.safe_name(h.owner_user) end, 'feed_notes', h.feed_notes, 'care_notes', h.care_notes, 'pickup_place', case when horsegpt._trip_address_open(h) then h.pickup_place end, 'pickup_on', h.pickup_on,
+      'horses', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'name', h.horse_name, 'owner_name', case when h.owner_user is null then h.owner_name else horsegpt.travel_name(h.owner_user) end, 'feed_notes', h.feed_notes, 'care_notes', h.care_notes, 'pickup_place', case when horsegpt._trip_address_open(h) then h.pickup_place end, 'pickup_on', h.pickup_on,
                               'pickup_time', h.pickup_time, 'dropoff_place', case when horsegpt._trip_address_open(h) then h.dropoff_place end, 'dropoff_on', h.dropoff_on, 'dropoff_time', h.dropoff_time, 'stall', h.stall, 'status', h.status) order by h.created_at) from horsegpt.trip_horses h
                            where h.trip_id = t.id and (v.hand or h.owner_user = (select auth.uid()))), '[]'::jsonb),
       'other_horses', case when v.hand then coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', coalesce(nullif(btrim(a.barn_name), ''), a.name)) order by a.name, a.id) from horsegpt.animals a where a.id = any (t.animal_ids)
@@ -429,23 +434,23 @@ create or replace function horsegpt.trip_updates_list(p_trip uuid)
 returns table (id uuid, kind text, body text, lat double precision, lng double precision, by_name text, mine boolean, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select u.id, u.kind, case when s.ok then u.body end, case when s.ok then u.lat end, case when s.ok then u.lng end,
-         case when not horsegpt.blocked_either(u.user_id) then horsegpt.safe_name(u.user_id) end, u.user_id = (select auth.uid()), u.created_at
+         case when not horsegpt.blocked_either(u.user_id) then horsegpt.travel_name(u.user_id) end, u.user_id = (select auth.uid()), u.created_at
     from horsegpt.trip_updates u cross join lateral (select horsegpt.trip_sees(u.user_id) as ok) s where u.trip_id = p_trip and horsegpt.trip_role(p_trip) is not null order by u.created_at desc limit 200;
 $$;
 create or replace function horsegpt.trip_people_list(p_trip uuid)
 returns table (id uuid, user_id uuid, name text, role text, status text, share_until date)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.user_id, coalesce(p.person_name, case when not horsegpt.blocked_either(p.user_id) then horsegpt.safe_name(p.user_id) end, 'A member'), p.role, p.status, p.share_until
+  select p.id, p.user_id, coalesce(p.person_name, case when not horsegpt.blocked_either(p.user_id) then horsegpt.travel_name(p.user_id) end, 'A member'), p.role, p.status, p.share_until
     from horsegpt.trip_people p where p.trip_id = p_trip and (horsegpt.trip_hand(p_trip) or horsegpt.trip_role(p_trip) = 'team') order by p.created_at;
 $$;
 
 revoke all on function horsegpt.guard_trip_rows(), horsegpt.guard_packing_lists(), horsegpt.guard_trip_ids(), horsegpt._trip_tell(uuid, text, text, text), horsegpt._travel_blocked(uuid, uuid), horsegpt._travel_pair_ok(uuid, uuid),
   horsegpt._travel_name(uuid, uuid), horsegpt._travel_notify(uuid, text, text, text, text, text, uuid), horsegpt._trip_open_to(horsegpt.trip_people, horsegpt.trips), horsegpt._trip_role_of(uuid, uuid),
   horsegpt._trip_address_open(horsegpt.trip_horses) from public, anon, authenticated;
-revoke all on function horsegpt.trip_role(uuid), horsegpt.trip_sees(uuid), horsegpt.trip_horses_list(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
+revoke all on function horsegpt.trip_role(uuid), horsegpt.trip_sees(uuid), horsegpt.travel_name(uuid), horsegpt.trip_horses_list(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
   horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_own_horse_mark(uuid, uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
   horsegpt.trip_updates_list(uuid), horsegpt.trip_people_list(uuid) from public, anon;
-grant execute on function horsegpt.trip_role(uuid), horsegpt.trip_sees(uuid), horsegpt.trip_horses_list(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
+grant execute on function horsegpt.trip_role(uuid), horsegpt.trip_sees(uuid), horsegpt.travel_name(uuid), horsegpt.trip_horses_list(uuid), horsegpt.trip_hand(uuid), horsegpt.trip_person_add(uuid, uuid, text, text, date), horsegpt.trip_person_answer(uuid, boolean), horsegpt.trip_person_drop(uuid),
   horsegpt.trip_update_add(uuid, text, text, double precision, double precision), horsegpt.trip_horse_mark(uuid, text), horsegpt.trip_own_horse_mark(uuid, uuid, text), horsegpt.trip_stop_reached(uuid, boolean), horsegpt.trips_shared_with_me(), horsegpt.trip_shared(uuid),
   horsegpt.trip_updates_list(uuid), horsegpt.trip_people_list(uuid) to authenticated, service_role;
 

@@ -165,7 +165,7 @@ async function names(ids: string[]): Promise<Map<string, string>> {
   const { sb } = await db();
   const out = new Map<string, string>();
   await Promise.all([...new Set(ids)].slice(0, 60).map(async (id) => {
-    const { data } = await sb.rpc("safe_name", { p_user: id });
+    const { data } = await sb.rpc("travel_name", { p_user: id });
     out.set(id, typeof data === "string" && data.trim() ? data : "A member");
   }));
   return out;

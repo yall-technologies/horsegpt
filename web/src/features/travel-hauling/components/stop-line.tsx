@@ -9,7 +9,7 @@ export function StopLine({ stop: s, rating, kept, trip }: { stop: TravelStop; ra
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2">
       <Link href={`/travel/stops/${s.id}${trip ? `?trip=${trip}` : ""}`} className="inline-flex min-h-11 items-center font-semibold">{trip ? "Open and add to trip" : "Reviews and details"}<span className="sr-only"> for {s.name}</span></Link>
-      <span className="text-[15px] text-muted">{[rating ? `${rating.stars} stars from ${rating.reviews} ${rating.reviews === 1 ? "review" : "reviews"}` : "No reviews yet", kept ? "Saved" : null].filter(Boolean).join(" · ")}</span>
+      <span className="text-[15px] text-muted">{[rating ? `${rating.stars} ${Number(rating.stars) === 1 ? "star" : "stars"} from ${rating.reviews} ${rating.reviews === 1 ? "review" : "reviews"}` : "No reviews yet", kept ? "Saved" : null].filter(Boolean).join(" · ")}</span>
       {s.mine && s.status === "pending" && (
         <form action={removeStopAction}><input type="hidden" name="stop" value={s.id} /><ConfirmButton label="Remove my stop" confirmLabel="Tap again to remove it" className="btn btn-ghost min-h-11" /></form>
       )}

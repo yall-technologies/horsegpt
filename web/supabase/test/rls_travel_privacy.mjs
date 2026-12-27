@@ -107,4 +107,23 @@ await check("the hauler reads the rider's addresses while the haul is on, not on
   await as(rider); assert((await one(`select pickup_place from horsegpt.haul_requests_mine()`)).pickup_place === "Barn", "the rider lost their own words");
 });
 
+await check("an under 18 who joined by age group, with no birth date on file, is named to strangers no more than one with it", async () => {
+  const [me, parent, other] = [await member(), await member(), await member()]; const teen = await teenOf(parent, me);
+  await asOwner(); await db.query("set local session_replication_role = replica"); await db.query(`update horsegpt.accounts set adult_on = null, is_18_plus = null where user_id = $1`, [teen]); await db.query("set local session_replication_role = origin");
+  const r = await haulDone(me, teen); await as(teen); await db.query(`select horsegpt.haul_review_save($1, 5, 'On time')`, [r]);
+  const t = await trip(me); await join(me, t, teen, "driver"); await join(me, t, other, "follower"); await as(teen); await db.query(CHECKIN, [t]);
+  await as(other); assert((await one(`select horsegpt.travel_name($1) as n`, [teen])).n === SAFE && (await one(`select by_name from horsegpt.haul_reviews_of($1)`, [me])).by_name === SAFE, "a stranger reads the teen's name");
+  assert((await all(UPDATES, [t]))[0].by_name === SAFE && (await one(SHARED, [t])).t.people.some((p) => p.name === SAFE), "a trip gives the teen's name");
+  await as(teen); assert(/Tina/.test((await one(`select horsegpt.travel_name($1) as n`, [teen])).n), "the teen lost their own name");
+});
+
+await check("a barn owner puts a boarder's private horse, and its feed notes, on a barn trip; an outsider can't", async () => {
+  const [barnOwner, boarder, other] = [await member(), await member(), await member()]; const h = await horse(boarder);
+  await asOwner(); const barn = (await one(`insert into horsegpt.profiles (owner_id, kind, slug, name) values ($1, 'farm', 'sample-travel-barn', 'Sample Barn') returning id`, [barnOwner])).id;
+  await db.query(`insert into horsegpt.barn_horses (barn_id, animal_id, added_by) values ($1, $2, $3)`, [barn, h, barnOwner]);
+  await as(barnOwner); const t = (await one(`insert into horsegpt.trips (barn_id, title, leave_on, animal_ids) values ($1, 'Sample show', current_date, $2) returning id`, [barn, [h]])).id;
+  await db.query(`insert into horsegpt.trip_horses (trip_id, animal_id, horse_name, feed_notes) values ($1, $2, 'Dusty', 'One flake')`, [t, h]);
+  await as(other); await says(`insert into horsegpt.trips (created_by, title, leave_on, animal_ids) values ($1, 'Sample', current_date, $2)`, [other, [h]], "HG_NOT_YOURS", "an outsider put the horse on a trip");
+});
+
 await finish();

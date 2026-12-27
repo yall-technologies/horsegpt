@@ -1,6 +1,6 @@
 import { stateName } from "@/lib/travel/states";
 import { outbreakApplies, type TripOutbreak } from "../domain/outbreak";
-import { OutbreakOrderWords } from "./outbreak-order";
+import { OutbreakOrderWords, outbreakTitle } from "./outbreak-order";
 
 const ZONE_MAP_URL = "https://www.screwworm.gov";
 const list = (states: string[]) => states.map(stateName).join(", ");
@@ -15,7 +15,7 @@ export function OutbreakNotice({ trip: t }: { trip: TripOutbreak }) {
       <p>These rules come on top of the usual ones and can change overnight. Call each state&rsquo;s animal health office before you load.</p>
       {t.orders.length > 0 && (
         <ul className="grid gap-3">
-          {t.orders.map((o) => <li key={o.id} className="grid gap-1 border-t border-gold-line pt-2"><h4 className="font-semibold">Into {stateName(o.state)} from {list(o.fromStates)}</h4><OutbreakOrderWords order={o} /></li>)}
+          {t.orders.map((o) => <li key={o.id} className="grid gap-1 border-t border-gold-line pt-2"><h4 className="font-semibold">{outbreakTitle(o)}</h4><OutbreakOrderWords order={o} /></li>)}
         </ul>
       )}
       {t.unread.length > 0 && <p className="border-t border-gold-line pt-2 font-semibold">We have no current outbreak rule on file for these states. That doesn&rsquo;t mean there isn&rsquo;t one, so call first: <span className="long-text">{list(t.unread)}</span></p>}

@@ -4,10 +4,11 @@ import { myTeens } from "../services/my-teens";
 import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
 import { teenThreads } from "../services/teen-threads";
+import { getTz } from "@core/config/tz";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const whenIn = (timeZone: string) => (s: string) => new Date(s).toLocaleString("en-US", { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const KIND: Record<TeenActivity["kind"], string> = {
   follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", comment: "Comment written", comment_received: "Comment on their post", direct_message: "Message sent", direct_message_received: "Message received",
   money_request: "Asked for money", money_request_received: "Was asked for money", money_sent: "Sent money", money_received: "Got money",
@@ -19,6 +20,7 @@ const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Fo
 export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
   const { teen } = await params;
   const { show = "all" } = await searchParams;
+  const when = whenIn(await getTz());
   if (!UUID.test(teen)) notFound();
   const teens = await myTeens();
   const t = teens.rows.find((x) => x.user_id === teen);

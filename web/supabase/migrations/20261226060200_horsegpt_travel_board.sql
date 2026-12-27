@@ -294,7 +294,7 @@ create or replace function horsegpt.haul_requests_mine()
 returns table (id uuid, post_id uuid, i_haul boolean, i_sent boolean, other_id uuid, other_name text, horses integer, horse_rows jsonb, pickup_place text, dropoff_place text, message text, quote_cents integer, quote_note text, status text,
   trip_id uuid, i_done boolean, they_done boolean, reviewed boolean, can_review boolean, from_city text, from_state text, to_city text, to_state text, leave_on date, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.post_id, r.hauler = me.uid, r.sent_by = me.uid, o.uid, coalesce(case when not horsegpt.blocked_either(o.uid) then horsegpt.safe_name(o.uid) end, 'A member'), r.horses,
+  select r.id, r.post_id, r.hauler = me.uid, r.sent_by = me.uid, o.uid, coalesce(case when not horsegpt.blocked_either(o.uid) then horsegpt.travel_name(o.uid) end, 'A member'), r.horses,
          coalesce((select jsonb_agg(jsonb_build_object('name', x.horse_name, 'feed', x.feed_notes, 'care', x.care_notes) order by x.horse_name) from horsegpt.haul_request_horses x where x.request_id = r.id), '[]'::jsonb),
          case when w.mine or w.open then r.pickup_place end, case when w.mine or w.open then r.dropoff_place end, case when w.mine or w.open then r.message end,
          r.quote_cents, case when r.hauler = me.uid or w.sees then r.quote_note end, r.status, r.trip_id,
@@ -337,7 +337,7 @@ returns table (user_id uuid, stars numeric, reviews integer, hauls integer) lang
 $$;
 create or replace function horsegpt.haul_reviews_of(p_user uuid)
 returns table (id uuid, stars smallint, body text, by_name text, mine boolean, created_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select v.id, v.stars, v.body, horsegpt.safe_name(v.by_user), v.by_user = (select auth.uid()), v.created_at from horsegpt.haul_reviews v
+  select v.id, v.stars, v.body, horsegpt.travel_name(v.by_user), v.by_user = (select auth.uid()), v.created_at from horsegpt.haul_reviews v
    where v.about_user = p_user and v.hidden_at is null and horsegpt.is_member() and not horsegpt.is_minor_account(p_user) and not horsegpt.blocked_either(p_user) and not horsegpt.blocked_either(v.by_user) and horsegpt.test_row_visible(v.by_user)
    order by v.created_at desc limit 100;
 $$;
@@ -383,7 +383,7 @@ returns table (stop_id uuid, stars numeric, reviews integer) language sql stable
 $$;
 create or replace function horsegpt.stop_reviews_list(p_stop uuid)
 returns table (id uuid, stars smallint, body text, by_name text, mine boolean, created_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select v.id, v.stars, v.body, horsegpt.safe_name(v.user_id), v.user_id = (select auth.uid()), v.created_at from horsegpt.stop_reviews v
+  select v.id, v.stars, v.body, horsegpt.travel_name(v.user_id), v.user_id = (select auth.uid()), v.created_at from horsegpt.stop_reviews v
    where v.stop_id = p_stop and v.hidden_at is null and horsegpt.is_member() and horsegpt._stop_open(p_stop) and horsegpt.test_row_visible(v.user_id) and not horsegpt.blocked_either(v.user_id)
    order by v.created_at desc limit 200;
 $$;

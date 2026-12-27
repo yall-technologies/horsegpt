@@ -26926,6 +26926,18 @@
     ]
    }
   ],
+  "travel_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "travel_stop_stats": [
    {
     "args": [

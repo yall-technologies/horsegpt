@@ -2,7 +2,9 @@
 // 1. Sample rows for scripts/mock-supabase.mjs (screenshots only): goals, arena layouts, lesson horses, settings.
 // 2. A stand-in for api.weather.gov and the place search, used by mock-supabase.mjs (screenshots) and
 //    mock-services.mjs (CI click-through tests): point WEATHER_API_BASE at <mock>/weather and GEOCODE_API_BASE at <mock>/geo.
-//    GET <mock>/__weather?mode=normal|hot|cold|down switches the weather.
+//    GET <mock>/__weather?mode=normal|hot|humid|cold|down switches the weather. Warnings: mode=warning (one), manywarnings (more than a
+//    screen shows, the first one long), badwarnings (an answer that can't be read), forecastdown (no forecast, one warning).
+//    The app keeps answers for some minutes, and each point has its own grid here, so a test that switches the mode uses its own point.
 import { randomUUID } from "node:crypto";
 
 const TZ = "America/Chicago";
@@ -72,8 +74,15 @@ let weatherMode = "normal";
 const PROFILES = {
   normal: { now: [41, 62, "10 mph", "Partly Cloudy"], days: [[52, 33, 10, "Sunny"], [58, 40, 70, "Rain Likely"], [49, 30, 60, "Chance Showers"]] },
   hot: { now: [97, 58, "5 mph", "Sunny"], days: [[101, 78, 0, "Sunny"], [99, 77, 10, "Mostly Sunny"], [96, 75, 20, "Slight Chance Thunderstorms"]] },
+  // Under 90 on the thermometer, well over it with the humidity.
+  humid: { now: [84, 85, "5 mph", "Partly Sunny"], days: [[86, 74, 20, "Partly Sunny"], [87, 74, 20, "Partly Sunny"], [86, 73, 20, "Partly Sunny"]] },
   cold: { now: [14, 70, "20 mph", "Cloudy"], days: [[22, 4, 20, "Mostly Cloudy"], [28, 12, 10, "Sunny"], [35, 20, 0, "Sunny"]] },
 };
+const STORM = { event: "Severe Thunderstorm Warning", severity: "Severe", status: "Actual",
+  headline: "Severe Thunderstorm Warning for Sample County until 6 PM", instruction: "Move to a sturdy building. Stay away from windows." };
+const LONG = { ...STORM, event: "Tornado Warning", headline: "Tornado Warning for Sample County until 5 PM", instruction: "Take cover now in a sturdy building, away from windows. ".repeat(20) };
+const MANY = [LONG, STORM, ...["Flood Watch", "Wind Advisory", "Heat Advisory", "Dense Fog Advisory", "Air Quality Alert"].map((event) => ({ event, severity: "Moderate", status: "Actual", headline: `${event} for Sample County until tonight`, instruction: null }))];
+const WARNINGS = { warning: [STORM], forecastdown: [STORM], manywarnings: MANY };
 const iso = (day, h) => `${day}T${String(h).padStart(2, "0")}:00:00-06:00`;
 
 /** Answers for /weather/* and /geo/*, or undefined when the path isn't ours. Returns [status, body]. */
@@ -88,16 +97,18 @@ export function weatherRoute(url, base) {
   if (!url.pathname.startsWith("/weather/")) return undefined;
   if (weatherMode === "down") return [503, { title: "Service Unavailable" }];
   const path = url.pathname.slice("/weather".length);
+  if (path === "/alerts/active") {
+    if (weatherMode === "badwarnings") return [200, { title: "Something else" }];
+    return [200, { features: (WARNINGS[weatherMode] ?? []).map((properties, i) => ({ id: i ? `sample-alert-${i}` : "sample-alert", properties })) }];
+  }
+  if (weatherMode === "forecastdown") return [503, { title: "Service Unavailable" }];
   const m = /^\/points\/(-?[\d.]+),(-?[\d.]+)$/.exec(path);
   if (m) {
     const lat = Number(m[1]), lon = Number(m[2]);
     if (lat < 18 || lat > 72 || lon > -60) return [404, { title: "Data Unavailable For Requested Point", status: 404 }];
-    return [200, { properties: { forecast: `${base}/weather/gridpoints/FWD/60,80/forecast`, forecastHourly: `${base}/weather/gridpoints/FWD/60,80/forecast/hourly`,
+    const grid = `${base}/weather/gridpoints/FWD/${m[1]},${m[2]}`;
+    return [200, { properties: { forecast: `${grid}/forecast`, forecastHourly: `${grid}/forecast/hourly`,
       relativeLocation: { properties: { city: "Sample Town", state: "TX" } } } }];
-  }
-  if (path === "/alerts/active") {
-    return [200, { features: weatherMode === "warning" ? [{ id: "sample-alert", properties: { event: "Severe Thunderstorm Warning", severity: "Severe", status: "Actual",
-      headline: "Severe Thunderstorm Warning for Sample County until 6 PM", instruction: "Move to a sturdy building. Stay away from windows." } }] : [] }];
   }
   const p = PROFILES[weatherMode] ?? PROFILES.normal;
   if (path.endsWith("/forecast/hourly")) {

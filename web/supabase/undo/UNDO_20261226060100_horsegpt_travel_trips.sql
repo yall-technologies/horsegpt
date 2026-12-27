@@ -29,6 +29,7 @@ drop function if exists horsegpt.trip_role(uuid);
 drop function if exists horsegpt._trip_role_of(uuid, uuid);
 drop function if exists horsegpt._travel_notify(uuid, text, text, text, text, text, uuid);
 drop function if exists horsegpt._travel_name(uuid, uuid);
+drop function if exists horsegpt.travel_name(uuid);
 drop function if exists horsegpt.trip_sees(uuid);
 drop function if exists horsegpt._travel_pair_ok(uuid, uuid);
 drop function if exists horsegpt._travel_blocked(uuid, uuid);

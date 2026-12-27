@@ -13,11 +13,18 @@ export function OutbreakOrderWords({ order: o }: { order: OutbreakOrder }) {
   );
 }
 
+/** Whom an order is for. One that covers the state it belongs to is about horses already there as well. */
+export function outbreakTitle(o: OutbreakOrder): string {
+  const from = o.fromStates.filter((s) => s !== o.state).map(stateName).join(", "), into = stateName(o.state);
+  if (!o.fromStates.includes(o.state)) return `Into ${into} from ${from}`;
+  return from ? `Inside ${into}, or into it from ${from}` : `Inside ${into}`;
+}
+
 /** One order on the state rules page. */
 export function OutbreakOrderCard({ order: o, children }: { order: OutbreakOrder; children?: React.ReactNode }) {
   return (
     <details className="rounded-[14px] border border-line bg-card px-4 py-1">
-      <summary className="min-h-12 cursor-pointer content-center font-semibold">Into {stateName(o.state)} from {o.fromStates.map(stateName).join(", ")}{!o.active && " (switched off)"}</summary>
+      <summary className="min-h-12 cursor-pointer content-center font-semibold">{outbreakTitle(o)}{!o.active && " (switched off)"}</summary>
       <div className="py-2"><OutbreakOrderWords order={o} /></div>
       {children}
     </details>
