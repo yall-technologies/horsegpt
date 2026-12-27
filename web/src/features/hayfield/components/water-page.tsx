@@ -59,7 +59,7 @@ function One({ w, logs, fields, today }: { w: Water & { mayEdit: boolean }; logs
         </ActionForm>
       </MoreBox></>}
       {logs.length > 0 && (
-        <MoreBox title={`Log (${logs.length})`}>
+        <MoreBox title="Log" count={logs.length}>
           <ul className="grid gap-2">{logs.slice(0, LIST.logs).map((g) => (
             <li key={g.id} className="flex flex-wrap items-center gap-3"><span>{shortDate(g.on_date, today)}: {facts(g.reading !== null && `${Number(g.reading).toLocaleString("en-US")} ${w.reading_unit ?? ""}`.trim(), g.hours !== null && `${g.hours} hours`, g.notes) || "Turn run"}</span>
               {w.mayEdit && <SureForm action={removeHayRow} hidden={{ id: g.id, what: "log" }} label="Remove" sure="Tap again to remove" />}</li>

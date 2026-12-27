@@ -44,6 +44,44 @@
    "passkey_enrolled",
    "crm_global_opt_out"
   ],
+  "acrebook_dates": [
+   "id",
+   "owner_id",
+   "parcel_id",
+   "kind",
+   "title",
+   "due_on",
+   "amount_cents",
+   "every_year",
+   "done_at",
+   "last_done_on",
+   "notes",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
+  "acrebook_leases": [
+   "id",
+   "owner_id",
+   "parcel_id",
+   "side",
+   "lease_use",
+   "other_name",
+   "other_contact",
+   "starts_on",
+   "ends_on",
+   "rent_cents",
+   "rent_every",
+   "rent_basis",
+   "units",
+   "terms",
+   "renew_by",
+   "renew_done_at",
+   "status",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
   "acrebook_parcels": [
    "id",
    "owner_id",
@@ -51,7 +89,65 @@
    "kind",
    "map_json",
    "status",
-   "created_at"
+   "created_at",
+   "farm_id",
+   "acres",
+   "parcel_number",
+   "county",
+   "state",
+   "address",
+   "land_use",
+   "owner_name",
+   "owner_contact",
+   "owner_source",
+   "owner_source_url",
+   "owner_checked_on",
+   "notes",
+   "updated_at"
+  ],
+  "acrebook_photos": [
+   "id",
+   "owner_id",
+   "parcel_id",
+   "kind",
+   "caption",
+   "taken_on",
+   "file_path",
+   "corners",
+   "created_at",
+   "updated_at"
+  ],
+  "acrebook_rents": [
+   "id",
+   "owner_id",
+   "lease_id",
+   "parcel_id",
+   "label",
+   "due_on",
+   "amount_cents",
+   "paid_cents",
+   "paid_on",
+   "paid_how",
+   "note",
+   "expense_id",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
+  "acrebook_values": [
+   "id",
+   "owner_id",
+   "parcel_id",
+   "kind",
+   "label",
+   "valued_on",
+   "amount_cents",
+   "acres",
+   "source",
+   "source_url",
+   "notes",
+   "created_at",
+   "updated_at"
   ],
   "add_later": [
    "user_id",
@@ -887,7 +983,70 @@
    "animal_id",
    "pet_kind",
    "status",
-   "created_at"
+   "created_at",
+   "farm_id",
+   "name",
+   "breed",
+   "sex",
+   "born_on",
+   "color",
+   "about",
+   "photo_path",
+   "visibility",
+   "passed_on",
+   "lost_at",
+   "lost_place",
+   "lost_state",
+   "lost_note",
+   "found_at",
+   "updated_at"
+  ],
+  "barnpets_care": [
+   "id",
+   "owner_id",
+   "pet_id",
+   "kind",
+   "title",
+   "done_on",
+   "next_due_on",
+   "every_days",
+   "dose",
+   "weight_lb",
+   "cost_cents",
+   "clinic",
+   "notes",
+   "closed_at",
+   "logged_by",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
+  "barnpets_private": [
+   "id",
+   "owner_id",
+   "pet_id",
+   "chip_number",
+   "vet_name",
+   "vet_phone",
+   "feed_notes",
+   "habits",
+   "emergency",
+   "insurance",
+   "created_at",
+   "updated_at"
+  ],
+  "barnpets_sits": [
+   "id",
+   "owner_id",
+   "sitter_id",
+   "pet_ids",
+   "starts_on",
+   "ends_on",
+   "house_notes",
+   "reach_me",
+   "stopped_at",
+   "created_at",
+   "updated_at"
   ],
   "billing_notices_sent": [
    "subscription_id",
@@ -2490,13 +2649,124 @@
    "status",
    "created_at"
   ],
+  "hayfield_fields": [
+   "id",
+   "owner_id",
+   "farm_id",
+   "parcel_id",
+   "place_id",
+   "name",
+   "acres",
+   "field_use",
+   "crop",
+   "map_json",
+   "rest_days",
+   "notes",
+   "status",
+   "lat",
+   "lng",
+   "created_at",
+   "updated_at"
+  ],
+  "hayfield_grazing": [
+   "id",
+   "owner_id",
+   "field_id",
+   "group_name",
+   "animal_kind",
+   "head",
+   "average_lb",
+   "in_on",
+   "out_on",
+   "grass_in",
+   "grass_out",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "hayfield_jobs": [
+   "id",
+   "owner_id",
+   "field_id",
+   "farm_id",
+   "kind",
+   "title",
+   "planned_on",
+   "done_on",
+   "product",
+   "label_number",
+   "rate",
+   "amount",
+   "unit",
+   "acres",
+   "cost_cents",
+   "keep_off_until",
+   "hay_wait_until",
+   "who_did_it",
+   "notes",
+   "expense_id",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
   "hayfield_lots": [
    "id",
    "owner_id",
    "lot_label",
    "tons",
    "status",
-   "created_at"
+   "created_at",
+   "farm_id",
+   "field_id",
+   "cutting_no",
+   "cut_on",
+   "baled_on",
+   "bales",
+   "bale_lb",
+   "bale_kind",
+   "moisture_pct",
+   "test_on",
+   "test_lab",
+   "protein_pct",
+   "adf_pct",
+   "ndf_pct",
+   "sugar_starch_pct",
+   "feed_value",
+   "cost_cents",
+   "stored_at",
+   "inventory_item_id",
+   "notes",
+   "gone_on",
+   "gone_how",
+   "updated_at"
+  ],
+  "hayfield_water_logs": [
+   "id",
+   "owner_id",
+   "water_id",
+   "on_date",
+   "reading",
+   "hours",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "hayfield_waters": [
+   "id",
+   "owner_id",
+   "farm_id",
+   "field_id",
+   "name",
+   "kind",
+   "right_number",
+   "reading_unit",
+   "turn_every_days",
+   "next_turn_on",
+   "turn_hours",
+   "notes",
+   "tz",
+   "created_at",
+   "updated_at"
   ],
   "help_articles": [
    "id",
@@ -2544,12 +2814,121 @@
    "status",
    "created_at"
   ],
+  "homestead_allowance": [
+   "id",
+   "owner_id",
+   "place_id",
+   "person_id",
+   "chore_id",
+   "title",
+   "amount_cents",
+   "on_date",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_chores": [
+   "id",
+   "owner_id",
+   "place_id",
+   "person_id",
+   "title",
+   "due_on",
+   "every_days",
+   "allowance_cents",
+   "done_at",
+   "done_by",
+   "closed_at",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_dates": [
+   "id",
+   "owner_id",
+   "place_id",
+   "person_id",
+   "kind",
+   "title",
+   "due_on",
+   "repeats",
+   "amount_cents",
+   "done_at",
+   "last_done_on",
+   "notes",
+   "tz",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_items": [
+   "id",
+   "owner_id",
+   "place_id",
+   "list_id",
+   "body",
+   "amount",
+   "aisle",
+   "got_at",
+   "got_by",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_lists": [
+   "id",
+   "owner_id",
+   "place_id",
+   "kind",
+   "name",
+   "closed_at",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_meals": [
+   "id",
+   "owner_id",
+   "place_id",
+   "on_date",
+   "meal",
+   "dish",
+   "cook",
+   "needs",
+   "created_at",
+   "updated_at"
+  ],
+  "homestead_people": [
+   "id",
+   "owner_id",
+   "place_id",
+   "user_id",
+   "name",
+   "role",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
   "homestead_places": [
    "id",
    "owner_id",
    "place_label",
    "status",
-   "created_at"
+   "created_at",
+   "tz",
+   "updated_at"
+  ],
+  "homestead_rides": [
+   "id",
+   "owner_id",
+   "place_id",
+   "rider_id",
+   "driver_id",
+   "title",
+   "on_date",
+   "pick_up_time",
+   "pick_up_place",
+   "drop_off_place",
+   "notes",
+   "done_at",
+   "created_at",
+   "updated_at"
   ],
   "horse_alerts": [
    "id",
@@ -3098,6 +3477,13 @@
    "created_via",
    "created_at",
    "app_path"
+  ],
+  "land_day_counts": [
+   "id",
+   "owner_id",
+   "day",
+   "setting_key",
+   "saved"
   ],
   "lane1_admin_claim_queue": [
    "id",
@@ -3961,6 +4347,25 @@
    "recorded_by",
    "recorded_at"
   ],
+  "open_ag_circle_items": [
+   "id",
+   "owner_id",
+   "circle_id",
+   "find_id",
+   "title",
+   "body",
+   "url",
+   "created_at",
+   "updated_at"
+  ],
+  "open_ag_circle_people": [
+   "id",
+   "owner_id",
+   "circle_id",
+   "role",
+   "created_at",
+   "updated_at"
+  ],
   "open_ag_circles": [
    "id",
    "owner_user_id",
@@ -3968,6 +4373,19 @@
    "circle_name",
    "status",
    "created_at"
+  ],
+  "open_ag_key_asks": [
+   "id",
+   "owner_id",
+   "app_name",
+   "what_for",
+   "status",
+   "answer_note",
+   "answered_by",
+   "answered_at",
+   "key_id",
+   "created_at",
+   "updated_at"
   ],
   "open_ag_tools": [
    "id",
@@ -4744,7 +5162,56 @@
    "owner_id",
    "title",
    "status",
-   "created_at"
+   "created_at",
+   "farm_id",
+   "device_id",
+   "kind",
+   "value",
+   "assigned_to",
+   "handled_at",
+   "handled_by",
+   "handled_note",
+   "updated_at"
+  ],
+  "ranchwatch_devices": [
+   "id",
+   "owner_id",
+   "farm_id",
+   "parcel_id",
+   "camera_id",
+   "kind",
+   "name",
+   "unit",
+   "low_at",
+   "high_at",
+   "quiet_hours",
+   "state_wanted",
+   "holds",
+   "supplier",
+   "supplier_phone",
+   "lat",
+   "lng",
+   "notes",
+   "last_value",
+   "last_state",
+   "last_at",
+   "key_hash",
+   "key_made_at",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
+  "ranchwatch_readings": [
+   "id",
+   "owner_id",
+   "device_id",
+   "value",
+   "state",
+   "read_at",
+   "came_from",
+   "note",
+   "created_at",
+   "updated_at"
   ],
   "rate_limit_rules": [
    "id",
@@ -5316,13 +5783,113 @@
    "next_check",
    "active"
   ],
+  "safehaven_agreements": [
+   "id",
+   "owner_id",
+   "case_id",
+   "adopter_id",
+   "horse_name",
+   "fee_cents",
+   "terms",
+   "answered_at",
+   "answer",
+   "typed_name",
+   "taken_back_at",
+   "created_at",
+   "updated_at"
+  ],
   "safehaven_cases": [
    "id",
    "owner_id",
    "animal_id",
    "title",
    "status",
-   "created_at"
+   "created_at",
+   "farm_id",
+   "horse_name",
+   "came_how",
+   "came_from",
+   "intake_on",
+   "stage",
+   "condition",
+   "foster_id",
+   "listing_id",
+   "fee_cents",
+   "adopted_on",
+   "next_check_on",
+   "check_done_at",
+   "tz",
+   "updated_at"
+  ],
+  "safehaven_fosters": [
+   "id",
+   "owner_id",
+   "farm_id",
+   "name",
+   "phone",
+   "email",
+   "city",
+   "state",
+   "spaces",
+   "notes",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
+  "safehaven_help": [
+   "id",
+   "owner_id",
+   "needs",
+   "state",
+   "horses",
+   "story",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
+  "safehaven_notes": [
+   "id",
+   "owner_id",
+   "case_id",
+   "on_date",
+   "kind",
+   "body",
+   "cost_cents",
+   "created_at",
+   "updated_at"
+  ],
+  "safehaven_programs": [
+   "id",
+   "name",
+   "needs",
+   "states",
+   "what_it_does",
+   "how_to_ask",
+   "url",
+   "source_url",
+   "checked_on",
+   "active",
+   "created_at",
+   "updated_at"
+  ],
+  "safehaven_retirees": [
+   "id",
+   "owner_id",
+   "farm_id",
+   "animal_id",
+   "horse_name",
+   "place_name",
+   "place_contact",
+   "month_cents",
+   "next_board_on",
+   "started_on",
+   "last_visit_on",
+   "notes",
+   "status",
+   "closed_at",
+   "tz",
+   "created_at",
+   "updated_at"
   ],
   "safety_guardian_controls": [
    "id",
@@ -6877,6 +7444,60 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "acre_calendar_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "acre_can": [
+   {
+    "args": [
+     "p_parcel",
+     "p_need"
+    ],
+    "required": [
+     "p_parcel",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "acre_date_done": [
+   {
+    "args": [
+     "p_date"
+    ],
+    "required": [
+     "p_date"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "acre_rent_schedule": [
+   {
+    "args": [
+     "p_lease"
+    ],
+    "required": [
+     "p_lease"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "acre_rents_ahead": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "ad_photo_check_on": [
@@ -8437,6 +9058,126 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "ag_circle_change": [
+   {
+    "args": [
+     "p_circle",
+     "p_what"
+    ],
+    "required": [
+     "p_circle",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ag_circle_code": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ag_circle_in": [
+   {
+    "args": [
+     "p_circle"
+    ],
+    "required": [
+     "p_circle"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ag_circle_join": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ag_circle_leave": [
+   {
+    "args": [
+     "p_circle",
+     "p_who"
+    ],
+    "required": [
+     "p_circle",
+     "p_who"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ag_circle_names": [
+   {
+    "args": [
+     "p_circle"
+    ],
+    "required": [
+     "p_circle"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "role",
+     "joined_at"
+    ]
+   }
+  ],
+  "ag_circle_new": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ag_key_answer": [
+   {
+    "args": [
+     "p_ask",
+     "p_yes",
+     "p_note"
+    ],
+    "required": [
+     "p_ask",
+     "p_yes",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ag_key_make": [
+   {
+    "args": [
+     "p_ask",
+     "p_hash"
+    ],
+    "required": [
+     "p_ask",
+     "p_hash"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "agent_actions_guard": [
@@ -14950,6 +15691,90 @@
     "type": "boolean"
    }
   ],
+  "hay_calendar_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "hay_field_can": [
+   {
+    "args": [
+     "p_field",
+     "p_need"
+    ],
+    "required": [
+     "p_field",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "hay_field_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "hay_job_farm": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "hay_next_turn": [
+   {
+    "args": [
+     "p_due",
+     "p_every",
+     "p_on"
+    ],
+    "required": [
+     "p_due",
+     "p_every",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "hay_turn_done": [
+   {
+    "args": [
+     "p_water",
+     "p_on",
+     "p_hours"
+    ],
+    "required": [
+     "p_water",
+     "p_on",
+     "p_hours"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "hay_water_can": [
+   {
+    "args": [
+     "p_water",
+     "p_need"
+    ],
+    "required": [
+     "p_water",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "help_search": [
    {
     "args": [
@@ -15011,6 +15836,175 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "home_answer": [
+   {
+    "args": [
+     "p_person",
+     "p_yes"
+    ],
+    "required": [
+     "p_person",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "home_answers_for": [
+   {
+    "args": [
+     "p_person"
+    ],
+    "required": [
+     "p_person"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "home_calendar_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "home_chore_done": [
+   {
+    "args": [
+     "p_chore"
+    ],
+    "required": [
+     "p_chore"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "home_chore_next": [
+   {
+    "args": [
+     "p_chore"
+    ],
+    "required": [
+     "p_chore"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "home_chore_ok": [
+   {
+    "args": [
+     "p_chore",
+     "p_yes"
+    ],
+    "required": [
+     "p_chore",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "home_date_done": [
+   {
+    "args": [
+     "p_date"
+    ],
+    "required": [
+     "p_date"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "home_date_next": [
+   {
+    "args": [
+     "p_date"
+    ],
+    "required": [
+     "p_date"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "home_due_sync": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "home_invite": [
+   {
+    "args": [
+     "p_place",
+     "p_handle",
+     "p_name",
+     "p_role"
+    ],
+    "required": [
+     "p_place",
+     "p_handle",
+     "p_name",
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "home_mine": [
+   {
+    "args": [
+     "p_person"
+    ],
+    "required": [
+     "p_person"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "home_my_drives": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ride_id",
+     "on_date",
+     "title",
+     "rider",
+     "ask_name"
+    ]
+   }
+  ],
+  "home_people_cap": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "home_role": [
+   {
+    "args": [
+     "p_place"
+    ],
+    "required": [
+     "p_place"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "horse_add_from_registry": [
@@ -16525,6 +17519,50 @@
     "columns": [
      "id"
     ]
+   }
+  ],
+  "land_can": [
+   {
+    "args": [
+     "p_owner",
+     "p_farm",
+     "p_need"
+    ],
+    "required": [
+     "p_owner",
+     "p_farm",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "land_due_sync": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "land_member_by_handle": [
+   {
+    "args": [
+     "p_handle"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "land_row_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "lane1_broadcast_open": [
@@ -20542,6 +21580,94 @@
     ]
    }
   ],
+  "pet_calendar_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "pet_can": [
+   {
+    "args": [
+     "p_pet",
+     "p_need"
+    ],
+    "required": [
+     "p_pet",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "pet_care_done": [
+   {
+    "args": [
+     "p_care"
+    ],
+    "required": [
+     "p_care"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pet_care_log": [
+   {
+    "args": [
+     "p_pet",
+     "p_kind",
+     "p_title",
+     "p_notes"
+    ],
+    "required": [
+     "p_pet",
+     "p_kind",
+     "p_title",
+     "p_notes"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pet_care_next": [
+   {
+    "args": [
+     "p_care",
+     "p_by"
+    ],
+    "required": [
+     "p_care",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pet_sit_start": [
+   {
+    "args": [
+     "p_handle",
+     "p_pets",
+     "p_from",
+     "p_to",
+     "p_house",
+     "p_reach"
+    ],
+    "required": [
+     "p_handle",
+     "p_pets",
+     "p_from",
+     "p_to",
+     "p_house",
+     "p_reach"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "phone_alerts_on": [
    {
     "args": [],
@@ -21717,6 +22843,112 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "ranch_alert_give": [
+   {
+    "args": [
+     "p_alert",
+     "p_to"
+    ],
+    "required": [
+     "p_alert",
+     "p_to"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ranch_alert_handle": [
+   {
+    "args": [
+     "p_alert",
+     "p_note"
+    ],
+    "required": [
+     "p_alert",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ranch_alert_open": [
+   {
+    "args": [
+     "p_device",
+     "p_kind",
+     "p_title",
+     "p_value"
+    ],
+    "required": [
+     "p_device",
+     "p_kind",
+     "p_title",
+     "p_value"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ranch_can": [
+   {
+    "args": [
+     "p_device",
+     "p_need"
+    ],
+    "required": [
+     "p_device",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ranch_gadget_key": [
+   {
+    "args": [
+     "p_device",
+     "p_hash"
+    ],
+    "required": [
+     "p_device",
+     "p_hash"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ranch_gadget_post": [
+   {
+    "args": [
+     "p_hash",
+     "p_value",
+     "p_state"
+    ],
+    "required": [
+     "p_hash",
+     "p_value",
+     "p_state"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ranch_quiet_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "ranch_reading_took": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "reactivate_my_account": [
@@ -23005,6 +24237,86 @@
     "type": "integer"
    }
   ],
+  "safe_agreement_answer": [
+   {
+    "args": [
+     "p_agreement",
+     "p_yes",
+     "p_name"
+    ],
+    "required": [
+     "p_agreement",
+     "p_yes",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "safe_agreement_back": [
+   {
+    "args": [
+     "p_agreement"
+    ],
+    "required": [
+     "p_agreement"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "safe_agreement_send": [
+   {
+    "args": [
+     "p_case",
+     "p_handle",
+     "p_fee",
+     "p_terms"
+    ],
+    "required": [
+     "p_case",
+     "p_handle",
+     "p_fee",
+     "p_terms"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "safe_board_paid": [
+   {
+    "args": [
+     "p_retiree"
+    ],
+    "required": [
+     "p_retiree"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "safe_calendar_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "safe_case_can": [
+   {
+    "args": [
+     "p_case",
+     "p_need"
+    ],
+    "required": [
+     "p_case",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "safe_name": [
    {
     "args": [
@@ -23015,6 +24327,36 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "safe_program_save": [
+   {
+    "args": [
+     "p_id",
+     "p_name",
+     "p_needs",
+     "p_states",
+     "p_what",
+     "p_how",
+     "p_url",
+     "p_source",
+     "p_active",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_name",
+     "p_needs",
+     "p_states",
+     "p_what",
+     "p_how",
+     "p_url",
+     "p_source",
+     "p_active",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "safety_alert_now": [

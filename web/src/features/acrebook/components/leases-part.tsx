@@ -27,8 +27,8 @@ function OneLease({ d, l }: { d: OneParcel; l: Lease }) {
       {l.renew_by && l.status === "active" && !l.renew_done_at && <p className="text-[15px]">Think about renewing by {shortDate(l.renew_by, today)}.</p>}
       {l.terms && <p className="text-[15px] long-text">{l.terms}</p>}
       {now.length > 0 && <RentList rents={now} today={today} out={out} />}
-      {later.length > 0 && <MoreBox title={`Later rent (${later.length})`}><RentList rents={later} today={today} out={out} /></MoreBox>}
-      {paid.length > 0 && <MoreBox title={`Paid rent (${paid.length})`}><RentList rents={paid} today={today} out={out} /></MoreBox>}
+      {later.length > 0 && <MoreBox title="Later rent" count={later.length}><RentList rents={later} today={today} out={out} /></MoreBox>}
+      {paid.length > 0 && <MoreBox title="Paid rent" count={paid.length}><RentList rents={paid} today={today} out={out} /></MoreBox>}
       <MoreBox title="Change this lease"><div className="grid gap-4"><LeaseForm parcel={d.p.id} l={l} today={today} renewDays={rules.renewDays} />
         <SureForm action={removeAcreRow} hidden={{ id: l.id, what: "lease" }} label="Delete this lease and its rent" sure="Tap again to delete it all" /></div></MoreBox>
     </li>

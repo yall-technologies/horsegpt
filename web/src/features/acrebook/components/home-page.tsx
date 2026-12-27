@@ -63,7 +63,7 @@ async function Body() {
         </section>
       )}
       {(h.parcels.length > 0 || h.soon.length > 0) && <Soon h={h} />}
-      {h.archived.length > 0 && <MoreBox title={`Land from before (${h.archived.length})`}><LandList parcels={h.archived} /></MoreBox>}
+      {h.archived.length > 0 && <MoreBox title="Land from before" count={h.archived.length}><LandList parcels={h.archived} /></MoreBox>}
     </div>
   );
 }

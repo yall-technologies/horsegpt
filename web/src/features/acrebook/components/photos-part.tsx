@@ -5,6 +5,7 @@ import { facts } from "@core/forms/show";
 import { DrawLand } from "@core/map/draw-land";
 import { cornersOf } from "@core/map/shape";
 import { MoreBox } from "@core/ui/more-box";
+import { Photo } from "@core/ui/photo";
 import { SureForm } from "@core/ui/sure-form";
 import { removeAcreRow } from "../actions/remove";
 import { savePhoto } from "../actions/save-photo";
@@ -38,8 +39,7 @@ export function PhotosPart({ d }: { d: OneParcel }) {
             const name = x.caption ?? wordOf(PHOTO_KIND, x.kind) ?? "Photo";
             return (
               <li key={x.id} className="grid content-start gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a private link that opens for ten minutes */}
-                {x.url && !PAPER.test(x.file_path) && <img src={x.url} alt={name} loading="lazy" className="h-48 w-full rounded-[10px] object-cover" />}
+                {!PAPER.test(x.file_path) && <Photo src={x.url} alt={name} loading="lazy" className="h-48 w-full rounded-[10px] object-cover" />}
                 <p className="font-semibold long-text">{name}</p>
                 <p className="text-[15px] text-muted">{facts(wordOf(PHOTO_KIND, x.kind) !== name && wordOf(PHOTO_KIND, x.kind), x.taken_on && shortDate(x.taken_on, d.today), x.corners !== null && "On the map")}</p>
                 {x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold underline">Open it</a> : <p className="text-[15px]">It can&apos;t be opened right now.</p>}

@@ -49,7 +49,7 @@ await check("a date that is taken care of moves to next year when it comes every
   await signedIn(p.editor);
   const next = await one("select horsegpt.acre_date_done($1) as d", [every.id]);
   assert(next.d > new Date(), `next is ${next.d}`);
-  assert((await one("select due_on > current_date and due_on <= current_date + 366 and done_at is null and last_done_on = current_date as ok from horsegpt.acrebook_dates where id = $1", [every.id])).ok, "a late yearly date");
+  assert((await one("select due_on > current_date and due_on <= current_date + 366 and done_at is null and last_done_on = (now() at time zone tz)::date as ok from horsegpt.acrebook_dates where id = $1", [every.id])).ok, "a late yearly date");
   await one("select horsegpt.acre_date_done($1)", [early.id]);
   assert((await one("select due_on > current_date + 366 as ok from horsegpt.acrebook_dates where id = $1", [early.id])).ok, "one done early should skip this year's day");
   assert((await one("select horsegpt.acre_date_done($1) as d", [once.id])).d === null, "a one-time date has no next");

@@ -263,8 +263,8 @@ create trigger acrebook_rents_due after insert or update or delete on horsegpt.a
 create function horsegpt.acre_date_done(p_date uuid) returns date language plpgsql volatile security invoker set search_path = '' as $$
 declare v_next date;
 begin
-  update horsegpt.acrebook_dates d set last_done_on = current_date, done_at = case when d.every_year then null else now() end,
-         due_on = case when d.every_year then (d.due_on + make_interval(years => greatest(1, extract(year from age(current_date, d.due_on))::integer + 1)))::date else d.due_on end
+  update horsegpt.acrebook_dates d set last_done_on = (now() at time zone d.tz)::date, done_at = case when d.every_year then null else now() end,
+         due_on = case when d.every_year then (d.due_on + make_interval(years => greatest(1, extract(year from age((now() at time zone d.tz)::date, d.due_on))::integer + 1)))::date else d.due_on end
    where d.id = p_date and d.done_at is null returning case when d.every_year then d.due_on end into v_next;
   if not found then raise exception 'HG_NOT_FOUND: date' using errcode = '22023'; end if;
   return v_next;
@@ -281,7 +281,7 @@ begin
   elsif new.source_table = 'acrebook_leases' then
     update horsegpt.acrebook_leases set renew_done_at = now() where id = new.source_id;
   else
-    update horsegpt.acrebook_rents set paid_on = current_date, paid_cents = coalesce(paid_cents, amount_cents) where id = new.source_id and paid_on is null;
+    update horsegpt.acrebook_rents set paid_on = (now() at time zone tz)::date, paid_cents = coalesce(paid_cents, amount_cents) where id = new.source_id and paid_on is null;
   end if;
   return null;
 end;

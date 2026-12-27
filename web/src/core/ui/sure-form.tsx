@@ -10,7 +10,7 @@ export function SureForm({ action, hidden, label, sure }: {
 }) {
   const [result, run] = useActionState(action, null);
   return (
-    <form action={run} className="inline-grid gap-1">
+    <form action={run} className="inline-grid justify-items-start gap-1 justify-self-start">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <ConfirmButton label={label} confirmLabel={sure} className={buttonClass("ghost", "sm", "text-error")} />
       {result && <p role={result.ok ? "status" : "alert"} className="text-[15px] font-semibold">{result.message}</p>}

@@ -175,6 +175,15 @@ test("a photo is kept and laid on the map, a hay field is put on the land, and t
   await checkA11y(page, "acre-measure");
   await fits(page);
   await shot(page, "acre-measure");
+
+  // The same screens in Spanish.
+  await page.context().addCookies([{ name: "hg_lang", value: "es", url: new URL(page.url()).origin }]);
+  await open(page, `/acres/${id}`);
+  for (const words of ["Rentas y pagos", "Impuestos y otras fechas", "Cuánto vale", "Fotos y documentos"]) await expect(page.getByRole("heading", { name: words })).toBeVisible();
+  await expect(page.locator("summary", { hasText: "Cambiar este terreno" })).toBeVisible();
+  await shot(page, "acre-es");
+  await open(page, "/hay");
+  await expect(page.getByRole("heading", { name: "Heno disponible" })).toBeVisible();
 });
 
 test("a farm's helper sees the land and not its money, a stranger sees nothing, and the Admin switch closes it", async ({ browser }) => {
