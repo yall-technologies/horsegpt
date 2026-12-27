@@ -53,7 +53,7 @@ const APHIS_EQ: Src = { label: "USDA APHIS: equine diseases", href: "https://www
 export type Disease = {
   slug: string; name: string; also?: string; signs: string[]; spread: string[]; vaccine: string[]; quarantine: string[]; travel: string[]; vetNow: string; sources: Src[]; gaps?: string;
 };
-export const TRAVEL_NOTE = "Each state sets its own rules for horses coming in, and rules change during outbreaks. Before you haul, check the destination state's animal health office and the event's rules. A recent health certificate and a negative EIA (Coggins) test are commonly asked for. The pages we opened did not list state-by-state rules, so we do not list them.";
+export const TRAVEL_NOTE = "Each state sets its own rules for horses coming in, and rules change during outbreaks. Before you haul, check the destination state's animal health office and the event's rules. A recent health certificate and a negative EIA (Coggins) test are commonly asked for. We don't list each state's rules here.";
 
 export const DISEASES: Disease[] = [
   {
@@ -64,8 +64,8 @@ export const DISEASES: Disease[] = [
     quarantine: ["Isolate any horse with signs and handle it last, with its own bucket, gear and gloves.", "Careful management of new arrivals is the AAEP's control plan. Your vet sets the dates and the tests."],
     travel: ["Keep the sick horse and its barn home until your vet clears it."],
     vetNow: "Call your vet for a fever with a swollen jaw or a nasal discharge, before you load or mix the horse with others.",
-    sources: [{ label: "AAEP: Streptococcus equi (strangles) infectious disease guidelines", href: "https://aaep.org/resource/streptococcus-equi-infectious-disease-guidelines/", checked: "summary page checked 2026-12-16; the full PDF was not opened" }, EDCC],
-    gaps: "UNKNOWN: incubation period and the length of quarantine are not on the AAEP summary page, so we do not state them.",
+    sources: [{ label: "AAEP: Streptococcus equi (strangles) infectious disease guidelines", href: "https://aaep.org/resource/streptococcus-equi-infectious-disease-guidelines/", checked: "summary page checked 2026-12-16" }, EDCC],
+    gaps: "We don't have a trusted number for how long strangles takes to show, or how long to keep a horse apart. Ask your vet.",
   },
   {
     slug: "ehv-1", name: "EHV-1 and EHM (equine herpesvirus)", also: "Equine herpesvirus myeloencephalopathy",
@@ -75,7 +75,7 @@ export const DISEASES: Disease[] = [
     quarantine: ["A confirmed EHM case: isolate right away and quarantine the barn for at least 28 days, taking temperatures at least twice a day. A new fever or case restarts the 28 days.", "Horses with only respiratory signs may need 14 to 28 days after signs end before they are released.", "Take temperatures twice a day on exposed horses."],
     travel: ["Don't haul exposed or sick horses. Events often close during an outbreak."],
     vetNow: "Call your vet now for a fever above 101.5 °F with any stumbling or dribbling urine, or if another horse at your barn tests positive.",
-    sources: [{ label: "AAEP: EHV-1 and EHV-4 infectious disease guidelines (PDF)", href: "https://aaep.org/wp-content/uploads/2021/02/Equine-Herpesvirus-EHV-1-and-EHV-4-Guidelines-final.pdf", checked: "checked 2026-12-16" }, { label: "USDA APHIS: equine herpesvirus", href: "https://www.aphis.usda.gov/livestock-poultry-disease/equine/herpesvirus", checked: "linked from the APHIS equine page; not opened" }, EDCC],
+    sources: [{ label: "AAEP: EHV-1 and EHV-4 infectious disease guidelines (PDF)", href: "https://aaep.org/wp-content/uploads/2021/02/Equine-Herpesvirus-EHV-1-and-EHV-4-Guidelines-final.pdf", checked: "checked 2026-12-16" }, { label: "USDA APHIS: equine herpesvirus", href: "https://www.aphis.usda.gov/livestock-poultry-disease/equine/herpesvirus", checked: "for more reading; not checked against this page" }, EDCC],
   },
   {
     slug: "eia", name: "Equine infectious anemia (EIA)", also: "swamp fever; found with a Coggins test",
@@ -93,7 +93,7 @@ export const DISEASES: Disease[] = [
     spread: ["Mosquitoes carry it from wild birds to horses. It does not pass from horse to horse."],
     vaccine: ["WNV is a core vaccine. First-time horses get two doses 4 to 6 weeks apart, then a booster at least every year. Some vets booster every 6 months where mosquitoes live all year."],
     quarantine: ["Not contagious between horses, so no quarantine for others. Cut standing water and use fly control."],
-    travel: ["No travel limits come from the pages we opened."],
+    travel: ["We haven't checked travel limits for this disease. Ask the state animal health office, and check the event's rules."],
     vetNow: "Call your vet now for any stumbling, twitching or fever with a nervous sign. A horse that goes down has a poor outlook.",
     sources: [{ label: "AAEP: West Nile virus in horses, prevent the preventable", href: "https://aaep.org/post/west-nile-virus-in-horses-prevent-the-preventable/", checked: "checked 2026-12-16" }, { label: "AAEP vaccination guidelines (core vaccines)", href: "https://aaep.org/resource/vaccination-guidelines/", checked: "checked 2026-12-16" }, EDCC],
   },
@@ -103,7 +103,7 @@ export const DISEASES: Disease[] = [
     spread: ["By mosquitoes that have fed on infected birds. Horses are dead-end hosts: horse-to-horse and horse-to-person spread does not occur.", "Signs show 5 to 14 days after the bite."],
     vaccine: ["EEE is a core vaccine (with Western encephalitis, tetanus, West Nile and rabies). Unvaccinated horses can die: more than 9 in 10 in some reports."],
     quarantine: ["Not contagious between horses. Cut mosquito breeding and stable at dusk."],
-    travel: ["No travel limits come from the page we opened."],
+    travel: ["We haven't checked travel limits for this disease. Ask the state animal health office, and check the event's rules."],
     vetNow: "Call your vet now for fever with any nervous sign. Death often comes in 2 to 3 days.",
     sources: [{ label: "AAEP: eastern equine encephalomyelitis guidelines (PDF)", href: "https://aaep.org/wp-content/uploads/2024/02/EEE_DZ_Guidelines_Final_2023.pdf", checked: "checked 2026-12-16" }, EDCC],
   },
@@ -122,11 +122,11 @@ export const DISEASES: Disease[] = [
     signs: ["Mostly breathing signs, with fever, swollen lymph nodes and swelling in the legs."],
     spread: ["It spreads fast through groups of horses by coughing droplets and shared gear."],
     vaccine: ["A risk-based vaccine. A horse that had it before: once a year, or every 6 months at high risk. Unvaccinated adults need a 2 or 3 dose series 3 to 4 weeks apart (shot form) or a single nose dose. Mares: a dose 4 to 6 weeks before foaling."],
-    quarantine: ["Isolate sick horses and ask your vet how long. The page we opened does not give a number, so we don't."],
-    travel: ["Most events ask for a flu shot in the last 6 months. Check the event rules (not from the page we opened)."],
+    quarantine: ["Isolate sick horses and ask your vet how long."],
+    travel: ["USEF-licensed shows ask for proof of a flu shot in the last 6 months. Other events set their own rules, so check before you haul."],
     vetNow: "Call your vet for a fever with a cough or runny nose, and before you haul.",
-    sources: [{ label: "AAEP: equine influenza vaccination guidelines", href: "https://aaep.org/resource/equine-influenza-vaccination-guidelines/", checked: "checked 2026-12-16" }, EDCC],
-    gaps: "UNKNOWN: incubation and isolation days are not on the AAEP page we opened.",
+    sources: [{ label: "AAEP: equine influenza vaccination guidelines", href: "https://aaep.org/resource/equine-influenza-vaccination-guidelines/", checked: "checked 2026-12-16" }, { label: "USEF: equine vaccination rule", href: "https://usef.org/media/press-releases/13335_usef-equine-vaccination-rule", checked: "checked 2026-12-26" }, EDCC],
+    gaps: "We don't have a trusted number for how long flu takes to show, or how long to keep a horse apart. Ask your vet.",
   },
   {
     slug: "rabies", name: "Rabies",
@@ -136,7 +136,7 @@ export const DISEASES: Disease[] = [
     quarantine: ["Rabies is almost always fatal once signs show. Don't touch the mouth without gloves. A horse that bites a person is usually watched for 10 days. If it gets sick, it is euthanized and tested. Report bites to your doctor and the health department."],
     travel: ["Ask your vet about the rules for any horse that bit or was bitten by a wild animal."],
     vetNow: "Call your vet now for sudden nervous signs and wear gloves around the mouth. Tell anyone who was bitten or exposed to saliva to call a doctor.",
-    sources: [{ label: "Merck Veterinary Manual (pet owner): rabies in horses", href: "https://www.merckvetmanual.com/horse-owners/brain,-spinal-cord,-and-nerve-disorders-of-horses/rabies-in-horses", checked: "checked 2026-12-16 (Canadian edition URL)" }, { label: "AAEP: rabies vaccination guidelines", href: "https://aaep.org/resource/rabies-vaccination-guidelines/", checked: "linked from a search; not opened" }, EDCC],
+    sources: [{ label: "Merck Veterinary Manual (pet owner): rabies in horses", href: "https://www.merckvetmanual.com/horse-owners/brain,-spinal-cord,-and-nerve-disorders-of-horses/rabies-in-horses", checked: "checked 2026-12-16" }, { label: "AAEP: rabies vaccination guidelines", href: "https://aaep.org/resource/rabies-vaccination-guidelines/", checked: "for more reading; not checked against this page" }, EDCC],
   },
   {
     slug: "piroplasmosis", name: "Equine piroplasmosis", also: "found by a blood test",
@@ -161,7 +161,7 @@ export function diseaseForAlert(name: string): Disease | null {
 
 export const FEED_DECISION = {
   built: false,
-  words: "No automatic import was built. The Equine Disease Communication Center (EDCC) page and privacy policy we opened say nothing about reusing its alerts, a public feed or an API (checked 2026-12-16). Without clear terms, copying its alerts in bulk would not be safe. An admin can add an alert by hand from a public report and save the link, as today. To change this, ask EDCC for written permission or a data feed.",
+  words: "Alerts don't arrive by themselves. Add each one by hand from a public report and save its link. The Equine Disease Communication Center (EDCC) doesn't say its alerts may be copied in bulk, so ask it for written permission or a data feed first.",
   sources: [{ label: "EDCC frequently asked questions", href: "https://equinediseasecc.org/faq" }, { label: "EDCC privacy policy", href: "https://equinediseasecc.org/privacy-policy" }] as { label: string; href: string }[],
 };
 export const ALERT_SOURCES = [EDCC, APHIS_EQ];

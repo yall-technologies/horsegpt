@@ -26,7 +26,7 @@ export const TOPICS_A: FirstAidTopic[] = [
     ],
     tellVet: ["Your name, the barn address and a phone that will be answered.", "Which horse, its age and what it normally weighs.", "What you see, when it began, and the numbers: temperature, pulse, breathing, gum color.", "What your horse ate and when, and any medicine given."],
     sources: [UMN, UF, PENN_COLIC, AAEP],
-    sourceNote: "The red flags come from the University of Minnesota, University of Florida and Penn Vet pages we opened.",
+    sourceNote: "The red flags come from the University of Minnesota, University of Florida and Penn Vet pages.",
   },
   {
     slug: "colic", title: "Colic", short: "Belly pain can turn serious fast. Know the signs and what to do first.", icon: "alert",
