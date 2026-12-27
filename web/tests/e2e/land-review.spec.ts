@@ -42,10 +42,10 @@ test("someone who saw a teen's lost pet is sent to the linked parent, and told w
   await open(page, `/pets/${pet}`);
   await expect(page.getByText("Sample creek road")).toBeVisible();
   await expect(page.getByText("Its owner can't get messages from you here.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /you've seen it/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Tell the owner/ })).toHaveCount(0);
   await link(parent.id, teen.id);
   await open(page, `/pets/${pet}`);
-  const tell = page.getByRole("link", { name: "Tell the owner's parent you've seen it" });
+  const tell = page.getByRole("link", { name: "Tell the owner's parent" });
   await expect(tell).toHaveAttribute("href", `/messages/new?to=${parent.id}`);
   await checkA11y(page, "pets-lost-teen");
   await fits(page);

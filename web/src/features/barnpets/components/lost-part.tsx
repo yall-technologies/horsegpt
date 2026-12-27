@@ -32,7 +32,7 @@ export function LostPart({ one }: { one: OnePet }) {
       <p className="font-semibold long-text">{facts(p.lost_place, p.lost_state)}</p>
       {p.lost_at && <p><span>Lost since</span> <Day on={ymdIn(p.lost_at, tz)} today={today} /></p>}
       {p.lost_note && <p className="whitespace-pre-line long-text">{p.lost_note}</p>}
-      {tell && <ButtonLink href={`/messages/new?to=${tell.user_id}`} variant="primary" icon="envelope" className="justify-self-start">{tell.is_parent ? "Tell the owner's parent you've seen it" : "Tell the owner you've seen it"}</ButtonLink>}
+      {tell && <ButtonLink href={`/messages/new?to=${tell.user_id}`} variant="primary" icon="envelope" className="justify-self-start">{tell.is_parent ? "Tell the owner's parent" : "Tell the owner you've seen it"}</ButtonLink>}
       {!mine && !tell && <p>Its owner can&apos;t get messages from you here.</p>}
       {mayEdit && <ActionForm action={lostOrFound} submit="It's home" hidden={{ id: p.id, found: "1" }} />}
     </section>
