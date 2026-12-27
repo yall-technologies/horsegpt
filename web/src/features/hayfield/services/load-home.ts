@@ -1,5 +1,6 @@
 import "server-only";
 import { addDays, todayIn } from "@/lib/care-dates";
+import { landRights } from "@/lib/data/land-rights";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
@@ -10,7 +11,7 @@ import { loadRules } from "./load-rules";
 
 /** Everything the HayField home shows: fields with what they can be used for, jobs still to do, hay on hand and the next water turns. */
 export async function loadHome() {
-  const [{ sb, userId }, tz, rules] = await Promise.all([db(), getTz(), loadRules()]);
+  const [{ sb, userId }, tz, rules, rights] = await Promise.all([db(), getTz(), loadRules(), landRights()]);
   const today = todayIn(tz);
   if (!userId) return null;
   const [fields, jobs, grazing, lots, waters] = await Promise.all([
@@ -23,6 +24,7 @@ export async function loadHome() {
   const states = new Map(fields.rows.map((f) => [f.id, fieldState(grazing.rows.filter((g) => g.field_id === f.id), jobs.rows.filter((j) => j.field_id === f.id), f.rest_days ?? rules.restDays, today, addDays)]));
   return {
     today, rules, fields: fields.rows, states, todo: jobs.rows.filter((j) => !j.done_on), lots: lots.rows, waters: waters.rows,
+    mayEdit: new Set(fields.rows.filter(rights.may).map((f) => f.id)),
     failed: [fields, jobs, grazing, lots, waters].some((r) => r.state === "error"),
   };
 }

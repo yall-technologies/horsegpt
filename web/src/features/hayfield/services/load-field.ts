@@ -1,5 +1,6 @@
 import "server-only";
 import { addDays, todayIn } from "@/lib/care-dates";
+import { landRights } from "@/lib/data/land-rights";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
@@ -12,7 +13,7 @@ import { loadRules } from "./load-rules";
 /** One field with its work, its grazing and the hay it made. Null when it isn't there or isn't the member's to see. */
 export async function loadField(id: string) {
   if (!isUuid(id)) return null;
-  const [{ sb }, tz, rules] = await Promise.all([db(), getTz(), loadRules()]);
+  const [{ sb }, tz, rules, rights] = await Promise.all([db(), getTz(), loadRules(), landRights()]);
   const today = todayIn(tz);
   const [field, jobs, grazing, lots] = await Promise.all([
     loadRows<Field>(sb.from("hayfield_fields").select(COLS.field).eq("id", id).limit(1)),
@@ -23,7 +24,7 @@ export async function loadField(id: string) {
   const f = field.rows[0];
   if (!f) return null;
   return {
-    f, today, rules, jobs: jobs.rows, grazing: grazing.rows, lots: lots.rows,
+    f, mayEdit: rights.may(f), today, rules, jobs: jobs.rows, grazing: grazing.rows, lots: lots.rows,
     state: fieldState(grazing.rows, jobs.rows, f.rest_days ?? rules.restDays, today, addDays),
     failed: [jobs, grazing, lots].some((r) => r.state === "error"),
   };

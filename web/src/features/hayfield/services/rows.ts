@@ -19,7 +19,7 @@ export type HayLot = {
   feed_value: number | null; stored_at: string | null; inventory_item_id: string | null; notes: string | null; gone_on: string | null; gone_how: string | null;
 };
 export type Water = {
-  id: string; farm_id: string | null; field_id: string | null; name: string; kind: string; right_number: string | null; reading_unit: string | null;
+  id: string; owner_id: string; farm_id: string | null; field_id: string | null; name: string; kind: string; right_number: string | null; reading_unit: string | null;
   turn_every_days: number | null; next_turn_on: string | null; turn_hours: number | null; notes: string | null;
 };
 export type WaterLog = { id: string; water_id: string; on_date: string; reading: number | null; hours: number | null; notes: string | null };
@@ -28,6 +28,6 @@ export const COLS = {
   job: "id,field_id,kind,title,planned_on,done_on,product,label_number,rate,amount,unit,acres,expense_id,keep_off_until,hay_wait_until,who_did_it,notes",
   grazing: "id,field_id,group_name,animal_kind,head,average_lb,in_on,out_on,grass_in,grass_out,notes",
   lot: "id,owner_id,farm_id,field_id,lot_label,status,tons,cutting_no,cut_on,baled_on,bales,bale_lb,bale_kind,moisture_pct,test_on,test_lab,protein_pct,adf_pct,ndf_pct,sugar_starch_pct,feed_value,stored_at,inventory_item_id,notes,gone_on,gone_how",
-  water: "id,farm_id,field_id,name,kind,right_number,reading_unit,turn_every_days,next_turn_on,turn_hours,notes",
+  water: "id,owner_id,farm_id,field_id,name,kind,right_number,reading_unit,turn_every_days,next_turn_on,turn_hours,notes",
   log: "id,water_id,on_date,reading,hours,notes",
 } as const;

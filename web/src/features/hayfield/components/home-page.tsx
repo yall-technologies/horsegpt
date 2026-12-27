@@ -44,7 +44,7 @@ async function Body() {
       <div><PageHeader title="HayField" sub="Your fields, the work on them, grazing, hay and water." action={<ButtonLink href="/hay/fields/new" variant="primary" icon="plus">Add a field</ButtonLink>} /><HayTabs current="fields" /></div>
       {h.failed && <p role="alert" className="error-box">Part of this page didn&apos;t load. Reload to try again.</p>}
       {h.fields.length === 0 ? <EmptyState icon="sun" title="No fields yet" body="Add a hay field or a pasture. Draw it on the map and the acres fill in." action={{ label: "Add your first field", href: "/hay/fields/new" }} /> : <Fields h={h} />}
-      {h.todo.length > 0 && <section className="grid gap-3" aria-labelledby="todo"><h2 id="todo">Work coming up</h2><JobList jobs={h.todo.slice(0, LIST.shownJobs)} today={h.today} fieldNames={names} /></section>}
+      {h.todo.length > 0 && <section className="grid gap-3" aria-labelledby="todo"><h2 id="todo">Work coming up</h2><JobList jobs={h.todo.slice(0, LIST.shownJobs)} mayEdit={(j) => h.mayEdit.has(j.field_id)} today={h.today} fieldNames={names} /></section>}
       {h.waters.length > 0 && (
         <section className="grid gap-2" aria-labelledby="turns"><h2 id="turns">Next water turns</h2>
           <ul className="grid gap-1">{h.waters.map((w) => <li key={w.id}><Link href="/hay/water" className="inline-flex min-h-12 items-center underline long-text">{w.name}: {dueWords(w.next_turn_on ?? h.today, h.today)}</Link></li>)}</ul>

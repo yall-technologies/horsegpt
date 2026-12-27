@@ -58,7 +58,7 @@ export function LandMap({ shapes, pins = [], photos = [], label }: { shapes: Lan
   const flip = () => { const next = !above; setAbove(next); if (live.current) showAbove(live.current, next); };
   return (
     <div className="grid gap-2">
-      <div ref={box} role="region" aria-label={label} className="h-[52vh] min-h-[320px] w-full overflow-hidden rounded-[16px] border border-line" />
+      <div ref={box} role="region" aria-label={label} className="relative h-[52vh] min-h-[320px] w-full overflow-hidden rounded-[16px] border border-line" />
       <Button size="sm" icon="image" className="justify-self-start" aria-pressed={above} onClick={flip}>{above ? "Show the street map" : "Show the photo from above"}</Button>
       {failed && <p role="alert" className="text-[15px] text-muted">The map couldn&apos;t load. The list on this page still works.</p>}
     </div>

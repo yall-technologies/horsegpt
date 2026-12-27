@@ -293,6 +293,37 @@ create trigger hayfield_jobs_due after insert or update or delete on horsegpt.ha
 
 create trigger hayfield_waters_due after insert or update or delete on horsegpt.hayfield_waters for each row execute function horsegpt.land_due_sync('name', 'next_turn_on', '', 'barn', 'shared', 'Water turn:');
 
+-- A job is under the same farm as its field, so the farm's team sees it on their calendar.
+
+create function horsegpt.hay_job_farm() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  select f.farm_id into new.farm_id from horsegpt.hayfield_fields f where f.id = new.field_id;
+  return new;
+end;
+$$;
+revoke all on function horsegpt.hay_job_farm() from public, anon, authenticated;
+
+create trigger hayfield_jobs_farm before insert or update on horsegpt.hayfield_jobs for each row execute function horsegpt.hay_job_farm();
+
+create function horsegpt.hay_field_moved() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update horsegpt.hayfield_jobs set farm_id = new.farm_id where field_id = new.id;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.hay_field_moved() from public, anon, authenticated;
+
+create trigger hayfield_fields_moved after update of farm_id on horsegpt.hayfield_fields for each row when (old.farm_id is distinct from new.farm_id) execute function horsegpt.hay_field_moved();
+
+-- Turns keep their rotation: the next one is the first turn day after the day that was run, however late that was.
+
+create function horsegpt.hay_next_turn(p_due date, p_every integer, p_on date) returns date language sql immutable set search_path = '' as $$
+  select case when p_every is null then null when p_due is null then p_on + p_every
+              else p_due + p_every * greatest(1, ceil((p_on - p_due + 1)::numeric / p_every)::integer) end;
+$$;
+revoke all on function horsegpt.hay_next_turn(date, integer, date) from public, anon, authenticated;
+grant execute on function horsegpt.hay_next_turn(date, integer, date) to authenticated, service_role;
+
 -- A water turn that was run goes in the log and the next one is dated.
 
 create function horsegpt.hay_turn_done(p_water uuid, p_on date, p_hours numeric) returns date language plpgsql volatile security invoker set search_path = '' as $$
@@ -301,7 +332,7 @@ begin
   select * into w from horsegpt.hayfield_waters where id = p_water;
   if not found then raise exception 'HG_NOT_FOUND: water' using errcode = '22023'; end if;
   insert into horsegpt.hayfield_water_logs (water_id, on_date, hours) values (w.id, coalesce(p_on, current_date), coalesce(p_hours, w.turn_hours));
-  v_next := case when w.turn_every_days is null then null else greatest(coalesce(w.next_turn_on, p_on, current_date), coalesce(p_on, current_date) - w.turn_every_days + 1) + w.turn_every_days end;
+  v_next := horsegpt.hay_next_turn(w.next_turn_on, w.turn_every_days, coalesce(p_on, current_date));
   update horsegpt.hayfield_waters set next_turn_on = v_next where id = w.id;
   return v_next;
 end;
@@ -316,7 +347,7 @@ begin
     update horsegpt.hayfield_jobs set done_on = current_date where id = new.source_id and done_on is null;
   else
     insert into horsegpt.hayfield_water_logs (owner_id, water_id, on_date, hours) select coalesce(new.done_by, w.owner_id), w.id, current_date, w.turn_hours from horsegpt.hayfield_waters w where w.id = new.source_id;
-    update horsegpt.hayfield_waters set next_turn_on = case when turn_every_days is null then null else current_date + turn_every_days end where id = new.source_id;
+    update horsegpt.hayfield_waters set next_turn_on = horsegpt.hay_next_turn(next_turn_on, turn_every_days, current_date) where id = new.source_id;
   end if;
   return null;
 end;

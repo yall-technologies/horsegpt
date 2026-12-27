@@ -19,12 +19,12 @@ import { loadHay } from "../services/load-hay";
 import type { HayLot } from "../services/rows";
 import { HayForm } from "./hay-form";
 import { HayTabs } from "./hay-tabs";
-import { MoreBox } from "./more-box";
+import { MoreBox } from "@core/ui/more-box";
 
 export const hayMetadata: Metadata = { title: "Hay" };
 const tonsWords = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })} tons`;
 
-function Lot({ l, fields, today, wetPct }: { l: HayLot; fields: FieldName[]; today: string; wetPct: number }) {
+function Lot({ l, fields, today, wetPct }: { l: HayLot & { mayEdit: boolean; mine: boolean }; fields: FieldName[]; today: string; wetPct: number }) {
   const tons = lotTons(l), wet = l.moisture_pct !== null && Number(l.moisture_pct) > wetPct && !l.gone_on;
   const lab = facts(l.protein_pct !== null && `Protein ${l.protein_pct}%`, l.adf_pct !== null && `ADF ${l.adf_pct}%`, l.ndf_pct !== null && `NDF ${l.ndf_pct}%`, l.sugar_starch_pct !== null && `Sugar and starch ${l.sugar_starch_pct}%`, l.feed_value !== null && `Feed value ${l.feed_value}`);
   return (
@@ -36,9 +36,9 @@ function Lot({ l, fields, today, wetPct }: { l: HayLot; fields: FieldName[]; tod
       {lab ? <p className="text-[15px]">{lab}{l.test_lab ? `. Tested by ${l.test_lab}` : ""}{l.test_on ? `, ${shortDate(l.test_on, today)}` : ""}</p> : null}
       {l.notes && <p className="text-[15px] long-text">{l.notes}</p>}
       {l.inventory_item_id && <p><Link href="/barn/stock" className="inline-flex min-h-12 items-center underline">Counted down in Feed and supplies</Link></p>}
-      {!l.gone_on && l.status === "stored" && !l.inventory_item_id && l.bales ? <ActionForm action={hayToFeedRoom} hidden={{ id: l.id }} submit="Put it in Feed and supplies" variant="secondary" /> : null}
-      <MoreBox title="Change this hay"><HayForm l={l} fields={fields} /></MoreBox>
-      {!l.gone_on && l.status === "stored" && (
+      {l.mayEdit && !l.gone_on && l.status === "stored" && !l.inventory_item_id && l.bales ? <ActionForm action={hayToFeedRoom} hidden={{ id: l.id }} submit="Put it in Feed and supplies" variant="secondary" /> : null}
+      {l.mayEdit && <MoreBox title="Change this hay"><HayForm l={l} fields={fields} /></MoreBox>}
+      {l.mayEdit && !l.gone_on && l.status === "stored" && (
         <MoreBox title="It's all gone">
           <ActionForm action={hayGone} hidden={{ id: l.id }} submit="Take it off the total">
             <Box label="What happened to it" htmlFor={`how-${l.id}`}><Select id={`how-${l.id}`} name="gone_how">{Object.entries(GONE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Select></Box>
@@ -46,7 +46,7 @@ function Lot({ l, fields, today, wetPct }: { l: HayLot; fields: FieldName[]; tod
           </ActionForm>
         </MoreBox>
       )}
-      <SureForm action={removeHayRow} hidden={{ id: l.id, what: "hay" }} label="Remove" sure="Tap again to remove" />
+      {l.mine && <SureForm action={removeHayRow} hidden={{ id: l.id, what: "hay" }} label="Remove" sure="Tap again to remove" />}
     </li>
   );
 }

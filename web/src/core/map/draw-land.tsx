@@ -62,7 +62,7 @@ export function DrawLand({ name, start = [], near = [], closed = true, label }: 
   return (
     <div className="grid gap-2">
       {name && <input type="hidden" name={name} value={corners.length >= MIN_CORNERS ? JSON.stringify({ corners }) : ""} />}
-      <div ref={box} role="application" aria-label={label} className="h-[52vh] min-h-[320px] w-full overflow-hidden rounded-[16px] border border-line" />
+      <div ref={box} role="application" aria-label={label} className="relative h-[52vh] min-h-[320px] w-full overflow-hidden rounded-[16px] border border-line" />
       <p role="status" className="font-semibold">{size}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" icon="retry" disabled={!corners.length} onClick={() => setCorners((c) => c.slice(0, -1))}>Take back last corner</Button>

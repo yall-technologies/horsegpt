@@ -17,7 +17,7 @@ import type { FieldName } from "../services/field-names";
 import { loadWater } from "../services/load-water";
 import type { Water, WaterLog } from "../services/rows";
 import { HayTabs } from "./hay-tabs";
-import { MoreBox } from "./more-box";
+import { MoreBox } from "@core/ui/more-box";
 
 export const waterMetadata: Metadata = { title: "Water" };
 
@@ -40,13 +40,13 @@ function WaterForm({ w, fields }: { w?: Water; fields: FieldName[] }) {
     </ActionForm>
   );
 }
-function One({ w, logs, fields, today }: { w: Water; logs: WaterLog[]; fields: FieldName[]; today: string }) {
+function One({ w, logs, fields, today }: { w: Water & { mayEdit: boolean }; logs: WaterLog[]; fields: FieldName[]; today: string }) {
   return (
     <li className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
       <p className="text-[17px] font-semibold long-text">{w.name}</p>
       <p className="text-[15px] text-muted long-text">{facts(WATER_KIND[w.kind as keyof typeof WATER_KIND], fields.find((f) => f.id === w.field_id)?.name, w.right_number && `Right ${w.right_number}`, w.turn_every_days && `Every ${w.turn_every_days} days`)}</p>
       {w.next_turn_on && <p>Next turn: {dueWords(w.next_turn_on, today)}</p>}
-      <MoreBox title="A turn was run">
+      {w.mayEdit && <><MoreBox title="A turn was run">
         <ActionForm action={runTurn} hidden={{ id: w.id }} submit="Save turn">
           <Box label="Day" htmlFor={`t-on-${w.id}`}><TextInput id={`t-on-${w.id}`} type="date" name="on" defaultValue={today} /></Box>
           <Box label="Hours" htmlFor={`t-h-${w.id}`} hint={w.turn_hours ? `Blank uses ${w.turn_hours}.` : undefined}><TextInput id={`t-h-${w.id}`} name="hours" inputMode="decimal" /></Box>
@@ -57,16 +57,16 @@ function One({ w, logs, fields, today }: { w: Water; logs: WaterLog[]; fields: F
           <Box label={w.reading_unit ? `Reading in ${w.reading_unit}` : "Reading"} htmlFor={`r-${w.id}`}><TextInput id={`r-${w.id}`} name="reading" inputMode="decimal" required /></Box>
           <Box label="Day" htmlFor={`r-on-${w.id}`}><TextInput id={`r-on-${w.id}`} type="date" name="on" defaultValue={today} /></Box>
         </ActionForm>
-      </MoreBox>
+      </MoreBox></>}
       {logs.length > 0 && (
         <MoreBox title={`Log (${logs.length})`}>
           <ul className="grid gap-2">{logs.slice(0, LIST.logs).map((g) => (
             <li key={g.id} className="flex flex-wrap items-center gap-3"><span>{shortDate(g.on_date, today)}: {facts(g.reading !== null && `${Number(g.reading).toLocaleString("en-US")} ${w.reading_unit ?? ""}`.trim(), g.hours !== null && `${g.hours} hours`, g.notes) || "Turn run"}</span>
-              <SureForm action={removeHayRow} hidden={{ id: g.id, what: "log" }} label="Remove" sure="Tap again to remove" /></li>
+              {w.mayEdit && <SureForm action={removeHayRow} hidden={{ id: g.id, what: "log" }} label="Remove" sure="Tap again to remove" />}</li>
           ))}</ul>
         </MoreBox>
       )}
-      <MoreBox title="Change this water"><div className="grid gap-4"><WaterForm w={w} fields={fields} /><SureForm action={removeHayRow} hidden={{ id: w.id, what: "water" }} label="Delete this water and its log" sure="Tap again to delete it all" /></div></MoreBox>
+      {w.mayEdit && <MoreBox title="Change this water"><div className="grid gap-4"><WaterForm w={w} fields={fields} /><SureForm action={removeHayRow} hidden={{ id: w.id, what: "water" }} label="Delete this water and its log" sure="Tap again to delete it all" /></div></MoreBox>}
     </li>
   );
 }

@@ -8,10 +8,10 @@ import { finishJob } from "../actions/finish-job";
 import { removeHayRow } from "../actions/remove";
 import { JOB_KIND } from "../config/limits";
 import type { Job } from "../services/rows";
-import { MoreBox } from "./more-box";
+import { MoreBox } from "@core/ui/more-box";
 
 const kindOf = (j: Job) => JOB_KIND[j.kind as keyof typeof JOB_KIND] ?? "Job";
-export function JobList({ jobs, today, fieldNames }: { jobs: Job[]; today: string; fieldNames?: Map<string, string> }) {
+export function JobList({ jobs, today, mayEdit, fieldNames }: { jobs: Job[]; today: string; mayEdit: (j: Job) => boolean; fieldNames?: Map<string, string> }) {
   return (
     <ul className="grid gap-3">
       {jobs.map((j) => (
@@ -24,7 +24,7 @@ export function JobList({ jobs, today, fieldNames }: { jobs: Job[]; today: strin
           {j.keep_off_until && <p className="text-[15px]">Keep animals off until {shortDate(j.keep_off_until, today)}.</p>}
           {j.hay_wait_until && <p className="text-[15px]">Don&apos;t cut for hay until {shortDate(j.hay_wait_until, today)}.</p>}
           {j.notes && <p className="text-[15px] long-text">{j.notes}</p>}
-          {!j.done_on && (
+          {!j.done_on && mayEdit(j) && (
             <MoreBox title="Mark done">
               <ActionForm action={finishJob} submit="Done" hidden={{ id: j.id }}>
                 <Box label="Day" htmlFor={`on-${j.id}`}><TextInput id={`on-${j.id}`} type="date" name="on" defaultValue={today} /></Box>
@@ -33,7 +33,7 @@ export function JobList({ jobs, today, fieldNames }: { jobs: Job[]; today: strin
               </ActionForm>
             </MoreBox>
           )}
-          <SureForm action={removeHayRow} hidden={{ id: j.id, what: "job" }} label="Remove" sure="Tap again to remove" />
+          {mayEdit(j) && <SureForm action={removeHayRow} hidden={{ id: j.id, what: "job" }} label="Remove" sure="Tap again to remove" />}
         </li>
       ))}
     </ul>
