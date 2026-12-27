@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { todayIn } from "@/lib/care-dates";
 import { Badge } from "@core/ui/badge";
 import type { League } from "../data/leagues";
 import { GAMES, LEAGUE_PHASES, leaguePhase } from "../domain/league";
 import { KINDS, datesWords } from "../domain/league-words";
 
 /** One league, fan club or watch party in a list. */
-export function LeagueCard({ league: l, today }: { league: League; today: string }) {
-  const phase = LEAGUE_PHASES[leaguePhase(l, today)];
+export function LeagueCard({ league: l }: { league: League }) {
+  const phase = LEAGUE_PHASES[leaguePhase(l, todayIn(l.tz))];
   const facts = [KINDS[l.kind], l.game && GAMES[l.game].name, datesWords(l), `${l.members} ${l.members === 1 ? "member" : "members"}`].filter(Boolean).join(" · ");
   return (
     <li>

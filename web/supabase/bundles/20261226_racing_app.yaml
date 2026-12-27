@@ -1,5 +1,5 @@
 # The Racing app: race picks and fan games, for fun and points only. No money, no odds, no links to betting.
-# Five change files, run in this order before the code of this branch. No saved data is removed or changed.
+# Six change files, run in this order before the code of this branch. No saved data is removed or changed.
 # The numbers are taken fresh just before this app's pull request, because the pipeline refuses older ones.
 bundle: 20261226_racing_app
 branch: claude/project-thread-ozjhvi
@@ -20,4 +20,7 @@ apply_in_order:
   - file: migrations/20261226040400_horsegpt_race_ai_lookups.sql
     does: Adds one row that lets the AI read races and a member's own picks. It starts off.
     undo: undo/UNDO_20261226040400_horsegpt_race_ai_lookups.sql
-undo_in_order: [20261226040400, 20261226040300, 20261226040200, 20261226040100, 20261226040000]
+  - file: migrations/20261226040500_horsegpt_race_download.sql
+    does: Puts a member's own race picks, points, votes, races and leagues in their download of their data. Changes no saved row.
+    undo: undo/UNDO_20261226040500_horsegpt_race_download.sql
+undo_in_order: [20261226040500, 20261226040400, 20261226040300, 20261226040200, 20261226040100, 20261226040000]

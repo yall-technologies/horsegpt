@@ -43,9 +43,11 @@ drop function if exists horsegpt.race_player_open(uuid);
 drop function if exists horsegpt.race_parent_of(uuid);
 drop function if exists horsegpt.race_closed(uuid);
 drop function if exists horsegpt.race_closes_at(timestamptz, date);
+drop function if exists horsegpt.race_today(text);
+drop function if exists horsegpt.race_tz(text);
 drop table if exists horsegpt.race_players;
 alter table horsegpt.race_picks drop column if exists best_day, drop column if exists best;
 alter table horsegpt.race_entries drop column if exists show_entry_id;
-alter table horsegpt.race_cards drop column if exists discipline, drop column if exists starts_at, drop column if exists source, drop column if exists event_id,
+alter table horsegpt.race_cards drop column if exists discipline, drop column if exists starts_at, drop column if exists tz, drop column if exists source, drop column if exists event_id,
   drop column if exists class_id, drop column if exists go_round, drop column if exists stream_url, drop column if exists replay_url, drop column if exists rules,
   drop column if exists results_by, drop column if exists soon_told_at;

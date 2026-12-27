@@ -4690,6 +4690,7 @@
    "updated_at",
    "discipline",
    "starts_at",
+   "tz",
    "source",
    "event_id",
    "class_id",
@@ -4743,6 +4744,7 @@
    "discipline",
    "fan_kind",
    "fan_name",
+   "tz",
    "last_season",
    "created_at",
    "updated_at"
@@ -22000,7 +22002,8 @@
      "fan_name",
      "members",
      "joined",
-     "join_rule"
+     "join_rule",
+     "tz"
     ]
    }
   ],
@@ -22027,7 +22030,8 @@
      "p_discipline",
      "p_fan_kind",
      "p_fan_name",
-     "p_last"
+     "p_last",
+     "p_tz"
     ],
     "required": [
      "p_name",
@@ -22339,6 +22343,18 @@
     "type": "void"
    }
   ],
+  "race_today": [
+   {
+    "args": [
+     "p_tz"
+    ],
+    "required": [
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
   "race_typed_ok": [
    {
     "args": [
@@ -22355,6 +22371,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "race_tz": [
+   {
+    "args": [
+     "p_tz"
+    ],
+    "required": [
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "race_vote": [

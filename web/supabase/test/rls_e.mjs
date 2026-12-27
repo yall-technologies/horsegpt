@@ -64,7 +64,7 @@ const TABLES = ["race_cards", "race_entries", "race_picks", "stock_animals", "st
 let raceNo = 0;
 async function card(owner) {
   await as("authenticated", owner.id);
-  const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, distance, surface) values ('Sample Downs', current_date, $1, '6 f', 'dirt') returning id`, [++raceNo]);
+  const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, distance, surface) values ('Sample Downs', (now() at time zone 'America/Chicago')::date, $1, '6 f', 'dirt') returning id`, [++raceNo]);
   const e = [];
   for (const [n, name] of [["1", "Sample Dancer"], ["2", "Sample Comet"], ["3", "Sample Dust"]]) {
     e.push((await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name, jockey, trainer, morning_line) values ($1, $2, $3, 'Sample Jockey', 'Sample Trainer', '5-2') returning id`, [c.id, n, name])).id);

@@ -2,7 +2,7 @@
 export type RaceStatus = "open" | "closed" | "official";
 export type Race = {
   id: string; track: string; race_date: string; race_no: number; distance: string | null; surface: string; race_type: string | null;
-  status: RaceStatus; created_by: string | null; discipline: string; starts_at: string | null; source: "typed" | "show";
+  status: RaceStatus; created_by: string | null; discipline: string; starts_at: string | null; tz: string; source: "typed" | "show";
   event_id: string | null; class_id: string | null; go_round: number; stream_url: string | null; replay_url: string | null; results_by: string | null;
 };
 export type Runner = {

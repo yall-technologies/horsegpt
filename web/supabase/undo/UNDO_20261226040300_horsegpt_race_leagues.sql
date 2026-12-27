@@ -4,7 +4,7 @@ drop trigger if exists group_members_race_seat on horsegpt.group_members;
 drop trigger if exists race_scores_gone on horsegpt.race_scores;
 drop function if exists horsegpt.race_league_list(boolean);
 drop function if exists horsegpt.race_league_days(uuid);
-drop function if exists horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid);
+drop function if exists horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid, text);
 drop table if exists horsegpt.race_league_seats;
 drop table if exists horsegpt.race_leagues;
 drop function if exists horsegpt.race_league_opened();

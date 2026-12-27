@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@core/data/db";
+import { getTz } from "@core/config/tz";
 import { isYmd } from "@/lib/care-dates";
 import type { ActionResult } from "@/components/community/action-form";
 import { ABOUT_MAX, HORSE_MAX, LIVES_MAX, NAME_MAX, TRACK_MAX, TYPE_MAX } from "../config/limits";
@@ -23,7 +24,7 @@ export async function startLeague(_: ActionResult, f: FormData): Promise<ActionR
   const { sb } = await db();
   const { data, error } = await sb.rpc("race_league_start", {
     p_name: name, p_kind: kind, p_about: text(f, "about", ABOUT_MAX), p_open: f.get("open") === "1", p_game: game || null, p_starts: from || null, p_ends: to || null, p_lives: lives,
-    p_track: text(f, "track", TRACK_MAX) || null, p_discipline: text(f, "discipline", TYPE_MAX) || null, p_fan_kind: fanKind || null, p_fan_name: fan || null, p_last: idIn(f, "last"),
+    p_track: text(f, "track", TRACK_MAX) || null, p_discipline: text(f, "discipline", TYPE_MAX) || null, p_fan_kind: fanKind || null, p_fan_name: fan || null, p_last: idIn(f, "last"), p_tz: await getTz(),
   });
   if (error) return /race_leagues_check/.test(error.message) ? { ok: false, message: "A season can run 366 days at most." } : sorry("start league", error);
   revalidatePath("/race-picks/leagues");

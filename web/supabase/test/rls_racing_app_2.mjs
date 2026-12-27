@@ -1,8 +1,9 @@
-// The Racing app, second part: who a notice may name, seats that keep a league's finished weeks the same for everybody, and names taken down.
+// The Racing app, second part: who a notice may name, seats that keep a league's finished weeks the same for everybody, names taken down, days, and the download.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_racing_app_2.mjs   (each check is rolled back)
+import { readdirSync, readFileSync } from "node:fs";
 import { check, mustFail, db, asOwner, finish } from "./harness/rls-harness.mjs";
 import { assert, one, rows, count, member, joinActive, block, showWithField } from "./harness/wave5_groups-helpers.mjs";
-import { as_, pick, race, results, run, same } from "./harness/racing-helpers.mjs";
+import { as_, DAY, pick, race, results, run, same } from "./harness/racing-helpers.mjs";
 
 await check("entered notices: nobody is told about a name taken down, a private rider or horse, or across a block; an open one is told", async () => {
   const follow = (u, kind, name) => db.query(`insert into horsegpt.result_follows (user_id, kind, src, ref, name) values ($1, $2, 'any', $3, $3)`, [u, kind, name]);
@@ -28,7 +29,7 @@ await check("entered notices: nobody is told about a name taken down, a private 
 
 await check("league seats: everyone reads the same people and points; a blocked, gone or deleted member keeps their points with no name; coming back is a new seat", async () => {
   const [A, B, C, D] = [await member(), await member(), await member(), await member()], X = await member();
-  await as_(A); const l = await one(`select * from horsegpt.race_league_start('Sample Pairs', 'league', 'x', true, 'head_to_head', current_date - 1, current_date + 30, 1)`);
+  await as_(A); const l = await one(`select * from horsegpt.race_league_start('Sample Pairs', 'league', 'x', true, 'head_to_head', ${DAY} - 1, ${DAY} + 30, 1)`);
   await asOwner(); const g = (await one(`select group_id from horsegpt.race_leagues where id = $1`, [l.id])).group_id;
   for (const u of [B, C, D]) await joinActive(g, u);
   await as_(B); await db.query(`insert into horsegpt.race_players (shows) values ('only_me')`);
@@ -51,7 +52,7 @@ await check("league seats: everyone reads the same people and points; a blocked,
 });
 
 await check("no post time: results wait for the day; a name taken down leaves a typed race; a line whose entry was deleted is gone and scratched", async () => {
-  const A = await member(), B = await member(), P = await member(), c = await race(A, { starts: "null", day: "current_date + 1" });
+  const A = await member(), B = await member(), P = await member(), c = await race(A, { starts: "null", day: `${DAY} + 1` });
   await as_(A); await mustFail(`select horsegpt.race_card_results('${c.id}', '{"${c.e[0]}": 1}')`, [], /HG_NOT_RUN/);
   await asOwner(); await db.query(`update horsegpt.race_entries set jockey = 'Sample Taken Down' where id = $1`, [c.e[1]]); await db.query(`insert into horsegpt.suppressions (target_kind, value, reason) values ('rider_name', 'sample taken down', 'race test')`);
   await as_(B); same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [c.id]), 3, "that line is gone");
@@ -59,6 +60,46 @@ await check("no post time: results wait for the day; a name taken down leaves a 
   await asOwner(); await db.query(`delete from horsegpt.entries where id = (select show_entry_id from horsegpt.race_entries where card_id = $1 limit 1)`, [id]);
   same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1 and show_entry_id is null and scratched`, [id]), 1, "scratched");
   await as_(B); same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [id]), n - 1, "and not shown");
+});
+
+// These two places are 25 hours apart, so whatever the time is, it is never the same day in both. The check reads the same at any hour.
+await check("days are the race's and the league's own, never the server's: results, a seat, the last day to join; a made-up time zone becomes Central", async () => {
+  const EARLY = "Pacific/Kiritimati", LATE = "Pacific/Pago_Pago", day = (tz) => `horsegpt.race_today('${tz}')`, A = await member(), B = await member();
+  await as_(A);
+  const add = async (no, tz) => { const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, tz) values ('Sample Far Track', ${day(EARLY)}, $1, $2) returning id, tz`, [no, tz]);
+    return { ...c, e: (await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name) values ($1, '1', 'Sample Dancer') returning id`, [c.id])).id }; };
+  const [here, there, odd] = [await add(1, EARLY), await add(2, LATE), await add(3, "Sample/Nowhere")];
+  same(odd.tz, "America/Chicago", "made-up zone");
+  await mustFail(`select horsegpt.race_card_results('${there.id}', '{"${there.e}": 1}')`, [], /HG_NOT_RUN/);
+  await mustFail(`update horsegpt.race_cards set tz = '${EARLY}' where id = '${there.id}'`, [], /HG_RACE_FIXED/);
+  await results(A, here.id, { [here.e]: 1 });
+  const league = async (tz) => { await as_(A); const { id } = await one(`select * from horsegpt.race_league_start('Sample Far League', 'league', 'x', true, 'points', ${day(LATE)}, ${day(LATE)}, 1, p_tz => '${tz}')`);
+    await asOwner(); await joinActive((await one(`select group_id from horsegpt.race_leagues where id = $1`, [id])).group_id, B); return id; };
+  const [over, on] = [await league(EARLY), await league(LATE)];
+  for (const [id, tz] of [[over, EARLY], [on, LATE]]) same(await count(`select count(*) n from horsegpt.race_league_seats where league_id = $1 and joined_on = ${day(tz)}`, [id]), 2, `seats from today in ${tz}`);
+  await db.query(`delete from horsegpt.group_members where user_id = $1`, [B]);
+  for (const [id, tz] of [[over, EARLY], [on, LATE]]) same(await count(`select count(*) n from horsegpt.race_league_seats where league_id = $1 and left_on = ${day(tz)}`, [id]), 1, `left today in ${tz}`);
+  await as_(await member()); same((await rows(`select id, tz from horsegpt.race_league_list(false)`)), [{ id: on, tz: LATE }], "its last day isn't over until it is over there");
+});
+
+await check("download my data: every table of this app is in it, with my own game only; a horse taken down has no name", async () => {
+  const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure`), dir = new URL("../migrations/", import.meta.url);
+  const tables = readdirSync(dir).filter((f) => /_horsegpt_race_/.test(f)).flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\.(\w+)/g)].map((m) => m[1]));
+  assert(tables.length >= 6, `only ${tables.length} tables looked at`);
+  same([...tables, "race_cards", "race_entries", "race_picks", "fan_scores"].filter((t) => !new RegExp(`\\b${t}\\b`).test(prosrc)), [], "not in the download");
+  const A = await member(), B = await member(), X = await member(), c = await race(A);
+  await as_(A); const l = await one(`select * from horsegpt.race_league_start('Sample Pairs', 'league', 'x', true, 'points', ${DAY}, ${DAY} + 7, 1)`);
+  await asOwner(); await joinActive((await one(`select group_id from horsegpt.race_leagues where id = $1`, [l.id])).group_id, B);
+  await as_(B); await pick(c.id, c.e[0], { place: c.e[1], note: "Sample note of B" }); await db.query(`insert into horsegpt.race_players (shows) values ('only_me')`);
+  await as_(A); await pick(c.id, c.e[2], { note: "Sample note of A" });
+  await run(c.id); await results(A, c.id, { [c.e[0]]: 1 }); await as_(B); await db.query(`select horsegpt.race_confirm($1, true)`, [c.id]); await db.query(`select horsegpt.race_vote($1)`, [c.id]);
+  await asOwner(); await db.query(`insert into horsegpt.suppressions (target_kind, value, reason) values ('horse_name', 'sample comet', 'race test')`);
+  const mine = async (u) => { await as_(u); return (await one(`select horsegpt.my_data_export() x`)).x; };
+  const KEYS = ["race_game_settings", "race_picks", "race_points", "race_results_confirmed", "race_votes", "races_added", "race_leagues_started", "race_league_seats"];
+  const sizes = (x) => KEYS.map((k) => x[k].length), [a, b, x] = [await mine(A), await mine(B), await mine(X)];
+  same(sizes(a), [0, 1, 1, 0, 0, 1, 1, 1], "who runs it"); same(sizes(b), [1, 1, 1, 1, 1, 0, 0, 1], "who plays"); same(sizes(x), [0, 0, 0, 0, 0, 0, 0, 0], "a stranger");
+  same(b.race_picks[0].horses, { [c.e[0]]: "Sample Dancer" }, "horses"); same([a.races_added[0].horses.length, a.race_leagues_started[0].name, b.race_league_seats[0].name], [4, "Sample Pairs", "Sample Pairs"], "names");
+  for (const [who, other, text] of [[a, B, "note of B"], [b, A, "note of A"]]) assert(!JSON.stringify(KEYS.map((k) => who[k])).includes(other) && !JSON.stringify(who).includes(text), "another member is in it");
 });
 
 await finish();

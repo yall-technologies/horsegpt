@@ -4,6 +4,7 @@
 alter table horsegpt.race_cards
   add column discipline text not null default 'racing' check (char_length(discipline) between 2 and 60),
   add column starts_at timestamptz,
+  add column tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
   add column source text not null default 'typed' check (source in ('typed', 'show')),
   add column event_id uuid references horsegpt.events (id) on delete cascade,
   add column class_id uuid references horsegpt.classes (id) on delete cascade,
@@ -52,6 +53,17 @@ grant select on horsegpt.race_players to authenticated;
 grant insert (user_id, shows, hide_results, tell_scored, tell_scratched, tell_entered, tell_soon) on horsegpt.race_players to authenticated;
 grant update (user_id, shows, hide_results, tell_scored, tell_scratched, tell_entered, tell_soon) on horsegpt.race_players to authenticated;
 grant all on horsegpt.race_players to service_role;
+
+-- The time zone a race's or a league's days are counted in: the one given, or Central time when that isn't a real one.
+create or replace function horsegpt.race_tz(p_tz text)
+returns text language sql stable set search_path = '' as $$
+  select coalesce((select z.name from pg_catalog.pg_timezone_names z where z.name = p_tz), 'America/Chicago');
+$$;
+-- The day it is there now. The server's own day turns over in the early evening in America, so no race day and no league day goes by it.
+create or replace function horsegpt.race_today(p_tz text)
+returns date language sql stable set search_path = '' as $$ select (now() at time zone p_tz)::date; $$;
+revoke all on function horsegpt.race_tz(text), horsegpt.race_today(text) from public, anon;
+grant execute on function horsegpt.race_tz(text), horsegpt.race_today(text) to authenticated, service_role;
 
 -- When picks close: post time less the minutes Admin sets. A race with no post time stays open until noon UTC the day after, or until its results are in.
 create or replace function horsegpt.race_closes_at(p_starts timestamptz, p_day date)
@@ -149,11 +161,12 @@ begin
     end if;
     new.source := 'typed'; new.event_id := null; new.class_id := null; new.status := 'open'; new.results_at := null; new.results_by := null;
     new.soon_told_at := null; new.go_round := 1; new.rules := horsegpt.race_rules_now();
+    new.tz := horsegpt.race_tz(new.tz);
     return new;
   end if;
   if old.source = 'show' then raise exception 'HG_SHOW_RACE: the show runs this one' using errcode = '42501'; end if;
-  if (new.source, new.event_id, new.class_id, new.go_round, new.rules, new.results_at, new.results_by, new.created_by, new.soon_told_at)
-       is distinct from (old.source, old.event_id, old.class_id, old.go_round, old.rules, old.results_at, old.results_by, old.created_by, old.soon_told_at)
+  if (new.source, new.event_id, new.class_id, new.go_round, new.rules, new.results_at, new.results_by, new.created_by, new.soon_told_at, new.tz)
+       is distinct from (old.source, old.event_id, old.class_id, old.go_round, old.rules, old.results_at, old.results_by, old.created_by, old.soon_told_at, old.tz)
      or (new.status <> old.status and 'official' in (new.status, old.status)) then
     raise exception 'HG_RACE_FIXED: that part of a race is set by its results' using errcode = '42501';
   end if;

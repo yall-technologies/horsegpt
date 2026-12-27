@@ -141,8 +141,8 @@ begin
     raise exception 'HG_NOT_YOURS: only the member who added this race can enter results' using errcode = '42501';
   end if;
   if c.source = 'show' then raise exception 'HG_SHOW_RACE: the show''s own results score this one' using errcode = '42501'; end if;
-  -- With no post time, results wait until that day has begun. A typed race has no time zone of its own, so it goes by Central time.
-  if c.starts_at > now() or (c.starts_at is null and c.race_date > (now() at time zone 'America/Chicago')::date) then raise exception 'HG_NOT_RUN: this race has not run yet' using errcode = '22023'; end if;
+  -- With no post time, results wait until that day has begun where the race is: the time zone it was typed in.
+  if c.starts_at > now() or (c.starts_at is null and c.race_date > horsegpt.race_today(c.tz)) then raise exception 'HG_NOT_RUN: this race has not run yet' using errcode = '22023'; end if;
   update horsegpt.race_entries set finish_pos = null where card_id = p_card and finish_pos is not null;
   for k, v in select key, (value #>> '{}')::int from jsonb_each(coalesce(p_finish, '{}'::jsonb)) loop
     update horsegpt.race_entries set finish_pos = v where id = k::uuid and card_id = p_card and not scratched;
@@ -354,9 +354,9 @@ begin
     exit when v_no <= 30;
     v_try := v_try + 1; v_track := left(btrim(k.ev_name), 74) || ' ' || v_try;
   end loop;
-  insert into horsegpt.race_cards (created_by, track, race_date, race_no, surface, race_type, discipline, starts_at, source, event_id, class_id, go_round)
+  insert into horsegpt.race_cards (created_by, track, race_date, race_no, surface, race_type, discipline, starts_at, tz, source, event_id, class_id, go_round)
   values ((select auth.uid()), v_track, (v_start at time zone horsegpt.race_show_tz(p_class))::date, v_no, 'other', left(k.name, 60),
-          coalesce(nullif(btrim(k.discipline), ''), k.kind), v_start, 'show', k.event_id, p_class, p_round)
+          coalesce(nullif(btrim(k.discipline), ''), k.kind), v_start, horsegpt.race_show_tz(p_class), 'show', k.event_id, p_class, p_round)
   returning id into v_id;
   perform horsegpt.race_show_sync(v_id);
   return v_id;

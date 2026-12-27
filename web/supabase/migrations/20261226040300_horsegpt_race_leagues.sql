@@ -13,6 +13,7 @@ create table horsegpt.race_leagues (
   discipline text check (discipline is null or char_length(btrim(discipline)) between 2 and 60),
   fan_kind text check (fan_kind in ('horse', 'rider')),
   fan_name text check (fan_name is null or char_length(btrim(fan_name)) between 1 and 120),
+  tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
   last_season uuid references horsegpt.race_leagues (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -32,7 +33,7 @@ grant select on horsegpt.race_leagues to authenticated;
 grant all on horsegpt.race_leagues to service_role;
 
 create or replace function horsegpt.race_league_start(p_name text, p_kind text, p_about text, p_open boolean, p_game text, p_starts date, p_ends date, p_lives integer,
-  p_track text default null, p_discipline text default null, p_fan_kind text default null, p_fan_name text default null, p_last uuid default null)
+  p_track text default null, p_discipline text default null, p_fan_kind text default null, p_fan_name text default null, p_last uuid default null, p_tz text default null)
 returns table (id uuid, slug text) language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare v_group uuid; v_slug text; v_id uuid; v_m record;
@@ -42,17 +43,17 @@ begin
   if not horsegpt.flag_on(case when p_kind = 'league' then 'race_leagues' else 'race_clubs' end) then raise exception 'HG_OFF: this is off right now' using errcode = '55000'; end if;
   if not (horsegpt.no_bet_links(p_name) and horsegpt.no_bet_links(p_about)) then raise exception 'HG_BET_LINK: betting sites are not allowed here' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.race_leagues l join horsegpt.groups g on g.id = l.group_id
-       where g.owner_id = (select auth.uid()) and coalesce(l.ends_on, current_date) >= current_date) >= horsegpt.setting_int('race_leagues_max', 10) then
+       where g.owner_id = (select auth.uid()) and (l.ends_on is null or l.ends_on >= horsegpt.race_today(l.tz))) >= horsegpt.setting_int('race_leagues_max', 10) then
     raise exception 'HG_TOO_MANY: % at once is the most', horsegpt.setting_int('race_leagues_max', 10) using errcode = '54000';
   end if;
   if p_last is not null and not exists (select 1 from horsegpt.race_leagues l where l.id = p_last and horsegpt.group_role(l.group_id) in ('owner', 'admin')) then
     raise exception 'HG_NOT_YOURS: only who runs a league can start its next season' using errcode = '42501';
   end if;
   select g.id, g.slug into v_group, v_slug from horsegpt.group_create(p_name, 'club', p_about, case when p_open then 'open' else 'invite' end, case when p_open then 'members' else 'hidden' end) g;
-  insert into horsegpt.race_leagues (group_id, created_by, kind, game, starts_on, ends_on, lives, track, discipline, fan_kind, fan_name, last_season)
+  insert into horsegpt.race_leagues (group_id, created_by, kind, game, starts_on, ends_on, lives, track, discipline, fan_kind, fan_name, last_season, tz)
   values (v_group, (select auth.uid()), p_kind, case when p_kind = 'league' then p_game end, p_starts, case when p_kind = 'watch' then p_starts else p_ends end,
           coalesce(p_lives, 1), nullif(btrim(p_track), ''), nullif(btrim(p_discipline), ''), case when p_kind = 'club' then p_fan_kind end,
-          case when p_kind = 'club' then nullif(btrim(p_fan_name), '') end, p_last)
+          case when p_kind = 'club' then nullif(btrim(p_fan_name), '') end, p_last, horsegpt.race_tz(p_tz))
   returning race_leagues.id into v_id;
   return query select v_id, v_slug;
 end $$;
@@ -63,7 +64,7 @@ create table horsegpt.race_league_seats (
   id uuid primary key default gen_random_uuid(),
   league_id uuid not null references horsegpt.race_leagues (id) on delete cascade,
   user_id uuid not null,
-  joined_on date not null default current_date,
+  joined_on date not null,
   left_on date check (left_on is null or left_on >= joined_on),
   kept jsonb not null default '{}',
   created_at timestamptz not null default now()
@@ -78,22 +79,22 @@ grant all on horsegpt.race_league_seats to service_role;
 create or replace function horsegpt.race_league_opened()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into horsegpt.race_league_seats (league_id, user_id)
-  select new.id, m.user_id from horsegpt.group_members m where m.group_id = new.group_id and m.status = 'active' and new.kind = 'league'
+  insert into horsegpt.race_league_seats (league_id, user_id, joined_on)
+  select new.id, m.user_id, horsegpt.race_today(new.tz) from horsegpt.group_members m where m.group_id = new.group_id and m.status = 'active' and new.kind = 'league'
   on conflict do nothing;
   return null;
 end $$;
 create trigger race_leagues_seats after insert on horsegpt.race_leagues for each row execute function horsegpt.race_league_opened();
 
--- Joining the group takes a seat from today; leaving it, by any road, closes the seat today. Coming back is a new seat, so the weeks away stay as they were.
+-- Joining the group takes a seat from today, the league's own day; leaving it, by any road, closes the seat today. Coming back is a new seat, so the weeks away stay as they were.
 create or replace function horsegpt.race_seat_moved()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op <> 'INSERT' and old.status = 'active' and (tg_op = 'DELETE' or new.status <> 'active') then
-    update horsegpt.race_league_seats s set left_on = greatest(current_date, s.joined_on) from horsegpt.race_leagues l
+    update horsegpt.race_league_seats s set left_on = greatest(horsegpt.race_today(l.tz), s.joined_on) from horsegpt.race_leagues l
      where l.id = s.league_id and l.group_id = old.group_id and s.user_id = old.user_id and s.left_on is null;
   elsif tg_op <> 'DELETE' and new.status = 'active' and (tg_op = 'INSERT' or old.status <> 'active') then
-    insert into horsegpt.race_league_seats (league_id, user_id) select l.id, new.user_id from horsegpt.race_leagues l where l.group_id = new.group_id and l.kind = 'league'
+    insert into horsegpt.race_league_seats (league_id, user_id, joined_on) select l.id, new.user_id, horsegpt.race_today(l.tz) from horsegpt.race_leagues l where l.group_id = new.group_id and l.kind = 'league'
     on conflict do nothing;
   end if;
   return null;
@@ -149,17 +150,17 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function horsegpt.race_league_opened(), horsegpt.race_seat_moved(), horsegpt.race_score_gone(), horsegpt.race_league_counts(uuid, uuid) from public, anon, authenticated;
 create or replace function horsegpt.race_league_list(p_mine boolean default false)
-returns table (id uuid, group_id uuid, slug text, name text, about text, kind text, game text, starts_on date, ends_on date, track text, discipline text, fan_kind text, fan_name text, members integer, joined boolean, join_rule text)
+returns table (id uuid, group_id uuid, slug text, name text, about text, kind text, game text, starts_on date, ends_on date, track text, discipline text, fan_kind text, fan_name text, members integer, joined boolean, join_rule text, tz text)
 language sql stable security definer set search_path = '' as $$
   select l.id, g.id, g.slug, g.name, g.about, l.kind, l.game, l.starts_on, l.ends_on, l.track, l.discipline, l.fan_kind, l.fan_name,
-         (select count(*)::int from horsegpt.group_members m where m.group_id = g.id and m.status = 'active'), horsegpt.in_group(g.id), g.join_rule
+         (select count(*)::int from horsegpt.group_members m where m.group_id = g.id and m.status = 'active'), horsegpt.in_group(g.id), g.join_rule, l.tz
     from horsegpt.race_leagues l join horsegpt.groups g on g.id = l.group_id
-   where horsegpt.group_visible(g.id) and (horsegpt.in_group(g.id) = p_mine) and (p_mine or (g.visibility = 'members' and coalesce(l.ends_on, current_date) >= current_date))
+   where horsegpt.group_visible(g.id) and (horsegpt.in_group(g.id) = p_mine) and (p_mine or (g.visibility = 'members' and (l.ends_on is null or l.ends_on >= horsegpt.race_today(l.tz))))
      and horsegpt.flag_on(case when l.kind = 'league' then 'race_leagues' else 'race_clubs' end)
    order by l.starts_on desc nulls last, g.name limit 200;
 $$;
-revoke all on function horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid), horsegpt.race_league_days(uuid), horsegpt.race_league_list(boolean) from public, anon, authenticated;
-grant execute on function horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid), horsegpt.race_league_days(uuid), horsegpt.race_league_list(boolean) to authenticated, service_role;
+revoke all on function horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid, text), horsegpt.race_league_days(uuid), horsegpt.race_league_list(boolean) from public, anon, authenticated;
+grant execute on function horsegpt.race_league_start(text, text, text, boolean, text, date, date, integer, text, text, text, text, uuid, text), horsegpt.race_league_days(uuid), horsegpt.race_league_list(boolean) to authenticated, service_role;
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values

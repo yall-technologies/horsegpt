@@ -25,9 +25,10 @@ export async function addRace(_: ActionResult, f: FormData): Promise<ActionResul
   if (hard.length) return { ok: false, message: `Fix these first: ${hard.slice(0, PROBLEMS_SHOWN).join(" ")}` };
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
+  const tz = await getTz();
   const { data, error } = await sb.from("race_cards").insert({
     track, race_date: day, race_no: raceNo, surface, created_by: userId, distance: text(f, "distance", DISTANCE_MAX) || null, race_type: text(f, "raceType", TYPE_MAX) || null,
-    discipline: DISCIPLINES.some(([k]) => k === discipline) ? discipline : "racing", starts_at: time ? zonedToUtc(day, time, await getTz()) : null, stream_url: text(f, "stream", LINK_MAX) || null,
+    discipline: DISCIPLINES.some(([k]) => k === discipline) ? discipline : "racing", starts_at: time ? zonedToUtc(day, time, tz) : null, tz, stream_url: text(f, "stream", LINK_MAX) || null,
   }).select("id").single();
   if (error) return sorry("add race", error);
   const id = (data as { id: string }).id;

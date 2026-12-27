@@ -5,7 +5,7 @@ import { loadRows, type Loaded } from "@core/data/safe";
 import { FIELD_READ, RACES_READ } from "../config/limits";
 import { byProgram, type Race, type Runner } from "../domain/race";
 
-const RACE_COLS = "id,track,race_date,race_no,distance,surface,race_type,status,created_by,discipline,starts_at,source,event_id,class_id,go_round,stream_url,replay_url,results_by";
+const RACE_COLS = "id,track,race_date,race_no,distance,surface,race_type,status,created_by,discipline,starts_at,tz,source,event_id,class_id,go_round,stream_url,replay_url,results_by";
 const RUNNER_COLS = "id,card_id,program_no,horse_name,jockey,trainer,morning_line,scratched,finish_pos";
 export type PickRow = {
   id: string; user_id: string; who: string | null; is_me: boolean; win_entry: string | null; place_entry: string | null; show_entry: string | null;

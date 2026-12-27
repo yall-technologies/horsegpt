@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@core/config/tz";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
@@ -29,7 +28,7 @@ export async function LeaguePage({ params, searchParams }: { params: Promise<{ i
       <EmptyState icon="ribbon" title="This is switched off right now" body="The group and its chat are still there." action={{ label: "Open the group", href: `/groups/${l.slug}` }} />
     </RaceFrame>
   );
-  const today = todayIn(await getTz()), phase = leaguePhase(l, today);
+  const today = todayIn(l.tz), phase = leaguePhase(l, today);
   return (
     <RaceFrame title={l.name} tab="leagues" sub={[KINDS[l.kind], datesWords(l)].filter(Boolean).join(" · ")}>
       {l.starts_on && <p><Badge tone={LEAGUE_PHASES[phase].tone}>{LEAGUE_PHASES[phase].label}</Badge></p>}

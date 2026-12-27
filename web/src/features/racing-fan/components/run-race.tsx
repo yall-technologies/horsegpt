@@ -15,8 +15,8 @@ type Props = { race: Race; runners: Runner[]; open: boolean; hidden: boolean; li
 export function RunRace({ race, runners, open, hidden, line, tz }: Props) {
   const running = runners.filter((e) => !e.scratched);
   const official = race.status === "official";
-  // The database takes results only after post time, or with none, once the day has come.
-  const results = !hidden && running.length > 0 && (!open || (!race.starts_at && race.race_date <= todayIn(tz)));
+  // The database takes results only after post time, or with none, once the day has come where the race is.
+  const results = !hidden && running.length > 0 && (!open || (!race.starts_at && race.race_date <= todayIn(race.tz)));
   return (
     <section aria-labelledby="owner-h" className="grid gap-4">
       <h2 id="owner-h" className="text-[19px]">Run this race</h2>

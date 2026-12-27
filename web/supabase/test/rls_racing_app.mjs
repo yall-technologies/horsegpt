@@ -3,7 +3,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_racing_app.mjs   (each check is rolled back)
 import { check, mustFail, db, as, asOwner, finish } from "./harness/rls-harness.mjs";
 import { assert, one, rows, count, member, minor, joinActive, block, showWithField, postResults } from "./harness/wave5_groups-helpers.mjs";
-import { as_, board, pick, race, results, run, same, setting } from "./harness/racing-helpers.mjs";
+import { as_, DAY, board, pick, race, results, run, same, setting } from "./harness/racing-helpers.mjs";
 
 await check("picks close at post time: no new pick, no change, no leaving, no new horse, and the time can't be moved to open it again", async () => {
   const A = await member(), B = await member(), c = await race(A);
@@ -39,12 +39,12 @@ await check("a member can't write a finish, a result, a rule or somebody else's 
   for (const set of ["status = 'official'", "rules = '{\"win\": 900}'", "results_at = now()", `results_by = '${A}'`])
     await mustFail(`update horsegpt.race_cards set ${set} where id = '${c.id}'`, [], /HG_RACE_FIXED/);
   await mustFail(`update horsegpt.race_entries set finish_pos = 1 where id = '${c.e[0]}'`, [], /HG_RACE_FIXED/);
-  await mustFail(`insert into horsegpt.race_scores (card_id, user_id, race_date, points) values ('${c.id}', '${A}', current_date, 999)`, [], /permission denied/);
-  await mustFail(`insert into horsegpt.race_votes (card_id, user_id, race_date) values ('${c.id}', '${A}', current_date)`, [], /permission denied/);
+  await mustFail(`insert into horsegpt.race_scores (card_id, user_id, race_date, points) values ('${c.id}', '${A}', ${DAY}, 999)`, [], /permission denied/);
+  await mustFail(`insert into horsegpt.race_votes (card_id, user_id, race_date) values ('${c.id}', '${A}', ${DAY})`, [], /permission denied/);
   await mustFail(`select horsegpt.race_score_card('${c.id}')`, [], /permission denied/);
   await mustFail(`select horsegpt.race_show_sync('${c.id}')`, [], /permission denied/);
   await mustFail(`select horsegpt.svc_race_tick()`, [], /permission denied/);
-  const made = await one(`insert into horsegpt.race_cards (track, race_date, race_no, status, rules, results_by) values ('Sample Trick', current_date, 9, 'official', '{"win": 900}', '${A}') returning status, rules, results_by`);
+  const made = await one(`insert into horsegpt.race_cards (track, race_date, race_no, status, rules, results_by) values ('Sample Trick', ${DAY}, 9, 'official', '{"win": 900}', '${A}') returning status, rules, results_by`);
   same([made.status, made.rules.win, made.results_by], ["open", 5, null], "what the phone sends is not believed");
 });
 
@@ -143,7 +143,7 @@ await check("no betting site gets in: links, notes, league names, and Admin can 
 
 await check("limits: races a day come from Admin", async () => {
   const A = await member(); await setting("race_cards_per_day", 1); await race(A);
-  await as_(A); await mustFail(`insert into horsegpt.race_cards (track, race_date, race_no) values ('Sample Two', current_date, 1)`, [], /HG_RATE_LIMIT/);
+  await as_(A); await mustFail(`insert into horsegpt.race_cards (track, race_date, race_no) values ('Sample Two', ${DAY}, 1)`, [], /HG_RATE_LIMIT/);
 });
 
 await check("a class at a real show: opened once, its entries come in, private classes stay out, nobody edits it by hand", async () => {
@@ -199,7 +199,7 @@ await check("a followed horse entered at a show tells its follower once; a typed
   await race(A); await as_(A); await db.query(`select horsegpt.race_open_class($1)`, [cls]);
   await as_(F);
   same((await rows(`select title from horsegpt.notifications where kind = 'race_entered'`)).map((r) => r.title), ["Sample Gold Chip is entered"], "one notice");
-  same((await rows(`select horse_name from horsegpt.race_followed(current_date) order by 1`)).map((r) => r.horse_name), ["Sample Dancer", "Sample Gold Chip"], "both in the list");
+  same((await rows(`select horse_name from horsegpt.race_followed(${DAY}) order by 1`)).map((r) => r.horse_name), ["Sample Dancer", "Sample Gold Chip"], "both in the list");
 });
 
 await check("boards: friends, following, a track, a league; a private player is on nobody's board; young riders keep their safe name", async () => {
@@ -215,15 +215,15 @@ await check("boards: friends, following, a track, a league; a private player is 
   const said = await rows(`select user_id, who from horsegpt.race_card_picks($1)`, [c.id]);
   assert(said.find((r) => r.user_id === Y).who.startsWith("Young rider"), "the same safe name beside their pick");
   same(said.map((r) => r.who).sort(), all.map((r) => r.name).sort(), "one name a member, on the board and beside the pick");
-  same((await board("current_date, current_date, null, null, null, 'following'")).map((r) => r.user_id), [B], "following");
-  same((await board("current_date, current_date, null, null, null, 'friends'")).length, 0, "not friends until both follow");
-  same((await board("current_date, current_date, null, 'sample oval'")).length, 2, "track"); same((await board("current_date, current_date, null, 'Sample Nowhere'")).length, 0, "other track");
-  same((await board("current_date, current_date, null, null, null, 'all', null, 'share', 2")).length, 0, "share needs enough picks");
+  same((await board(`${DAY}, ${DAY}, null, null, null, 'following'`)).map((r) => r.user_id), [B], "following");
+  same((await board(`${DAY}, ${DAY}, null, null, null, 'friends'`)).length, 0, "not friends until both follow");
+  same((await board(`${DAY}, ${DAY}, null, 'sample oval'`)).length, 2, "track"); same((await board(`${DAY}, ${DAY}, null, 'Sample Nowhere'`)).length, 0, "other track");
+  same((await board(`${DAY}, ${DAY}, null, null, null, 'all', null, 'share', 2`)).length, 0, "share needs enough picks");
 });
 
 await check("leagues: started as a group, seen by who may see the group, counted from its own days, invite-only ones stay hidden", async () => {
   const A = await member(), B = await member(), X = await member(), Y = await minor(), c = await race(A);
-  const start = (open) => `select * from horsegpt.race_league_start('Sample Friends League', 'league', 'For fun', ${open}, 'points', current_date, current_date + 30, 1)`;
+  const start = (open) => `select * from horsegpt.race_league_start('Sample Friends League', 'league', 'For fun', ${open}, 'points', ${DAY}, ${DAY} + 30, 1)`;
   await as_(Y); await mustFail(start(true), [], /HG_ADULTS_ONLY/);
   await as_(A); const l = await one(start(false));
   await asOwner(); const g = (await one(`select group_id from horsegpt.race_leagues where id = $1`, [l.id])).group_id; await joinActive(g, B);
@@ -235,7 +235,7 @@ await check("leagues: started as a group, seen by who may see the group, counted
   await as_(X);
   same((await rows(`select * from horsegpt.race_league_days($1)`, [l.id])).length, 0, "outsider sees nothing");
   same(await count(`select count(*) n from horsegpt.race_leagues`), 0, "nor the league"); same((await rows(`select * from horsegpt.race_league_list(false)`)).length, 0, "nor in the list");
-  await mustFail(`select * from horsegpt.race_league_start('Sample Steal', 'league', '', true, 'points', current_date, current_date + 7, 1, null, null, null, null, '${l.id}')`, [], /HG_NOT_YOURS/);
+  await mustFail(`select * from horsegpt.race_league_start('Sample Steal', 'league', '', true, 'points', ${DAY}, ${DAY} + 7, 1, null, null, null, null, '${l.id}')`, [], /HG_NOT_YOURS/);
   await mustFail(`select * from horsegpt.race_league_start('Bet at fanduel.com', 'club', '', true, null, null, null, 1, null, null, 'horse', 'Sample Dancer')`, [], /HG_BET_LINK/);
 });
 
@@ -244,7 +244,7 @@ await check("race of the day: one vote a day, only after the results", async () 
   await as_(B); await mustFail(`select horsegpt.race_vote('${one_.id}')`, [], /HG_NOT_RUN/);
   for (const c of [one_, two]) { await run(c.id); await results(A, c.id, { [c.e[0]]: 1 }); }
   await as_(B); await db.query(`select horsegpt.race_vote($1)`, [one_.id]); await db.query(`select horsegpt.race_vote($1)`, [two.id]);
-  same((await rows(`select card_id, votes, mine from horsegpt.race_vote_counts(current_date, current_date)`)), [{ card_id: two.id, votes: 1, mine: true }], "moved, not added");
+  same((await rows(`select card_id, votes, mine from horsegpt.race_vote_counts(${DAY}, ${DAY})`)), [{ card_id: two.id, votes: 1, mine: true }], "moved, not added");
 });
 
 await check("hidden results: the notice doesn't give the result away; notices can be turned off", async () => {
@@ -287,7 +287,7 @@ await check("the member who typed a race deletes their account: the race, others
 await check("signed-out visitors get nothing", async () => {
   await as("anon");
   for (const t of ["race_scores", "race_players", "race_leagues", "race_votes", "race_confirms"]) await mustFail(`select * from horsegpt.${t}`, [], /permission denied/);
-  for (const f of ["race_board(current_date, current_date)", "race_league_list(true)", "race_show_classes(null)", "race_followed(current_date)"]) await mustFail(`select * from horsegpt.${f}`, [], /permission denied/);
+  for (const f of [`race_board(${DAY}, ${DAY})`, "race_league_list(true)", "race_show_classes(null)", `race_followed(${DAY})`]) await mustFail(`select * from horsegpt.${f}`, [], /permission denied/);
 });
 
 await finish();

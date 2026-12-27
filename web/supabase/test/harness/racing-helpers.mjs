@@ -4,9 +4,10 @@ import { assert, one, rows } from "./wave5_groups-helpers.mjs";
 
 export const as_ = (id) => as("authenticated", id);
 export const same = (got, want, what) => assert(JSON.stringify(got) === JSON.stringify(want), `${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
-const TODAY = "current_date";
+/** Today where these races run. The server's own current_date is already tomorrow there every evening. */
+export const DAY = "horsegpt.race_today('America/Chicago')";
 let raceNo = 0;
-export async function race(owner, { track = "Sample Downs", starts = "now() + interval '2 hours'", day = TODAY } = {}) {
+export async function race(owner, { track = "Sample Downs", starts = "now() + interval '2 hours'", day = DAY } = {}) {
   await as_(owner);
   const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, starts_at) values ($1, ${day}, $2, ${starts}) returning id, rules, source`, [track, ++raceNo]);
   const e = [];
@@ -21,5 +22,5 @@ export const pick = (card, win, extra = {}) => db.query(
   [card, win, extra.place ?? null, extra.show ?? null, extra.x1 ?? null, extra.x2 ?? null, extra.note ?? null, extra.best ?? false]);
 export const run = async (card) => { await asOwner(); await db.query(`update horsegpt.race_cards set starts_at = now() - interval '1 hour' where id = $1`, [card]); };
 export const results = async (who, card, f) => { await as_(who); await db.query(`select horsegpt.race_card_results($1, $2)`, [card, JSON.stringify(f)]); };
-export const board = (args = "current_date - 30, current_date") => rows(`select * from horsegpt.race_board(${args})`);
+export const board = (args = `${DAY} - 30, ${DAY}`) => rows(`select * from horsegpt.race_board(${args})`);
 export const setting = async (k, v) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $2::jsonb where key = $1`, [k, JSON.stringify(v)]); };
