@@ -7,10 +7,11 @@ export const USEF_SOURCE = {
   supports: "detection times in days or hours for the drugs listed below (USEF-rule competition in the United States only; FEI may differ)", checked: "checked 2026-12-04",
 };
 // USEF press release of July 27, 2026 (usef.org/media/press-releases/us-equestrian-releases-new-guidance-for), read 2026-12-27: cetirizine is permitted in competition, effective immediately. It names no dose or hours,
-// and says hydroxyzine stays prohibited. The booklet's older table under the update still has both at 10 days.
+// and says hydroxyzine stays prohibited and that other bodies still prohibit cetirizine. The booklet's older table under the update still has both at 10 days.
+// The same booklet puts endurance and FEI disciplines under GR409, which goes by FEI's list, and FEI's list (2025, inside.fei.org) has cetirizine as a controlled medication.
 export const USEF_CETIRIZINE = {
   id: "usef-cetirizine", label: "USEF Equine Drugs and Medications, important update effective July 27, 2026 (cetirizine)", url: "https://www.usef.org/forms-pubs/2Zp2C_YKs4s/2026-equine-drugs-medications",
-  supports: "cetirizine allowed in USEF competition since July 27, 2026; hydroxyzine still prohibited", checked: "checked 2026-12-27",
+  supports: "cetirizine allowed in USEF competition since July 27, 2026, except where FEI's list applies (FEI disciplines, endurance); hydroxyzine still prohibited", checked: "checked 2026-12-27",
 };
 export const WITHDRAWAL_SOURCES = [USEF_SOURCE, USEF_CETIRIZINE];
 export const WITHDRAWAL_WARNING = "USEF says these times are not part of the rules, assume a normal therapeutic dose, and will not protect you after a positive test. Other shows (FEI, breed groups, rodeo, racing) can have different rules. Ask your vet and read your show's rule book.";
@@ -33,7 +34,7 @@ export const WITHDRAWALS: Withdrawal[] = [
   { key: "bisphosphonate", label: "Osphos and Tildren (clodronate, tiludronate)", days: 28, match: ["osphos", "tildren", "clodronate", "tiludronate"] },
   { key: "antihistamine", label: "Antihistamines (cyproheptadine, pyrilamine)", days: 7, match: ["cyproheptadine", "pyrilamine"] },
   { key: "hydroxyzine", label: "Hydroxyzine", days: 10, match: ["hydroxyzine", "atarax"] },
-  { key: "cetirizine", label: "Cetirizine (Zyrtec)", days: 0, match: ["cetirizine", "zyrtec"], note: "USEF has allowed it in competition since July 27, 2026, on a vet's order." },
+  { key: "cetirizine", label: "Cetirizine (Zyrtec)", days: 0, match: ["cetirizine", "zyrtec"], note: "USEF has allowed it in competition since July 27, 2026, on a vet's order. FEI events and endurance go by FEI's list, where it is still controlled." },
   { key: "albuterol", label: "Albuterol (breathing drugs)", days: 7, match: ["albuterol"] },
   { key: "depo-provera", label: "Medroxyprogesterone (Depo-Provera)", days: 90, match: ["medroxyprogesterone", "depo-provera", "depo provera"] },
 ];

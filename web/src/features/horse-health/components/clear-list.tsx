@@ -25,7 +25,7 @@ export async function ClearList({ names }: { names: ReadonlyMap<string, string> 
           {rows.map((x) => (
             <li key={`${x.horseId}:${x.drug}`} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-card px-4 py-3">
               <span className="min-w-0 flex-1 long-text"><span className="font-semibold">{names.get(x.horseId)}</span>: {x.drug}, last given {longDate(x.on)}</span>
-              {x.c.known ? (x.c.clear ? <Badge tone="ok">Clear</Badge> : <Badge tone="warn">{x.c.daysLeft} more day{x.c.daysLeft === 1 ? "" : "s"}</Badge>) : <Badge tone="neutral">Ask your vet</Badge>}
+              {x.c.known ? (x.c.days === 0 ? <Badge tone="neutral">Allowed, with limits</Badge> : x.c.clear ? <Badge tone="ok">Clear</Badge> : <Badge tone="warn">{x.c.daysLeft} more day{x.c.daysLeft === 1 ? "" : "s"}</Badge>) : <Badge tone="neutral">Ask your vet</Badge>}
               <span className="w-full text-[15.5px] text-muted">{x.c.message}</span>
             </li>
           ))}

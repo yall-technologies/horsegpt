@@ -81,7 +81,7 @@ test("every template has a source with a link and a checked note; adequan fills 
 test("cetirizine: allowed by USEF since July 27, 2026, so no wait; hydroxyzine still waits 10 days", () => {
   for (const name of ["Cetirizine", "Zyrtec", "cetirizine HCl 10 mg tablets", "Cetirizine (Zyrtec)"]) {
     const c = clearance(name, "2026-12-27", "2026-12-27");
-    assert.equal(c.clear, true, name); assert.match(c.message, /allowed it in competition since July 27, 2026/);
+    assert.equal(c.clear, true, name); assert.match(c.message, /allowed it in competition since July 27, 2026/); assert.match(c.message, /FEI events and endurance go by FEI's list, where it is still controlled/);
   }
   assert.match(clearance("Zyrtec", null, "2026-12-27").message, /allowed/);
   for (const name of ["Hydroxyzine", "Atarax", "hydroxyzine and cetirizine"]) assert.equal(clearance(name, "2026-12-27", "2026-12-27").daysLeft, 10, name);
