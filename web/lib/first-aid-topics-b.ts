@@ -66,7 +66,7 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["Any of these: standing rocked back, a pounding pulse at the ankle, hot hooves, reluctance to move or pick up a foot, short stilted steps.", "Obel grade 3 or 4 (reluctant or refuses to move): call now."],
     tellVet: ["Which feet and how strong the pulse is, and the heat.", "The Obel grade, and when the signs began.", "Any past laminitis, Cushing's or insulin resistance, new feed or new grass.", "Recent steroid medicine or illness."],
     sources: [{ label: "The Horse: the Obel grading system", href: "https://thehorse.com/114874/", checked: CHECKED }, UMN],
-    sourceNote: "The Obel scale is described at The Horse. The steps are conservative standard advice; the Penn Vet and extension pages we opened did not give a laminitis first-aid list, so we kept it to: call, don't move, soft footing, no grass.",
+    sourceNote: "The Obel scale is described at The Horse. The steps are conservative standard advice; the pages we used give no first-aid list for it, so we kept it to: call, don't move, soft footing, no grass.",
   },
   {
     slug: "fracture", title: "Broken leg or won't put weight on a leg", short: "Keep your horse still and splint before moving it.", icon: "alert",
@@ -98,7 +98,7 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["The horse can't be freed, can't get up after being freed, or is exhausted.", "Any wound, swelling or lameness.", "Fast breathing, sweating and signs of colic afterward."],
     tellVet: ["How long the horse was down and where.", "Which wounds or swellings you see.", "Pulse, breathing, temperature and how it walks."],
     sources: [AAEP],
-    sourceNote: "UNKNOWN: we could not open a university page on casting; the steps are standard safe-handling advice and are marked general. Ask your vet to tell you what they want in your barn plan.",
+    sourceNote: "General advice: these are standard safe-handling steps, not from a vet school's page. Ask your vet to tell you what they want in your barn plan.",
   },
   {
     slug: "burns", title: "Burns and rope burn", short: "Cool it, keep it clean, and call for anything bigger than a scrape.", icon: "shield",
@@ -114,7 +114,7 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["A burn that is deep, wide, or on the face, eyes, belly or over a joint.", "A rope burn that cuts deep or goes around a leg.", "A horse that has breathed in smoke: coughing or fast breathing.", "Swelling, bad smell or fever later."],
     tellVet: ["What caused it, how big it is and where.", "Date of the last tetanus shot.", "Pulse and breathing."],
     sources: [AAEP, UMN],
-    sourceNote: "UNKNOWN: we did not open a burn page. These steps are standard first aid and are marked general. The wound-care points (clean dry bandage, no creams before the vet) match University of Florida and Minnesota.",
+    sourceNote: "General advice: these are standard first aid steps, not from a vet school's page. The wound-care points (clean dry bandage, no creams before the vet) match University of Florida and Minnesota.",
   },
   {
     slug: "snake-bite", title: "Snake bite", short: "Face bites are the danger: swelling can close the airway.", icon: "alert",
@@ -146,7 +146,7 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["Trouble breathing, noisy breathing, or swelling of the face, lips or nose.", "Hives all over, or fever.", "Weakness, collapse, or gums that are pale or blue.", "A reaction soon after a shot or medicine."],
     tellVet: ["What came before it: new feed, bite, shot or medicine, and when.", "Where the welts are and how many.", "Pulse and breathing."],
     sources: [AAEP, UF],
-    sourceNote: "UNKNOWN: we did not open a page on hives or allergic reactions. The steps are general and marked so. University of Florida confirms nostril tubes when the face swells (snake bite).",
+    sourceNote: "General advice: these are standard steps, not from a vet school's page. University of Florida confirms nostril tubes when the face swells (snake bite).",
   },
   {
     slug: "foaling", title: "Foaling trouble", short: "Labor that stalls, a red bag, a foal that won't stand or nurse.", icon: "heart",
@@ -178,6 +178,6 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["Every horse involved, even if it seems fine.", "Bleeding, a limb that won't bear weight, a horse that is down, or breathing trouble.", "Signs of shock: pale or gray gums, a fast pulse, sweating, trembling."],
     tellVet: ["Where you are and the nearest road marker.", "How many horses and what each looks like.", "Whether a horse is down or cast in the trailer.", "Pulse, breathing and gums for each."],
     sources: [UMN, UF],
-    sourceNote: "UNKNOWN: we did not open a page on trailer accidents. Steps are general safety advice and are marked so. The check of gums, pulse and wounds follows the University of Minnesota page.",
+    sourceNote: "General advice: these are standard safety steps, not from a vet school's page. The check of gums, pulse and wounds follows the University of Minnesota page.",
   },
 ];
