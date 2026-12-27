@@ -1523,6 +1523,210 @@
    "created_at",
    "payee_id"
   ],
+  "crew_agreements": [
+   "id",
+   "crew_id",
+   "created_by",
+   "starts_on",
+   "ends_on",
+   "hours_week",
+   "lessons_week",
+   "lesson_cents",
+   "duties",
+   "gets",
+   "parent_name",
+   "status",
+   "sent_at",
+   "agreed_on",
+   "agreed_name",
+   "agreed_here",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_applicants": [
+   "id",
+   "created_by",
+   "barn_id",
+   "job_id",
+   "user_id",
+   "name",
+   "phone",
+   "email",
+   "for_job",
+   "stage",
+   "meet_at",
+   "meet_where",
+   "notes",
+   "crew_id",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_credits": [
+   "id",
+   "crew_id",
+   "created_by",
+   "on_day",
+   "kind",
+   "lessons",
+   "note",
+   "created_at"
+  ],
+  "crew_housing": [
+   "id",
+   "created_by",
+   "barn_id",
+   "name",
+   "beds",
+   "inspected_on",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_offers": [
+   "id",
+   "applicant_id",
+   "created_by",
+   "title",
+   "worker_type",
+   "pay_by",
+   "rate_cents",
+   "hours_week",
+   "starts_on",
+   "housing",
+   "terms",
+   "status",
+   "sent_at",
+   "answered_at",
+   "answered_here",
+   "answer_note",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_paper_kinds": [
+   "id",
+   "paper_key",
+   "label",
+   "help",
+   "who",
+   "keep_words",
+   "source_url",
+   "sort_order",
+   "active",
+   "updated_by",
+   "updated_at"
+  ],
+  "crew_paper_marks": [
+   "id",
+   "crew_id",
+   "paper_id",
+   "created_by",
+   "done_on",
+   "runs_out_on",
+   "kept_where",
+   "created_at"
+  ],
+  "crew_pay_rules": [
+   "id",
+   "state",
+   "work_kind",
+   "starts_on",
+   "week_after",
+   "day_after",
+   "double_after",
+   "seventh_day",
+   "times",
+   "double_times",
+   "note",
+   "source_name",
+   "source_url",
+   "checked_on",
+   "active",
+   "updated_by",
+   "updated_at"
+  ],
+  "crew_references": [
+   "id",
+   "applicant_id",
+   "created_by",
+   "name",
+   "relation",
+   "phone",
+   "called_on",
+   "said",
+   "hire_again",
+   "created_at"
+  ],
+  "crew_run_lines": [
+   "id",
+   "run_id",
+   "crew_id",
+   "hours",
+   "overtime_hours",
+   "double_hours",
+   "work_cents",
+   "extra_cents",
+   "add_cents",
+   "add_why",
+   "off_cents",
+   "off_why",
+   "total_cents",
+   "weeks",
+   "flags",
+   "work_key",
+   "paid_id"
+  ],
+  "crew_runs": [
+   "id",
+   "created_by",
+   "barn_id",
+   "from_on",
+   "through_on",
+   "status",
+   "approved_by",
+   "approved_at",
+   "paid_on",
+   "paid_how",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_setup": [
+   "id",
+   "created_by",
+   "barn_id",
+   "work_state",
+   "work_kind",
+   "week_starts",
+   "created_at",
+   "updated_at"
+  ],
+  "crew_stays": [
+   "id",
+   "housing_id",
+   "crew_id",
+   "created_by",
+   "from_on",
+   "to_on",
+   "charge_cents",
+   "created_at"
+  ],
+  "crew_terms": [
+   "id",
+   "crew_id",
+   "created_by",
+   "work_state",
+   "work_kind",
+   "no_overtime",
+   "no_overtime_why",
+   "under_18",
+   "h2a",
+   "student",
+   "started_on",
+   "ended_on",
+   "emergency_name",
+   "emergency_phone",
+   "created_at",
+   "updated_at"
+  ],
   "crewpay_runs": [
    "id",
    "owner_id",
@@ -7423,6 +7627,38 @@
     "type": "void"
    }
   ],
+  "admin_crew_paper_kind": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_crew_pay_rule": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "admin_data_request_log": [
    {
     "args": [
@@ -12396,6 +12632,380 @@
      "code",
      "expires_at"
     ]
+   }
+  ],
+  "crew_agreement_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_to",
+     "p_name",
+     "p_on"
+    ],
+    "required": [
+     "p_id",
+     "p_to"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_agreement_yes": [
+   {
+    "args": [
+     "p_id",
+     "p_name"
+    ],
+    "required": [
+     "p_id",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "crew_from_job": [
+   {
+    "args": [
+     "p_job",
+     "p_barn"
+    ],
+    "required": [
+     "p_job",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "crew_hire": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "crew_hire_can": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "crew_hours": [
+   {
+    "args": [
+     "p_barn",
+     "p_from",
+     "p_through",
+     "p_tz"
+    ],
+    "required": [
+     "p_barn",
+     "p_from",
+     "p_through",
+     "p_tz"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "crew_id",
+     "name",
+     "clock_in",
+     "clock_out",
+     "day",
+     "hours",
+     "note",
+     "ok_hours",
+     "paid",
+     "by_hour"
+    ]
+   }
+  ],
+  "crew_hours_fix": [
+   {
+    "args": [
+     "p_entry",
+     "p_in",
+     "p_out"
+    ],
+    "required": [
+     "p_entry",
+     "p_in",
+     "p_out"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_hours_ok": [
+   {
+    "args": [
+     "p_entries",
+     "p_tz"
+    ],
+    "required": [
+     "p_entries",
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "crew_hours_undo": [
+   {
+    "args": [
+     "p_entry"
+    ],
+    "required": [
+     "p_entry"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_meet_calendar": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "crew_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "crew_my_data": [
+   {
+    "args": [
+     "p_me"
+    ],
+    "required": [
+     "p_me"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "crew_offer_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_yes",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_offer_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_to"
+    ],
+    "required": [
+     "p_id",
+     "p_to"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_owed": [
+   {
+    "args": [
+     "p_crew",
+     "p_through"
+    ],
+    "required": [
+     "p_crew",
+     "p_through"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "crew_row_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "crew_rule_on": [
+   {
+    "args": [
+     "p_state",
+     "p_kind",
+     "p_on"
+    ],
+    "required": [
+     "p_state",
+     "p_kind",
+     "p_on"
+    ],
+    "returns": "row",
+    "type": "horsegpt.crew_pay_rules"
+   }
+  ],
+  "crew_run_adjust": [
+   {
+    "args": [
+     "p_line",
+     "p_add",
+     "p_add_why",
+     "p_off",
+     "p_off_why"
+    ],
+    "required": [
+     "p_line",
+     "p_add",
+     "p_add_why",
+     "p_off",
+     "p_off_why"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_run_lines_fill": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_run_mark": [
+   {
+    "args": [
+     "p_run",
+     "p_to",
+     "p_paid_on",
+     "p_paid_how"
+    ],
+    "required": [
+     "p_run",
+     "p_to"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_run_mine": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "row",
+    "type": "horsegpt.crew_runs"
+   }
+  ],
+  "crew_run_start": [
+   {
+    "args": [
+     "p_barn",
+     "p_from",
+     "p_through"
+    ],
+    "required": [
+     "p_barn",
+     "p_from",
+     "p_through"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "crew_stage": [
+   {
+    "args": [
+     "p_id",
+     "p_stage"
+    ],
+    "required": [
+     "p_id",
+     "p_stage"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_week_split": [
+   {
+    "args": [
+     "p_days",
+     "r"
+    ],
+    "required": [
+     "p_days",
+     "r"
+    ],
+    "returns": "value",
+    "type": "numeric[]"
+   }
+  ],
+  "crew_young": [
+   {
+    "args": [
+     "p_crew"
+    ],
+    "required": [
+     "p_crew"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "crew_young_list": [
+   {
+    "args": [
+     "p_barn"
+    ],
+    "required": [
+     "p_barn"
+    ],
+    "returns": "rows",
+    "type": "uuid"
    }
   ],
   "crm_audience_contact": [

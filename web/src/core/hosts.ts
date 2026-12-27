@@ -31,6 +31,7 @@ export const PRODUCT_ADMIN_PATHS = [
   "ai-accounts",
   "plans",
   "phone-countries",
+  "crew-pay",
 ] as const;
 
 // Four duplicate routes consolidated onto the canonical (studio) tree on admin.horsegpt.com.

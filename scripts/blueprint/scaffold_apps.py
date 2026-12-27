@@ -60,6 +60,7 @@ NAMES = {
     "posttime": "PostTime",
     "rideout": "RideOut",
     "prodesk": "ProDesk",
+    "crew-payroll": "CrewPay",
 }
 
 MANIFEST = """import type {{ AppManifest }} from "@core/manifest";

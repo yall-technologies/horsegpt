@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dollars, facts } from "@core/forms/show";
-import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { MoreBox } from "@core/ui/more-box";
@@ -12,22 +11,12 @@ import { PER, STATES, WEEK_DAY, WORK_KIND_SHORT, wordOf } from "../config/limits
 import { loadCrew, type CrewPerson } from "../services/load-crew";
 import { openRun } from "../services/open-run";
 import { Name, Part, Row } from "./bits";
+import { CrewBadges } from "./crew-badges";
 import { SetupForm } from "./setup-form";
 import { CrewSwitch, NoPay, PartFailed, Shell, type AskedBook, type Place } from "./shell";
 
 export const homeMetadata: Metadata = { title: "CrewPay" };
 
-export function CrewBadges({ p }: { p: CrewPerson }) {
-  return (
-    <>
-      {p.w.worker_type !== "employee" && <Badge>{p.w.worker_type === "trade" ? "Vet, farrier or other trade" : "Contractor"}</Badge>}
-      {p.w.worker_type === "employee" && <Badge>Employee</Badge>}
-      {p.young && <Badge tone="warn">Under 18</Badge>}
-      {p.t?.h2a && <Badge>H-2A</Badge>}
-      {p.t?.student && <Badge>Working student</Badge>}
-    </>
-  );
-}
 function People({ list, place }: { list: CrewPerson[]; place: Place }) {
   return (
     <ul className="grid gap-3">

@@ -12,7 +12,7 @@ import { loadPerson, type PaidLine } from "../services/load-person";
 import { AgreementsPart } from "./agreements-part";
 import { hoursWords, Part, Row } from "./bits";
 import { CreditsPart } from "./credits-part";
-import { CrewBadges } from "./home-page";
+import { CrewBadges } from "./crew-badges";
 import { PaperList } from "./paper-list";
 import { CrewSwitch, NoPay, PartFailed, Shell, type AskedBook } from "./shell";
 import { TermsForm } from "./terms-form";
