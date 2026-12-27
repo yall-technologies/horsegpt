@@ -86,13 +86,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select not horsegpt.flag_on('seller_signup') or exists (select 1 from horsegpt.profiles p where p.id = p_page and horsegpt.seller_cleared(p.owner_id));
 $$;
 
--- For what is sold in Learn and at events, before a card checkout starts: a ticket, a paid course or video, or a creator's
--- membership. While sign-up is switched off, they are paid the way they always were.
+-- For what is sold in Learn and at events, and gifts, before a card checkout starts: a ticket, a paid course or video, a creator's
+-- membership, or a gift to a fundraiser (its page's owner is paid). While sign-up is switched off, they are paid the way they always were.
 create or replace function horsegpt.sale_takes_cards(p_kind text, p_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select not horsegpt.flag_on('seller_signup') or coalesce(horsegpt.seller_cleared(case
     when p_kind = 'ticket' then (select e.owner_id from horsegpt.event_ticket_types t join horsegpt.events e on e.id = t.event_id where t.id = p_id)
     when p_kind in ('course', 'video') then (select p.creator_id from horsegpt.learn_prices p where p.item_kind = p_kind and p.item_id = p_id)
+    when p_kind = 'gift' then (select p.owner_id from horsegpt.fundraisers f join horsegpt.profiles p on p.id = f.profile_id where f.id = p_id)
     when p_kind = 'creator' then p_id end), false);
 $$;
 

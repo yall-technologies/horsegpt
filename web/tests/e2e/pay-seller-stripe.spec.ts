@@ -173,7 +173,7 @@ test("a linked parent does the sign-up for a teen; a stranger who posts the teen
   await teen.ctx.close(); await stranger.ctx.close();
 });
 
-test("tickets and Learn: a page left open can't start a card sale once the seller isn't cleared", async ({ page, browser }) => {
+test("tickets, Learn and gifts: a page left open can't start a card sale once the seller isn't cleared", async ({ page, browser }) => {
   const seller = await userId(await signUpMember(page, "ticketseller")), buyer = await other(browser, "ticketbuyer"), b = buyer.page;
   const at = await sellsTickets(seller);
   const pay = b.getByRole("button", { name: /^Pay by card/ }), buy = b.getByRole("button", { name: "Buy for $15.00" });
@@ -204,5 +204,31 @@ test("tickets and Learn: a page left open can't start a card sale once the selle
   await buy.click();
   await expect(b).toHaveURL(`${AT}/checkout`);
   expect(checkouts).toBe(before + 1);
+
+  // Gifts to a fundraiser ask the same question.
+  const give = b.getByRole("button", { name: "Give now" });
+  await b.goto(at.fundraiser, { waitUntil: "networkidle" });
+  await flag("seller_signup", true);
+  await give.click();
+  await expect(b.getByText("Card gifts are paused for this fundraiser. Nothing was charged.")).toBeVisible();
+  expect(checkouts).toBe(before + 1);
+  await b.reload({ waitUntil: "networkidle" });
+  await expect(give).toHaveCount(0);
+  await expect(b.getByText("Card gifts are paused for this fundraiser.", { exact: true })).toBeVisible();
+  await b.screenshot(picture("gift-not-cleared"));
+  await b.context().addCookies([{ name: "hg_lang", value: "es", url: APP }]);
+  for (const [path, words] of [[at.fundraiser, "Las donaciones con tarjeta están en pausa para esta colecta."],
+    [at.event, "El organizador no puede aceptar tarjetas ahora. Compra en la entrada o pregúntale."],
+    [at.course, "Este creador no puede aceptar tarjetas ahora, así que esto todavía no se puede comprar."]] as const) {
+    await b.goto(path, { waitUntil: "networkidle" });
+    await expect(b.getByText(words)).toBeVisible();
+    await b.screenshot(picture(`not-cleared-es-${path.split("/")[1]}`));
+  }
+  await b.context().clearCookies({ name: "hg_lang" });
+  await flag("seller_signup", false);
+  await b.goto(at.fundraiser, { waitUntil: "networkidle" });
+  await give.click();
+  await expect(b).toHaveURL(`${AT}/checkout`);
+  expect(checkouts).toBe(before + 2);
   await buyer.ctx.close();
 });

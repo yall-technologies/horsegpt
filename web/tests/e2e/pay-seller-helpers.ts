@@ -59,7 +59,7 @@ export async function bothLanguages(page: Page, name: string, isDate = /^[A-Z][a
   await page.reload();
 }
 
-/** A card ticket at a member's event and a paid course by them. */
+/** A card ticket at a member's event, a paid course by them and a fundraiser of their page. */
 export async function sellsTickets(owner: string) {
   const mark = `sample-${Date.now()}`;
   const event = randomUUID();
@@ -70,5 +70,7 @@ export async function sellsTickets(owner: string) {
   await sql("insert into horsegpt.event_ticket_types (event_id, name, price_cents, sale) values ($1, 'Day pass', 1500, 'stripe')", [event]);
   const [course] = await sql<{ id: string }>("insert into horsegpt.learn_courses (title, slug, author_id, status) values ('Sample card course', $1, $2, 'published') returning id", [mark, owner]);
   await sql("insert into horsegpt.learn_prices (item_kind, item_id, creator_id, access, price_cents) values ('course', $1, $2, 'paid', 1500)", [course!.id, owner]);
-  return { event: `/event/${event}?tab=visit`, course: `/learn/courses/${mark}` };
+  const [barn] = await sql<{ id: string }>("insert into horsegpt.profiles (owner_id, kind, name, slug) values ($1, 'farm', 'Sample Card Barn', $2) returning id", [owner, mark]);
+  const [fund] = await sql<{ id: string }>("insert into horsegpt.fundraisers (profile_id, created_by, title, story, goal_cents) values ($1, $2, 'Sample hay fund', 'Hay for the winter.', 100000) returning id", [barn!.id, owner]);
+  return { event: `/event/${event}?tab=visit`, course: `/learn/courses/${mark}`, fundraiser: `/community/fundraisers/${fund!.id}` };
 }

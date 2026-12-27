@@ -7,7 +7,7 @@ import {
   createFundraiser, createListing, deleteFundraiser, deleteListing, enquire, getFundraiser, myId, myPages, ownPhoto,
   setDonationSession, startDonation, updateFundraiser, updateListing, type Done, type ListingInput,
 } from "@/lib/data/community-board";
-import { createGiftCheckout, giftPaymentsReady } from "@features/plans-billing/server";
+import { createGiftCheckout, giftPaymentsReady, saleTakesCards } from "@features/plans-billing/server";
 
 // Every write from the community screens. Form actions return a plain-words result the form shows (and reads out).
 export type FormResult = { ok: boolean; message: string } | null;
@@ -99,6 +99,7 @@ export async function donateAction(_: FormResult, f: FormData): Promise<FormResu
   if (!cents || cents < 100 || cents > 1_000_000) return bad("Pick an amount between $1 and $10,000.");
   const fr = (await getFundraiser(id)).rows[0];
   if (!fr) return bad("This fundraiser isn't here any more.");
+  if (!(await saleTakesCards("gift", id))) return bad("Card gifts are paused for this fundraiser. Nothing was charged.");
   const gift = await startDonation(id, cents, str(f, "show_name") === "yes", orNull(str(f, "message", 300)));
   if (!gift.ok) return bad(gift.error);
   const base = await origin();
