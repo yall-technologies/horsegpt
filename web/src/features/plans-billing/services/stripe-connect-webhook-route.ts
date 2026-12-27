@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
-import { checkoutSale } from "../domain/checkout-sale";
+import { billPaidWithMoney, checkoutSale } from "../domain/checkout-sale";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
 import { stripe } from "./stripe-request";
@@ -65,7 +65,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
       const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "sale_paid", p_dedupe: webhookDedupeKey("stripe", checkout.sale), p_payload: { stripe_id: event.id, connect } });
       if (enq.error) throw new Error(enq.error.message);
     }
-    if (event.type === "invoice.paid") {
+    if (billPaidWithMoney(event)) {
       const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "subscription_renewed", p_dedupe: dedupe, p_payload: { stripe_id: event.id, connect } });
       if (enq.error) throw new Error(enq.error.message);
     }

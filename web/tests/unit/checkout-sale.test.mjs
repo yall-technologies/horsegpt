@@ -22,7 +22,7 @@ registerHooks({
     return next(name.startsWith(".") && ctx.parentURL?.startsWith(SRC) && !name.endsWith(".ts") ? `${name}.ts` : name, ctx);
   },
 });
-const { checkoutSale } = await import("../../src/features/plans-billing/domain/checkout-sale.ts");
+const { billPaidWithMoney, checkoutSale } = await import("../../src/features/plans-billing/domain/checkout-sale.ts");
 const { stripeConnectWebhookRoute } = await import("../../src/features/plans-billing/services/stripe-connect-webhook-route.ts");
 
 /** A database that keeps notices by event and the line of sales by its own key, as the real tables do. */
@@ -111,9 +111,34 @@ test("no money, no sale: a free start, a hold on a card, a missing or unknown st
 });
 
 test("renewals, refunds and chargebacks are lined up as before, and other notices count nothing", async () => {
-  await send(event("evt_renew1", "invoice.paid", { id: "in_1" }));
+  await send(event("evt_renew1", "invoice.paid", { id: "in_1", amount_paid: 800 }));
   await send(event("evt_refund", "charge.refunded", { id: "ch_1" }));
   await send(event("evt_disput", "charge.dispute.created", { id: "dp_1" }));
   await send(event("evt_other1", "checkout.session.expired", session("unpaid")));
   assert.deepEqual(counted(), ["subscription_renewed", "refund", "chargeback"]);
+});
+
+test("a bill for nothing is not a renewal, and the first bill with money is", async () => {
+  const bill = (id, over) => event(id, "invoice.paid", { id: `in_${id}`, status: "paid", total: 800, amount_due: 0, amount_paid: 0, ...over });
+  const free = {
+    evt_trial1: { total: 0, billing_reason: "subscription_create" },
+    evt_discnt: { total: 0, subtotal: 800, billing_reason: "subscription_cycle" },
+    evt_credit: { starting_balance: -800, billing_reason: "subscription_cycle" },
+  };
+  for (const [id, over] of Object.entries(free)) {
+    assert.equal((await send(bill(id, over))).status, 200);
+    assert.equal(globalThis.madeUp.db.notices.get(id).status, "processed");
+  }
+  assert.deepEqual(counted(), []);
+  const afterTrial = bill("evt_month2", { amount_due: 800, amount_paid: 800, billing_reason: "subscription_cycle" });
+  await send(afterTrial);
+  await send(afterTrial);
+  await send(bill("evt_partof", { starting_balance: -300, amount_due: 500, amount_paid: 500, billing_reason: "subscription_cycle" }));
+  assert.deepEqual(counted(), ["subscription_renewed", "subscription_renewed"]);
+});
+
+test("only a paid bill with an amount above zero counts", () => {
+  for (const amount_paid of [0, -1, null, undefined, "800"]) assert.equal(billPaidWithMoney(event("evt_x", "invoice.paid", { amount_paid })), false);
+  assert.equal(billPaidWithMoney(event("evt_x", "invoice.payment_failed", { amount_paid: 800 })), false);
+  assert.equal(billPaidWithMoney(event("evt_x", "invoice.paid", { amount_paid: 1 })), true);
 });

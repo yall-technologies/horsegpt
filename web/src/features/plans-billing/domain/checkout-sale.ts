@@ -15,3 +15,12 @@ export function checkoutSale(event: CheckoutNotice): { sale: string } | "waiting
   const s = event.data.object as FinishedCheckout;
   return s.id && s.payment_status === "paid" && !isHoldSession({ metadata: s.metadata ?? null }) ? { sale: s.id } : "waiting";
 }
+
+/**
+ * True when a bill was settled with money. Stripe also calls a bill for nothing "paid": a free trial, a full discount, or
+ * one covered by credit the member already had (that money was counted when it came in). None of those is a renewal to share out.
+ */
+export function billPaidWithMoney(event: CheckoutNotice): boolean {
+  const cents = event.data.object.amount_paid;
+  return event.type === "invoice.paid" && typeof cents === "number" && cents > 0;
+}
