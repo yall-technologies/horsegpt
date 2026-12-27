@@ -28,3 +28,8 @@ export { MoneyCategoriesPage } from "./components/categories-page";
 export { MoneyFoundPage } from "./components/found-page";
 export { MoneyFilesPage } from "./components/files-page";
 export { exportBooks } from "./services/export-books";
+export { pickBook } from "./data/books";
+export { runSave } from "./services/run-save";
+export { horseChoices, horseNames } from "./data/horses";
+export { bookAssets } from "./data/assets";
+export { bookTotals } from "./data/totals";
