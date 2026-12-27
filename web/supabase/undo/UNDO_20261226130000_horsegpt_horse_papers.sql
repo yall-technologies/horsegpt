@@ -89,6 +89,8 @@ exception when unique_violation or check_violation or invalid_parameter_value th
 end $$;
 revoke all on function horsegpt.horse_merge_lines(uuid), horsegpt.horse_merge_move(text, uuid, uuid, uuid) from public, anon, authenticated;
 drop trigger if exists animals_dna_orders_over on horsegpt.animals;
+drop trigger if exists animals_hand_overs_go on horsegpt.animals;
+drop function if exists horsegpt.animals_hand_overs_go();
 drop function if exists horsegpt.dna_orders_over();
 drop policy if exists stablebook_dna_orders_managers on horsegpt.stablebook_dna_orders;
 drop function if exists horsegpt.horse_papers_open(text);

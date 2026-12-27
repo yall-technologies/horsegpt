@@ -136,6 +136,16 @@ await check("an account with papers and a test can be deleted, and both go with 
   expect(await open(code) === null, "the code still opens"); await asOwner();
   expect(await n(`select count(*) n from horsegpt.stablebook_dna_orders where animal_id = $1`, [h]) === 0, "the test is left behind");
 });
+await check("an account can be deleted after its horse was offered, taken back or claimed, and other horses keep their hand-overs", async () => {
+  const o = await member(), b = await member(); await asOwner();
+  const put = (h, kind, from, to, by, status, decided) => db.query(`insert into horsegpt.animal_transfers (animal_id, kind, from_user, to_user, created_by, status, decided_by) values ($1, $2, $3, $4, $5, $6, $7)`, [h, kind, from, to, by, status, decided]);
+  const mine = [await horse(o), await horse(o), await horse(o)], other = await horse(b);
+  await put(mine[0], "offer", o, b, o, "pending", null); await put(mine[1], "offer", o, b, o, "cancelled", o); await put(mine[2], "claim", o, null, b, "declined", o);
+  await put(other, "claim", b, null, o, "declined", b);
+  await db.query(`delete from auth.users where id = $1`, [o]); await db.query("set constraints all immediate");
+  expect(await n(`select count(*) n from horsegpt.animal_transfers where animal_id = any($1::uuid[])`, [mine]) === 0, "a hand-over is left without its horse");
+  expect(await n(`select count(*) n from horsegpt.animal_transfers where animal_id = $1`, [other]) === 1, "another member's horse lost its hand-over");
+});
 await check("my data download holds the papers I made and the tests I asked for, and nobody else's", async () => {
   const boss = await admin(), o = await member(), x = await member(); const h = await ready(o); await lab(boss); const code = await make(o, h); await ask(o, h);
   const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() v`)).v; };

@@ -180,6 +180,14 @@ begin
   return null;
 end $$;
 create trigger animals_dna_orders_over after update of owner_id on horsegpt.animals for each row when (old.owner_id is distinct from new.owner_id) execute function horsegpt.dna_orders_over();
+-- A horse's hand-overs go just before the horse does. Deleting a member blanks their name on those rows in the same step, and that stopped the whole delete.
+create or replace function horsegpt.animals_hand_overs_go() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from horsegpt.animal_transfers t where t.animal_id = old.id;
+  return old;
+end $$;
+revoke all on function horsegpt.animals_hand_overs_go() from public, anon, authenticated;
+create or replace trigger animals_hand_overs_go before delete on horsegpt.animals for each row execute function horsegpt.animals_hand_overs_go();
 
 create or replace function horsegpt.admin_dna_price(p_lab text, p_label text, p_cents int, p_on boolean, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$

@@ -9069,6 +9069,14 @@
     "type": "trigger"
    }
   ],
+  "animals_hand_overs_go": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "animals_log_history": [
    {
     "args": [],
