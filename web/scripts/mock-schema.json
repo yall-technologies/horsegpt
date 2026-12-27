@@ -6756,6 +6756,14 @@
     ]
    }
   ],
+  "_child_taken_off_stays": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "_data_bump": [
    {
     "args": [],

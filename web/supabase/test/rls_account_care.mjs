@@ -66,7 +66,7 @@ await check("a helper whose account is paused can still step away, and the owner
   await asOwner();
   assert((await one(`select title from horsegpt.notifications where user_id = $1 and kind = 'helper_left'`, [owner])).title === "A member stopped helping on your pages", "owner not told");
 });
-await check("a child taken off leaves the list and the count, the consent shows as taken back, and only the parent can do it", async () => {
+await check("a child taken off leaves the list and the count, their name is kept, the consent shows as taken back, and only the parent can do it", async () => {
   await asOwner();
   const [parent, other] = [await member(), await member()];
   await db.query(`update horsegpt.system_settings set value = '1' where key = 'children_per_parent_max'`);
@@ -86,6 +86,8 @@ await check("a child taken off leaves the list and the count, the consent shows 
   await one(add);
   await asOwner();
   assert((await rows(`select 1 from horsegpt.profiles where id = $1`, [profile_id])).length === 0, "the page is still there");
+  const kept = await one(`select first_name, last_name, profile_id from horsegpt_lockbox.child_riders where id = $1`, [child_id]);
+  assert(kept.first_name === "Sample" && kept.last_name === "Child" && kept.profile_id === null, "the name was written over: " + JSON.stringify(kept));
 });
 await check("a parent's follow lock stops new follows both ways, says why only to the teen, and leaves messages locked", async () => {
   await asOwner();

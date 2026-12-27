@@ -27,4 +27,7 @@ apply_in_order:
   - file: migrations/20261226120700_horsegpt_blocks_end_links.sql
     does: Makes a block end a page helper either way round, and end an ask to connect a parent that is still open. A block on a connected parent tells our team instead. Rewrites can_act_for with that one check; changes no saved row.
     undo: undo/UNDO_20261226120700_horsegpt_blocks_end_links.sql
-undo_in_order: [20261226120700, 20261226120600, 20261226120500, 20261226120400, 20261226120300, 20261226120200, 20261226120100, 20261226120000]
+  - file: migrations/20261226120800_horsegpt_child_names_kept.sql
+    does: Taking a child rider off keeps their name in the lockbox instead of writing "Removed" over it, and closes that record. Adds what these apps keep to the member's own download. Rewrites guardian_remove_child and my_data_export; changes no saved row.
+    undo: undo/UNDO_20261226120800_horsegpt_child_names_kept.sql
+undo_in_order: [20261226120800, 20261226120700, 20261226120600, 20261226120500, 20261226120400, 20261226120300, 20261226120200, 20261226120100, 20261226120000]
