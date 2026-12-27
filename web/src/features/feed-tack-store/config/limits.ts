@@ -7,3 +7,6 @@ export const REPEAT_START = 30;
 export const PAID_HOW: Record<string, string> = { cash: "Cash", check: "Check", card: "Card", other: "Another way" };
 export const ENTRY_WORDS = { charge: "Charge", payment: "Payment", credit: "Credit" } as const;
 export const SPECIAL_WORDS = { ordered: "Ordered in", arrived: "Here, waiting for pickup", done: "Picked up", cancelled: "Called off" } as const;
+export const MANY_ITEMS = 12, PAST_SHOWN = 20, ACCOUNT_BATCH = 200;
+/** Only the paper prints: not the menus, not the buttons. */
+export const PRINT = "@media print { @page { margin: 12mm } aside, header, nav, .no-print { display: none !important } main { overflow: visible !important } body, .h-dvh { height: auto !important; overflow: visible !important } .paper { border: 0 !important; padding: 0 !important; font-size: 11pt; line-height: 1.35 } }";

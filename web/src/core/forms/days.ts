@@ -9,5 +9,7 @@ export const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).get
 export function nextDays(days: readonly number[], today: string, ahead: number): string[] {
   return Array.from({ length: ahead }, (_, i) => addDay(today, i)).filter((d) => !days.length || days.includes(weekday(d)));
 }
+/** Today where the reader lives or where the database is, whichever is later, so a day it offers is never already over. */
+export const firstDay = (readerToday: string, now: Date): string => { const utc = now.toISOString().slice(0, DAY_LETTERS); return utc > readerToday ? utc : readerToday; };
 /** "Mon, Jan 5" */
 export const dayWords = (day: string): string => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });

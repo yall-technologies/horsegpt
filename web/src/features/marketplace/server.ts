@@ -6,7 +6,7 @@ export { DealPage } from "./components/deal-page";
 export { auctionExtras } from "./services/deal-lots";
 export { PaperPage } from "./components/paper-page";
 export { PaperListPage } from "./components/paper-list-page";
-export { CounterTopPage, CrewPayPage, StableCoverPage, FarmFundPage } from "./components/commerce-page";
+export { CrewPayPage, StableCoverPage, FarmFundPage } from "./components/commerce-page";
 export { OwnerProof } from "./components/owner-proof";
 export { MySales } from "./components/my-sales";
 export { settleOrderRoute } from "./services/settle-order-route";

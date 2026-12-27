@@ -109,4 +109,11 @@ export const SWITCHES = {
   money_lender_packet: { table: F, kind: B, owner: "money", whenOff: "The lender packet is hidden" },
   money_receipt_read: { table: F, kind: B, owner: "money", whenOff: "Receipts are typed in by hand" },
   money_invoice_links: { table: F, kind: B, owner: "money", whenOff: "Invoices have no private link" },
+  app_countertop: { table: F, kind: B, owner: "feed-tack-store", whenOff: "CounterTop's screens say it is off; accounts, stock and orders are kept, and the register sells without them" },
+  store_house_accounts: { table: F, kind: B, owner: "feed-tack-store", whenOff: "No new house accounts and nothing new is charged to one; what is owed is kept" },
+  store_member_orders: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Members can't order from stores that use CounterTop" },
+  store_deliveries: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Stores offer pickup and shipping only" },
+  store_low_stock: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Barn stock doesn't offer an order when feed runs low" },
+  store_members_shown: { table: F, kind: B, owner: "feed-tack-store", whenOff: "A store's page doesn't list its members" },
+  store_timer: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Statements and repeat orders are sent by hand" },
 } as const satisfies Record<string, PolicySpec>;

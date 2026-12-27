@@ -11,4 +11,4 @@ export function orderState(o: Pick<ShopOrder, "status" | "kind">, side: "buyer" 
   return "Finished";
 }
 
-export const PAY_WORDS: Record<ShopOrder["pay_how"], string> = { direct: "Paid straight to the shop", card: "Card", cash: "Cash", check: "Check", other: "Another way" };
+export const PAY_WORDS: Record<ShopOrder["pay_how"], string> = { direct: "Paid straight to the shop", card: "Card", cash: "Cash", check: "Check", other: "On a house account" };
