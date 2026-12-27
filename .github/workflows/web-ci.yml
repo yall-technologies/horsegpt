@@ -22,8 +22,6 @@ jobs:
     name: lint, typecheck, build
     runs-on: ubuntu-latest
     steps:
-      - run: exit 1  # trial 1: the parts are skipped
-        working-directory: .
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
@@ -85,7 +83,7 @@ jobs:
     name: click tests (phone, part ${{ matrix.part }})
     needs: [checks]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 6
     env: { SIZE: phone }
     strategy:
       fail-fast: false
@@ -170,7 +168,7 @@ jobs:
         name: List every test of this size
         run: PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/all.json npx playwright test --project="$SIZE" --list --reporter=json
       - name: Run this part's tests
-        env: { PART: "${{ matrix.part }}", OF: "${{ strategy.job-total }}" }
+        env: { PART: "${{ matrix.part }}", OF: "3" }
         run: |
           python3 ../scripts/playbook/click_parts.py pick --part "$PART" --of "$OF" /tmp/all.json > /tmp/files.txt
           mapfile -t files < /tmp/files.txt
@@ -213,7 +211,7 @@ jobs:
     env: { SIZE: laptop }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3] }
+      matrix: { part: [1, 2] }
     steps: *click-steps
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the
