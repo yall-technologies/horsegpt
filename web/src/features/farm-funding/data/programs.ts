@@ -20,6 +20,12 @@ export async function programs(hidden = false): Promise<Loaded<Program>> {
   const r = await loadRows<Row>(hidden ? all : all.eq("active", true));
   return { state: r.state, rows: r.rows.map(program) };
 }
+/** Programs Admin has switched off that are still on a loss this person handles. */
+export async function keptPrograms(): Promise<Loaded<Program>> {
+  const { sb } = await db();
+  const r = await loadRows<Row>(sb.rpc("fund_programs_kept").select(COLUMNS));
+  return { state: r.state, rows: r.rows.map(program) };
+}
 /** The member's own answers, by program. */
 export async function myAnswers(): Promise<{ failed: boolean; of: Map<string, Answers> }> {
   const { sb, userId } = await db();

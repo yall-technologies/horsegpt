@@ -1,35 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { userId, newHorse, day, sheet, closeSheet, setSwitch, openUntil, newLoan, newApplication, newLoss, look } from "./farm-funding-parts";
+import { signUpMember, sql } from "./helpers";
 
 // FarmFund: programs and their questions, an application with its packet, losses with photos, loans, and Admin's program list.
 // Runs against a local Supabase with every migration.
 test.setTimeout(150_000);
 test.use({ actionTimeout: 15_000 });
-
-type One = { id: string };
-const userId = async (email: string) => (await sql<One>("select id from auth.users where email = $1", [email]))[0].id;
-const newHorse = async (owner: string) => (await sql<One>("insert into horsegpt.animals (owner_id, name, barn_name, sex, breed) values ($1, 'Sample Dusty Rose', 'Dusty', 'mare', 'Quarter Horse') returning id", [owner]))[0].id;
-const day = (fromToday: number) => new Date(Date.now() + fromToday * 86_400_000).toISOString().slice(0, 10);
-const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
-const closeSheet = async (page: Page, name: string) => { if (await sheet(page, name).isVisible()) await sheet(page, name).getByRole("button", { name: "Close" }).click(); };
-const setSwitch = (key: string, on: boolean) => sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]);
-/** The app keeps a switch for a few seconds, so open the page again until it shows. */
-const openUntil = (page: Page, path: string, shows: () => Promise<void>) => expect(async () => { await page.goto(path, { waitUntil: "networkidle" }); await shows(); }).toPass({ timeout: 60_000 });
-const newLoan = async (owner: string) => {
-  const [l] = await sql<One>("insert into horsegpt.fund_loans (created_by, name, lender, owed_cents, rate_pct) values ($1, 'Sample tractor loan', 'Sample Farm Credit', 200000, 6) returning id", [owner]);
-  await sql("insert into horsegpt.fund_loan_payments (loan_id, created_by, n, due_on, interest_cents, principal_cents, left_cents) values ($1, $2, 1, $3, 1000, 100000, 100000), ($1, $2, 2, $4, 500, 100000, 0)", [l.id, owner, day(5), day(35)]);
-  return l.id;
-};
-const newApplication = async (owner: string) => (await sql<One>("insert into horsegpt.fund_applications (created_by, name, due_on, applicant, statement, parts) values ($1, 'Sample barn grant', $2, 'Sample Farm', 'New roof for the hay barn.', '{owns,year,stock,land,losses,loans,results}') returning id", [owner, day(30)]))[0].id;
-const newLoss = async (owner: string) => (await sql<One>("insert into horsegpt.fund_losses (created_by, kind, cause, happened_on, what, worth_cents) values ($1, 'feed', 'flood', $2, 'Sample hay stack', 120000) returning id", [owner, day(-3)]))[0].id;
-
-async function look(page: Page, name: string) {
-  await checkA11y(page, name);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${name} scrolls sideways`).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
-}
 
 test("find a program, answer its questions, start an application and get its packet ready", async ({ page }) => {
   const me = await userId(await signUpMember(page, "fund"));
@@ -149,7 +127,7 @@ test("log a loss with a photo, see its last day, change it and remove it with it
   await change.getByRole("button", { name: "Save changes" }).click();
   await expect(change.getByText("Saved.", { exact: false }).first()).toBeVisible();
   await closeSheet(page, "Change this loss");
-  await expect(page.getByText("You told the office")).toBeVisible();
+  await expect(page.getByText("You told the office", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^Remove: Sample mare/ }).click();
   await page.getByRole("button", { name: /^Tap again to remove it and its photos/ }).click();
   await expect(page.getByRole("heading", { name: "No losses logged" })).toBeVisible();

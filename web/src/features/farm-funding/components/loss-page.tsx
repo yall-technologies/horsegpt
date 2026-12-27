@@ -8,9 +8,9 @@ import { lossDropAction } from "../actions/loss-drop-action";
 import { photoDropAction } from "../actions/photo-drop-action";
 import { bookOf } from "../data/book";
 import { formChoices } from "../data/form-choices";
-import { lossesOf, photosOf } from "../data/losses";
+import { lossesOf, lossHorses, photosOf } from "../data/losses";
 import { nameOf } from "../domain/choices";
-import type { Loss, LossPhoto } from "../domain/loss";
+import { keepPick, type Loss, type LossPhoto } from "../domain/loss";
 import { lossDue, type Program } from "../domain/program";
 import { amount, Fact, Own } from "./facts";
 import { Failed, FundFrame, FundGate } from "./frame";
@@ -49,25 +49,26 @@ async function One({ params }: { params: Promise<{ id: string }> }) {
   const got = isUuid(id) ? await bookOf("fund_losses", id) : null;
   if (!got) notFound();
   const back = { href: inBook("/fund/losses", got.book), label: "All losses" };
-  const [{ state, rows: [l] }, photos, { choices, programs }, tz] = await Promise.all([lossesOf(got.book, id), photosOf(id), formChoices(got.book), getTz()]);
+  const [{ state, rows: [l] }, photos, { choices, programs }, horses, tz] = await Promise.all([lossesOf(got.book, id), photosOf(id), formChoices(got.book), lossHorses(got.book), getTz()]);
   if (state !== "ok") return <FundFrame title="Loss" back={back}><Failed what="This loss didn't load." /></FundFrame>;
   if (!l) notFound();
-  const today = todayIn(tz), program = programs.find((p) => p.id === l.programId), due = program && !l.toldOn ? lossDue(program, l.day) : null;
+  const today = todayIn(tz), program = programs.find((p) => p.id === l.programId), due = program && !l.toldOn ? lossDue(program, l.day) : null, horse = l.horseId ? horses.get(l.horseId) : undefined;
+  const own = { ...choices, horses: keepPick(choices.horses, l.horseId, horse ?? "The horse saved here"), programs: keepPick(choices.programs, l.programId, program?.name ?? "The program saved here") };
   return (
     <FundFrame title="Loss" back={back} sub={<><span>{nameOf(choices.kinds, l.kind)}</span>, <span>{nameOf(choices.causes, l.cause)}</span></>}>
       <p className="long-text whitespace-pre-line text-[18px] font-semibold" data-no-translate>{l.what}</p>
       <dl className="grid gap-1">
         <Fact label="Day it happened"><Day d={l.day} /></Fact><Fact label="Last day">{l.until && <Day d={l.until} />}</Fact>
-        <Fact label="Horse">{l.horseId && <Own>{choices.horses.find((h) => h.id === l.horseId)?.name}</Own>}</Fact>
+        <Fact label="Horse">{horse && <Own>{horse}</Own>}</Fact>
         <Fact label="How many">{l.howMany !== null && <Num n={l.howMany} />}</Fact><Fact label="Weight of each (lb)">{l.weightLb !== null && <Num n={l.weightLb} />}</Fact><Fact label="What it was worth">{amount(l.worthCents)}</Fact>
         <Fact label="Where">{l.place && <Own>{l.place}</Own>}</Fact><Fact label="Who saw it">{l.witness && <Own>{l.witness}</Own>}</Fact>
         <Fact label="Program">{program?.name}</Fact><Fact label="Report it by">{due && <Day d={due} />}</Fact><Fact label="You told the office">{l.toldOn && <Day d={l.toldOn} />}</Fact>
         <Fact label="Notes">{l.notes && <Own>{l.notes}</Own>}</Fact>
       </dl>
       {due && due < today && <p className="font-semibold text-error">The last day to report it has passed. Call the office anyway and ask.</p>}
-      <div className="flex flex-wrap items-start gap-2"><LossSheet barnId={l.barnId} loss={l} today={today} choices={choices} /><ActButton action={lossDropAction} fields={{ id }} label="Remove" sure="Tap again to remove it and its photos" about={l.what} next={back.href} variant="ghost" /></div>
+      <div className="flex flex-wrap items-start gap-2"><LossSheet barnId={l.barnId} loss={l} today={today} choices={own} /><ActButton action={lossDropAction} fields={{ id }} label="Remove" sure="Tap again to remove it and its photos" about={l.what} next={back.href} variant="ghost" /></div>
       <Photos photos={photos.rows} failed={photos.state !== "ok"} lossId={id} />
-      {!program && <MayPay list={programs.filter((p) => p.afterLoss && (!p.lossKinds.length || p.lossKinds.includes(l.kind)))} l={l} today={today} />}
+      {!program && <MayPay list={programs.filter((p) => p.active && p.afterLoss && (!p.lossKinds.length || p.lossKinds.includes(l.kind)))} l={l} today={today} />}
     </FundFrame>
   );
 }

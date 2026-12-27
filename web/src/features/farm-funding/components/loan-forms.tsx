@@ -43,6 +43,7 @@ export function LoanSheet({ barnId, loan, choices }: { barnId: string | null; lo
     <Sheet label={title} title={title} icon={loan ? "pencil" : "plus"} variant={loan ? "secondary" : "primary"}>
       <SaveForm action={loanSaveAction} name={title} label={loan ? "Save changes" : "Add loan"}>
         {loan ? <input type="hidden" name="id" value={loan.id} /> : barnId && <input type="hidden" name="barn" value={barnId} />}
+        {loan && <input type="hidden" name="owed_was" value={loan.owedCents} />}
         {paidOff && <input type="hidden" name="paid_off" value="1" />}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name of the loan" htmlFor={`${id}-name`}><TextInput id={`${id}-name`} name="name" required maxLength={BOXES.name} defaultValue={loan?.name ?? ""} /></Field>

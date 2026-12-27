@@ -3,7 +3,6 @@ import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import { myResultsByHorse } from "@/lib/data/results";
 import type { Book } from "@features/money";
-import { horseNames } from "@features/money/server";
 import { SHOWN } from "../config/limits";
 
 export type StockRow = { id: string; name: string; breed: string | null; sex: string | null; year: number | null };
@@ -21,8 +20,9 @@ export async function stockOf(book: Book): Promise<{ failed: boolean; rows: Stoc
   const owner = await keeperOf(book);
   if (!owner) return { failed: true, rows: [] };
   const own = sb.from("animals").select("id,name,breed,sex,foal_year").eq("owner_id", owner).order("name");
-  const r = await loadRows<HorseRow>(book.barnId ? own.in("id", [...(await horseNames(book)).keys()]) : own);
-  return { failed: r.state !== "ok", rows: r.rows.map((h) => ({ id: h.id, name: h.name, breed: h.breed, sex: h.sex, year: h.foal_year })) };
+  const kept = book.barnId ? await loadRows<{ animal_id: string }>(sb.from("barn_horses").select("animal_id").eq("barn_id", book.barnId)) : null;
+  const r = await loadRows<HorseRow>(kept ? own.in("id", kept.rows.map((h) => h.animal_id)) : own);
+  return { failed: r.state !== "ok" || (kept !== null && kept.state !== "ok"), rows: r.rows.map((h) => ({ id: h.id, name: h.name, breed: h.breed, sex: h.sex, year: h.foal_year })) };
 }
 /** Places on the member's own AcreBook. Its acres join this once that app is live. */
 export async function placesOf(book: Book): Promise<{ failed: boolean; names: string[] }> {

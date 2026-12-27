@@ -2,7 +2,7 @@
 import { as, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, one, rows, world } from "./harness/barn_care-helpers.mjs";
 
-const loan = async (o, id = null) => (await one(`select horsegpt.fund_loan_save($1, $2) id`, [id, JSON.stringify({ name: "Tractor loan", lender: "Sample Farm Credit", owed_cents: 1200000, rate_pct: 6, every: "month", payments: 12, next_on: await day(10), ...o })])).id;
+const loan = async (o, id = null) => (await one(`select horsegpt.fund_loan_save($1, $2) id`, [id, JSON.stringify({ owed_was: id && (await owed(id)), name: "Tractor loan", lender: "Sample Farm Credit", owed_cents: 1200000, rate_pct: 6, every: "month", payments: 12, next_on: await day(10), ...o })])).id;
 const day = async (n) => (await one(`select (current_date + $1::int)::text d`, [n])).d;
 const plan = (id) => rows(`select n, interest_cents::int i, principal_cents::int p, left_cents::int l, paid_on is not null paid from horsegpt.fund_loan_payments where loan_id = $1 order by n`, [id]);
 const pay = (id, n, on = null) => db.query(`select horsegpt.fund_loan_pay((select id from horsegpt.fund_loan_payments where loan_id = $1 and n = $2), coalesce($3::date, current_date), 'check')`, [id, n, on]);
@@ -49,6 +49,30 @@ await check("paying writes only the interest in Money, lowers the debt, and can 
   await mustFail(`select horsegpt.fund_loan_unpay((select id from horsegpt.fund_loan_payments where loan_id = $1 and n = 1))`, [id], /HG_CHANGED/);
   await db.query(`select horsegpt.fund_loan_drop($1)`, [id]);
   eq([await cnt(`select count(*) n from horsegpt.fund_loan_payments`), await cnt(`select count(*) n from horsegpt.expenses where source_table = 'fund_loan_payments'`), await cnt(`select count(*) n from horsegpt.calendar_events where source_table = 'fund_loans' and status = 'open'`)], [0, 1, 0], "removed; the cost already paid stays in Money");
+});
+
+await check("a loan form opened before a payment can't put the paid amount back", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const id = await loan({ asset: "new" }), old = { name: "New name", owed_was: 1200000, asset: undefined };
+  const all = async () => [await owed(id), await plan(id), await rows(`select name, value_cents::int v from horsegpt.money_assets`), await cnt(`select coalesce(sum(amount_cents), 0) n from horsegpt.expenses`)];
+  const refused = async (o) => mustFail(`select horsegpt.fund_loan_save($1, $2)`, [id, JSON.stringify({ name: "New name", owed_cents: 1200000, rate_pct: 6, payments: 12, next_on: await day(10), ...o })], /HG_STALE/);
+  await pay(id, 1);
+  const paid = await all();
+  eq([paid[0], paid[3]], [1102720, 6000], "paid");
+  await refused({ owed_was: 1200000 });
+  await refused({});
+  eq(await all(), paid, "nothing moved");
+  await loan({ name: "New name", owed_cents: 1102720, payments: 11, asset: undefined }, id);
+  eq([await owed(id), (await plan(id)).filter((x) => x.paid).length], [1102720, 1], "a fresh form saves");
+  await refused({ owed_was: 1200000, owed_cents: 900000 });
+  await unpay(id, 1);
+  await refused({ owed_was: 1102720, owed_cents: 1102720 });
+  await loan(old, id);
+  eq(await owed(id), 1200000, "taken back, so the first form is right again");
+  for (let n = 1; n <= 12; n++) await pay(id, n);
+  await refused({ owed_was: 1200000 });
+  eq(await owed(id), 0, "a loan paid off stays paid off");
 });
 
 await check("a loan paid off keeps its payments and can still be renamed", async () => {

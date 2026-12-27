@@ -24,6 +24,12 @@ export async function lossesOf(book: Book, only?: string): Promise<Loaded<Loss>>
     })),
   };
 }
+/** The names of the horses on this book's losses, also one since sold. */
+export async function lossHorses(book: Book): Promise<Map<string, string>> {
+  const { sb } = await db();
+  const r = await loadRows<{ animal_id: string; name: string }>(sb.rpc("fund_horse_names", { p_owner: book.ownerId, p_barn: book.barnId }));
+  return new Map(r.rows.map((h) => [h.animal_id, h.name]));
+}
 /** A loss's photos and papers. A file whose link couldn't be made keeps its name. */
 export async function photosOf(lossId: string): Promise<Loaded<LossPhoto>> {
   const { sb } = await db();

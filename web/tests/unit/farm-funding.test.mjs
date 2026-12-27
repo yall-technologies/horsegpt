@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { inOrder } from "../../src/features/farm-funding/domain/application.ts";
 import { ahead, bigLast, lastPaid, nextOf, totalOf } from "../../src/features/farm-funding/domain/loan.ts";
+import { keepPick } from "../../src/features/farm-funding/domain/loss.ts";
 import { fitOf, inState, isPast, isStale, lossDue, nextDue } from "../../src/features/farm-funding/domain/program.ts";
 import { switchedOffNames } from "../../src/features/chat-ai/domain/tool-scope.ts";
 
@@ -49,6 +50,12 @@ test("a loan's next and last payments, what is ahead, and a bigger last payment"
 test("applications still being put together come first, the nearest date on top", () => {
   const a = (name, status, dueOn) => ({ name, status, dueOn });
   assert.deepEqual(inOrder([a("sent", "sent", "2026-01-01"), a("none", "gathering", null), a("late", "gathering", "2027-05-01"), a("soon", "gathering", "2027-01-01")]).map((x) => x.name), ["soon", "late", "none", "sent"]);
+});
+test("changing a loss keeps its own horse or program when the list no longer has it", () => {
+  const list = [{ id: "a", name: "Sample Dusty" }];
+  assert.deepEqual(keepPick(list, "b", "Sample sold mare"), [...list, { id: "b", name: "Sample sold mare" }]);
+  assert.equal(keepPick(list, "a", "other"), list);
+  assert.equal(keepPick(list, null, "other"), list);
 });
 test("the assistant's program lookup starts off, also when Admin's list can't be read", () => {
   const m = /\('farm_programs', '([\w-]+)', '\w+', (true|false), (true|false), '\{(.*?)\}'/.exec(read("supabase/migrations/20261227040000_horsegpt_farmfund_rules.sql"));

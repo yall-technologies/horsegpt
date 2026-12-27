@@ -2,6 +2,9 @@
 delete from horsegpt.calendar_events where source_table in ('fund_applications', 'fund_losses');
 drop policy if exists horsegpt_records_fund_select on storage.objects;
 drop policy if exists horsegpt_records_fund_kept on storage.objects;
+drop policy if exists horsegpt_records_fund_unchanged on storage.objects;
+drop function if exists horsegpt.fund_programs_kept();
+drop function if exists horsegpt.fund_horse_names(uuid, uuid);
 drop function if exists horsegpt.fund_file_open(text);
 drop function if exists horsegpt.fund_file_free(text);
 drop function if exists horsegpt.fund_photo_drop(uuid);

@@ -65,6 +65,7 @@ begin
 end $$;
 
 -- Saves a loan and works out every payment still to come from what is owed today. Payments already made stay as they were.
+-- A change says what was owed when its form was opened (owed_was). If a payment was marked or taken back since, it is refused, so an old form can't put a paid amount back.
 create or replace function horsegpt.fund_loan_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; o horsegpt.fund_loans%rowtype; v_owed bigint := (p ->> 'owed_cents')::bigint; v_left bigint; v_count integer := (p ->> 'payments')::integer; v_first date := (p ->> 'next_on')::date;
@@ -85,6 +86,7 @@ begin
   if v_id is not null then
     select * into o from horsegpt.fund_loans where id = v_id for update;
     if not found or not horsegpt.money_can(o.created_by, o.barn_id, true) then raise exception 'HG_NOT_FOUND: that loan is gone' using errcode = '22023'; end if;
+    if (p ->> 'owed_was')::bigint is distinct from o.owed_cents then raise exception 'HG_STALE: what is owed changed since you opened this. Reload the page and try again' using errcode = '22023'; end if;
     v_barn := o.barn_id;
   elsif v_me is null or not horsegpt.money_can(v_me, v_barn, true) then raise exception 'HG_NOT_ALLOWED: needs money access' using errcode = '42501';
   elsif (select count(*) from horsegpt.fund_loans l where l.created_by = v_me) >= horsegpt.setting_int('farmfund_loans_max') then raise exception 'HG_TOO_MANY: remove an old loan first' using errcode = '22023'; end if;
@@ -195,13 +197,13 @@ begin
 end $$;
 create trigger barn_members_fund_reminders after update of removed_at, role, can_see_money, acts_for_owner on horsegpt.barn_members for each row execute function horsegpt.fund_barn_reminders();
 
--- A member's account is deleted: a barn's applications, losses and loans stay with the barn, now under its owner. The member's own go with them.
+-- A member's account is deleted: a barn's applications, losses and loans stay with the barn, now under its owner. The member's own go with them, and so does a barn's when its owner's account is already gone in the same step.
 create or replace function horsegpt.fund_barn_handover()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  update horsegpt.fund_applications x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id is not null and p.owner_id <> old.id;
-  update horsegpt.fund_losses x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id is not null and p.owner_id <> old.id;
-  update horsegpt.fund_loans x set created_by = p.owner_id from horsegpt.profiles p where p.id = x.barn_id and x.created_by = old.id and p.owner_id is not null and p.owner_id <> old.id;
+  update horsegpt.fund_applications x set created_by = u.id from horsegpt.profiles p join auth.users u on u.id = p.owner_id where p.id = x.barn_id and x.created_by = old.id and u.id <> old.id;
+  update horsegpt.fund_losses x set created_by = u.id from horsegpt.profiles p join auth.users u on u.id = p.owner_id where p.id = x.barn_id and x.created_by = old.id and u.id <> old.id;
+  update horsegpt.fund_loans x set created_by = u.id from horsegpt.profiles p join auth.users u on u.id = p.owner_id where p.id = x.barn_id and x.created_by = old.id and u.id <> old.id;
   update horsegpt.fund_application_items x set created_by = a.created_by from horsegpt.fund_applications a where a.id = x.application_id and x.created_by = old.id and a.created_by <> old.id;
   update horsegpt.fund_loss_photos x set created_by = l.created_by from horsegpt.fund_losses l where l.id = x.loss_id and x.created_by = old.id and l.created_by <> old.id;
   update horsegpt.fund_loan_payments x set created_by = l.created_by from horsegpt.fund_loans l where l.id = x.loan_id and x.created_by = old.id and l.created_by <> old.id;

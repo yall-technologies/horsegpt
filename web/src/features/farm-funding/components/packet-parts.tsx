@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { getTz } from "@core/config/tz";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { ASSET_KINDS, byMonth, dollars, lastMonths, netWorth, sumOf, SumTable, WorthTotals, type Asset, type Book } from "@features/money";
-import { bookAssets, bookTotals, horseNames } from "@features/money/server";
+import { bookAssets, bookTotals } from "@features/money/server";
 import { YEAR_MONTHS } from "../config/limits";
 import { lossChoices } from "../data/choices";
 import { loansOf } from "../data/loans";
-import { lossesOf } from "../data/losses";
+import { lossesOf, lossHorses } from "../data/losses";
 import { placesOf, resultsOf, stockOf } from "../data/packet";
 import type { PartKey } from "../domain/application";
 import { nameOf } from "../domain/choices";
@@ -42,7 +42,7 @@ async function Land({ book }: { book: Book }) {
   return <Part title="Land and buildings">{owned.length + p.names.length === 0 ? <None /> : <ul>{owned.map((x) => <Line key={x.id} left={<Own>{x.name}</Own>} right={amount(x.cents)} />)}{p.names.map((n) => <Line key={n} left={<Own>{n}</Own>} />)}</ul>}</Part>;
 }
 async function Losses({ book }: { book: Book }) {
-  const [r, { kinds, causes }, names] = await Promise.all([lossesOf(book), lossChoices(), horseNames(book)]);
+  const [r, { kinds, causes }, names] = await Promise.all([lossesOf(book), lossChoices(), lossHorses(book)]);
   if (r.state !== "ok") return <Part title="Losses"><Lost /></Part>;
   return (
     <Part title="Losses">{r.rows.length === 0 ? <None /> : <><ul>{r.rows.map((l) => (

@@ -14140,6 +14140,24 @@
     "type": "boolean"
    }
   ],
+  "fund_horse_names": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name"
+    ]
+   }
+  ],
   "fund_horse_ok": [
    {
     "args": [
@@ -14356,6 +14374,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "fund_programs_kept": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "horsegpt.fund_programs"
    }
   ],
   "fund_word": [

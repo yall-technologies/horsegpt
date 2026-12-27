@@ -246,7 +246,7 @@ declare v_me uuid := (select auth.uid()); v_id uuid;
 begin
   perform 1 from horsegpt.fund_losses l where l.id = p_loss and horsegpt.money_can(l.created_by, l.barn_id, true) for update;
   if not found then raise exception 'HG_NOT_FOUND: that loss is gone' using errcode = '22023'; end if;
-  if p_path is null or p_path not like v_me::text || '/losses/%' or p_path like '%..%' then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
+  if p_path is null or p_path not like v_me::text || '/losses/%' or p_path like '%..%' or p_path ~ '%|\\|[[:cntrl:]]|/\./|/\.?$' then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
   if (select count(*) from horsegpt.fund_loss_photos h where h.loss_id = p_loss) >= horsegpt.setting_int('farmfund_photos_max') then raise exception 'HG_TOO_MANY: this loss has all the photos it can hold' using errcode = '22023'; end if;
   insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) values (p_loss, v_me, p_path, left(coalesce(nullif(btrim(p_name), ''), 'File'), 200)) returning id into v_id;
   return v_id;
@@ -258,7 +258,7 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: that photo is gone' using errcode = '22023'; end if;
 end $$;
 
--- A loss's photo opens for everyone who handles those books, not only for whoever took it, and its file can't be deleted while a loss holds it: a helper who leaves doesn't take the proof along.
+-- A loss's photo opens for everyone who handles those books, not only for whoever took it, and its file can't be deleted, renamed, moved or written over while a loss holds it: a helper who leaves doesn't take the proof along.
 create or replace function horsegpt.fund_file_open(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.fund_loss_photos h join horsegpt.fund_losses l on l.id = h.loss_id where h.file_path = p_name and horsegpt.money_can(l.created_by, l.barn_id, true));
@@ -267,11 +267,23 @@ create or replace function horsegpt.fund_file_free(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$ select not exists (select 1 from horsegpt.fund_loss_photos h where h.file_path = p_name); $$;
 create policy horsegpt_records_fund_select on storage.objects for select to authenticated using (bucket_id = 'records' and horsegpt.fund_file_open(name));
 create policy horsegpt_records_fund_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'records' or horsegpt.fund_file_free(name));
+create policy horsegpt_records_fund_unchanged on storage.objects as restrictive for update to authenticated using (bucket_id <> 'records' or horsegpt.fund_file_free(name)) with check (bucket_id <> 'records' or horsegpt.fund_file_free(name));
 
-revoke all on function horsegpt.fund_horse_ok(uuid, uuid, uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text), horsegpt.fund_calendar(text, uuid, uuid, uuid, text, text, date, integer), horsegpt.fund_next_due(uuid), horsegpt.fund_loss_due(uuid, date), horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]),
+-- What a loss keeps after it left the lists: the programs Admin has switched off that are still on a loss the person asking handles, and the names of the horses on one set of books' losses, also a horse since sold.
+create or replace function horsegpt.fund_programs_kept()
+returns setof horsegpt.fund_programs language sql stable security definer set search_path = '' as $$
+  select f.* from horsegpt.fund_programs f where not f.active and exists (select 1 from horsegpt.fund_losses l where l.program_id = f.id and horsegpt.money_can(l.created_by, l.barn_id, true));
+$$;
+create or replace function horsegpt.fund_horse_names(p_owner uuid, p_barn uuid)
+returns table (animal_id uuid, name text) language sql stable security definer set search_path = '' as $$
+  select a.id, a.name from horsegpt.animals a where horsegpt.money_can(p_owner, p_barn, true)
+     and a.id in (select l.animal_id from horsegpt.fund_losses l where (p_barn is null and l.barn_id is null and l.created_by = p_owner) or (p_barn is not null and l.barn_id = p_barn));
+$$;
+
+revoke all on function horsegpt.fund_programs_kept(), horsegpt.fund_horse_names(uuid, uuid), horsegpt.fund_horse_ok(uuid, uuid, uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text), horsegpt.fund_calendar(text, uuid, uuid, uuid, text, text, date, integer), horsegpt.fund_next_due(uuid), horsegpt.fund_loss_due(uuid, date), horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]),
   horsegpt.fund_paper_add(uuid, text), horsegpt.fund_paper_tick(uuid, boolean), horsegpt.fund_paper_drop(uuid), horsegpt.fund_application_drop(uuid), horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.fund_application_save(uuid, jsonb), horsegpt.fund_packet_set(uuid, text, text, text[]), horsegpt.fund_paper_add(uuid, text), horsegpt.fund_paper_tick(uuid, boolean), horsegpt.fund_paper_drop(uuid), horsegpt.fund_application_drop(uuid),
-  horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text) to authenticated;
+  horsegpt.fund_loss_save(uuid, jsonb), horsegpt.fund_loss_drop(uuid), horsegpt.fund_photo_add(uuid, text, text), horsegpt.fund_photo_drop(uuid), horsegpt.fund_file_open(text), horsegpt.fund_file_free(text), horsegpt.fund_programs_kept(), horsegpt.fund_horse_names(uuid, uuid) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('fund_applications', 'id', '{id}', 'financial_ledger_entry', 'fund_application', null, null, 'created_by', 'belongs_to', true, true, 'An application for a farm help program, made a node when first looked up'),

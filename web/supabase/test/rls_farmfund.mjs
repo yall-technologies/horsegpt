@@ -92,7 +92,7 @@ await check("a loss sets its own last day, takes a horse the member may pick, an
   await mustFail(`select horsegpt.fund_loss_save(null, $1)`, [JSON.stringify({ kind: "feed", cause: "flood", happened_on: "2026-01-02", what: "x", program_id: await program("fsa_operating") })], /HG_NOT_FOUND/);
   await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.X.id}/losses/x.jpg`], /HG_NOT_ALLOWED/);
   await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.O.id}/receipts/x.jpg`], /HG_NOT_ALLOWED/);
-  await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.O.id}/losses/../receipts/x.jpg`], /HG_NOT_ALLOWED/);
+  for (const bad of ["../receipts/x.jpg", "%2e%2e/receipts/x.jpg", "%2E./receipts/x.jpg", "a%2fx.jpg", "./x.jpg", "a\\x.jpg", "a\nx.jpg", ""]) await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.O.id}/losses/${bad}`], /HG_NOT_ALLOWED/);
   await db.query(`select horsegpt.fund_photo_add($1, $2, '')`, [id, `${w.O.id}/losses/x.jpg`]);
   await set("system_settings", "farmfund_photos_max", 1);
   await as("authenticated", w.O.id);
@@ -137,6 +137,88 @@ await check("a loss's photo opens for everyone who handles those books, stays wh
   await as("authenticated", w.M.id);
   await db.query(`delete from storage.objects where bucket_id = 'records' and name = $1`, [file]);
   eq(await seen(), 0, "and theirs to delete");
+});
+
+await check("someone taken off the team can't rename, move, write over or delete a photo the barn's loss holds, and can again once it is off the loss", async () => {
+  const w = await world();
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set can_see_money = true where barn_id = $1 and user_id = $2`, [w.barn, w.M.id]);
+  const file = `${w.M.id}/losses/oak.jpg`, moved = `${w.M.id}/losses/gone.jpg`, other = `${w.M.id}/receipts/own.jpg`;
+  const put = (name) => db.query(`insert into storage.objects (bucket_id, name) values ('records', $1) returning id`, [name]);
+  const rename = async (from, to) => (await db.query(`update storage.objects set name = $2 where bucket_id = 'records' and name = $1`, [from, to])).rowCount;
+  const change = async (name) => (await db.query(`update storage.objects set owner = gen_random_uuid() where bucket_id = 'records' and name = $1`, [name])).rowCount;
+  const drop = async (name) => (await db.query(`delete from storage.objects where bucket_id = 'records' and name = $1`, [name])).rowCount;
+  await as("authenticated", w.M.id);
+  const fileId = (await put(file)).rows[0].id; await put(other);
+  const l = await lose({ barn_id: w.barn });
+  const photo = (await one(`select horsegpt.fund_photo_add($1, $2, 'oak.jpg') id`, [l, file])).id;
+  const tries = async (who) => {
+    eq([await rename(file, moved), await rename(file, `${w.M.id}/receipts/oak.jpg`), await change(file), await drop(file)], [0, 0, 0, 0], `${who}: rename, move, change and delete`);
+    // An upload that writes over a file is this same statement.
+    await mustFail(`insert into storage.objects (id, bucket_id, name) values ($1, 'records', $2) on conflict (id) do update set owner = gen_random_uuid()`, [fileId, file], /row-level security/);
+    await mustFail(`update storage.objects set name = $2 where bucket_id = 'records' and name = $1`, [other, file], /row-level security/);
+  };
+  await tries("still on the team");
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2`, [w.barn, w.M.id]);
+  await as("authenticated", w.M.id);
+  await tries("taken off the team");
+  eq([await change(other), await rename(other, `${w.M.id}/receipts/new.jpg`)], [1, 1], "their other files are still theirs to change");
+  await asOwner();
+  eq(await one(`select name, owner from storage.objects where bucket_id = 'records' and name = $1`, [file]), { name: file, owner: null }, "the file is as it was");
+  // The file itself gone, its place still can't be filled with another one by renaming.
+  await db.query(`update storage.objects set name = $2 where bucket_id = 'records' and name = $1`, [file, `${w.O.id}/losses/away.jpg`]);
+  await as("authenticated", w.M.id);
+  await mustFail(`update storage.objects set name = $2 where bucket_id = 'records' and name = $1`, [`${w.M.id}/receipts/new.jpg`, file], /row-level security/);
+  await asOwner();
+  await db.query(`update storage.objects set name = $2 where bucket_id = 'records' and name = $1`, [`${w.O.id}/losses/away.jpg`, file]);
+  await as("authenticated", w.O.id);
+  await db.query(`select horsegpt.fund_photo_drop($1)`, [photo]);
+  await as("authenticated", w.M.id);
+  eq([await rename(file, moved), await drop(moved)], [1, 1], "off the loss, theirs again");
+});
+
+await check("a loss keeps a horse since sold and a program since switched off, with their names, for the people who handle it", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const lip = await program("usda_lip"), elap = await program("usda_elap"), today = (await one(`select current_date::text d`)).d;
+  const id = await lose({ program_id: lip, animal_id: w.dash, happened_on: today });
+  const kept = () => rows(`select program_key k from horsegpt.fund_programs_kept()`), names = (who, barn = null) => rows(`select animal_id a, name from horsegpt.fund_horse_names($1, $2)`, [who, barn]);
+  eq([await kept(), await names(w.O.id)], [[], [{ a: w.dash, name: "SAMPLE BRISK ARROW" }]], "on the list, nothing to keep");
+  await asOwner();
+  await db.query(`update horsegpt.fund_programs set active = false where id = any($1::uuid[])`, [[lip, elap]]);
+  await db.query(`select set_config('horsegpt.allow_transfer', 'on', true)`);
+  await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [w.dash, w.X.id]);
+  await db.query(`select set_config('horsegpt.allow_transfer', 'off', true)`);
+  await as("authenticated", w.O.id);
+  eq([await kept(), await names(w.O.id)], [[{ k: "usda_lip" }], [{ a: w.dash, name: "SAMPLE BRISK ARROW" }]], "only the one on the loss, and the horse's name");
+  await lose({ program_id: lip, animal_id: w.dash, happened_on: today, what: "Changed words" }, id);
+  eq(await one(`select what, program_id = $2 p, animal_id = $3 h from horsegpt.fund_losses where id = $1`, [id, lip, w.dash]), { what: "Changed words", p: true, h: true }, "a change keeps both");
+  eq((await dates("fund_losses")).length, 1, "and its last day");
+  for (const who of [w.X, w.S, w.M]) { await as("authenticated", who.id); eq([await kept(), await names(w.O.id)], [[], []], "nobody else is told"); }
+  await as("authenticated", w.S.id);
+  eq(await names(w.O.id, w.barn), [], "nor by asking for the barn's");
+  await as("anon");
+  await mustFail(`select * from horsegpt.fund_programs_kept()`, [], /permission denied/);
+  await mustFail(`select * from horsegpt.fund_horse_names($1, null)`, [w.O.id], /permission denied/);
+});
+
+for (const ownerFirst of [true, false]) await check(`a barn's owner and helper deleted in one step, ${ownerFirst ? "owner" : "helper"} first: the handover skips an owner who is already gone`, async () => {
+  const w = await world();
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set can_see_money = true where barn_id = $1 and user_id = $2`, [w.barn, w.M.id]);
+  await as("authenticated", w.M.id);
+  const a = await apply({ name: "Barn roof", barn_id: w.barn, due_on: await nextYear() }), l = await lose({ barn_id: w.barn });
+  await db.query(`select horsegpt.fund_photo_add($1, $2, 'oak.jpg')`, [l, `${w.M.id}/losses/oak.jpg`]);
+  await db.query(`select horsegpt.fund_loan_save(null, $1)`, [JSON.stringify({ name: "Barn loan", barn_id: w.barn, owed_cents: 100000, payments: 2, next_on: await nextYear() })]);
+  await asOwner();
+  // The team list itself stops this delete too (it did before this app): its rows go first here, so only this app's part is tried.
+  await db.query(`delete from horsegpt.barn_members where barn_id = $1`, [w.barn]);
+  const pair = ownerFirst ? [w.O.id, w.M.id] : [w.M.id, w.O.id];
+  await db.query(`with gone as (select id from unnest($1::uuid[]) with ordinality u (id, n) order by n) delete from auth.users u using gone where u.id = gone.id`, [pair]);
+  await db.query(`set constraints all immediate`);
+  eq(await cnt(`select count(*) n from auth.users where id = any($1::uuid[])`, [pair]), 0, "both went");
+  eq(await cnt(`select (select count(*) from horsegpt.fund_applications where id = $1) + (select count(*) from horsegpt.fund_losses where id = $2) + (select count(*) from horsegpt.fund_loans where barn_id = $3) n`, [a, l, w.barn]), 0, "and the barn's papers with the barn");
 });
 
 await check("two copies of a horse put together: the loss goes with the horse, and comes back when they are taken apart", async () => {
