@@ -3,7 +3,6 @@ import { PrintButton } from "@/components/producer/print-button";
 import { callName, listHorses } from "@/lib/data/care";
 import { emergencyContacts, getTrip, latestPapers, listTrailers } from "@/lib/data/travel";
 import { longDate } from "@/lib/care-dates";
-import { stateName } from "@/lib/travel/states";
 import { PlanBackLink } from "../components/plan-back-link";
 import { clockWords, daysWords, whenWords } from "../components/trip-format";
 import { TripFact } from "../components/trip-summary";
@@ -13,6 +12,7 @@ import { tripHorses, type TripHorse } from "../data/trip-horses";
 import { tripPeople } from "../data/trip-people";
 import { getTripPlan } from "../data/trip-plan";
 import { tripStops } from "../data/trip-stops";
+import { placeWords } from "../domain/place-words";
 import { PERSON_ROLES, STOP_REASONS, wordFor } from "../domain/words";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="border-b border-line pb-1 text-[18px]">{children}</h2>;
@@ -60,8 +60,8 @@ export async function TripSheetPage({ params }: { params: Promise<{ id: string }
       <header className="grid gap-1"><h1 className="long-text">{trip.title}</h1><p>{daysWords(trip.leaveOn, trip.returnOn)}{f.plan?.leaveTime ? `, leaving at ${clockWords(f.plan.leaveTime)}` : ""}</p></header>
       <section className="grid gap-1">
         <H>Route and rig</H>
-        <TripFact label="From" value={[f.plan?.fromPlace, stateName(trip.fromState)].filter(Boolean).join(", ")} />
-        <TripFact label="To" value={[trip.destination, trip.toStates.map(stateName).join(", ")].filter(Boolean).join(", ")} />
+        <TripFact label="From" value={placeWords(f.plan?.fromPlace, [trip.fromState])} />
+        <TripFact label="To" value={placeWords(trip.destination, trip.toStates)} />
         <TripFact label="Trailer" value={rig(trip.trailerId)} />
         <TripFact label="Truck" value={rig(f.plan?.truckId)} />
         <TripFact label="Notes" value={trip.notes} />

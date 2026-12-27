@@ -87,7 +87,7 @@ export function WeatherView({ barn, result, units, compact, title = "Weather at 
           {f.days.map((d) => (
             <li key={d.date} className={cx("grid content-start gap-0.5 rounded-[12px] border border-line bg-side text-center", compact ? "p-2" : "p-2.5")}>
               <span className="font-semibold">{dayName(d.date)}</span>
-              <span className="num text-[15px]"><span className="sr-only">High </span>{compact ? deg(d.highF, units) : t(d.highF, units)}<span aria-hidden="true"> / </span><span className="sr-only">, low </span>{compact ? deg(d.lowF, units) : t(d.lowF, units)}</span>
+              <span className="num text-[15px]"><span className="sr-only">High </span>{deg(d.highF, units)}<span aria-hidden="true"> / </span><span className="sr-only">, low </span>{deg(d.lowF, units)}</span>
               {!compact && <span className="text-[14px] text-muted">{d.text}</span>}
               {d.rainPct != null && d.rainPct >= (compact ? 30 : 1) && <span className="text-[13.5px] text-muted">Rain {d.rainPct}%</span>}
             </li>

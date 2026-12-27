@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Card, Icon, PageHeader } from "@core/ui";
 import { getTz } from "@core/config/tz";
-import { stateName } from "@/lib/travel/states";
 import { dropPersonAction } from "../actions/drop-person";
 import { TripAnswer } from "../components/trip-answer";
 import { clockWords, daysWords } from "../components/trip-format";
@@ -13,6 +12,7 @@ import { TripStopList } from "../components/trip-stops";
 import { TripFact } from "../components/trip-summary";
 import { tripUpdates } from "../data/trip-people";
 import type { SharedTrip } from "../data/trip-plan";
+import { placeWords } from "../domain/place-words";
 import { PERSON_ROLES, PURPOSES, ROAD_STATUS, wordFor } from "../domain/words";
 
 function horseLines(t: SharedTrip): HorseLine[] {
@@ -39,8 +39,8 @@ export async function SharedTripView({ trip }: { trip: SharedTrip }) {
           <>
             <TripFact label="Right now" value={wordFor(ROAD_STATUS, trip.road_status)} />
             <TripFact label="Leave time" value={trip.leave_time ? clockWords(trip.leave_time) : null} />
-            <TripFact label="Leaving from" value={[trip.from_place, stateName(trip.from_state)].filter(Boolean).join(", ")} />
-            <TripFact label="Going to" value={[trip.destination, trip.to_states.map(stateName).join(", ")].filter(Boolean).join(", ")} />
+            <TripFact label="Leaving from" value={placeWords(trip.from_place, [trip.from_state])} />
+            <TripFact label="Going to" value={placeWords(trip.destination, trip.to_states)} />
             <TripFact label="Purpose" value={wordFor(PURPOSES, trip.purpose)} />
             <TripFact label="Rig" value={trip.rig} />
             <TripFact label="Notes" value={trip.notes} />

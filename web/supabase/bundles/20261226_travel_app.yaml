@@ -1,6 +1,6 @@
 # The Travel and Hauling app. Five change files, run in this order before the code of this branch.
 bundle: 20261226_travel_app
-branch: claude/project-thread-om9fib
+branch: claude/project-thread-2ltvmo
 after_live_entry: "20261224199500"
 apply_in_order:
   - file: migrations/20261226060000_horsegpt_travel_rules.sql

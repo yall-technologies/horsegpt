@@ -12,6 +12,9 @@ export type HaulValues = {
 };
 const STATES = US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>);
 
+/** Two side by side where there is room for a whole date, one under the other where there isn't. */
+const PAIRS = "grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,max(13rem,40%)),1fr))] [&>.field]:content-start";
+
 /** Every field of a hauling post. `prefix` keeps ids apart when more than one is on the page. */
 export function HaulFields({ today, initial, prefix = "" }: { today: string; initial?: HaulValues; prefix?: string }) {
   const [kind, setKind] = useState<HaulKind>(initial?.kind ?? "have_room");
@@ -27,7 +30,7 @@ export function HaulFields({ today, initial, prefix = "" }: { today: string; ini
   return (
     <>
       <HaulKindPicker kind={kind} onPick={setKind} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={PAIRS}>
         {town("fromCity", "From town (optional)")}
         {state("fromState", "From state")}
         {town("toCity", "To town (optional)")}
@@ -39,7 +42,7 @@ export function HaulFields({ today, initial, prefix = "" }: { today: string; ini
       </div>
       <details className="grid gap-2" open={initial?.priceCents != null || Boolean(initial?.trailerType)}>
         <summary className="min-h-11 cursor-pointer content-center font-semibold text-teal">Price and trailer (optional)</summary>
-        <div className="grid gap-4 pt-2 sm:grid-cols-2">
+        <div className={`${PAIRS} pt-2`}>
           <Field label="Your price (optional)" htmlFor={id("price")} hint="In dollars">
             <TextInput id={id("price")} name="price" inputMode="decimal" aria-describedby={id("price-hint")} defaultValue={initial?.priceCents != null ? initial.priceCents / 100 : ""} />
           </Field>

@@ -27,7 +27,7 @@ export function TripSummary({ trip, plan, horses, trailer, truck, onCalendar }: 
       <TripFact label="Notes" value={trip.notes} />
       <div className="mt-2">
         {onCalendar ? (
-          <p role="status" className="flex flex-wrap items-center gap-x-2"><Icon name="calendar" size={18} className="text-teal" />On your calendar: leave for {trip.title}, {longDate(trip.leaveOn)}. <Link href="/calendar">Open calendar</Link></p>
+          <p role="status" className="flex items-start gap-2"><Icon name="calendar" size={18} className="mt-1 shrink-0 text-teal" /><span className="long-text min-w-0">On your calendar: leave for {trip.title}, {longDate(trip.leaveOn)}. <Link href="/calendar">Open calendar</Link></span></p>
         ) : (
           <ActionButton action={tripCalendarAction} hidden={{ trip: trip.id }} label="Put leave day on my calendar" busy="Adding…" icon="calendar" />
         )}

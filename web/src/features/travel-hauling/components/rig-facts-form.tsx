@@ -21,7 +21,7 @@ export function RigFactsForm({ rigId, kind, facts }: { rigId: string; kind: RigK
   return (
     <form action={run} onSubmit={onSubmit} className="grid gap-3">
       <input type="hidden" name="rig" value={rigId} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 [&>.field]:content-start">
         <Field label="Type" htmlFor="rig_type">
           <Select id="rig_type" name="rig_type" defaultValue={facts?.rig_type ?? ""}>
             <option value="">Not picked</option>

@@ -8,6 +8,7 @@ import { judgePaper, strictest } from "../../src/features/travel-hauling/domain/
 import { haulWarnings } from "../../src/features/travel-hauling/domain/haul-weather.ts";
 import { readAlerts } from "../../src/features/travel-hauling/domain/official-alerts.ts";
 import { current, dueState } from "../../src/features/travel-hauling/domain/upkeep.ts";
+import { placeWords } from "../../src/features/travel-hauling/domain/place-words.ts";
 import { RULE_FIELDS } from "../../src/features/travel-hauling/domain/entry-rule-form.ts";
 import { centsIn, dayOrNull, isDay, isPhone, money, numberIn, text, textOrNull, timeOrNull, uuidOrNull } from "../../src/features/travel-hauling/domain/form.ts";
 import { rainTotals, readNote } from "../../src/features/ranchsky/domain/ground-log.ts";
@@ -132,4 +133,14 @@ test("the ground log: what saves, what is asked for, and rain added up without s
   assert.match(readNote({ ...base, inches: null }, "2026-05-02"), /Write a note/);
   const lines = [{ day: "2026-05-01", inches: 0.1 }, { day: "2026-05-02", inches: 0.2 }, { day: "2026-01-02", inches: 1 }, { day: "2025-05-02", inches: 9 }];
   assert.deepEqual(rainTotals(lines, "2026-05-02"), { month: 0.3, year: 1.3 });
+});
+
+test("a place says each state once", () => {
+  assert.equal(placeWords("Ada, OK", ["OK"]), "Ada, OK");
+  assert.equal(placeWords("Ada, Oklahoma 74820", ["OK"]), "Ada, Oklahoma 74820");
+  assert.equal(placeWords("Ada, OK", ["TX", "OK"]), "Ada, OK, Texas");
+  assert.equal(placeWords("Kansas City", ["KS"]), "Kansas City, Kansas");
+  assert.equal(placeWords("OK Corral", ["AZ", "OK"]), "OK Corral, Arizona, Oklahoma");
+  assert.equal(placeWords(null, ["TX", null]), "Texas");
+  assert.equal(placeWords(" ", []), "");
 });
