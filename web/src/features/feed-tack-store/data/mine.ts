@@ -60,3 +60,12 @@ export async function quote(shop: string, lines: { variant: string; qty: number 
   if (error) return { quote: null, problem: wordsFor(error.message) ?? "The price couldn't be worked out. Try again." };
   return { quote: (data as Quote[])[0] ?? null, problem: null };
 }
+/** What each repeat order costs today, or why it can't be bought right now. */
+export async function repeatPrices(list: Repeat[]): Promise<Map<string, { cents: number | null; problem: string | null }>> {
+  const { sb } = await db();
+  const found = await Promise.all(list.map(async (r) => {
+    const { data, error } = await sb.rpc("store_repeat_price", { p_repeat: r.id });
+    return [r.id, error ? { cents: null, problem: wordsFor(error.message) ?? "The price couldn't be worked out. Try again." } : { cents: Number(data), problem: null }] as const;
+  }));
+  return new Map(found);
+}

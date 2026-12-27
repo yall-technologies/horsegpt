@@ -3,7 +3,7 @@ import { cache } from "react";
 import { db, loaded, type Loaded } from "@core/data/db";
 import { myShop, shopProducts, type Shop } from "@features/marketplace/server";
 import { LIST_MAX } from "../config/limits";
-import type { Account, AccountRow, Item, Place, PlaceStock, Setup, Size, Special, Stop, ToDeliver, Zone } from "../domain/types";
+import type { Account, AccountRow, Item, Numbers, Place, PlaceStock, Setup, Size, Special, Stop, ToDeliver, Zone } from "../domain/types";
 import { readRows } from "./call";
 
 export type Store = { shop: Shop; setup: Setup | null };
@@ -44,3 +44,9 @@ export async function sizes(shop: string): Promise<Loaded<Size>> {
   const r = await shopProducts(shop);
   return { failed: r.failed, rows: r.rows.flatMap((p) => p.shop_variants.map((v) => ({ variant: v.id, product: p.id, title: v.label ? `${p.title} (${v.label})` : p.title, price_cents: v.price_cents, stock: v.stock }))) };
 }
+
+/** What came in between two days, both counted. */
+export const numbers = async (shop: string, from: string, to: string) => {
+  const r = await readRows<Numbers>("store_numbers", { p_shop: shop, p_from: from, p_to: to });
+  return { row: r.rows[0] ?? null, failed: r.failed };
+};

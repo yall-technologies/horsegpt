@@ -10,3 +10,5 @@ export const SPECIAL_WORDS = { ordered: "Ordered in", arrived: "Here, waiting fo
 export const MANY_ITEMS = 12, PAST_SHOWN = 20, ACCOUNT_BATCH = 200;
 /** Only the paper prints: not the menus, not the buttons. */
 export const PRINT = "@media print { @page { margin: 12mm } aside, header, nav, .no-print { display: none !important } main { overflow: visible !important } body, .h-dvh { height: auto !important; overflow: visible !important } .paper { border: 0 !important; padding: 0 !important; font-size: 11pt; line-height: 1.35 } }";
+export const EVERY = [7, 14, 21, 28, 30, 42, 60, 90] as const;
+export const NEXT_FIRST = 14;
