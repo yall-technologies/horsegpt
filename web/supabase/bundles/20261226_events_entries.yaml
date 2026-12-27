@@ -1,0 +1,43 @@
+# The Events and Entries app, both parts. Twelve change files, run in this order before the code of this branch.
+# It goes after Horse Health, Messages and Directory are live (20261226190000). The background jobs, event notices and card pay start switched off.
+bundle: 20261226_events_entries
+branch: claude/project-thread-iug9zf
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261226202000_horsegpt_events_rules.sql
+    does: Adds the app's numbers, lists and switches as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226202000_horsegpt_events_rules.sql
+  - file: migrations/20261226202100_horsegpt_events_outside.sql
+    does: Lets events from outside sources stand in the same list, each with its source named; gives every arena a page; hides events with made-up names, which takes the one test event on live out of sight.
+    undo: undo/UNDO_20261226202100_horsegpt_events_outside.sql
+  - file: migrations/20261226202200_horsegpt_events_people.sql
+    does: Adds questions, corrections, arena reviews, invites, who is going and entries made elsewhere. Changes no saved row.
+    undo: undo/UNDO_20261226202200_horsegpt_events_people.sql
+  - file: migrations/20261226202300_horsegpt_events_entering.sql
+    does: Adds class limits with a waiting list, ages, entry rules to agree to, several entries at once and team partners who say yes first. Changes no saved row.
+    undo: undo/UNDO_20261226202300_horsegpt_events_entering.sql
+  - file: migrations/20261226202400_horsegpt_events_pay_alerts.sql
+    does: Adds test card payments, saved searches with filters and event notices. Both start off. Changes no saved row.
+    undo: undo/UNDO_20261226202400_horsegpt_events_pay_alerts.sql
+  - file: migrations/20261226202460_horsegpt_events_finder_more.sql
+    does: Adds indoor or outdoor, ground and association to the finder and saved searches, counts a class limit by the rider's name, and lets an entry be handed over. Changes no saved row.
+    undo: undo/UNDO_20261226202460_horsegpt_events_finder_more.sql
+  - file: migrations/20261226202500_horsegpt_events_who_can_enter.sql
+    does: Adds who can enter (registered horses, horse ages, rider ages) and the numbers, lists and switches of the files after it. Changes no saved row.
+    undo: undo/UNDO_20261226202500_horsegpt_events_who_can_enter.sql
+  - file: migrations/20261226202600_horsegpt_events_requests_money.sql
+    does: Adds changing the horse, handing an entry over, credit or a refund after a scratch, the office charge, and part payments taken at the office. Changes no saved row.
+    undo: undo/UNDO_20261226202600_horsegpt_events_requests_money.sql
+  - file: migrations/20261226202700_horsegpt_events_finds.sql
+    does: Adds the list of events the AI read about, for staff to add or turn down. The background search starts off. Changes no saved row.
+    undo: undo/UNDO_20261226202700_horsegpt_events_finds.sql
+  - file: migrations/20261226202800_horsegpt_events_timers_clips.sql
+    does: Adds paired timers with split times, run videos and video partners. Changes no saved row.
+    undo: undo/UNDO_20261226202800_horsegpt_events_timers_clips.sql
+  - file: migrations/20261226202900_horsegpt_events_follow_day.sql
+    does: Adds following an arena or a yearly show, a season budget, friends near your stall, shows in the calendar feed, and draw and up-next notices, which stay off with event_alerts. Changes no saved row.
+    undo: undo/UNDO_20261226202900_horsegpt_events_follow_day.sql
+  - file: migrations/20261226202950_horsegpt_events_joined.sql
+    does: "Events and Entries together with the apps before it, in four functions they share: putting two copies of a horse together, and download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226202950_horsegpt_events_joined.sql
+undo_in_order: [20261226202950, 20261226202900, 20261226202800, 20261226202700, 20261226202600, 20261226202500, 20261226202460, 20261226202400, 20261226202300, 20261226202200, 20261226202100, 20261226202000]

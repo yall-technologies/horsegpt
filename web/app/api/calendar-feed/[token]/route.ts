@@ -2,13 +2,13 @@ import { supabaseService } from "@core/supabase/service";
 
 // A member's private calendar link (iCalendar, RFC 5545: https://www.rfc-editor.org/rfc/rfc5545) for
 // Google Calendar, Apple Calendar and Outlook "subscribe by URL". The token in the address is the only key:
-// horsegpt.calendar_feed_events checks its fingerprint, that it isn't turned off, and what that member may see.
-// That function is granted to service_role only, so this route needs SUPABASE_SECRET_KEY on the server.
+// horsegpt.calendar_feed_events and calendar_feed_shows check its fingerprint, that it isn't turned off, and what that member may see.
+// Those functions are granted to service_role only, so this route needs SUPABASE_SECRET_KEY on the server.
 export const dynamic = "force-dynamic";
 
 type Ev = { uid: string; title: string; description: string; starts_at: string; ends_at: string | null; all_day: boolean; area_name: string | null; status: string };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10).replace(/-/g, "");
 const nextDay = (iso: string) => { const d = new Date(iso); d.setUTCDate(d.getUTCDate() + 1); return day(d.toISOString()); };
@@ -37,10 +37,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     console.error("[calendar feed]", error.message);
     return new Response("Try again later.", { status: 503 });
   }
+  // The member's shows are extra: the calendar still loads without them.
+  const shows = await sb.rpc("calendar_feed_shows", { p_token: token });
+  if (shows.error) console.error("[calendar feed shows]", shows.error.message);
   const now = stamp(new Date().toISOString());
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HorseGPT//Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "X-WR-CALNAME:HorseGPT", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
-  for (const e of (data ?? []) as Ev[]) {
+  for (const e of [...((data ?? []) as Ev[]), ...((shows.data ?? []) as Ev[])]) {
     if (e.status === "skipped") continue;
     lines.push("BEGIN:VEVENT", `UID:${e.uid}@horsegpt.com`, `DTSTAMP:${now}`);
     if (e.all_day) {

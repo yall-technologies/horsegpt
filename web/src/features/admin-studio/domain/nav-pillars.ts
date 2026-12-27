@@ -56,6 +56,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/open-ag", label: "Open Ag Network", keywords: "api partners public" },
       { href: "/admin/wiki", label: "Wiki Corrections", keywords: "facts edits crowd" },
       { href: "/admin/sport-results", label: "Sport Results", keywords: "shows payouts leaderboards" },
+      { href: "/admin/events", label: "Events", keywords: "shows rodeos sources copies corrections arenas" },
       { href: "/admin/business", label: "Business", keywords: "farms ranches pages" },
       { href: "/admin/directory", label: "Directory", keywords: "listings businesses" },
       { href: "/admin/same-names", label: "Same Names", keywords: "aliases barn registered" },

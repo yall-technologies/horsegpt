@@ -155,14 +155,15 @@ test("run an event as organizer: create, publish, draw, score, finalize, arena s
 
   // Office money book.
   await page.goto(`/producer/events/${eventId}?tab=money`);
-  await page.getByLabel("Amount ($)").fill("150");
-  await page.getByLabel("Who (optional)").fill("Rider A");
-  await page.getByRole("button", { name: "Add to the book" }).click();
+  const book = page.getByRole("form", { name: "Add a money line" });
+  await book.getByLabel("Amount ($)").fill("150");
+  await book.getByLabel("Who (optional)").fill("Rider A");
+  await book.getByRole("button", { name: "Add to the book" }).click();
   await expect(page.getByText("Added to the office book.")).toBeVisible();
-  await page.getByLabel("Kind").selectOption("expense");
-  await page.getByLabel("Amount ($)").fill("40");
-  await page.getByLabel("Note (optional)").fill("Arena drag tractor fuel");
-  await page.getByRole("button", { name: "Add to the book" }).click();
+  await book.getByLabel("Kind").selectOption("expense");
+  await book.getByLabel("Amount ($)").fill("40");
+  await book.getByLabel("Note (optional)").fill("Arena drag tractor fuel");
+  await book.getByRole("button", { name: "Add to the book" }).click();
   await expect(page.getByRole("cell", { name: "Arena drag tractor fuel" })).toBeVisible();
   await expect(page.getByTestId("ledger-net")).toHaveText("$110");
   await checkA11y(page, "producer-money");

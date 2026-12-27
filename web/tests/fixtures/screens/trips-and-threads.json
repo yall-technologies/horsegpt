@@ -1,10 +1,4 @@
 {
-  "/events/[slug]/manage": {
-    "under": "/events/[slug]"
-  },
-  "/events/[slug]/watch": {
-    "under": "/events/[slug]"
-  },
   "/parent/[teen]/messages/[thread]": {
     "as": "parent",
     "make": [

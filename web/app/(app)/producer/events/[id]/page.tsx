@@ -9,6 +9,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
+import { OfficeExtras } from "@features/events-entries/server";
 import { Tabs } from "@core/ui/tabs";
 import { ArenaCard } from "./_sections/arena";
 import { DetailsSection } from "./_sections/details";
@@ -49,7 +50,7 @@ export default async function EventOfficePage({ params, searchParams }: { params
       {sp.note === "image" && <p role="status" className="rounded-[12px] border border-gold-line bg-gold-soft px-4 py-3">The event was made, but a picture didn&apos;t upload. Add it again under Details.</p>}
       <ArenaCard eventId={e.id} status={e.arena_status} note={e.arena_note} at={e.arena_status_at} tz={tz} />
       <Tabs label="Event sections" current={tab} items={tabs.map(([k, l]) => ({ key: k, label: l, href: `/producer/events/${e.id}?tab=${k}` }))} />
-      <section aria-label={tabs.find(([k]) => k === tab)?.[1]}>
+      <section aria-label={tabs.find(([k]) => k === tab)?.[1]} className="grid gap-7">
         {tab === "details" && <DetailsSection a={a} tz={tz} />}
         {tab === "classes" && <ClassesSection eventId={e.id} tz={tz} />}
         {tab === "entries" && <EntriesSection a={a} tz={tz} />}
@@ -58,6 +59,7 @@ export default async function EventOfficePage({ params, searchParams }: { params
         {tab === "money" && <MoneySection eventId={e.id} tz={tz} />}
         {tab === "staff" && <StaffSection a={a} tz={tz} />}
         {tab === "report" && <ReportSection eventId={e.id} />}
+        {a.canRun && <OfficeExtras tab={tab} eventId={e.id} />}
       </section>
     </div>
   );

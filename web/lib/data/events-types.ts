@@ -23,6 +23,7 @@ export type Shift = { id: string; role: string; starts_at: string; ends_at: stri
 export type Entry = {
   id: string; class_id: string; animal_id: string | null; horse_name: string | null; rider_name: string | null; status: string; fee_cents: number;
   back_number: string | null; draw_position: number | null; ride_at: string | null; start_pref: string; notes: string | null; created_at: string;
+  paid_how?: string | null; horse_registered?: boolean | null;
 };
 export type EntryExtra = { id: string; event_extra_id: string; entry_id: string | null; qty: number; price_cents: number };
 export type StallBooking = {

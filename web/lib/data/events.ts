@@ -96,7 +96,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
     sb.from("event_updates").select("id,class_id,kind,message,created_at").eq("event_id", id).order("created_at", { ascending: false }).limit(12),
     sb.from("event_sponsors").select("id,name,website,level,thanks_text").eq("event_id", id).order("sort").limit(60),
     sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,volunteer_id,status,note").eq("event_id", id).order("starts_at").limit(200),
-    sb.from("entries").select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,animals(name)")
+    sb.from("entries").select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,paid_how,horse_registered,animals(name)")
       .eq("event_id", id).eq("entrant_id", userId).order("created_at").limit(200),
     sb.from("entry_extras").select("id,event_extra_id,entry_id,qty,price_cents").eq("event_id", id).eq("entrant_id", userId).limit(100),
     sb.from("stall_bookings").select("id,event_extra_id,kind,arrive_on,depart_on,qty,animal_id,status,stall_label,note").eq("event_id", id).eq("owner_id", userId).order("created_at").limit(50),
@@ -172,6 +172,8 @@ export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord 
 
 const ENTRY_ERRORS: [RegExp, string][] = [
   [/HG_ENTRIES_CLOSED/, "Entries aren't open for that class right now."],
+  [/HG_RIDER_AGE_MISSING/, "This class goes by age. Add the rider's age on the day of the show."],
+  [/HG_RIDER_AGE/, "The rider is outside the ages for that class. Pick another class, or ask the office."],
   [/HG_MAX_HORSES: (\d+)/, "That rider already has the most horses allowed in this class."],
   [/HG_OFFICE_ONLY/, "Only the show office can change that. Ask them at the office."],
   [/row-level security/, "You can't enter that horse. Enter a horse you own or ride."],
@@ -196,7 +198,7 @@ export async function enterClass(i: { eventId: string; classId: string; animalId
   return { ok: true, id: (data as { id: string }).id };
 }
 
-export async function changeEntry(id: string, patch: { rider_name?: string | null; horse_name?: string | null; start_pref?: string; notes?: string | null; status?: "scratched" }): Promise<Saved> {
+export async function changeEntry(id: string, patch: { rider_name?: string | null; rider_age?: number; horse_name?: string | null; start_pref?: string; notes?: string | null; status?: "scratched" }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.from("entries").update(patch).eq("id", id).eq("entrant_id", userId).select("id");
