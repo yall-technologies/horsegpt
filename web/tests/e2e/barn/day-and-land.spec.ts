@@ -101,8 +101,11 @@ test("a care sheet link opens for somebody who isn't signed in, and carries no b
 test("yesterday shows what was missed, and the gear page what needs a look", async ({ owner: page, ranch }) => {
   await sql("insert into horsegpt.barn_repairs (barn_id, created_by, title, created_at) values ($1, $2, 'Broken gate latch', now() - interval '1 day')", [ranch.barn, ranch.owner]);
   await sql("insert into horsegpt.equipment (barn_id, created_by, kind, kind_key, name, state) values ($1, $2, 'other', 'tractor', 'Old tractor', 'repair')", [ranch.barn, ranch.owner]);
+  // The evening feeding was there yesterday. The night one was set up today, so it wasn't missed.
+  await sql("insert into horsegpt.feed_plans (animal_id, created_by, feeding_time, created_at) select id, $2, t, made from (values ('evening', now() - interval '2 days'), ('night', now())) v(t, made), horsegpt.animals where farm_id = $1 and barn_name = 'Pepper'", [ranch.barn, ranch.owner]);
   await page.goto("/barn/whiteboard");
   await expect(page.getByText("Broken gate latch").first()).toBeVisible();
+  await expect(page.getByText("0 of 1 fed. Not ticked: Pepper (Evening)").first()).toBeVisible();
   await page.getByRole("link", { name: "Print or pick a day" }).click();
   await expect(page).toHaveURL(/report=day/);
   const row = page.getByRole("list", { name: "What happened that day" });

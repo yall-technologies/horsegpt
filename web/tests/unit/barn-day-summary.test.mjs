@@ -14,18 +14,18 @@ test("what went wrong comes first, and says what was left and who did the rest",
   const lines = daySummary({
     ...nothing(),
     repairs: { reported: [], fixed: ["Gate latch"] },
-    feeds: [{ name: "Pepper", time: "7:00 AM", ticked: true }, { name: "Biscuit", time: "5:00 PM", ticked: false }],
+    feeds: [{ name: "Pepper", time: "morning", ticked: true }, { name: "Biscuit", time: "evening", ticked: false }],
     lists: [{ name: "Night check", total: 3, left: ["Lights off"] }, { name: "Morning rounds", total: 2, left: [] }],
     chores: [{ title: "Sweep", done: false, who: [] }, { title: "Water", done: true, who: ["Sam", "Sam"] }],
   });
   assert.deepEqual(lines.map((l) => l.tone), ["warn", "warn", "warn", "ok", "ok", "ok"]);
-  assert.equal(by(lines, "feed").words, "1 of 2 fed. Not ticked: Biscuit (5:00 PM)");
+  assert.equal(by(lines, "feed").words, "1 of 2 fed. Not ticked: Biscuit (Evening)");
   assert.equal(by(lines, "lists-left").words, "Night check: 1 of 3 left (Lights off)");
   assert.equal(by(lines, "chores-done").words, "Water (Sam)");
   assert.equal(by(lines, "fixed").href, "/barn/repairs");
 });
 test("a day where all was done has no warnings", () => {
-  const lines = daySummary({ ...nothing(), feeds: [{ name: "Pepper", time: "7:00 AM", ticked: true }], jobs: [{ horse: "Pepper", job: "Ride", done: true }] });
+  const lines = daySummary({ ...nothing(), feeds: [{ name: "Pepper", time: "morning", ticked: true }], jobs: [{ horse: "Pepper", job: "Ride", done: true }] });
   assert.deepEqual(lines.map((l) => [l.title, l.words, l.tone]), [["Feedings", "1 of 1 fed", "ok"], ["Horse jobs", "1 of 1 done", "ok"]]);
 });
 test("hours add up by person, and a missing clock out or location is a warning", () => {

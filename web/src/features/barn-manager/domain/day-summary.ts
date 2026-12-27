@@ -1,5 +1,6 @@
 import { hm } from "../../../../lib/barn-hours.ts";
 import { addDays, isYmd } from "../../../../lib/care-dates.ts";
+import { TIME_LABEL } from "../../../../lib/barn-shared.ts";
 import { amount } from "./say.ts";
 
 export type Tone = "ok" | "warn" | "plain";
@@ -36,7 +37,7 @@ function work({ feeds, lists, chores, jobs, problems }: DayReads): DayLine[] {
   if (feeds.length) {
     const missed = feeds.filter((f) => !f.ticked);
     const said = `${feeds.length - missed.length} of ${feeds.length} fed`;
-    out.push(line("feed", "Feedings", missed.length ? `${said}. Not ticked: ${all(missed.map((f) => `${f.name} (${f.time})`))}` : said, missed.length ? "warn" : "ok", "/barn/feed"));
+    out.push(line("feed", "Feedings", missed.length ? `${said}. Not ticked: ${all(missed.map((f) => `${f.name} (${TIME_LABEL[f.time] ?? f.time})`))}` : said, missed.length ? "warn" : "ok", "/barn/feed"));
   }
   const unfinished = lists.filter((l) => l.left.length);
   const finished = lists.filter((l) => !l.left.length);
