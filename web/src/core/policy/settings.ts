@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { FARMFUND_SETTINGS } from "./settings-farmfund";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import type { PolicySpec } from "./types";
@@ -8,6 +9,7 @@ const S = "system_settings" as const;
 export const SETTINGS = {
   ...MY_HORSES_SETTINGS,
   ...SOCIAL_SETTINGS,
+  ...FARMFUND_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },

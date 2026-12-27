@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FarmFundPage } from "@features/marketplace/server";
+import { FundHomePage } from "@features/farm-funding/server";
 
 export const metadata: Metadata = { title: "FarmFund" };
-export default FarmFundPage;
+export default FundHomePage;

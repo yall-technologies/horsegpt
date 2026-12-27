@@ -268,6 +268,8 @@ for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
     ("ranchwatch", "member", 3, 1, 2, 1, "Watch", 10, "Lane 3."),
     ("barnkit", "member", 3, 2, 1, 1, "Kit", 15, "Lane 3."),
     ("brandbook", "member", 3, 2, 2, 2, "Brands", 15, "Lane 3."),
+    ("farm-funding", "member", 3, 3, 3, 2, "Farm funding", 15,
+     "Loans, grants, disaster help, scholarships, a loss log and loan payments. Lends nothing."),
     ("knowledge-vaults", "member", 4, 2, 3, 3, "Rulebooks", 20, "NotebookLM-grade rulebooks and private notebooks."),
     ("proactive-ai", "member", 4, 2, 2, 2, "Proactive cards", 10, "Paid convenience cards from claimed graphs."),
     ("open-ag", "member", 3, 1, 2, 2, "Public API", 8, "MCP tools, circles, public chat API."),

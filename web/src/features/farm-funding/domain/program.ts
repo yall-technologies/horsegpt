@@ -44,3 +44,6 @@ export const lossDue = (p: Pick<Program, "dueMonth" | "dueDay" | "afterLoss">, h
 
 export const isPast = (p: Pick<Program, "dueOn" | "dueMonth">, today: string) => Boolean(p.dueOn && !p.dueMonth && p.dueOn < today);
 export const inState = (p: Pick<Program, "states">, state: string | null) => !state || p.states.length === 0 || p.states.includes(state);
+const DAY_MS = 86_400_000;
+/** Nobody has read the official page for longer than Admin allows. */
+export const isStale = (p: Pick<Program, "checkedOn">, today: string, days: number) => !p.checkedOn || (Date.parse(today) - Date.parse(p.checkedOn)) / DAY_MS > days;

@@ -52,6 +52,7 @@ NAMES = {
     "ranchwatch": "RanchWatch",
     "barnkit": "BarnKit",
     "brandbook": "BrandBook",
+    "farm-funding": "FarmFund",
     "test-tooling": "Test tooling",
     "app-store": "App Store",
     "showoffice": "ShowOffice",

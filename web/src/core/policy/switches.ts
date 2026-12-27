@@ -99,4 +99,5 @@ export const SWITCHES = {
   money_lender_packet: { table: F, kind: B, owner: "money", whenOff: "The lender packet is hidden" },
   money_receipt_read: { table: F, kind: B, owner: "money", whenOff: "Receipts are typed in by hand" },
   money_invoice_links: { table: F, kind: B, owner: "money", whenOff: "Invoices have no private link" },
+  app_farmfund: { table: F, kind: B, owner: "farm-funding", whenOff: "FarmFund is hidden; everything saved is kept" },
 } as const satisfies Record<string, PolicySpec>;

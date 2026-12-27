@@ -8,4 +8,3 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 }
 export const Own = ({ children }: { children: ReactNode }) => <span data-no-translate>{children}</span>;
 export const amount = (cents: number | null | undefined) => (cents === null || cents === undefined ? null : <span className="num">{dollars(cents)}</span>);
-

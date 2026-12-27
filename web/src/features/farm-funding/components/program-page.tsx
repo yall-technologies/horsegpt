@@ -5,10 +5,10 @@ import { liveNumbers } from "@core/policy/live";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { pickBook } from "@features/money/server";
-import { daysBetween, longDate, todayIn } from "@/lib/care-dates";
+import { longDate, todayIn } from "@/lib/care-dates";
 import { applicationsOf } from "../data/applications";
 import { myAnswers, programs } from "../data/programs";
-import { fitOf, isPast, KINDS, nextDue, type Program } from "../domain/program";
+import { fitOf, isPast, isStale, KINDS, nextDue, type Program } from "../domain/program";
 import { StartFromProgram } from "./application-forms";
 import { FitBadge, StatusBadge } from "./badges";
 import { CheckForm } from "./check-form";
@@ -29,7 +29,7 @@ function Dates({ p, today }: { p: Program; today: string }) {
 }
 /** Where the facts come from and when someone last read that page. */
 function Source({ p, today, staleDays }: { p: Program; today: string; staleDays: number }) {
-  const old = !p.checkedOn || daysBetween(p.checkedOn, today) > staleDays;
+  const old = isStale(p, today, staleDays);
   return (
     <div className="grid justify-items-start gap-2">
       <ButtonLink href={p.link} target="_blank" rel="noreferrer" variant="secondary">Official page</ButtonLink>

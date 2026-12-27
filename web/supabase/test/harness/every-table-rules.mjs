@@ -9,6 +9,8 @@ export const MEMBERS_READ = [
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
   "visibility_defaults",
+  // FarmFund's public list of loans, grants and scholarships. No member's data.
+  "fund_programs",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
