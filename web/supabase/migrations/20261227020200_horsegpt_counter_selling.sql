@@ -276,7 +276,7 @@ create function horsegpt.store_owed(p_account uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
   select coalesce((select sum(e.cents) from horsegpt.store_entries e left join horsegpt.client_invoices i on i.id = e.invoice_id where e.account_id = p_account and e.kind = 'charge' and not e.voided and (i.id is null or i.status = 'void')), 0)::bigint
        + coalesce((select sum(horsegpt.invoice_balance(i.id)) from horsegpt.client_invoices i where i.status in ('draft', 'sent', 'overdue') and i.id in (select e.invoice_id from horsegpt.store_entries e where e.account_id = p_account)), 0)::bigint
-       - coalesce((select sum(e.cents - e.used_cents) from horsegpt.store_entries e where e.account_id = p_account and e.kind <> 'charge' and not e.voided), 0)::bigint;
+       - coalesce((select sum(e.cents - e.used_cents) from horsegpt.store_entries e left join horsegpt.client_invoices i on i.id = e.invoice_id where e.account_id = p_account and e.kind <> 'charge' and not e.voided and (i.id is null or i.status = 'void')), 0)::bigint;
 $$;
 
 -- Puts an order on its account. An order from a member stops at the account's limit; a sale already made at the counter is kept and marked.
@@ -351,14 +351,17 @@ begin
 end $$;
 
 -- Whatever ends a sale (an undo at the till, a deal called off, a refund), its account charge ends with it: taken off if no statement went out, given back as credit if one did.
+-- Someone who may change the store's books puts the credit on the open statement right away; after anyone else it waits for the store's next payment or statement.
 create function horsegpt.store_order_ended()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare e record;
+declare e record; v_books boolean := horsegpt.barn_can((select s.profile_id from horsegpt.shops s where s.id = new.shop_id), 'money');
 begin
   if new.status <> 'cancelled' or old.status = 'cancelled' then return null; end if;
   for e in select x.*, i.id live from horsegpt.store_entries x left join horsegpt.client_invoices i on i.id = x.invoice_id and i.status <> 'void' where x.order_id = new.id and x.kind = 'charge' and not x.voided for update of x loop
     if e.live is null then update horsegpt.store_entries set voided = true where id = e.id;
-    else insert into horsegpt.store_entries (account_id, kind, cents, order_id, what, created_by) values (e.account_id, 'credit', e.cents, new.id, 'Order ' || new.number || ' called off', (select auth.uid())); end if;
+    else insert into horsegpt.store_entries (account_id, kind, cents, order_id, what, created_by) values (e.account_id, 'credit', e.cents, new.id, 'Order ' || new.number || ' called off', (select auth.uid()));
+      if v_books then perform horsegpt.store_apply(e.account_id); end if;
+    end if;
   end loop;
   if new.place_id is not null then perform horsegpt.store_place_take(new.id, true); end if;
   delete from horsegpt.store_stops where order_id = new.id and done_at is null;

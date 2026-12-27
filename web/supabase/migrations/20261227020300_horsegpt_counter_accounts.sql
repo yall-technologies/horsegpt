@@ -44,20 +44,30 @@ begin
 end $$;
 
 -- Money and credit not used yet goes on the oldest open statement first. Two made on one day go by their oldest charge.
+-- A payment is a payment on the invoice. A credit is a line that takes off what is owed, so Money never counts it as income. One used on two statements becomes two
+-- credits, each tied to its own, so a statement cancelled in Money gives its credit back.
 create function horsegpt.store_apply(p_account uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare e record; i record; v_left bigint; v_amt bigint;
+declare e record; i record; v_id uuid; v_left bigint; v_amt bigint;
 begin
-  for e in select * from horsegpt.store_entries x where x.account_id = p_account and x.kind <> 'charge' and not x.voided and x.used_cents < x.cents order by x.created_at for update loop
-    v_left := e.cents - e.used_cents;
-    for i in select c.id, horsegpt.invoice_balance(c.id) owed from horsegpt.client_invoices c where c.status in ('sent', 'overdue') and c.id in (select x.invoice_id from horsegpt.store_entries x where x.account_id = p_account) order by c.due_on, c.issued_on, (select min(x.created_at) from horsegpt.store_entries x where x.invoice_id = c.id), c.id loop
+  for e in select x.* from horsegpt.store_entries x left join horsegpt.client_invoices c on c.id = x.invoice_id where x.account_id = p_account and not x.voided
+      and ((x.kind = 'payment' and x.used_cents < x.cents) or (x.kind = 'credit' and (c.id is null or c.status = 'void'))) order by x.created_at, x.id for update of x loop
+    v_id := e.id;
+    v_left := e.cents - case when e.kind = 'payment' then e.used_cents else 0 end;
+    for i in select c.id, horsegpt.invoice_balance(c.id) owed from horsegpt.client_invoices c where c.status in ('sent', 'overdue') and c.id in (select x.invoice_id from horsegpt.store_entries x where x.account_id = p_account) order by c.due_on, c.issued_on, (select min(x.created_at) from horsegpt.store_entries x where x.invoice_id = c.id and x.kind = 'charge'), c.id loop
       exit when v_left < 1;
-      v_amt := least(v_left, i.owed);
+      v_amt := least(v_left, i.owed, 100000000);
       if v_amt < 1 then continue; end if;
-      perform horsegpt.invoice_pay_add(i.id, v_amt, current_date, coalesce(e.paid_how, 'other'), case when e.kind = 'credit' then 'Credit: ' || e.what else e.what end);
       v_left := v_left - v_amt;
+      if e.kind = 'payment' then perform horsegpt.invoice_pay_add(i.id, v_amt, current_date, coalesce(e.paid_how, 'other'), e.what); continue; end if;
+      insert into horsegpt.invoice_lines (invoice_id, description, unit_cents) values (i.id, left('Credit: ' || e.what, 200), -v_amt);
+      update horsegpt.store_entries set cents = v_amt, invoice_id = i.id where id = v_id;
+      if v_amt = i.owed then perform horsegpt.invoice_mark_paid(i.id, current_date); end if;
+      if v_left > 0 then
+        insert into horsegpt.store_entries (account_id, kind, cents, order_id, what, on_day, created_by, created_at) values (p_account, 'credit', v_left, e.order_id, e.what, e.on_day, e.created_by, e.created_at) returning id into v_id;
+      end if;
     end loop;
-    update horsegpt.store_entries set used_cents = cents - v_left where id = e.id and used_cents <> cents - v_left;
+    if e.kind = 'payment' then update horsegpt.store_entries set used_cents = cents - v_left where id = e.id and used_cents <> cents - v_left; end if;
   end loop;
 end $$;
 
@@ -84,7 +94,7 @@ begin
   select * into e from horsegpt.store_entries where id = p_entry;
   if e.id is null then raise exception 'HG_NOT_FOUND: entry' using errcode = '22023'; end if;
   perform horsegpt.store_account_mine(e.account_id);
-  if e.kind = 'charge' or e.voided or e.used_cents > 0 or e.order_id is not null then raise exception 'HG_BAD_STEP: this is already on a statement' using errcode = '22023'; end if;
+  if e.kind = 'charge' or e.voided or e.used_cents > 0 or e.order_id is not null or exists (select 1 from horsegpt.client_invoices i where i.id = e.invoice_id and i.status <> 'void') then raise exception 'HG_BAD_STEP: this is already on a statement' using errcode = '22023'; end if;
   update horsegpt.store_entries set voided = true where id = e.id;
 end $$;
 
@@ -120,7 +130,7 @@ create function horsegpt.store_accounts_list(p_shop uuid)
 returns table (id uuid, name text, member text, phone text, owed_cents bigint, not_billed_cents bigint, limit_cents bigint, late boolean, over boolean, exempt boolean, closed boolean) language sql stable security definer set search_path = '' as $$
   select a.id, a.name, case when a.member_id is not null then horsegpt.safe_name(a.member_id) end, a.phone, w.owed,
          coalesce((select sum(e.cents) from horsegpt.store_entries e left join horsegpt.client_invoices i on i.id = e.invoice_id where e.account_id = a.id and e.kind = 'charge' and not e.voided and (i.id is null or i.status = 'void')), 0)::bigint, a.limit_cents,
-         exists (select 1 from horsegpt.client_invoices i where i.status in ('sent', 'overdue') and i.due_on < current_date and i.id in (select e.invoice_id from horsegpt.store_entries e where e.account_id = a.id)),
+         exists (select 1 from horsegpt.client_invoices i where i.status in ('sent', 'overdue') and i.due_on < current_date and w.owed > 0 and i.id in (select e.invoice_id from horsegpt.store_entries e where e.account_id = a.id)),
          a.limit_cents is not null and w.owed > a.limit_cents, horsegpt.store_exempt(a.id) is not null, a.closed_at is not null
     from horsegpt.store_accounts a cross join lateral (select horsegpt.store_owed(a.id) owed) w where a.shop_id = p_shop and horsegpt.store_can(p_shop) order by a.closed_at is not null, lower(a.name) limit 5000;
 $$;
@@ -136,7 +146,7 @@ $$;
 
 create function horsegpt.store_account_lines(p_account uuid)
 returns table (id uuid, kind text, cents bigint, used_cents bigint, what text, on_day date, paid_how text, over_limit boolean, voided boolean, billed boolean, items text) language sql stable security definer set search_path = '' as $$
-  select e.id, e.kind, e.cents, e.used_cents, e.what, e.on_day, e.paid_how, e.over_limit, e.voided, coalesce(i.status <> 'void', false), (select string_agg(l.qty || ' x ' || l.title, ', ') from horsegpt.shop_order_lines l where l.order_id = e.order_id)
+  select e.id, e.kind, e.cents, case when e.kind = 'credit' and i.status <> 'void' then e.cents else e.used_cents end, e.what, e.on_day, e.paid_how, e.over_limit, e.voided, coalesce(i.status <> 'void', false), (select string_agg(l.qty || ' x ' || l.title, ', ') from horsegpt.shop_order_lines l where l.order_id = e.order_id)
     from horsegpt.store_entries e left join horsegpt.client_invoices i on i.id = e.invoice_id
    where e.account_id = p_account and exists (select 1 from horsegpt.store_accounts a where a.id = p_account and horsegpt.is_member() and horsegpt.flag_on('app_countertop') and (a.member_id = (select auth.uid()) or horsegpt.shop_is_mine(a.shop_id))) order by e.on_day desc, e.created_at desc limit 200;
 $$;

@@ -84,11 +84,37 @@ await check("A billed sale that is called off gives credit; a voided statement b
   const i = await bill(w, a);
   await run(w.owner, "shop_booth_undo", id);
   assert((await owed(a)) === 0, "the credit cancels it out");
+  assert((await row("client_invoices", i)).status === "paid" && (await q("select id from horsegpt.invoice_payments where invoice_id = $1", [i])).length === 0, "the open statement is settled, and no income is written down");
   await sell(w, 2, { account: a });
   await q("update horsegpt.client_invoices set status = 'void' where id = $1", [i]);
   assert((await owed(a)) === 4000, "charge and credit both back, new sale owed");
   const again = await bill(w, a);
   assert((await balance(again)) === 4000, "the new statement nets out");
+});
+
+await check("A credit goes over two statements and never counts as income; a buyer's own cancel isn't late", async () => {
+  const w = await store();
+  const a = await account(w);
+  await sell(w, 1, { account: a });
+  const first = await bill(w, a);
+  await sell(w, 1, { account: a });
+  const second = await bill(w, a);
+  assert(Number(await pay(w, a, 2500, "credit", null)) === 1500, "1500 left");
+  assert((await row("client_invoices", first)).status === "paid" && (await balance(second)) === 1500, "oldest first");
+  assert((await q("select id from horsegpt.invoice_payments where invoice_id = any($1)", [[first, second]])).length === 0, "no money came in");
+  const used = await q("select id from horsegpt.store_entries where account_id = $1 and kind = 'credit'", [a]);
+  assert(used.length === 2, "one part a statement");
+  await nope(w.owner, /HG_BAD_STEP/, "store_entry_undo", used[0].id);
+  await q("update horsegpt.client_invoices set status = 'void' where id = $1", [second]);
+  assert((await owed(a)) === 1500, "a cancelled statement gives its credit back");
+  await pay(w, a, 1500);
+  assert((await owed(a)) === 0, "settled");
+  const id = await order(w, 1, { account: true });
+  const third = await bill(w, a);
+  await run(w.buyer, "store_order_cancel", id);
+  await q("update horsegpt.client_invoices set issued_on = current_date - 40, due_on = current_date - 10 where id = $1", [third]);
+  const [mine] = await call(w.owner, "select * from horsegpt.store_accounts_list($1)", [w.shop]);
+  assert(Number(mine.owed_cents) === 0 && mine.late === false, "nothing owed, not late");
 });
 
 await check("Statements need a business page the store may keep books for", async () => {

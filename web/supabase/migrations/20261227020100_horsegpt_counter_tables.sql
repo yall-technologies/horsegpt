@@ -89,7 +89,7 @@ create index store_entries_account_idx on horsegpt.store_entries (account_id, cr
 create index store_entries_order_idx on horsegpt.store_entries (order_id) where order_id is not null;
 create index store_entries_invoice_idx on horsegpt.store_entries (invoice_id) where invoice_id is not null;
 create index store_entries_by_idx on horsegpt.store_entries (created_by) where created_by is not null;
-comment on table horsegpt.store_entries is 'Every charge, payment and credit on a house account. A charge gets its invoice when a statement goes out.';
+comment on table horsegpt.store_entries is 'Every charge, payment and credit on a house account. A charge gets its invoice when a statement goes out, a credit when it is taken off one.';
 
 create table horsegpt.store_zones (
   id uuid primary key default gen_random_uuid(),
