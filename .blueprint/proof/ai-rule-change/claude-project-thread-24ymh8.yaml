@@ -8,4 +8,4 @@ steps:
   AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "One new action, draft_contract: starts a contract from the library as a private draft, with only what the member said, and Undo deletes it. It never sends or signs, and it starts switched off"}]}
   AI-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The tool is the row papers_draft in the AI tool list, switched in Admin. The code keeps only the connector"}]}
   AI-3: {"status": "open", "why": "Not run. No real AI has been tried with this action. Its click test, with a stand-in AI, passes on phone and laptop"}
-  AI-5: {"status": "open", "why": "Waiting for a reviewer who built none of this. No verdict yet"}
+  AI-5: {"status": "open", "why": "The first review, at f6f198bc, was NOT VERIFIED: two must fixes in care plans, now coded with tests. Waiting for a new verdict from a reviewer who built none of this"}

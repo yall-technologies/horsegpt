@@ -7,7 +7,7 @@ roadmap_item: S-6-11-04
 steps:
   DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://docs.google.com/document/d/1kcF8-GfMonIKl_Xub-yyl7wjIj_85_p1PoZLVlH31fY part GX-10"}]}
   DB-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050000_horsegpt_legal_library.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050100_horsegpt_legal_papers.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050200_horsegpt_legal_care_plans.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050300_horsegpt_legal_merges.sql"}, {"kind": "gate_log", "ref": "No DROP of a saved table or column, no TRUNCATE. Dry run on a practice copy through the live pipeline tool: none refused"}]}
-  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "All four files applied, undone and applied again on a local Postgres 16 with main 4fdf4f1f joined in: after the undo the same database as before, after the redo the same as the first time. All 140 access test files pass"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "All four files applied, undone and applied again on a local Postgres 16 with main 5d553a6e joined in: after the undo the same database as before, after the redo the same as the first time. All 141 access test files pass"}]}
   DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261227_dealpapers.yaml"}]}
   DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: 313, the ceiling. No new table, function or setting of this app is in the list"}]}
-  DB-6: {"status": "open", "why": "Waiting for a reviewer who built none of this. No verdict yet"}
+  DB-6: {"status": "open", "why": "The first review, at f6f198bc, was NOT VERIFIED: two must fixes in care plans, now coded with tests. Waiting for a new verdict from a reviewer who built none of this"}
