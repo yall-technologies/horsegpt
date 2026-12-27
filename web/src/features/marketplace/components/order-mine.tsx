@@ -3,7 +3,10 @@ import Link from "next/link";
 import { EmptyState } from "@core/ui";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed } from "@/components/market/bits";
+import { SureForm } from "@core/ui/sure-form";
+import { cancelAccountOrder } from "../actions/account-order-cancel";
 import { getShop, shopOrders } from "../data/shop-read";
+import { onAccount } from "../domain/order-words";
 import { OrderCard } from "./order-card";
 import { linkClass } from "./section";
 import { ShopFrame, ShopsOff } from "./shop-bits";
@@ -24,6 +27,7 @@ export async function MyShopOrdersPage() {
               <OrderCard key={o.id} o={o} side="buyer" title={<Link href={`/shop/${o.shop_id}`} className={linkClass}>{o.shop_name}</Link>}>
                 {!o.paid && how.has(o.shop_id) && owing.includes(o) && <p className="whitespace-pre-line text-[15px] long-text"><span className="font-semibold">How to pay:</span> {how.get(o.shop_id)}</p>}
                 {o.deal_id && <p><Link href={`/market/deals/${o.deal_id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>Payment, finishing and problems</Link></p>}
+                {onAccount(o) && !o.deal_id && o.kind === "online" && o.status === "new" && <SureForm action={cancelAccountOrder} hidden={{ order: o.id }} label="Call it off" sure="Tap again to call it off" />}
               </OrderCard>
             ))}
           </ul>

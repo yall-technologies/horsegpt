@@ -33,7 +33,7 @@ export { BasketPage } from "./components/basket-page";
 export { MyShopOrdersPage } from "./components/order-mine";
 export { ShopManagePage } from "./components/shop-manage";
 export { ReaderZone } from "./components/reader-zone";
-export { getShop, myShop, shopOrders, shopProducts } from "./data/shop-read";
+export { getShop, iAmUnder18, myShop, shopOrders, shopProducts } from "./data/shop-read";
 export { OrderCard } from "./components/order-card";
 export { MoveOrder } from "./components/order-move";
 export type { Shop, ShopOrder } from "./domain/shop-types";

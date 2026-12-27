@@ -9,7 +9,7 @@ import { LandMap } from "@core/map/land-map";
 import type { Corner } from "@core/map/shape";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Button, ButtonLink, EmptyState } from "@core/ui";
-import { startDay } from "../actions/delivery";
+import { startDay } from "../actions/start-day";
 import { stopsOn, toDeliver, zones } from "../data/store";
 import { CARD, NotLoaded, Part } from "./counter-frame";
 import { CounterGate, type Ready } from "./counter-gate";

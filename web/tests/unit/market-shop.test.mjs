@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addToBasket, basketCount, basketKey, parseBasket, setQty, BASKET_MAX_QTY } from "../../src/features/marketplace/domain/basket-rules.ts";
-import { afterSend, changeDue, isBoothSale, lastSale, newSale, saleTotal, sendArgs, shopSales, staleSales, tryAgain, undoSale, waitingSales } from "../../src/features/marketplace/domain/booth-queue.ts";
+import { afterSend, changeDue, isBoothSale, lastSale, newSale, saleTotal, sendArgs, shopSales, staleSales, tryAgain, undoSale, waitingSales } from "../../src/features/feed-tack-store/domain/booth-queue.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";

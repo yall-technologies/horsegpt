@@ -7,7 +7,7 @@ import { liveNumbers, liveText } from "@core/policy/live";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Badge, Button, EmptyState } from "@core/ui";
 import { MoreBox } from "@core/ui/more-box";
-import { sendAllStatements } from "../actions/accounts";
+import { sendAllStatements } from "../actions/send-all-statements";
 import { FIELD } from "../config/limits";
 import { members } from "../data/mine";
 import { accountRows } from "../data/store";
@@ -44,7 +44,7 @@ async function Accounts({ r, q }: { r: Ready; q: string }) {
         : <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2"><span>To send statements, tie your shop to a business page first.</span> <Link href="/shop/manage#details" className={linkClass}>Open shop details</Link></p>)}
       <MoreBox key={rows.rows.length} title="Open a new account"><AccountForm {...form} /></MoreBox>
       {rows.rows.length > 0 && <form role="search" className="flex flex-wrap items-end gap-2"><label className="grid min-w-0 flex-1 basis-52 gap-1"><span className="font-semibold">Find an account</span><TextInput name="q" type="search" defaultValue={q} maxLength={FIELD.name} /></label><Button type="submit">Find</Button></form>}
-      {!rows.rows.length ? <EmptyState icon="users" title="No house accounts yet" body="Open one for a buyer who charges now and pays once a month." />
+      {!rows.rows.length ? <EmptyState icon="profiles" title="No house accounts yet" body="Open one for a buyer who charges now and pays once a month." />
         : !shown.length ? <p>No account has that name or number.</p>
         : <ul aria-label="House accounts" className="grid gap-3">{shown.map((a) => <One key={a.id} a={a} />)}</ul>}
       {people.failed && <NotLoaded what="The people who picked your store" />}

@@ -115,5 +115,5 @@ export const SWITCHES = {
   store_deliveries: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Stores offer pickup and shipping only" },
   store_low_stock: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Barn stock doesn't offer an order when feed runs low" },
   store_members_shown: { table: F, kind: B, owner: "feed-tack-store", whenOff: "A store's page doesn't list its members" },
-  store_timer: { table: F, kind: B, owner: "feed-tack-store", whenOff: "Statements and repeat orders are sent by hand" },
+  store_timer: { table: F, kind: B, owner: "feed-tack-store", whenOff: "No statement day reminders, and repeat orders are sent by hand" },
 } as const satisfies Record<string, PolicySpec>;

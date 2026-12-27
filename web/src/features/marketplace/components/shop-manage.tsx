@@ -7,6 +7,7 @@ import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed, Notice } from "@/components/market/bits";
 import { usd } from "@/lib/market/core";
 import { categories, iAmUnder18, myBusinessPages, myShop, shopCodes, shopNumbers, shopOrders, shopProducts, signedPhotos } from "../data/shop-read";
+import { hasCounter, productKinds } from "../data/store-read";
 import type { Shop, ShopOrder } from "../domain/shop-types";
 import { OrderCard } from "./order-card";
 import { MoveOrder } from "./order-move";
@@ -116,23 +117,25 @@ export async function ShopManagePage({ searchParams }: { searchParams: Promise<Q
   const products = await shopProducts(shop.id, true);
   if (sp.product) {
     const product = products.rows.find((p) => p.id === sp.product) ?? null;
-    const [photos, cats] = await Promise.all([signedPhotos(product?.photos.map((p) => p.path) ?? []), categories()]);
+    const [photos, cats, kinds] = await Promise.all([signedPhotos(product?.photos.map((p) => p.path) ?? []), categories(), productKinds()]);
     return (
       <ShopFrame title={product ? "Change a product" : "Add a product"} sub={<Link href="/shop/manage" className={`${linkClass} inline-flex min-h-11 items-center`}>Back to my shop</Link>}>
         {products.failed ? <Failed what="your products" href="/shop/manage" />
-          : <ProductForm key={product?.id ?? "new"} userId={userId} shop={shop.id} product={product} photos={photos} categories={cats} />}
+          : <ProductForm key={product?.id ?? "new"} userId={userId} shop={shop.id} product={product} photos={photos} categories={[...new Set([...kinds, ...cats])]} />}
       </ShopFrame>
     );
   }
   const [orders, codes, tz] = await Promise.all([shopOrders(shop.id), shopCodes(shop.id), getTz()]);
   const span = sp.span === "week" || sp.span === "year" ? sp.span : "month";
-  const booth = await readLiveFlag("market_booth");
+  const [booth, counter, counterOn] = await Promise.all([readLiveFlag("market_booth"), hasCounter(shop.id), readLiveFlag("app_countertop")]);
   return (
     <ShopFrame title={shop.name} sub={<Link href={`/shop/${shop.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>See it as a buyer does</Link>}
-      action={booth ? <ButtonLink href="/pos">Booth sales</ButtonLink> : undefined}>
+      action={counter ? <ButtonLink href="/counter">Open the counter</ButtonLink> : booth ? <ButtonLink href="/pos">Booth sales</ButtonLink> : undefined}>
       {sp.saved === "product" && <Notice>Product saved.</Notice>}
       {!shop.open && <Notice tone="gold">Your shop is closed to orders. Turn it on under shop details.</Notice>}
-      {orders.failed ? <Failed what="your orders" href="/shop/manage" /> : <ToDo orders={orders.rows} />}
+      {counter ? <Section id="orders" title="Orders to do"><Box><p><Link href="/counter/orders" className={`${linkClass} inline-flex min-h-11 items-center`}>Your orders are on the counter</Link></p></Box></Section>
+        : orders.failed ? <Failed what="your orders" href="/shop/manage" /> : <ToDo orders={orders.rows} />}
+      {!counter && counterOn && <Box><p><span>Run a feed or tack store?</span> <Link href="/counter/setup" className={`${linkClass} inline-flex min-h-11 items-center`}>Add sales tax, house accounts and deliveries</Link></p></Box>}
       <Numbers shop={shop.id} span={span} products={products.rows} />
       {products.failed ? <Failed what="your products" href="/shop/manage" /> : <ProductList products={products.rows} />}
       <Section id="codes" title="Discount codes"><Codes shop={shop.id} codes={codes} tz={tz} /></Section>

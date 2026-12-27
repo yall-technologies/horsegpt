@@ -8,6 +8,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { listInventory } from "@/lib/data/inventory";
 import { getTz } from "@core/config/tz";
+import { LowFeed } from "@features/feed-tack-store/server";
 
 export const metadata: Metadata = { title: "Feed and supply stock" };
 
@@ -21,7 +22,7 @@ export default async function StockPage() {
       <BarnTabs current="stock" />
       {s.state === "missing" ? <NotSwitchedOn what="Stock" />
         : s.state === "error" && s.rows.length === 0 ? <ErrorState title="Your stock didn't load." body="It may be a weak signal. Reload the page to try again." />
-        : <StockBoard items={s.rows} today={todayIn(tz)} />}
+        : <><LowFeed items={s.rows} /><StockBoard items={s.rows} today={todayIn(tz)} /></>}
     </>
   );
 }

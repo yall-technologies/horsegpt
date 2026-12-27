@@ -1,6 +1,6 @@
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/community/action-form";
-import { payAccount } from "../actions/accounts";
+import { payAccount } from "../actions/pay-account";
 import { FIELD, PAID_HOW } from "../config/limits";
 
 /** Writes down a payment, or a credit the store gives. */

@@ -3,7 +3,7 @@ import { dollars, facts } from "@core/forms/show";
 import { Badge, Icon, Photo } from "@core/ui";
 import { MoreBox } from "@core/ui/more-box";
 import { SureForm } from "@core/ui/sure-form";
-import { shiftStop } from "../actions/delivery";
+import { shiftStop } from "../actions/shift-stop";
 import type { Stop } from "../domain/types";
 import { CARD, linkClass } from "./counter-frame";
 import { DoneForm, MissedForm } from "./stop-forms";

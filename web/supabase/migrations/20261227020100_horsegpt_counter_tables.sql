@@ -9,6 +9,7 @@ create table horsegpt.store_setup (
   terms_days integer check (terms_days between 0 and 120),
   statement_day integer check (statement_day between 1 and 28),
   receipt_note text check (char_length(receipt_note) <= 300),
+  told_on date,
   created_at timestamptz not null default now()
 );
 comment on table horsegpt.store_setup is 'A store''s own tax rate, account terms, statement day and receipt words. A shop with a row here uses CounterTop.';

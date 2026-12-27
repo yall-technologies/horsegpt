@@ -6,7 +6,7 @@ import { choices, dollars, facts } from "@core/forms/show";
 import { liveNumbers, liveText } from "@core/policy/live";
 import { Badge, EmptyState } from "@core/ui";
 import { MoreBox } from "@core/ui/more-box";
-import { sendStatement } from "../actions/accounts";
+import { sendStatement } from "../actions/send-statement";
 import { entries, members, statements } from "../data/mine";
 import { accountFacts, accountRows } from "../data/store";
 import { AccountForm } from "./account-form";
@@ -22,7 +22,7 @@ async function One({ r, id, statement }: { r: Ready; id: string; statement?: str
   ]);
   if (list.failed || known.failed) return <NotLoaded what="This account" />;
   const a = known.rows.find((x) => x.id === id), sum = list.rows.find((x) => x.id === id);
-  if (!a || !sum) return <EmptyState icon="users" title="That account isn't here" action={{ label: "See all accounts", href: "/counter/accounts" }} />;
+  if (!a || !sum) return <EmptyState icon="profiles" title="That account isn't here" action={{ label: "See all accounts", href: "/counter/accounts" }} />;
   const base = `/counter/accounts/${id}`, paper = papers.rows.find((s) => s.id === statement);
   if (paper) return <StatementPaper s={paper} shop={r.shop.name} name={a.name} address={a.address} pay={r.shop.how_to_pay} back={base} />;
   const count = lines.rows.length, unbilled = Number(sum.not_billed_cents);
@@ -46,5 +46,5 @@ async function One({ r, id, statement }: { r: Ready; id: string; statement?: str
 }
 export async function AccountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ statement?: string }> }) {
   const [{ id }, { statement }] = await Promise.all([params, searchParams]);
-  return <CounterGate tab="accounts" title="House account">{(r) => isUuid(id) ? <One r={r} id={id} statement={statement} /> : <EmptyState icon="users" title="That account isn't here" action={{ label: "See all accounts", href: "/counter/accounts" }} />}</CounterGate>;
+  return <CounterGate tab="accounts" title="House account">{(r) => isUuid(id) ? <One r={r} id={id} statement={statement} /> : <EmptyState icon="profiles" title="That account isn't here" action={{ label: "See all accounts", href: "/counter/accounts" }} />}</CounterGate>;
 }

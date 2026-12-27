@@ -1,0 +1,1 @@
+-- Undo of 20261227020000_horsegpt_counter_rules.sql. Put the older web version back first. What members saved in the new tables goes with them.

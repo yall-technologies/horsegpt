@@ -2,7 +2,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/community/action-form";
 import { box, dollarBox } from "@core/forms/show";
 import { MoreBox } from "@core/ui/more-box";
-import { saveAccount } from "../actions/accounts";
+import { saveAccount } from "../actions/save-account";
 import { FIELD } from "../config/limits";
 import type { Account, StoreMember } from "../domain/types";
 

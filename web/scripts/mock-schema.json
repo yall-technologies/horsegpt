@@ -5936,7 +5936,14 @@
    "offline_key",
    "placed_at",
    "sold_at",
-   "created_at"
+   "created_at",
+   "tax_cents",
+   "exempt_reason",
+   "deposit_cents",
+   "account_id",
+   "place_id",
+   "zone_id",
+   "deliver_on"
   ],
   "shop_products": [
    "id",
@@ -6366,6 +6373,155 @@
    "runs",
    "what",
    "notes",
+   "created_at"
+  ],
+  "store_accounts": [
+   "id",
+   "shop_id",
+   "member_id",
+   "client_id",
+   "name",
+   "email",
+   "phone",
+   "address",
+   "limit_cents",
+   "terms_days",
+   "exempt_reason",
+   "exempt_form",
+   "exempt_until",
+   "note",
+   "closed_at",
+   "statement_on",
+   "created_at"
+  ],
+  "store_barn_links": [
+   "id",
+   "item_id",
+   "user_id",
+   "variant_id",
+   "qty"
+  ],
+  "store_entries": [
+   "id",
+   "account_id",
+   "kind",
+   "cents",
+   "used_cents",
+   "order_id",
+   "invoice_id",
+   "paid_how",
+   "what",
+   "on_day",
+   "over_limit",
+   "voided",
+   "created_by",
+   "created_at"
+  ],
+  "store_items": [
+   "id",
+   "product_id",
+   "taxable",
+   "vendor",
+   "cost_cents",
+   "low_at"
+  ],
+  "store_members": [
+   "id",
+   "user_id",
+   "shop_id",
+   "shown",
+   "created_at"
+  ],
+  "store_place_stock": [
+   "id",
+   "place_id",
+   "variant_id",
+   "qty"
+  ],
+  "store_places": [
+   "id",
+   "shop_id",
+   "name",
+   "gone",
+   "created_at"
+  ],
+  "store_repeats": [
+   "id",
+   "user_id",
+   "shop_id",
+   "name",
+   "lines",
+   "every_days",
+   "next_on",
+   "auto",
+   "max_cents",
+   "zone_id",
+   "ship_to",
+   "on_account",
+   "paused",
+   "told_on",
+   "last_order_id",
+   "problem",
+   "created_at"
+  ],
+  "store_routes": [
+   "id",
+   "shop_id",
+   "on_day",
+   "created_at"
+  ],
+  "store_setup": [
+   "id",
+   "shop_id",
+   "tax_percent",
+   "terms_days",
+   "statement_day",
+   "receipt_note",
+   "told_on",
+   "created_at"
+  ],
+  "store_specials": [
+   "id",
+   "shop_id",
+   "account_id",
+   "buyer",
+   "phone",
+   "what",
+   "qty",
+   "price_cents",
+   "taxable",
+   "deposit_cents",
+   "deposit_how",
+   "deposit_back",
+   "vendor",
+   "due_on",
+   "note",
+   "status",
+   "order_id",
+   "created_by",
+   "created_at"
+  ],
+  "store_stops": [
+   "id",
+   "route_id",
+   "order_id",
+   "place",
+   "lat",
+   "lng",
+   "done_at",
+   "done_by",
+   "proof_path",
+   "note",
+   "missed"
+  ],
+  "store_zones": [
+   "id",
+   "shop_id",
+   "name",
+   "fee_cents",
+   "min_cents",
+   "days",
+   "gone",
    "created_at"
   ],
   "studio_channel_posts": [
@@ -26432,6 +26588,31 @@
     ]
    }
   ],
+  "shop_basket_sum": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "code_id"
+    ]
+   }
+  ],
   "shop_booth_sale": [
    {
     "args": [
@@ -26582,6 +26763,24 @@
      "p"
     ],
     "required": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_order_place_for": [
+   {
+    "args": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_who",
      "p_shop",
      "p_lines",
      "p"
@@ -27376,6 +27575,897 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "store_account_lines": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "cents",
+     "used_cents",
+     "what",
+     "on_day",
+     "paid_how",
+     "over_limit",
+     "voided",
+     "billed",
+     "items"
+    ]
+   }
+  ],
+  "store_account_mine": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "row",
+    "type": "horsegpt.store_accounts"
+   }
+  ],
+  "store_account_of": [
+   {
+    "args": [
+     "p_who",
+     "p_shop"
+    ],
+    "required": [
+     "p_who",
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_account_pay": [
+   {
+    "args": [
+     "p_account",
+     "p_kind",
+     "p_cents",
+     "p_how",
+     "p_what"
+    ],
+    "required": [
+     "p_account",
+     "p_kind",
+     "p_cents",
+     "p_how",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "store_account_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_account",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_account",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_accounts_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "member",
+     "phone",
+     "owed_cents",
+     "not_billed_cents",
+     "limit_cents",
+     "late",
+     "over",
+     "exempt",
+     "closed"
+    ]
+   }
+  ],
+  "store_apply": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_at_main": [
+   {
+    "args": [
+     "p_variant"
+    ],
+    "required": [
+     "p_variant"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_buyer_ok": [
+   {
+    "args": [
+     "p_who",
+     "p_shop"
+    ],
+    "required": [
+     "p_who",
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_can": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_charge": [
+   {
+    "args": [
+     "p_order",
+     "p_strict"
+    ],
+    "required": [
+     "p_order",
+     "p_strict"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_day": [
+   {
+    "args": [
+     "p_shop",
+     "p_day"
+    ],
+    "required": [
+     "p_shop",
+     "p_day"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "order_id",
+     "number",
+     "place",
+     "buyer",
+     "ship_to",
+     "lat",
+     "lng",
+     "items",
+     "order_note",
+     "status",
+     "on_account",
+     "paid",
+     "total_cents",
+     "done_at",
+     "proof_path",
+     "note",
+     "missed"
+    ]
+   }
+  ],
+  "store_day_go": [
+   {
+    "args": [
+     "p_shop",
+     "p_day"
+    ],
+    "required": [
+     "p_shop",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_entry_undo": [
+   {
+    "args": [
+     "p_entry"
+    ],
+    "required": [
+     "p_entry"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_exempt": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "store_item_save": [
+   {
+    "args": [
+     "p_product",
+     "p"
+    ],
+    "required": [
+     "p_product",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_link_save": [
+   {
+    "args": [
+     "p_item",
+     "p_variant",
+     "p_qty"
+    ],
+    "required": [
+     "p_item",
+     "p_variant",
+     "p_qty"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_members_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "account_id",
+     "since",
+     "total"
+    ]
+   }
+  ],
+  "store_must": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_my_account": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_my_owed": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "name",
+     "owed_cents",
+     "limit_cents",
+     "exempt",
+     "closed"
+    ]
+   }
+  ],
+  "store_my_specials": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "what",
+     "qty",
+     "status",
+     "due_on",
+     "price_cents",
+     "deposit_cents"
+    ]
+   }
+  ],
+  "store_numbers": [
+   {
+    "args": [
+     "p_shop",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_shop",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "taken_cents",
+     "account_cents",
+     "tax_cents",
+     "taxfree_cents",
+     "owed_cents",
+     "reasons"
+    ]
+   }
+  ],
+  "store_order_cancel": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_order_done": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_order_ended": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "store_owed": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "store_pick": [
+   {
+    "args": [
+     "p_shop",
+     "p_shown"
+    ],
+    "required": [
+     "p_shop",
+     "p_shown"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_place_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_place",
+     "p_name",
+     "p_gone"
+    ],
+    "required": [
+     "p_shop",
+     "p_place",
+     "p_name",
+     "p_gone"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_place_take": [
+   {
+    "args": [
+     "p_order",
+     "p_back"
+    ],
+    "required": [
+     "p_order",
+     "p_back"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_proof_visible": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_quote": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "tax_cents",
+     "total_cents",
+     "code_id",
+     "exempt_reason"
+    ]
+   }
+  ],
+  "store_quote_for": [
+   {
+    "args": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "tax_cents",
+     "total_cents",
+     "code_id",
+     "exempt_reason"
+    ]
+   }
+  ],
+  "store_repeat_drop": [
+   {
+    "args": [
+     "p_repeat"
+    ],
+    "required": [
+     "p_repeat"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_repeat_price": [
+   {
+    "args": [
+     "p_repeat"
+    ],
+    "required": [
+     "p_repeat"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_repeat_save": [
+   {
+    "args": [
+     "p_repeat",
+     "p"
+    ],
+    "required": [
+     "p_repeat",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_repeat_send": [
+   {
+    "args": [
+     "p_repeat",
+     "p_seen"
+    ],
+    "required": [
+     "p_repeat",
+     "p_seen"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_repeat_sent": [
+   {
+    "args": [
+     "p_repeat",
+     "p_order"
+    ],
+    "required": [
+     "p_repeat",
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_setup_save": [
+   {
+    "args": [
+     "p_shop",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_size_lock": [
+   {
+    "args": [
+     "p_variant",
+     "p_place"
+    ],
+    "required": [
+     "p_variant",
+     "p_place"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_special_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_special",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_special",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_special_step": [
+   {
+    "args": [
+     "p_special",
+     "p_to",
+     "p"
+    ],
+    "required": [
+     "p_special",
+     "p_to",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_statement_make": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_statements": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "number",
+     "status",
+     "issued_on",
+     "due_on",
+     "total_cents",
+     "owed_cents",
+     "lines"
+    ]
+   }
+  ],
+  "store_stock_count": [
+   {
+    "args": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_stock_in": [
+   {
+    "args": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_stock_move": [
+   {
+    "args": [
+     "p_variant",
+     "p_from",
+     "p_to",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_from",
+     "p_to",
+     "p_qty"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_add": [
+   {
+    "args": [
+     "p_shop",
+     "p_day",
+     "p_order",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_shop",
+     "p_day",
+     "p_order",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_stop_done": [
+   {
+    "args": [
+     "p_stop",
+     "p_proof",
+     "p_note"
+    ],
+    "required": [
+     "p_stop",
+     "p_proof",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_mine": [
+   {
+    "args": [
+     "p_stop"
+    ],
+    "required": [
+     "p_stop"
+    ],
+    "returns": "row",
+    "type": "horsegpt.store_stops"
+   }
+  ],
+  "store_stop_missed": [
+   {
+    "args": [
+     "p_stop",
+     "p_why"
+    ],
+    "required": [
+     "p_stop",
+     "p_why"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_shift": [
+   {
+    "args": [
+     "p_stop",
+     "p_by"
+    ],
+    "required": [
+     "p_stop",
+     "p_by"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_tax": [
+   {
+    "args": [
+     "p_shop",
+     "p_items",
+     "p_taxed",
+     "p_off"
+    ],
+    "required": [
+     "p_shop",
+     "p_items",
+     "p_taxed",
+     "p_off"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_to_deliver": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "order_id",
+     "number",
+     "buyer",
+     "ship_to",
+     "deliver_on",
+     "zone",
+     "items",
+     "note"
+    ]
+   }
+  ],
+  "store_zone_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_zone",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_zone",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "story_cards": [

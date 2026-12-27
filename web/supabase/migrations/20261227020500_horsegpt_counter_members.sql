@@ -74,7 +74,7 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: repeat order' using errcode = '22023'; end if;
 end $$;
 
--- What a repeat order costs today.
+-- What a repeat order costs today, and sending it. The member asks through the two that check it is theirs; the timer uses the inner one after its own checks.
 create function horsegpt.store_repeat_price(p_repeat uuid)
 returns integer language plpgsql stable security definer set search_path = '' as $$
 declare r horsegpt.store_repeats%rowtype;
@@ -84,7 +84,10 @@ begin
   return (select q.total_cents from horsegpt.store_quote(r.shop_id, r.lines, jsonb_build_object('zone', r.zone_id)) q);
 end $$;
 
--- Sends it now, at today's price, and sets the next day. The price the member saw goes along, so a changed price stops it.
+create function horsegpt.store_repeat_sent(p_repeat uuid, p_order uuid)
+returns void language sql security definer set search_path = '' as $$
+  update horsegpt.store_repeats set last_order_id = p_order, next_on = greatest(next_on, current_date) + every_days, told_on = null, problem = null where id = p_repeat;
+$$;
 create function horsegpt.store_repeat_send(p_repeat uuid, p_seen integer)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare r horsegpt.store_repeats%rowtype; v_order uuid;
@@ -92,9 +95,18 @@ begin
   select * into r from horsegpt.store_repeats where id = p_repeat and user_id = (select auth.uid()) for update;
   if r.id is null then raise exception 'HG_NOT_FOUND: repeat order' using errcode = '22023'; end if;
   v_order := horsegpt.shop_order_place(r.shop_id, r.lines, jsonb_build_object('zone', r.zone_id, 'ship_to', r.ship_to, 'account', r.on_account, 'seen_cents', p_seen));
-  update horsegpt.store_repeats set last_order_id = v_order, next_on = greatest(next_on, current_date) + every_days, told_on = null, problem = null where id = r.id;
+  perform horsegpt.store_repeat_sent(r.id, v_order);
   return v_order;
 end $$;
+
+-- Whether a member may still buy at a store when nobody is signed in to ask: both accounts active, the store open, an adult, neither one blocked, and not the member's own store.
+create function horsegpt.store_buyer_ok(p_who uuid, p_shop uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.flag_on('market_shops') and not horsegpt.is_minor_account(p_who) and horsegpt.account_active(p_who) and exists (
+    select 1 from horsegpt.shops s where s.id = p_shop and s.open and s.owner_id <> p_who and horsegpt.account_active(s.owner_id)
+       and (not horsegpt.is_test_account(s.owner_id) or horsegpt.is_test_account(p_who))
+       and not exists (select 1 from horsegpt.blocks b where (b.blocker = p_who and b.blocked = s.owner_id) or (b.blocker = s.owner_id and b.blocked = p_who)));
+$$;
 
 -- ---------- Barn stock ----------
 -- Which product fills a line of the member's barn stock. The barn's own rules say who can see that line.
@@ -115,7 +127,7 @@ end $$;
 -- and one that fails never stops the others.
 create function horsegpt.store_run()
 returns integer language plpgsql security definer set search_path = '' as $$
-declare r record; v_n integer := 0; v_was text := current_setting('request.jwt.claims', true); v_total integer; v_why text;
+declare r record; v_n integer := 0; v_total integer; v_order uuid; v_why text;
 begin
   if not (horsegpt.flag_on('app_countertop') and horsegpt.flag_on('store_timer')) then return 0; end if;
   if horsegpt.flag_on('store_member_orders') then
@@ -125,10 +137,11 @@ begin
         perform horsegpt.notify(r.user_id, 'messages', 'store_repeat', 'Time to send "' || r.name || '" to ' || r.shop || '?', 'Tap to look it over and send it.', '/my-store', null, 'store_repeat', r.id);
       else
         begin
-          perform set_config('request.jwt.claims', jsonb_build_object('sub', r.user_id, 'role', 'authenticated')::text, true);
-          v_total := horsegpt.store_repeat_price(r.id);
+          if not horsegpt.store_buyer_ok(r.user_id, r.shop_id) then raise exception 'HG_NOT_FOUND: shop' using errcode = '22023'; end if;
+          select q.total_cents into v_total from horsegpt.store_quote_for(r.user_id, r.shop_id, r.lines, jsonb_build_object('zone', r.zone_id)) q;
           if v_total > r.max_cents then raise exception 'HG_OVER_CAP: it now costs $%', to_char(v_total / 100.0, 'FM999,999,990.00') using errcode = '22023'; end if;
-          perform horsegpt.store_repeat_send(r.id, v_total);
+          v_order := horsegpt.shop_order_place_for(r.user_id, r.shop_id, r.lines, jsonb_build_object('zone', r.zone_id, 'ship_to', r.ship_to, 'account', r.on_account, 'seen_cents', v_total));
+          perform horsegpt.store_repeat_sent(r.id, v_order);
           perform horsegpt.notify(r.user_id, 'messages', 'store_repeat', 'We sent "' || r.name || '" to ' || r.shop, 'Total: $' || to_char(v_total / 100.0, 'FM999,999,990.00'), '/my-store', null, 'store_repeat', r.id);
         exception when others then
           v_why := left(sqlerrm, 300);
@@ -140,21 +153,16 @@ begin
     end loop;
   end if;
   if horsegpt.flag_on('store_house_accounts') then
-    for r in select a.id, s.owner_id, s.name from horsegpt.store_accounts a join horsegpt.store_setup t on t.shop_id = a.shop_id join horsegpt.shops s on s.id = a.shop_id
-              where t.statement_day = extract(day from current_date)::int and a.statement_on is distinct from current_date and s.profile_id is not null and horsegpt.account_active(s.owner_id)
-                and exists (select 1 from horsegpt.store_entries e left join horsegpt.client_invoices i on i.id = e.invoice_id where e.account_id = a.id and e.kind = 'charge' and not e.voided and (i.id is null or i.status = 'void')) order by a.id limit 100 loop
-      begin
-        perform set_config('request.jwt.claims', jsonb_build_object('sub', r.owner_id, 'role', 'authenticated')::text, true);
-        perform horsegpt.store_statement_make(r.id);
-      exception when others then
-        -- marked for today, so a statement that can't go out is tried once, and the owner hears why
-        update horsegpt.store_accounts set statement_on = current_date where id = r.id;
-        perform horsegpt.notify(r.owner_id, 'messages', 'store_statement', 'A statement didn''t go out', r.name || '. Open the account to send it.', '/counter/accounts/' || r.id, null, 'store_account', r.id);
-      end;
+    -- On a store's statement day its owner is told once how many accounts have something new. Sending stays with a person who has the right to the books.
+    for r in select t.id, s.id shop_id, s.owner_id, s.name, w.n from horsegpt.store_setup t join horsegpt.shops s on s.id = t.shop_id
+              cross join lateral (select count(distinct a.id) n from horsegpt.store_accounts a join horsegpt.store_entries e on e.account_id = a.id left join horsegpt.client_invoices i on i.id = e.invoice_id
+                                   where a.shop_id = s.id and e.kind = 'charge' and not e.voided and (i.id is null or i.status = 'void')) w
+              where t.statement_day = extract(day from current_date)::int and t.told_on is distinct from current_date and w.n > 0 and horsegpt.account_active(s.owner_id) order by t.id limit 200 loop
+      update horsegpt.store_setup set told_on = current_date where id = r.id;
+      perform horsegpt.notify(r.owner_id, 'messages', 'store_statement', 'Statement day: ' || r.n || case when r.n = 1 then ' account' else ' accounts' end || ' to bill', r.name || '. Tap to send them all.', '/counter/accounts', null, 'shop', r.shop_id);
       v_n := v_n + 1;
     end loop;
   end if;
-  perform set_config('request.jwt.claims', coalesce(v_was, ''), true);
   return v_n;
 end $$;
 
@@ -178,6 +186,6 @@ begin
   return v_n + horsegpt.shop_reminders_run() + horsegpt.market_alerts_run() + horsegpt.store_run();
 end $$;
 
-revoke all on function horsegpt.store_pick(uuid, boolean), horsegpt.store_members_list(uuid), horsegpt.store_my_owed(uuid), horsegpt.store_my_specials(uuid), horsegpt.store_repeat_save(uuid, p jsonb), horsegpt.store_repeat_drop(uuid), horsegpt.store_repeat_price(uuid), horsegpt.store_repeat_send(uuid, integer), horsegpt.store_link_save(uuid, uuid, integer), horsegpt.store_run() from public, anon, authenticated;
+revoke all on function horsegpt.store_pick(uuid, boolean), horsegpt.store_members_list(uuid), horsegpt.store_my_owed(uuid), horsegpt.store_my_specials(uuid), horsegpt.store_repeat_save(uuid, p jsonb), horsegpt.store_repeat_drop(uuid), horsegpt.store_repeat_price(uuid), horsegpt.store_repeat_send(uuid, integer), horsegpt.store_link_save(uuid, uuid, integer), horsegpt.store_repeat_sent(uuid, uuid), horsegpt.store_buyer_ok(uuid, uuid), horsegpt.store_run() from public, anon, authenticated;
 grant execute on function horsegpt.store_pick(uuid, boolean), horsegpt.store_members_list(uuid), horsegpt.store_my_owed(uuid), horsegpt.store_my_specials(uuid), horsegpt.store_repeat_save(uuid, p jsonb), horsegpt.store_repeat_drop(uuid), horsegpt.store_repeat_price(uuid), horsegpt.store_repeat_send(uuid, integer), horsegpt.store_link_save(uuid, uuid, integer) to authenticated;
 grant execute on function horsegpt.store_run() to service_role;

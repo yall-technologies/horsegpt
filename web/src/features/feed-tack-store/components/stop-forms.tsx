@@ -6,7 +6,9 @@ import { PickSpot } from "@core/map/pick-spot";
 import type { Corner } from "@core/map/shape";
 import { Button } from "@core/ui";
 import { uploadShopPhoto } from "@features/marketplace";
-import { addStop, finishStop, missStop } from "../actions/delivery";
+import { addStop } from "../actions/add-stop";
+import { finishStop } from "../actions/finish-stop";
+import { missStop } from "../actions/miss-stop";
 import { FIELD } from "../config/limits";
 
 /** Left where the buyer wanted it, with a photo if there is signal to send one. */

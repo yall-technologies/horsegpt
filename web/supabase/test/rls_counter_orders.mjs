@@ -134,7 +134,19 @@ await check("The timer: off by default; then it sends, stops at the cap, and onl
   await flag("store_timer", false);
 });
 
-await check("Statements on their day, once", async () => {
+await check("The timer never sends for a blocked member, or to a closed store", async () => {
+  const w = await store(), v = await store();
+  const blocked = await repeat(w, { auto: true, max_cents: "5000" }), shut = await repeat(v, { auto: true, max_cents: "5000" });
+  await q("insert into horsegpt.blocks (blocker, blocked) values ($1, $2)", [w.owner, w.buyer]);
+  await q("update horsegpt.shops set open = false where id = $1", [v.shop]);
+  await flag("store_timer", true);
+  await service("store_run");
+  await flag("store_timer", false);
+  for (const id of [blocked, shut]) { const r = await row("store_repeats", id); assert(r.paused && !r.last_order_id, "on hold, not sent"); }
+  for (const f of ["shop_order_place_for", "store_quote_for"]) await nope(w.buyer, /permission denied/, f, w.owner, w.shop, [{ variant: w.size, qty: 1 }], {});
+});
+
+await check("Statement day: the store is told once, and a person sends them", async () => {
   const w = await store();
   const a = await account(w);
   await order(w, 1, { account: true });
@@ -143,7 +155,8 @@ await check("Statements on their day, once", async () => {
   await flag("store_timer", true);
   await service("store_run");
   await service("store_run");
-  assert((await call(w.buyer, "select * from horsegpt.store_statements($1)", [a])).length === 1, "one statement");
+  assert((await told(w.owner, "store_statement")) === 1, "the store is told once");
+  assert((await call(w.buyer, "select * from horsegpt.store_statements($1)", [a])).length === 0, "nothing is billed until a person sends it");
   await flag("store_timer", false);
 });
 

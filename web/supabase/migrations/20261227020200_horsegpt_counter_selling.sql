@@ -158,18 +158,53 @@ returns text language sql stable security definer set search_path = '' as $$
   select a.exempt_reason from horsegpt.store_accounts a where a.id = p_account and (a.exempt_until is null or a.exempt_until >= current_date);
 $$;
 
--- The member's own open house account at a store.
+-- The sum of a basket, with no question of who may look: only the functions below call it, each after its own check.
+create function horsegpt.shop_basket_sum(p_shop uuid, p_lines jsonb, p_code text, p_ship boolean)
+returns table (items_cents integer, off_cents integer, ship_cents integer, total_cents integer, code_id uuid) language plpgsql stable security definer set search_path = '' as $$
+declare v_items bigint; v_off bigint := 0; v_ship integer := 0; c horsegpt.shop_codes%rowtype; s horsegpt.shops%rowtype; v_n integer;
+begin
+  select * into s from horsegpt.shops where id = p_shop;
+  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) not between 1 and 100 then raise exception 'HG_EMPTY: the basket is empty' using errcode = '22023'; end if;
+  if exists (select 1 from jsonb_array_elements(p_lines) e where coalesce(horsegpt.market_num(e ->> 'qty'), 0) not between 1 and 9999 or horsegpt.market_num(e ->> 'qty') % 1 <> 0) then raise exception 'HG_EMPTY: how many?' using errcode = '22023'; end if;
+  select sum(v.price_cents::bigint * horsegpt.market_num(e ->> 'qty')::int), count(v.id)::int into v_items, v_n from jsonb_array_elements(p_lines) e left join horsegpt.shop_variants v on v.id = (e ->> 'variant')::uuid and not v.gone
+    and exists (select 1 from horsegpt.shop_products x where x.id = v.product_id and x.shop_id = p_shop and x.status = 'live');
+  if v_n <> jsonb_array_length(p_lines) then raise exception 'HG_GONE: something in the basket is no longer sold' using errcode = '22023'; end if;
+  if nullif(btrim(coalesce(p_code, '')), '') is not null then
+    select * into c from horsegpt.shop_codes x where x.shop_id = p_shop and x.code = upper(btrim(p_code)) and not x.off and (x.ends_at is null or x.ends_at > now()) and (x.uses_max is null or x.uses < x.uses_max);
+    if c.id is null then raise exception 'HG_BAD_CODE: that code does not work' using errcode = '22023'; end if;
+    v_off := least(v_items, coalesce(c.cents_off, round(v_items * c.percent_off / 100.0)::bigint));
+  end if;
+  if p_ship then
+    if not s.ships then raise exception 'HG_NO_SHIP: this shop does not ship' using errcode = '22023'; end if;
+    v_ship := case when s.free_ship_cents is not null and v_items - v_off >= s.free_ship_cents then 0 else s.ship_cents end;
+  end if;
+  if v_items > 1000000000 then raise exception 'HG_BAD_OFFER: that is too much for one order' using errcode = '22023'; end if;
+  return query select v_items::int, v_off::int, v_ship, (v_items - v_off + v_ship)::int, c.id;
+end 
+$$;
+create or replace function horsegpt.shop_basket(p_shop uuid, p_lines jsonb, p_code text, p_ship boolean)
+returns table (items_cents integer, off_cents integer, ship_cents integer, total_cents integer, code_id uuid) language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not horsegpt.can_see_shop(p_shop) then raise exception 'HG_NOT_FOUND: shop' using errcode = '22023'; end if;
+  return query select * from horsegpt.shop_basket_sum(p_shop, p_lines, p_code, p_ship);
+end $$;
+
+-- Someone's own open house account at a store.
+create function horsegpt.store_account_of(p_who uuid, p_shop uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select a.id from horsegpt.store_accounts a where a.shop_id = p_shop and a.member_id = p_who and a.closed_at is null and horsegpt.flag_on('app_countertop') and horsegpt.flag_on('store_house_accounts');
+$$;
 create function horsegpt.store_my_account(p_shop uuid)
 returns uuid language sql stable security definer set search_path = '' as $$
-  select a.id from horsegpt.store_accounts a where a.shop_id = p_shop and a.member_id = (select auth.uid()) and a.closed_at is null and horsegpt.flag_on('app_countertop') and horsegpt.flag_on('store_house_accounts');
+  select horsegpt.store_account_of((select auth.uid()), p_shop);
 $$;
 
 -- The whole price of a basket: the shop's own sum, then the delivery fee in place of shipping, then tax.
-create function horsegpt.store_quote(p_shop uuid, p_lines jsonb, p jsonb)
+create function horsegpt.store_quote_for(p_who uuid, p_shop uuid, p_lines jsonb, p jsonb)
 returns table (items_cents integer, off_cents integer, ship_cents integer, tax_cents integer, total_cents integer, code_id uuid, exempt_reason text) language plpgsql stable security definer set search_path = '' as $$
-declare b record; z horsegpt.store_zones%rowtype; v_taxed bigint; v_tax integer; v_ship integer; v_exempt text := horsegpt.store_exempt(horsegpt.store_my_account(p_shop)); v_zone uuid := nullif(p ->> 'zone', '')::uuid;
+declare b record; z horsegpt.store_zones%rowtype; v_taxed bigint; v_tax integer; v_ship integer; v_exempt text := horsegpt.store_exempt(horsegpt.store_account_of(p_who, p_shop)); v_zone uuid := nullif(p ->> 'zone', '')::uuid;
 begin
-  select * into b from horsegpt.shop_basket(p_shop, p_lines, p ->> 'code', v_zone is null and coalesce((p ->> 'ship')::boolean, false));
+  select * into b from horsegpt.shop_basket_sum(p_shop, p_lines, p ->> 'code', v_zone is null and coalesce((p ->> 'ship')::boolean, false));
   v_ship := b.ship_cents;
   if v_zone is not null then
     if not (horsegpt.flag_on('app_countertop') and horsegpt.flag_on('store_deliveries')) then raise exception 'HG_OFF: delivery' using errcode = '22023'; end if;
@@ -182,25 +217,30 @@ begin
   v_tax := case when v_exempt is null then horsegpt.store_tax(p_shop, b.items_cents, v_taxed, b.off_cents) else 0 end;
   return query select b.items_cents, b.off_cents, v_ship, v_tax, b.items_cents - b.off_cents + v_ship + v_tax, b.code_id, v_exempt;
 end $$;
+create function horsegpt.store_quote(p_shop uuid, p_lines jsonb, p jsonb)
+returns table (items_cents integer, off_cents integer, ship_cents integer, tax_cents integer, total_cents integer, code_id uuid, exempt_reason text) language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not horsegpt.can_see_shop(p_shop) then raise exception 'HG_NOT_FOUND: shop' using errcode = '22023'; end if;
+  return query select * from horsegpt.store_quote_for((select auth.uid()), p_shop, p_lines, p);
+end $$;
 
 -- The shop's own order step. New: tax, delivery to an area on a day, and charging it to the buyer's house account.
-create or replace function horsegpt.shop_order_place(p_shop uuid, p_lines jsonb, p jsonb)
+-- One order for one buyer. Who may ask is checked by the caller: the member themselves below, or the store's timer.
+create function horsegpt.shop_order_place_for(p_who uuid, p_shop uuid, p_lines jsonb, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); s horsegpt.shops%rowtype; b record; v_id uuid; v_zone uuid := nullif(p ->> 'zone', '')::uuid; v_ship boolean := v_zone is not null or coalesce((p ->> 'ship')::boolean, false); v_day date := nullif(p ->> 'on_day', '')::date;
+declare v_me uuid := p_who; s horsegpt.shops%rowtype; b record; v_id uuid; v_zone uuid := nullif(p ->> 'zone', '')::uuid; v_ship boolean := v_zone is not null or coalesce((p ->> 'ship')::boolean, false); v_day date := nullif(p ->> 'on_day', '')::date;
   v_max integer := horsegpt.setting_int('shop_orders_per_day', 30); v_minor boolean := horsegpt.is_minor_account(v_me); v_card boolean := coalesce((p ->> 'card')::boolean, false); v_acct uuid; v_no integer;
 begin
-  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.flag_on('market_shops') then raise exception 'HG_OFF: shops' using errcode = '22023'; end if;
   if v_card and not horsegpt.flag_on('market_card_pay') then raise exception 'HG_OFF: card payments' using errcode = '22023'; end if;
   if v_minor and not horsegpt.flag_on('market_minors') then raise exception 'HG_ADULTS_ONLY: a parent can do this from their own account' using errcode = '42501'; end if;
   if horsegpt.flag_on('app_countertop') and not horsegpt.flag_on('store_member_orders') and exists (select 1 from horsegpt.store_setup x where x.shop_id = p_shop) then raise exception 'HG_OFF: orders from stores' using errcode = '22023'; end if;
-  if horsegpt.shop_is_mine(p_shop) then raise exception 'HG_OWN_LISTING: this is your own shop' using errcode = '22023'; end if;
   if coalesce((p ->> 'account')::boolean, false) then
-    v_acct := horsegpt.store_my_account(p_shop);
+    v_acct := horsegpt.store_account_of(v_me, p_shop);
     if v_acct is null or v_minor then raise exception 'HG_NO_ACCOUNT: you have no open house account here' using errcode = '42501'; end if;
     v_card := false;
   end if;
-  select * into b from horsegpt.store_quote(p_shop, p_lines, p);
+  select * into b from horsegpt.store_quote_for(v_me, p_shop, p_lines, p);
   select * into s from horsegpt.shops where id = p_shop for update;
   if not s.open then raise exception 'HG_CLOSED: the shop is closed' using errcode = '22023'; end if;
   if not v_ship and not s.pickup then raise exception 'HG_NO_PICKUP: this shop only ships' using errcode = '22023'; end if;
@@ -219,6 +259,15 @@ begin
     if horsegpt.market_tell_parents(v_me, 'Your child wants to order from ' || s.name || '. Say yes or no', '/market/parent', v_id) = 0 then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
   else perform horsegpt.shop_order_start(v_id); end if;
   return v_id;
+end $$;
+create or replace function horsegpt.shop_order_place(p_shop uuid, p_lines jsonb, p jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.flag_on('market_shops') then raise exception 'HG_OFF: shops' using errcode = '22023'; end if;
+  if not horsegpt.can_see_shop(p_shop) then raise exception 'HG_NOT_FOUND: shop' using errcode = '22023'; end if;
+  if horsegpt.shop_is_mine(p_shop) then raise exception 'HG_OWN_LISTING: this is your own shop' using errcode = '22023'; end if;
+  return horsegpt.shop_order_place_for((select auth.uid()), p_shop, p_lines, p);
 end $$;
 
 -- ---------- Charging a house account ----------
@@ -343,5 +392,5 @@ begin
   perform horsegpt.notify(case when v_store then o.buyer_id else s.owner_id end, 'messages', 'shop_order', 'Order ' || o.number || ' was called off', s.name, case when v_store then '/my-store' else '/counter/orders' end, v_me, 'shop_order', p_order) from horsegpt.shops s where s.id = o.shop_id;
 end $$;
 
-revoke all on function horsegpt.store_can(uuid), horsegpt.store_must(uuid), horsegpt.store_setup_save(uuid, p jsonb), horsegpt.store_item_save(uuid, p jsonb), horsegpt.store_place_save(uuid, uuid, text, boolean), horsegpt.store_size_lock(uuid, uuid), horsegpt.store_at_main(uuid), horsegpt.store_stock_count(uuid, uuid, integer), horsegpt.store_stock_in(uuid, uuid, integer), horsegpt.store_stock_move(uuid, uuid, uuid, integer), horsegpt.store_place_take(uuid, boolean), horsegpt.store_tax(uuid, bigint, bigint, bigint), horsegpt.store_exempt(uuid), horsegpt.store_my_account(uuid), horsegpt.store_quote(uuid, jsonb, p jsonb), horsegpt.store_owed(uuid), horsegpt.store_charge(uuid, boolean), horsegpt.store_order_ended(), horsegpt.store_order_done(uuid), horsegpt.store_order_cancel(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.store_can(uuid), horsegpt.store_must(uuid), horsegpt.store_setup_save(uuid, p jsonb), horsegpt.store_item_save(uuid, p jsonb), horsegpt.store_place_save(uuid, uuid, text, boolean), horsegpt.store_size_lock(uuid, uuid), horsegpt.store_at_main(uuid), horsegpt.store_stock_count(uuid, uuid, integer), horsegpt.store_stock_in(uuid, uuid, integer), horsegpt.store_stock_move(uuid, uuid, uuid, integer), horsegpt.store_place_take(uuid, boolean), horsegpt.store_tax(uuid, bigint, bigint, bigint), horsegpt.store_exempt(uuid), horsegpt.shop_basket_sum(uuid, jsonb, text, boolean), horsegpt.store_account_of(uuid, uuid), horsegpt.store_my_account(uuid), horsegpt.store_quote_for(uuid, uuid, jsonb, p jsonb), horsegpt.store_quote(uuid, jsonb, p jsonb), horsegpt.shop_order_place_for(uuid, uuid, jsonb, p jsonb), horsegpt.store_owed(uuid), horsegpt.store_charge(uuid, boolean), horsegpt.store_order_ended(), horsegpt.store_order_done(uuid), horsegpt.store_order_cancel(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.store_can(uuid), horsegpt.store_setup_save(uuid, p jsonb), horsegpt.store_item_save(uuid, p jsonb), horsegpt.store_place_save(uuid, uuid, text, boolean), horsegpt.store_stock_count(uuid, uuid, integer), horsegpt.store_stock_in(uuid, uuid, integer), horsegpt.store_stock_move(uuid, uuid, uuid, integer), horsegpt.store_quote(uuid, jsonb, p jsonb), horsegpt.store_order_done(uuid), horsegpt.store_order_cancel(uuid) to authenticated;

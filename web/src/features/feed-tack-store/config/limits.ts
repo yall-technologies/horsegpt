@@ -10,5 +10,7 @@ export const SPECIAL_WORDS = { ordered: "Ordered in", arrived: "Here, waiting fo
 export const MANY_ITEMS = 12, PAST_SHOWN = 20, ACCOUNT_BATCH = 200;
 /** Only the paper prints: not the menus, not the buttons. */
 export const PRINT = "@media print { @page { margin: 12mm } aside, header, nav, .no-print { display: none !important } main { overflow: visible !important } body, .h-dvh { height: auto !important; overflow: visible !important } .paper { border: 0 !important; padding: 0 !important; font-size: 11pt; line-height: 1.35 } }";
-export const EVERY = [7, 14, 21, 28, 30, 42, 60, 90] as const;
+/** How often a repeat order can go, by days. */
+export const EVERY: Record<string, string> = { "7": "Every week", "14": "Every 2 weeks", "21": "Every 3 weeks", "28": "Every 4 weeks", "30": "Every 30 days", "42": "Every 6 weeks", "60": "Every 60 days", "90": "Every 90 days" };
+export const everyWords = (days: number): string => EVERY[String(days)] ?? `Every ${days} days`;
 export const NEXT_FIRST = 14;

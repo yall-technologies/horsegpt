@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/community/action-form";
 import { dollars, facts } from "@core/forms/show";
 import { Badge } from "@core/ui";
 import { MoreBox } from "@core/ui/more-box";
-import { stepSpecial } from "../actions/orders";
+import { stepSpecial } from "../actions/step-special";
 import { PAST_SHOWN, SPECIAL_WORDS } from "../config/limits";
 import type { Special } from "../domain/types";
 import { CARD } from "./counter-frame";

@@ -6,12 +6,12 @@ import { marketProblem } from "../domain/problems";
 
 export type QuoteLine = { variant: string; qty: number; title: string; label: string; price_cents: number; stock: number | null; gone: boolean };
 export type Quote = {
-  lines: QuoteLine[]; totals: { items_cents: number; off_cents: number; ship_cents: number; total_cents: number } | null; problem: string | null;
+  lines: QuoteLine[]; totals: { items_cents: number; off_cents: number; ship_cents: number; tax_cents: number; total_cents: number; exempt_reason: string | null } | null; problem: string | null;
 };
 type Row = { id: string; label: string; price_cents: number; stock: number | null; gone: boolean; shop_products: { title: string; shop_id: string; status: string } | null };
 
 /** What the basket costs today. Names, prices and totals all come from the shop, never from the device. */
-export async function priceBasket(shop: string, basket: BasketLine[], code: string, ship: boolean): Promise<Quote> {
+export async function priceBasket(shop: string, basket: BasketLine[], code: string, ship: boolean, zone: string | null): Promise<Quote> {
   const lines = cleanBasket(basket);
   const { sb, userId } = await db();
   if (!userId || !isUuid(shop) || !lines.length) return { lines: [], totals: null, problem: userId ? null : "Sign in again to save." };
@@ -23,7 +23,7 @@ export async function priceBasket(shop: string, basket: BasketLine[], code: stri
     const p = v?.shop_products;
     return { variant: l.variant, qty: l.qty, title: p?.title ?? "No longer sold", label: v?.label ?? "", price_cents: v?.price_cents ?? 0, stock: v?.stock ?? null, gone: !v || v.gone || p?.shop_id !== shop || p.status !== "live" };
   });
-  const { data, error } = await sb.rpc("shop_basket", { p_shop: shop, p_lines: lines, p_code: code.slice(0, TEXT.short), p_ship: ship });
+  const { data, error } = await sb.rpc("store_quote", { p_shop: shop, p_lines: lines, p: { code: code.slice(0, TEXT.short), ship, zone: isUuid(zone) ? zone : null } });
   if (error) return { lines: shown, totals: null, problem: marketProblem(error.message) ?? "The total couldn't be worked out. Try again." };
   return { lines: shown, totals: (data as Quote["totals"][])[0] ?? null, problem: null };
 }

@@ -27,5 +27,5 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('store_deliveries', true, false, 'Stores can deliver by area, plan a delivery day and add a photo at each stop.'),
   ('store_low_stock', true, false, 'When feed runs low in a member''s barn, it offers an order to their store. Nothing is sent until they tap.'),
   ('store_members_shown', true, false, 'A store''s page lists the members who picked it. Each member can leave themselves out.'),
-  ('store_timer', false, false, 'Sends monthly statements and automatic repeat orders on their day. Off, people send them by hand.')
+  ('store_timer', false, false, 'Tells a store when its statement day comes, reminds members of repeat orders, and sends the ones they set to send themselves. Off, people do it by hand.')
 on conflict (key) do nothing;

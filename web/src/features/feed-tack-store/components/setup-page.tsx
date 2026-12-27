@@ -1,5 +1,5 @@
 import "server-only";
-import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
+import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/community/action-form";
 import { WEEK } from "@core/forms/days";
 import { box, choices, dollarBox, dollars, facts } from "@core/forms/show";
@@ -9,7 +9,9 @@ import { EmptyState } from "@core/ui";
 import { AppSwitch } from "@core/ui/app-switch";
 import { MoreBox } from "@core/ui/more-box";
 import { SureForm } from "@core/ui/sure-form";
-import { dropZone, saveSetup, saveZone } from "../actions/setup";
+import { dropZone } from "../actions/drop-zone";
+import { saveSetup } from "../actions/save-setup";
+import { saveZone } from "../actions/save-zone";
 import { FIELD, STATEMENT_DAY_MAX, TAX_MAX, TERMS_MAX } from "../config/limits";
 import { myStore, zones, type Store } from "../data/store";
 import { rateWords } from "../domain/tax";
@@ -24,7 +26,7 @@ async function Rules({ shop, setup }: Store) {
         <Field label="Sales tax, in percent" htmlFor="tax" hint={note}><TextInput id="tax" name="tax" inputMode="decimal" placeholder="7.25" aria-describedby="tax-hint" defaultValue={setup ? rateWords(setup.tax_percent) : ""} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Days to pay a statement" htmlFor="terms" hint={`0 to ${TERMS_MAX}. Blank uses ${usual}.`}><TextInput id="terms" name="terms" inputMode="numeric" defaultValue={box(setup?.terms_days)} /></Field>
-          <Field label="Day of the month statements go out" htmlFor="statement_day" hint={timer ? `1 to ${STATEMENT_DAY_MAX}. Blank means you send them by hand.` : "Statements don't go out by themselves yet. Send them from House accounts."}><TextInput id="statement_day" name="statement_day" inputMode="numeric" defaultValue={box(setup?.statement_day)} /></Field>
+          <Field label="Day of the month you send statements" htmlFor="statement_day" hint={timer ? `1 to ${STATEMENT_DAY_MAX}. We remind you that day, and one tap sends them all.` : `1 to ${STATEMENT_DAY_MAX}. Reminders aren't switched on yet. Send statements from House accounts.`}><TextInput id="statement_day" name="statement_day" inputMode="numeric" defaultValue={box(setup?.statement_day)} /></Field>
         </div>
         <Field label="Words at the bottom of a receipt" htmlFor="note" hint="Like your return rules or your hours."><TextArea id="note" name="note" maxLength={FIELD.address} defaultValue={box(setup?.receipt_note)} /></Field>
       </ActionForm>

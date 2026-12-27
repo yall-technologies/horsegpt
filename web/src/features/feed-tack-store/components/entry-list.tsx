@@ -2,7 +2,7 @@ import { shortDate } from "@/lib/care-dates";
 import { dollars, facts } from "@core/forms/show";
 import { Badge } from "@core/ui";
 import { SureForm } from "@core/ui/sure-form";
-import { undoEntry } from "../actions/accounts";
+import { undoEntry } from "../actions/undo-entry";
 import { ENTRY_WORDS, PAID_HOW } from "../config/limits";
 import type { Entry } from "../domain/types";
 import { CARD } from "./counter-frame";
