@@ -104,7 +104,7 @@ export async function MoneyHomePage({ searchParams }: { searchParams: Promise<Se
                 {bills.rows.map((b) => (
                   <li key={b.id} className="flex flex-wrap gap-x-4 rounded-[14px] border border-line bg-card px-4 py-3">
                     <span className="long-text min-w-0 basis-full font-semibold sm:flex-1">{b.payee}</span>
-                    <span className="flex-1 text-muted sm:flex-none">{b.dueOn < today ? "Overdue since" : "Due"} {longDate(b.dueOn)}</span>
+                    <span className="flex-1 text-muted sm:flex-none">{b.dueOn < today ? "Overdue since" : "Pay by"} {longDate(b.dueOn)}</span>
                     <span className="num font-semibold">{dollars(b.cents)}</span>
                   </li>
                 ))}

@@ -27,7 +27,7 @@ export function BillRow({ bill, words, late, today, choices }: { bill: Bill; wor
         <span className="num text-[22px] font-semibold">{dollars(bill.amountCents)}</span>
       </div>
       <p className="flex flex-wrap gap-x-2 text-[15px] text-muted">
-        <span>Due</span><span>{longDate(bill.dueOn)}</span>
+        <span>Pay by</span><span>{longDate(bill.dueOn)}</span>
         {bill.repeats !== "none" && <span>{REPEATS[bill.repeats]}</span>}
         {bill.autopay && <span>Pays itself</span>}
         {words.category && <span>{words.category}</span>}
