@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PaperPage } from "@features/marketplace/server";
+import { PaperScreen } from "@features/legal-papers/server";
 
 export const metadata: Metadata = { title: "Paper" };
-export default PaperPage;
+export default PaperScreen;

@@ -5,6 +5,7 @@ export { DeskPage } from "./components/desk-page";
 export { DealPage } from "./components/deal-page";
 export { auctionExtras } from "./services/deal-lots";
 export { PaperPage } from "./components/paper-page";
+export { SignForm } from "./components/paper-forms";
 export { PaperListPage } from "./components/paper-list-page";
 export { CounterTopPage, CrewPayPage, StableCoverPage, FarmFundPage } from "./components/commerce-page";
 export { OwnerProof } from "./components/owner-proof";
