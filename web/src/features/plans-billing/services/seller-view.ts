@@ -7,7 +7,9 @@ import { syncSeller } from "./sync-seller";
 
 export type SellerView = {
   on: boolean; row: string | null; account: boolean; state: SellerState; needs: string[]; due_at: string | null; cleared: boolean; stale: boolean;
-  under_18: boolean; under_13: boolean; minors_on: boolean; has_parent: boolean; asked_parent: boolean; parent_ok: boolean;
+  under_18: boolean; under_13: boolean; minors_on: boolean; has_parent: boolean; asked_parent: boolean;
+  /** Whoever opened the account can't be paid for this seller any more. */ again: boolean;
+  /** Another linked parent opened it, and only they go on with it. */ other: boolean;
 };
 
 async function read(child: string | null) {

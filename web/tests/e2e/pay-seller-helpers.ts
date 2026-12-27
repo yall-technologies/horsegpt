@@ -18,8 +18,15 @@ export async function other(browser: Browser, tag: string) {
 export const makeTeen = (id: string) => sql(`set session_replication_role = replica;
   update horsegpt.accounts set age_group = '13_17', is_18_plus = false where user_id = '${id}';
   set session_replication_role = origin;`);
+/** Their 18th birthday was yesterday. */
+export const makeAdult = (id: string) => sql(`set session_replication_role = replica;
+  update horsegpt.accounts set adult_on = current_date - 1 where user_id = '${id}';
+  set session_replication_role = origin;`);
 export const linkParent = (parent: string, child: string) => sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
   select p.link_id, c.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links c where p.user_id = $1 and c.user_id = $2`, [parent, child]);
+
+export const unlinkParent = (parent: string, child: string) => sql(`update horsegpt_lockbox.guardian_links set ended_at = now()
+  where guardian_link = (select link_id from horsegpt_lockbox.links where user_id = $1) and minor_link = (select link_id from horsegpt_lockbox.links where user_id = $2)`, [parent, child]);
 
 /** Every fixed sentence on the page, as the Spanish list looks it up. Names, dates and what a member typed are left out. */
 const sentences = (page: Page) => page.locator("main").first().evaluate((root) => {

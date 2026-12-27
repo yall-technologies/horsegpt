@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { flag, linkParent, makeTeen, other, userId } from "./pay-seller-helpers";
+import { flag, linkParent, makeTeen, other, unlinkParent, userId } from "./pay-seller-helpers";
 
 // A seller leaves for Stripe's sign-up, comes back, and sees where they stand; Stripe's signed notices change it later.
 // Stripe here is made up: this file answers in its place at MADE_UP_STRIPE. Start the app with STRIPE_API_BASE set to the
@@ -35,7 +35,7 @@ const server = http.createServer(async (req, res) => {
     if (!byKey.has(key)) {
       const id = `acct_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
       byKey.set(key, id);
-      accounts.set(id, { id, country: sent.get("country"), metadata: { app: sent.get("metadata[app]")!, pay_account: sent.get("metadata[pay_account]")! }, charges_enabled: false, details_submitted: false });
+      accounts.set(id, { id, country: sent.get("country"), metadata: { app: sent.get("metadata[app]")!, pay_account: sent.get("metadata[pay_account]")!, opened_by: sent.get("metadata[opened_by]")! }, charges_enabled: false, details_submitted: false });
     }
     return json(200, accounts.get(byKey.get(key)!)!);
   }
@@ -58,7 +58,7 @@ async function notice(account: string, secret = SECRET) {
   const v1 = createHmac("sha256", secret).update(`${ts}.${raw}`).digest("hex");
   return (await fetch(`${APP}/api/webhooks/stripe`, { method: "POST", headers: { "content-type": "application/json", "stripe-signature": `t=${ts},v1=${v1}` }, body: raw })).status;
 }
-const saved = async (owner: string) => (await sql<{ stripe_account_id: string; stripe_state: string; parent_ok_by: string | null }>("select stripe_account_id, stripe_state, parent_ok_by from horsegpt.pay_accounts where owner_id = $1 and kind = 'seller'", [owner]))[0];
+const saved = async (owner: string) => (await sql<{ stripe_account_id: string; stripe_state: string; opened_by: string | null }>("select stripe_account_id, stripe_state, opened_by from horsegpt.pay_accounts where owner_id = $1 and kind = 'seller'", [owner]))[0];
 const old = (owner: string) => sql("update horsegpt.pay_accounts set stripe_asked_at = stripe_asked_at - interval '1 hour' where owner_id = $1", [owner]);
 const picture = (name: string) => ({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 
@@ -142,7 +142,7 @@ test("a linked parent does the sign-up for a teen; a stranger who posts the teen
   await page.getByRole("button", { name: "Set up with Stripe" }).click();
   await expect(page.getByRole("heading", { name: "Made-up Stripe sign-up" })).toBeVisible();
   const row = (await saved(teen.id))!;
-  expect(row.parent_ok_by).toBe(parent);
+  expect(row.opened_by).toBe(parent);
   Object.assign(accounts.get(row.stripe_account_id)!, YES);
   await old(teen.id);
   await page.getByRole("link", { name: "Done" }).click();
@@ -152,5 +152,22 @@ test("a linked parent does the sign-up for a teen; a stranger who posts the teen
   await teen.page.goto("/pay/seller", { waitUntil: "networkidle" });
   await expect(teen.page.getByRole("heading", { name: "You can be paid by card", exact: true })).toBeVisible();
   await teen.page.screenshot(picture("stripe-teen-cleared"));
+
+  // The first parent is unlinked and another one takes over: a new account at Stripe, never a link to the first one's.
+  const next = await other(browser, "stripeparent2");
+  await linkParent(next.id, teen.id);
+  await unlinkParent(parent, teen.id);
+  await next.page.goto(`/pay/seller?child=${teen.id}`, { waitUntil: "networkidle" });
+  await expect(next.page.getByRole("heading", { name: "Card payments need setting up again" })).toBeVisible();
+  const linksBefore = links.length;
+  await next.page.getByRole("button", { name: "Set up with Stripe" }).click();
+  await expect(next.page.getByRole("heading", { name: "Made-up Stripe sign-up" })).toBeVisible();
+  const now = (await saved(teen.id))!;
+  expect(now.stripe_account_id).not.toBe(row.stripe_account_id);
+  expect(links.slice(linksBefore).map((l) => l.get("account"))).toEqual([now.stripe_account_id]);
+  await next.page.getByRole("link", { name: "Done" }).click();
+  await expect(next.page.getByRole("heading", { name: "Finish signing up" })).toBeVisible();
+  await next.page.screenshot(picture("stripe-second-parent"));
+  await next.ctx.close();
   await teen.ctx.close(); await stranger.ctx.close();
 });

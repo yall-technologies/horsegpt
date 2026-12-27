@@ -1,48 +1,12 @@
 // Seller payment sign-up: who may start it, whose account is saved, who can read it, and when a seller counts as cleared.
 // Made-up people and made-up Stripe answers. Usage: DATABASE_URL=postgres://... node supabase/test/rls_seller_signup.mjs
 import assert from "node:assert/strict";
-import { check, finish } from "./harness/rls-harness.mjs";
+import { asOwner, check, finish } from "./harness/rls-harness.mjs";
 import { evt } from "./harness/billing_admin-helpers.mjs";
 import { birthDate, linkParent, member as signUp } from "./harness/profiles_social-helpers.mjs";
-import { asOwner } from "./harness/rls-harness.mjs";
 import { call, family, flag, lines, member, nope, no, one, product, q, run, service, shop, staff, told } from "./harness/market-helpers.mjs";
+import { LINK, newId, CLEARED, rowFor, cleared, madeUpStripe, says, changed, on, refusedForAll, unlink, clearedSeller } from "./harness/seller-helpers.mjs";
 import { openSignUp, seeSeller, sellerNotice, StripeError, stripeHas } from "./harness/stripe-doors.mjs";
-
-const LINK = "https://connect.stripe.test/setup/one";
-let n = 0;
-const newId = () => `acct_madeup${String((n += 1)).padStart(8, "0")}`;
-const CLEARED = { charges_enabled: true, payouts_enabled: true, details_submitted: true, capabilities: { card_payments: "active", transfers: "active" }, requirements: { currently_due: [], past_due: [], disabled_reason: null } };
-const rowFor = (uid) => one("select * from horsegpt.pay_accounts where owner_id = $1 and kind = 'seller'", [uid]);
-const cleared = async (uid) => (await one("select horsegpt.seller_cleared($1) c", [uid])).c;
-
-/** A made-up Stripe that opens accounts and links, and remembers what it was sent. The same key gives the same account back. */
-function madeUpStripe() {
-  const sent = { accounts: [], links: [] }, byKey = new Map();
-  stripeHas("/accounts", (p, key) => {
-    sent.accounts.push(p);
-    if (!byKey.has(key)) { const id = newId(); byKey.set(key, id); says(id, { metadata: p.metadata }); }
-    return { id: byKey.get(key) };
-  });
-  stripeHas("/account_links", (p) => { sent.links.push(p); return { url: LINK }; });
-  return sent;
-}
-const notes = new Map();
-/** What Stripe answers about an account from now on. The note on it stays, as at Stripe. */
-function says(id, about) {
-  if (about.metadata) notes.set(id, about.metadata);
-  stripeHas(`/accounts/${id}`, { id, metadata: notes.get(id), ...about });
-}
-const changed = (id) => sellerNotice(evt("account.updated", { id }), id);
-async function on() { await flag("seller_signup", true); return madeUpStripe(); }
-/** A seller Stripe has cleared. */
-async function clearedSeller() {
-  const uid = await member();
-  await openSignUp(uid);
-  const { stripe_account_id: id } = await rowFor(uid);
-  says(id, CLEARED);
-  assert.equal((await changed(id)).status, 200);
-  return { uid, id };
-}
 
 await check("switched off to begin with: nobody can start, nothing is asked of Stripe, and the page says it's off", async () => {
   const sent = madeUpStripe(), uid = await member();
@@ -75,8 +39,8 @@ await check("two first presses at the same moment save one account, and the late
   await on();
   const uid = await member();
   const row = await run(uid, "seller_signup_open", null, false), a = newId(), b = newId();
-  assert.equal(await service("svc_seller_save", row, a), a);
-  assert.equal(await service("svc_seller_save", row, b), a);
+  assert.equal(await service("svc_seller_save", row, a, uid), a);
+  assert.equal(await service("svc_seller_save", row, b, uid), a);
 });
 
 await check("nobody can attach an account, take somebody else's, or change a saved one", async () => {
@@ -84,21 +48,23 @@ await check("nobody can attach an account, take somebody else's, or change a sav
   const { uid, id } = await clearedSeller(), other = await member();
   const row = (await rowFor(uid)).id;
   for (const who of [uid, other, "anon"]) {
-    await nope(who, /permission denied/, "svc_seller_save", row, newId());
-    await nope(who, /permission denied/, "svc_seller_account", row);
-    await nope(who, /permission denied/, "svc_seller_status", id, row, "ready", [], null, new Date().toISOString(), null);
+    await nope(who, /permission denied/, "svc_seller_save", row, newId(), who === "anon" ? uid : who);
+    await nope(who, /permission denied/, "svc_seller_account", row, null);
+    await nope(who, /permission denied/, "svc_seller_status", id, row, uid, "ready", [], null, new Date().toISOString(), null);
     await nope(who, /permission denied/, "seller_cleared", uid);
     await no(who, /permission denied/, "update horsegpt.pay_accounts set stripe_state = 'ready'");
     await no(who, /permission denied/, "insert into horsegpt.pay_accounts (owner_id, kind, stripe_account_id) values ($1, 'seller', $2)", [other, id]);
   }
   const theirs = await run(other, "seller_signup_open", null, false);
-  await assert.rejects(service("svc_seller_save", theirs, id), /pay_accounts_stripe_once/);
+  await assert.rejects(service("svc_seller_save", theirs, id, other), /HG_ACCOUNT_TAKEN/);
 });
 
 await check("a saved account can't be swapped, even by the owner of the database", async () => {
   await on();
   const { uid } = await clearedSeller();
-  await assert.rejects(q("update horsegpt.pay_accounts set stripe_account_id = null where owner_id = $1", [uid]), /HG_ACCOUNT_KEPT/);
+  for (const set of ["stripe_account_id = null", "stripe_account_id = 'acct_another1'", "owner_id = gen_random_uuid()"]) {
+    await refusedForAll(/HG_ACCOUNT_KEPT/, `update horsegpt.pay_accounts set ${set} where owner_id = $1`, [uid]);
+  }
 });
 
 await check("a seller reads only their own", async () => {
@@ -146,7 +112,7 @@ await check("Stripe not answering changes nothing, and the page says it may be o
 await check("an older answer never replaces a newer one", async () => {
   await on();
   const { uid, id } = await clearedSeller();
-  assert.equal(await service("svc_seller_status", id, null, "blocked", [], null, "2020-01-01T00:00:00Z", null), "ready");
+  assert.equal(await service("svc_seller_status", id, null, null, "blocked", [], null, "2020-01-01T00:00:00Z", null), "ready");
   assert.equal(await cleared(uid), true);
 });
 
@@ -154,10 +120,10 @@ await check("a lost first save heals itself from Stripe's notice; a stranger's a
   await on();
   const uid = await member(), id = newId(), stranger = newId(), boss = await staff();
   const row = await run(uid, "seller_signup_open", null, false);
-  says(id, { ...CLEARED, metadata: { app: "horsegpt", pay_account: row } });
+  says(id, { ...CLEARED, metadata: { app: "horsegpt", pay_account: row, opened_by: uid } });
   assert.equal((await changed(id)).status, 200);
   assert.deepEqual([(await rowFor(uid)).stripe_account_id, await told(boss, "staff_alert")], [id, 0]);
-  says(stranger, { ...CLEARED, metadata: { app: "another", pay_account: row } });
+  says(stranger, { ...CLEARED, metadata: { app: "another", pay_account: row, opened_by: uid } });
   assert.equal((await changed(stranger)).status, 500);
   assert.equal(await told(boss, "staff_alert"), 1);
 });
@@ -171,10 +137,10 @@ await check("under 18: the child asks, only the linked parent does the sign-up, 
   await nope(teen, /HG_TOO_SOON: 24 hours/, "seller_signup_ask");
   assert.match(await openSignUp(stranger, { child: teen }), /problem=not_yours$/);
   assert.match(await openSignUp(parent, { child: teen, again: true }), /problem=failed$/, "a link alone is not a yes");
-  assert.equal((await rowFor(teen)).parent_ok_by, null);
+  assert.equal((await rowFor(teen)).opened_by, null);
   assert.equal(await openSignUp(parent, { child: teen }), LINK);
   const row = await rowFor(teen);
-  assert.deepEqual([row.parent_ok_by, await rowFor(parent)], [parent, undefined]);
+  assert.deepEqual([row.opened_by, await rowFor(parent)], [parent, undefined]);
   says(row.stripe_account_id, CLEARED);
   assert.equal((await changed(row.stripe_account_id)).status, 200);
   assert.equal(await cleared(teen), true);
@@ -182,7 +148,7 @@ await check("under 18: the child asks, only the linked parent does the sign-up, 
   await flag("market_minors", false);
   assert.equal(await cleared(teen), false);
   await flag("market_minors", true);
-  await q("update horsegpt_lockbox.guardian_links set ended_at = now() where minor_link = (select link_id from horsegpt_lockbox.links where user_id = $1)", [teen]);
+  await unlink(teen, parent);
   assert.equal(await cleared(teen), false);
 });
 

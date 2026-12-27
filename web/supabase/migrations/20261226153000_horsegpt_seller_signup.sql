@@ -24,35 +24,54 @@ alter table horsegpt.pay_accounts
   add column if not exists stripe_due_at timestamptz,
   add column if not exists stripe_asked_at timestamptz,
   add column if not exists parent_asked_at timestamptz,
-  add column if not exists parent_ok_by uuid,
-  add column if not exists parent_ok_at timestamptz,
+  add column if not exists opened_by uuid,
+  add column if not exists opened_at timestamptz,
+  add column if not exists stripe_past jsonb not null default '[]' check (jsonb_typeof(stripe_past) = 'array'),
   add column if not exists opens_on date,
   add column if not exists opens integer not null default 0;
 comment on column horsegpt.pay_accounts.stripe_state is 'What Stripe last said about this seller: ready means they can be paid by card.';
 comment on column horsegpt.pay_accounts.stripe_needs is 'The names Stripe gives to what it still needs. Never the answers.';
 comment on column horsegpt.pay_accounts.stripe_asked_at is 'When Stripe was asked. An older answer never replaces a newer one.';
-comment on column horsegpt.pay_accounts.parent_ok_by is 'The linked parent who opened the sign-up for a seller under 18.';
+comment on column horsegpt.pay_accounts.opened_by is 'Who opened the Stripe account, so whose details and bank it has: the seller, or a linked parent of a seller under 18.';
+comment on column horsegpt.pay_accounts.stripe_past is 'Accounts set aside when somebody else had to open a new one, as {id, by, state, asked}. Their notices are still known. They never clear the seller.';
+create index if not exists pay_accounts_stripe_past on horsegpt.pay_accounts using gin (stripe_past jsonb_path_ops);
 create unique index if not exists pay_accounts_stripe_once on horsegpt.pay_accounts (stripe_account_id) where stripe_account_id is not null;
 
--- A saved Stripe account stays with its seller: it is never swapped or taken off, by anyone.
+-- The account belongs to whoever opened it. This says if that person may still be paid for this seller: the seller, once
+-- they are an adult, or a parent who is still linked to a seller under 18.
+create or replace function horsegpt.seller_holder_ok(p_user uuid, p_by uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_by is not null and case when horsegpt.is_minor_account(p_user) then horsegpt.is_linked_parent(p_by, p_user) else p_by = p_user end;
+$$;
+
+-- The row a Stripe account belongs to, in use or set aside.
+create or replace function horsegpt.seller_row_of(p_account text)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select a.id from horsegpt.pay_accounts a
+   where a.stripe_account_id = p_account or a.stripe_past @> jsonb_build_array(jsonb_build_object('id', p_account)) limit 1;
+$$;
+
+-- A saved Stripe account stays with its seller. It can be set aside for another one, never lost or passed on, by anyone.
 create or replace function horsegpt.guard_seller_account()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  if old.stripe_account_id is not null and (new.stripe_account_id is distinct from old.stripe_account_id or new.owner_id <> old.owner_id) then
-    raise exception 'HG_ACCOUNT_KEPT: a saved Stripe account is not changed' using errcode = '22023';
+  if (old.stripe_account_id is not null or old.stripe_past <> '[]') and (new.owner_id <> old.owner_id or exists (
+       select 1 from (select old.stripe_account_id as id union all select x ->> 'id' from jsonb_array_elements(old.stripe_past) x) had
+        where had.id is not null and had.id is distinct from new.stripe_account_id
+          and not new.stripe_past @> jsonb_build_array(jsonb_build_object('id', had.id)))) then
+    raise exception 'HG_ACCOUNT_KEPT: a saved Stripe account is not lost' using errcode = '22023';
   end if;
   return new;
 end $$;
 create trigger pay_accounts_kept before update on horsegpt.pay_accounts for each row execute function horsegpt.guard_seller_account();
 
--- The one place that says if a member can be paid by card. A seller under 18 also needs the parent who set it up to still be linked.
+-- The one place that says if a member can be paid by card. Whoever opened the account must still be the right person.
 create or replace function horsegpt.seller_cleared(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.account_active(p_user) and exists (
     select 1 from horsegpt.pay_accounts a
      where a.owner_id = p_user and a.kind = 'seller' and a.stripe_account_id is not null and a.stripe_state = 'ready'
-       and (not horsegpt.is_minor_account(p_user)
-            or (a.parent_ok_by is not null and horsegpt.flag_on('market_minors') and horsegpt.is_linked_parent(a.parent_ok_by, p_user))));
+       and horsegpt.seller_holder_ok(p_user, a.opened_by) and (not horsegpt.is_minor_account(p_user) or horsegpt.flag_on('market_minors')));
 $$;
 
 -- For the basket: can this shop be paid by card right now?
@@ -67,30 +86,34 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select not horsegpt.flag_on('seller_signup') or exists (select 1 from horsegpt.profiles p where p.id = p_page and horsegpt.seller_cleared(p.owner_id));
 $$;
 
--- Whose sign-up this is: the member's own, or that of a child linked to them. Anyone else is refused.
+-- Whose sign-up this is: the member's own, or that of a child under 18 linked to them. Anyone else is refused.
 create or replace function horsegpt.seller_of(p_child uuid)
 returns uuid language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_member() then raise exception 'HG_SIGN_IN: sign in first' using errcode = '42501'; end if;
   if p_child is null or p_child = (select auth.uid()) then return (select auth.uid()); end if;
-  if horsegpt.guardian_teen_link(p_child) is null then raise exception 'HG_NOT_PARENT: only a linked parent can do this' using errcode = '42501'; end if;
+  if horsegpt.guardian_teen_link(p_child) is null or not horsegpt.is_minor_account(p_child) then raise exception 'HG_NOT_PARENT: only a linked parent can do this' using errcode = '42501'; end if;
   return p_child;
 end $$;
 
--- Everything the seller's page shows. Never the account's id.
+-- Everything the seller's page shows. Never the account's id. 'again': whoever opened the account can't be paid for this
+-- seller any more, so a new one is needed. 'other': another linked parent has it, and what Stripe asks them is theirs alone.
 create or replace function horsegpt.seller_signup_view(p_child uuid default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare v_who uuid := horsegpt.seller_of(p_child); a horsegpt.pay_accounts%rowtype; v_minor boolean := horsegpt.is_minor_account(v_who);
+declare v_who uuid := horsegpt.seller_of(p_child); a horsegpt.pay_accounts%rowtype; v_minor boolean := horsegpt.is_minor_account(v_who); v_again boolean; v_other boolean; v_hide boolean;
 begin
   select * into a from horsegpt.pay_accounts x where x.owner_id = v_who and x.kind = 'seller';
+  v_again := a.stripe_account_id is not null and a.stripe_state <> 'blocked' and not horsegpt.seller_holder_ok(v_who, a.opened_by);
+  v_other := a.stripe_account_id is not null and not v_again and a.stripe_state <> 'started' and v_who <> (select auth.uid()) and a.opened_by <> (select auth.uid());
+  v_hide := v_again or v_other;
   return jsonb_build_object(
     'on', horsegpt.flag_on('seller_signup'), 'row', a.id, 'account', a.stripe_account_id is not null,
-    'state', coalesce(a.stripe_state, 'none'), 'needs', to_jsonb(coalesce(a.stripe_needs, '{}')), 'due_at', a.stripe_due_at,
+    'state', case when v_again then 'none' else coalesce(a.stripe_state, 'none') end, 'again', v_again, 'other', v_other,
+    'needs', case when v_hide then '[]'::jsonb else to_jsonb(coalesce(a.stripe_needs, '{}')) end, 'due_at', case when not v_hide then a.stripe_due_at end,
     'cleared', horsegpt.seller_cleared(v_who),
-    'stale', a.stripe_account_id is not null and (a.stripe_asked_at is null or a.stripe_asked_at < clock_timestamp() - make_interval(secs => horsegpt.setting_int('seller_recheck_seconds', 30))),
+    'stale', a.stripe_account_id is not null and not v_again and (a.stripe_asked_at is null or a.stripe_asked_at < clock_timestamp() - make_interval(secs => horsegpt.setting_int('seller_recheck_seconds', 30))),
     'under_18', v_minor, 'under_13', horsegpt.is_under_13_account(v_who), 'minors_on', horsegpt.flag_on('market_minors'),
-    'has_parent', v_minor and horsegpt.is_linked_parent(null, v_who), 'asked_parent', a.parent_asked_at is not null,
-    'parent_ok', a.parent_ok_by is not null and horsegpt.is_linked_parent(a.parent_ok_by, v_who));
+    'has_parent', v_minor and horsegpt.is_linked_parent(null, v_who), 'asked_parent', a.parent_asked_at is not null);
 end $$;
 
 -- A seller aged 13 to 17 asks their parent, who does the sign-up. Stripe asks for a parent or guardian too.
@@ -112,59 +135,97 @@ end $$;
 
 -- Says yes or no to opening Stripe's sign-up, and gives back the row it is for. p_again: Stripe sent the person back for
 -- a fresh link, so nothing new may be agreed to here. A parent's yes is only ever kept from the button.
+-- Only whoever opened an account goes on with it. When another person has to (a parent was unlinked, the seller turned 18, or
+-- the first parent never got past the start), the old account is set aside and theirs is opened, or brought back if they had one.
 create or replace function horsegpt.seller_signup_open(p_child uuid default null, p_again boolean default false)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_who uuid := horsegpt.seller_of(p_child); v_me uuid := (select auth.uid()); v_minor boolean := horsegpt.is_minor_account(v_who);
-  v_day date := (now() at time zone 'utc')::date; v_max integer := horsegpt.setting_int('seller_opens_per_day', 20); a horsegpt.pay_accounts%rowtype;
+  v_day date := (now() at time zone 'utc')::date; v_max integer := horsegpt.setting_int('seller_opens_per_day', 20); a horsegpt.pay_accounts%rowtype; v_new boolean; v_back jsonb;
 begin
   if not horsegpt.flag_on('seller_signup') then raise exception 'HG_OFF: seller sign-up' using errcode = '22023'; end if;
   if v_minor and (horsegpt.is_under_13_account(v_who) or not horsegpt.flag_on('market_minors')) then raise exception 'HG_ADULTS_ONLY: a parent sells from their own account' using errcode = '42501'; end if;
   if v_minor and v_who = v_me then raise exception 'HG_PARENT_DOES: a parent does this step' using errcode = '42501'; end if;
-  if not v_minor and v_who <> v_me then raise exception 'HG_NOT_PARENT: they are 18 and do this themselves' using errcode = '42501'; end if;
   if not horsegpt.account_active(v_who) then raise exception 'HG_NOT_FOUND: account' using errcode = '22023'; end if;
   if not p_again then insert into horsegpt.pay_accounts (owner_id, kind) values (v_who, 'seller') on conflict (owner_id, kind) do nothing; end if;
   select * into a from horsegpt.pay_accounts x where x.owner_id = v_who and x.kind = 'seller' for update;
-  if p_again and (a.stripe_account_id is null or (v_minor and a.parent_ok_by is distinct from v_me)) then raise exception 'HG_NOT_FOUND: sign-up' using errcode = '22023'; end if;
+  v_new := a.opened_by is distinct from v_me;
+  if p_again and a.stripe_account_id is null then raise exception 'HG_NOT_FOUND: sign-up' using errcode = '22023'; end if;
   if a.stripe_state = 'blocked' then raise exception 'HG_BLOCKED_BY_STRIPE: Stripe closed this account' using errcode = '22023'; end if;
+  if v_new and a.stripe_account_id is not null and (p_again or (a.stripe_state <> 'started' and horsegpt.seller_holder_ok(v_who, a.opened_by))) then
+    raise exception 'HG_OTHER_PERSON: somebody else opened this account' using errcode = '42501';
+  end if;
   if a.opens_on = v_day and a.opens >= v_max then raise exception 'HG_RATE_LIMIT: % times a day', v_max using errcode = '54000'; end if;
-  update horsegpt.pay_accounts x set opens_on = v_day, opens = case when x.opens_on = v_day then x.opens + 1 else 1 end,
-         parent_ok_by = case when v_minor then v_me else x.parent_ok_by end,
-         parent_ok_at = case when v_minor and x.parent_ok_by is distinct from v_me then now() else x.parent_ok_at end
-   where x.id = a.id;
-  if v_minor and a.parent_ok_by is distinct from v_me then
+  if v_new then
+    select x into v_back from jsonb_array_elements(a.stripe_past) x where x ->> 'by' = v_me::text limit 1;
+    if v_back ->> 'state' = 'blocked' then raise exception 'HG_BLOCKED_BY_STRIPE: Stripe closed this account' using errcode = '22023'; end if;
+    -- Stripe is asked again before an account that was brought back counts.
+    update horsegpt.pay_accounts set opened_by = v_me, opened_at = now(), stripe_account_id = v_back ->> 'id', stripe_state = case when v_back is null then 'none' else 'started' end,
+           stripe_needs = '{}', stripe_due_at = null, stripe_asked_at = null,
+           stripe_past = coalesce((select jsonb_agg(x) from jsonb_array_elements(a.stripe_past) x where x ->> 'id' is distinct from v_back ->> 'id'), '[]')
+             || case when a.stripe_account_id is null then '[]' else jsonb_build_array(jsonb_build_object('id', a.stripe_account_id, 'by', a.opened_by, 'state', a.stripe_state, 'asked', a.stripe_asked_at)) end
+     where id = a.id;
+    if a.stripe_account_id is not null then
+      perform horsegpt.audit_write('pay.seller_account_set_aside', 'pay_account', a.id::text, jsonb_build_object('stripe', a.stripe_account_id, 'by', a.opened_by), jsonb_build_object('by', v_me), null);
+    end if;
+  end if;
+  update horsegpt.pay_accounts x set opens_on = v_day, opens = case when x.opens_on = v_day then x.opens + 1 else 1 end where x.id = a.id;
+  if v_minor and v_new then
     perform horsegpt.audit_write('pay.seller_parent_yes', 'pay_account', a.id::text, null, jsonb_build_object('child', v_who), null);
   end if;
   return a.id;
 end $$;
 
--- Server only from here. The account saved for a row, or nothing.
-create or replace function horsegpt.svc_seller_account(p_row uuid)
+-- Server only from here. The account saved for a row, or nothing. p_by: only if that person opened it.
+create or replace function horsegpt.svc_seller_account(p_row uuid, p_by uuid default null)
 returns text language sql stable security definer set search_path = '' as $$
-  select a.stripe_account_id from horsegpt.pay_accounts a where a.id = p_row and a.kind = 'seller';
+  select a.stripe_account_id from horsegpt.pay_accounts a where a.id = p_row and a.kind = 'seller' and (p_by is null or a.opened_by = p_by);
 $$;
 
--- Saves a seller's Stripe account the first time and always answers with the one that is saved.
-create or replace function horsegpt.svc_seller_save(p_row uuid, p_account text)
+-- Saves the Stripe account p_by opened, the first time, and answers with the one that is saved for them. If somebody else has
+-- taken over since, theirs is only kept as set aside, and the answer is nothing.
+create or replace function horsegpt.svc_seller_save(p_row uuid, p_account text, p_by uuid)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_kept text; v_new boolean;
+declare a horsegpt.pay_accounts%rowtype;
 begin
   if p_account !~ '^acct_[A-Za-z0-9]{6,80}$' then raise exception 'HG_BAD_ACCOUNT: not a Stripe account' using errcode = '22023'; end if;
-  update horsegpt.pay_accounts set stripe_account_id = p_account, stripe_state = 'started' where id = p_row and kind = 'seller' and stripe_account_id is null;
-  v_new := found;
-  select a.stripe_account_id into v_kept from horsegpt.pay_accounts a where a.id = p_row and a.kind = 'seller';
-  if v_new then perform horsegpt.audit_write('pay.seller_account_saved', 'pay_account', p_row::text, null, jsonb_build_object('stripe', p_account), null); end if;
-  return v_kept;
+  select * into a from horsegpt.pay_accounts x where x.id = p_row and x.kind = 'seller' for update;
+  if a.id is null or p_by is null then return null; end if;
+  if horsegpt.seller_row_of(p_account) <> a.id then raise exception 'HG_ACCOUNT_TAKEN: another seller has this account' using errcode = '23505'; end if;
+  if a.opened_by = p_by and a.stripe_account_id is not null then return a.stripe_account_id; end if;
+  if horsegpt.seller_row_of(p_account) is not null then return null; end if;
+  if a.opened_by = p_by then
+    update horsegpt.pay_accounts set stripe_account_id = p_account, stripe_state = 'started' where id = a.id;
+  elsif not exists (select 1 from jsonb_array_elements(a.stripe_past) x where x ->> 'by' = p_by::text) then
+    update horsegpt.pay_accounts set stripe_past = stripe_past || jsonb_build_array(jsonb_build_object('id', p_account, 'by', p_by, 'state', 'started', 'asked', null)) where id = a.id;
+  else return null; end if;
+  perform horsegpt.audit_write('pay.seller_account_saved', 'pay_account', p_row::text, null, jsonb_build_object('stripe', p_account, 'by', p_by), null);
+  return case when a.opened_by = p_by then p_account end;
 end $$;
 
--- Keeps what Stripe answered about an account. p_row, from the note we left on the account at Stripe, saves an account whose
--- first save was lost. An answer older than the one kept is dropped. The seller is told when it changes something for them.
-create or replace function horsegpt.svc_seller_status(p_account text, p_row uuid, p_state text, p_needs text[], p_due timestamptz, p_asked timestamptz, p_reason text)
+-- True when the account belongs to someone here, in use or set aside. The rest is unchanged.
+create or replace function horsegpt.svc_seller_account_known(p_account text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if horsegpt.seller_row_of(p_account) is not null then return true; end if;
+  perform horsegpt.tell_staff('webhook_failed', 'seller-' || p_account, 'A payment notice for a seller we don''t know',
+    'Stripe account ' || p_account || ' isn''t on our books, so its notices are not counted.', '/admin/dlq');
+  return false;
+end $$;
+
+-- Keeps what Stripe answered about an account. p_row and p_by, from the note we left on the account at Stripe, save an account
+-- whose first save was lost. For an account that was set aside only its state is kept. An answer older than the one kept is dropped. The seller is told when it changes something for them.
+create or replace function horsegpt.svc_seller_status(p_account text, p_row uuid, p_by uuid, p_state text, p_needs text[], p_due timestamptz, p_asked timestamptz, p_reason text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.pay_accounts%rowtype; v_title text; v_body text;
 begin
-  if p_row is not null and not exists (select 1 from horsegpt.pay_accounts x where x.stripe_account_id = p_account) then perform horsegpt.svc_seller_save(p_row, p_account); end if;
+  if p_row is not null and horsegpt.seller_row_of(p_account) is null then perform horsegpt.svc_seller_save(p_row, p_account, p_by); end if;
   select * into a from horsegpt.pay_accounts x where x.stripe_account_id = p_account and x.kind = 'seller' for update;
-  if a.id is null then return null; end if;
+  if a.id is null then
+    update horsegpt.pay_accounts x set stripe_past = (select jsonb_agg(case when e ->> 'id' = p_account and coalesce((e ->> 'asked')::timestamptz < p_asked, true)
+             then e || jsonb_build_object('state', p_state, 'asked', p_asked) else e end) from jsonb_array_elements(x.stripe_past) e)
+     where x.id = horsegpt.seller_row_of(p_account);
+    return null;
+  end if;
   if a.stripe_asked_at >= p_asked then return a.stripe_state; end if;
   update horsegpt.pay_accounts set stripe_state = p_state, stripe_due_at = p_due, stripe_asked_at = p_asked,
          stripe_needs = array(select left(n, 120) from unnest(coalesce(p_needs, '{}')) n limit 60) where id = a.id;
@@ -230,8 +291,8 @@ begin
   perform horsegpt.notify(o.buyer_id, 'account', 'market_parent', case when p_yes then 'Your parent said yes. Your order is in' else 'Your parent said no to your order' end, null, '/shop/orders', (select auth.uid()), 'shop_order', p_order);
 end $$;
 
-revoke all on function horsegpt.guard_seller_account(), horsegpt.seller_cleared(uuid), horsegpt.seller_of(uuid), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid),
-  horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid), horsegpt.svc_seller_save(uuid, text),
-  horsegpt.svc_seller_status(text, uuid, text, text[], timestamptz, timestamptz, text) from public, anon, authenticated;
+revoke all on function horsegpt.guard_seller_account(), horsegpt.seller_holder_ok(uuid, uuid), horsegpt.seller_row_of(text), horsegpt.seller_cleared(uuid), horsegpt.seller_of(uuid), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid),
+  horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_save(uuid, text, uuid),
+  horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text) from public, anon, authenticated;
 grant execute on function horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean) to authenticated;
-grant execute on function horsegpt.svc_seller_account(uuid), horsegpt.svc_seller_save(uuid, text), horsegpt.svc_seller_status(text, uuid, text, text[], timestamptz, timestamptz, text) to service_role;
+grant execute on function horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_save(uuid, text, uuid), horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text) to service_role;

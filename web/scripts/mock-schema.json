@@ -4319,8 +4319,9 @@
    "stripe_due_at",
    "stripe_asked_at",
    "parent_asked_at",
-   "parent_ok_by",
-   "parent_ok_at",
+   "opened_by",
+   "opened_at",
+   "stripe_past",
    "opens_on",
    "opens"
   ],
@@ -25008,6 +25009,20 @@
     "type": "boolean"
    }
   ],
+  "seller_holder_ok": [
+   {
+    "args": [
+     "p_user",
+     "p_by"
+    ],
+    "required": [
+     "p_user",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "seller_of": [
    {
     "args": [
@@ -25015,6 +25030,18 @@
     ],
     "required": [
      "p_child"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_row_of": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
     ],
     "returns": "value",
     "type": "uuid"
@@ -27694,7 +27721,8 @@
   "svc_seller_account": [
    {
     "args": [
-     "p_row"
+     "p_row",
+     "p_by"
     ],
     "required": [
      "p_row"
@@ -27719,11 +27747,13 @@
    {
     "args": [
      "p_row",
-     "p_account"
+     "p_account",
+     "p_by"
     ],
     "required": [
      "p_row",
-     "p_account"
+     "p_account",
+     "p_by"
     ],
     "returns": "value",
     "type": "text"
@@ -27734,6 +27764,7 @@
     "args": [
      "p_account",
      "p_row",
+     "p_by",
      "p_state",
      "p_needs",
      "p_due",
@@ -27743,6 +27774,7 @@
     "required": [
      "p_account",
      "p_row",
+     "p_by",
      "p_state",
      "p_needs",
      "p_due",

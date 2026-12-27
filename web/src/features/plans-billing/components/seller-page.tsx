@@ -76,7 +76,7 @@ export async function SellerPage({ searchParams }: { searchParams: Promise<Query
           <p className="max-w-prose">Paying sellers by card has to pass a legal check first, so nobody can sign up yet. Until then buyers pay you directly, the way you agree with them.</p>
         </Card>
       )}
-      {child && mayOpen && view.on && (
+      {child && mayOpen && view.on && !view.other && (
         <Card tone="cream"><p>You&rsquo;re doing this for your child. Stripe asks for a parent or guardian for sellers aged 13 to 17, so you become the account holder and agree to Stripe&rsquo;s terms.</p></Card>
       )}
       {(view.on || view.account) && (view.under_18 && !child ? <UnderAge view={view} tz={tz} /> : mayOpen ? <SellerStatus view={view} child={child} mayOpen tz={tz} /> : <Card><p>A child under 13 can&rsquo;t have card payments. Sell from your own account instead.</p></Card>)}

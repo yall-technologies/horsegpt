@@ -13,6 +13,16 @@ const WORDS: Record<SellerState, Words> = {
   blocked: { badge: "Closed by Stripe", tone: "danger", title: "You can't be paid by card", body: "Stripe has closed this account. Stripe decides this, not HorseGPT. Look for an email from Stripe that says why. Buyers can still pay you directly." },
 };
 
+const AGAIN: Words = { badge: "Set up again", tone: "warn", title: "Card payments need setting up again", body: "", button: "Set up with Stripe" };
+const OTHER: Words = { badge: "Set up by another parent", tone: "neutral", title: "Another parent or guardian set this up", body: "The Stripe account is theirs, so only they can change it or give Stripe more details." };
+
+/** Why a new account is needed: it always belongs to the person who opened it, with their details and their bank. */
+function againWhy(view: SellerView, child: string | null) {
+  if (child) return "The parent or guardian who set this up isn't linked to your child any more, so card payments are closed. Set them up again with your own details. The money then goes to your bank.";
+  if (view.under_18) return "The parent or guardian who set this up isn't linked to you any more, so card payments are closed.";
+  return "You're 18 now. Your card payments were set up by a parent or guardian, with their details and their bank. Set them up again with your own.";
+}
+
 function OpenStripe({ label, child }: { label: string; child: string | null }) {
   return (
     <form action="/pay/seller/open" method="post">
@@ -24,15 +34,15 @@ function OpenStripe({ label, child }: { label: string; child: string | null }) {
 
 /** Where the seller stands, what Stripe still needs, and the one button that helps. `mayOpen` is off for a seller under 18. */
 export function SellerStatus({ view, child, mayOpen, tz }: { view: SellerView; child: string | null; mayOpen: boolean; tz: string }) {
-  const w = WORDS[view.state];
-  const more = view.state === "ready" && view.needs.length > 0;
+  const w = view.again ? { ...AGAIN, body: againWhy(view, child) } : view.other ? OTHER : WORDS[view.state];
+  const more = view.state === "ready" && !view.other && view.needs.length > 0;
   const button = more ? "Finish it with Stripe" : w.button;
   return (
     <Card className="grid gap-3">
       <div><Badge tone={w.tone}>{w.badge}</Badge></div>
       <h2 className="text-[21px]">{w.title}</h2>
       <p className="max-w-prose">{w.body}</p>
-      {view.state === "ready" && !view.cleared && <p className="font-semibold">Card payments stay closed until a linked parent or guardian sets this up again.</p>}
+      {view.other && <p className="font-semibold">{view.cleared ? "Your child can be paid by card." : "Your child can't be paid by card yet."}</p>}
       {view.needs.length > 0 && view.state !== "started" && (
         <div className="grid gap-1">
           <h3 className="text-[16px]">What Stripe still needs</h3>

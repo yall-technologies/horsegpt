@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { bothLanguages, flag, linkParent, makeTeen, other, userId } from "./pay-seller-helpers";
+import { bothLanguages, flag, linkParent, makeAdult, makeTeen, other, unlinkParent, userId } from "./pay-seller-helpers";
 
 // The seller's card payments page in every state, in English and Spanish, and what a buyer sees at a shop Stripe has or
 // hasn't cleared. What Stripe said is made up and put straight in the database; the trip to Stripe and back is in
@@ -10,14 +10,14 @@ test.use({ actionTimeout: 15_000 });
 test.afterEach(async () => { await flag("seller_signup", false); await flag("market_card_pay", false); });
 
 let made = 0;
-/** What we last heard from a made-up Stripe about this seller. */
-async function heard(owner: string, state: string, needs: string[] = [], due: string | null = null, parent: string | null = null) {
+/** What we last heard from a made-up Stripe about this seller. `by` opened the account: the seller, or a parent. */
+async function heard(owner: string, state: string, needs: string[] = [], due: string | null = null, by: string = owner) {
   made += 1;
-  await sql(`insert into horsegpt.pay_accounts (owner_id, kind, stripe_account_id, stripe_state, stripe_needs, stripe_due_at, stripe_asked_at, parent_ok_by)
+  await sql(`insert into horsegpt.pay_accounts (owner_id, kind, stripe_account_id, stripe_state, stripe_needs, stripe_due_at, stripe_asked_at, opened_by)
              values ($1, 'seller', $2, $3, $4, $5, now() + interval '1 hour', $6)
              on conflict (owner_id, kind) do update set stripe_account_id = coalesce(pay_accounts.stripe_account_id, excluded.stripe_account_id),
-               stripe_state = excluded.stripe_state, stripe_needs = excluded.stripe_needs, stripe_due_at = excluded.stripe_due_at, stripe_asked_at = excluded.stripe_asked_at, parent_ok_by = excluded.parent_ok_by`,
-  [owner, `acct_sample${Date.now()}${made}`, state, needs, due, parent]);
+               stripe_state = excluded.stripe_state, stripe_needs = excluded.stripe_needs, stripe_due_at = excluded.stripe_due_at, stripe_asked_at = excluded.stripe_asked_at, opened_by = excluded.opened_by`,
+  [owner, `acct_sample${Date.now()}${made}`, state, needs, due, by]);
 }
 const title = (page: Page, name: string) => expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 const toStripe = (page: Page, name: string) => page.locator('form[action="/pay/seller/open"]').getByRole("button", { name, exact: true });
@@ -88,6 +88,41 @@ test("a teen asks, their linked parent sees the child's page, and nobody else do
   await bothLanguages(stranger.page, "seller-not-yours");
   await stranger.ctx.close();
   await teen.ctx.close();
+});
+
+test("when a parent is unlinked or the seller turns 18, the page asks for a new sign-up and says whose it was", async ({ page, browser }) => {
+  await flag("seller_signup", true);
+  const parent = await userId(await signUpMember(page, "firstparent")), teen = await other(browser, "holderteen"), next = await other(browser, "secondparent");
+  await makeTeen(teen.id);
+  await linkParent(parent, teen.id);
+  await linkParent(next.id, teen.id);
+  await heard(teen.id, "ready", ["individual.ssn_last_4"], "2027-03-01T18:00:00Z", parent);
+  const child = `/pay/seller?child=${teen.id}`;
+  await next.page.goto(child, { waitUntil: "networkidle" });
+  await title(next.page, "Another parent or guardian set this up");
+  await expect(next.page.getByText("Your child can be paid by card.")).toBeVisible();
+  await expect(next.page.getByText("What Stripe still needs")).toHaveCount(0);
+  await expect(next.page.getByText(/^You’re doing this for your child/)).toHaveCount(0);
+  await expect(next.page.locator('form[action="/pay/seller/open"]')).toHaveCount(0);
+  await bothLanguages(next.page, "seller-other-parent");
+
+  await unlinkParent(parent, teen.id);
+  await next.page.goto(child, { waitUntil: "networkidle" });
+  await title(next.page, "Card payments need setting up again");
+  await expect(toStripe(next.page, "Set up with Stripe")).toBeVisible();
+  await expect(next.page.getByText("You can be paid by card")).toHaveCount(0);
+  await bothLanguages(next.page, "seller-again-parent");
+  await teen.page.goto("/pay/seller", { waitUntil: "networkidle" });
+  await title(teen.page, "Card payments need setting up again");
+  await expect(teen.page.getByRole("button", { name: "Ask my parent or guardian" })).toBeVisible();
+  await bothLanguages(teen.page, "seller-again-teen");
+
+  await makeAdult(teen.id);
+  await teen.page.goto("/pay/seller", { waitUntil: "networkidle" });
+  await expect(teen.page.getByText(/^You're 18 now\./)).toBeVisible();
+  await expect(toStripe(teen.page, "Set up with Stripe")).toBeVisible();
+  await bothLanguages(teen.page, "seller-again-18");
+  await teen.ctx.close(); await next.ctx.close();
 });
 
 test("a buyer can pick a card only at a shop Stripe has cleared", async ({ page, browser }) => {

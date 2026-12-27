@@ -1,9 +1,9 @@
 // What a made-up Stripe answer about a seller's account means here. Only a full yes from Stripe opens card payments.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { needWords, newSeller, rowOf, SELLER_PROBLEMS, sellerProblem, sellerStatus } from "../../src/features/plans-billing/domain/seller-state.ts";
+import { needWords, newSeller, noteOf, SELLER_PROBLEMS, sellerProblem, sellerStatus } from "../../src/features/plans-billing/domain/seller-state.ts";
 
-const ROW = "11111111-1111-4111-8111-000000000001";
+const ROW = "11111111-1111-4111-8111-000000000001", BY = "11111111-1111-4111-8111-000000000002";
 const READY = { id: "acct_x", charges_enabled: true, payouts_enabled: true, details_submitted: true, capabilities: { card_payments: "active", transfers: "active" }, requirements: {} };
 const state = (more) => sellerStatus({ ...READY, ...more }).state;
 
@@ -40,14 +40,15 @@ test("Stripe's names become plain words, each said once, and an unknown one is s
   assert.deepEqual(needWords([]), []);
 });
 
-test("an account is tied to a row only by the note our server left on it", () => {
-  assert.equal(rowOf({ id: "acct_x", metadata: newSeller(ROW, "US").metadata }), ROW);
-  for (const metadata of [undefined, {}, { pay_account: ROW }, { app: "another", pay_account: ROW }, { app: "horsegpt", pay_account: "1 or 1=1" }]) assert.equal(rowOf({ id: "acct_x", metadata }), null);
+test("an account is tied to a row and to who opened it only by the note our server left on it", () => {
+  assert.deepEqual(noteOf({ id: "acct_x", metadata: newSeller(ROW, BY, "US").metadata }), { row: ROW, by: BY });
+  const whole = { app: "horsegpt", pay_account: ROW, opened_by: BY };
+  for (const metadata of [undefined, {}, { ...whole, app: undefined }, { ...whole, app: "another" }, { ...whole, pay_account: "1 or 1=1" }, { app: "horsegpt", pay_account: ROW }, { ...whole, opened_by: "me" }]) assert.equal(noteOf({ id: "acct_x", metadata }), null);
 });
 
 test("every refusal has its own words, and anything else says to try again", () => {
-  const codes = ["HG_OFF", "HG_PARENT_DOES", "HG_ADULTS_ONLY", "HG_NOT_PARENT", "HG_RATE_LIMIT", "HG_BLOCKED_BY_STRIPE"].map((c) => sellerProblem(`${c}: words`));
-  assert.deepEqual(codes, ["off", "parent", "adults", "not_yours", "limit", "closed"]);
+  const codes = ["HG_OFF", "HG_PARENT_DOES", "HG_ADULTS_ONLY", "HG_NOT_PARENT", "HG_RATE_LIMIT", "HG_BLOCKED_BY_STRIPE", "HG_OTHER_PERSON"].map((c) => sellerProblem(`${c}: words`));
+  assert.deepEqual(codes, ["off", "parent", "adults", "not_yours", "limit", "closed", "other"]);
   assert.equal(sellerProblem("fetch failed"), "failed");
   for (const c of [...codes, "failed"]) assert.ok(SELLER_PROBLEMS[c]);
 });

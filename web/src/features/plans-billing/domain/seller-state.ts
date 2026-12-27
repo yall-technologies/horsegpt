@@ -25,16 +25,19 @@ export function sellerStatus(a: StripeAccount): SellerStatus {
 }
 
 /** What a new account is opened with. Stripe collects the details and shows the seller its own small dashboard. */
-export const newSeller = (row: string, country: string) => ({
+export const newSeller = (row: string, by: string, country: string) => ({
   country,
   controller: { fees: { payer: "application" }, losses: { payments: "application" }, stripe_dashboard: { type: "express" } },
   capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-  metadata: { app: "horsegpt", pay_account: row },
+  metadata: { app: "horsegpt", pay_account: row, opened_by: by },
 });
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-/** The row the account was opened for, from the note only our server can leave at Stripe. */
-export const rowOf = (a: StripeAccount) => (a.metadata?.app === "horsegpt" && UUID.test(a.metadata.pay_account ?? "") ? a.metadata.pay_account! : null);
+/** The row the account was opened for and who opened it, from the note only our server can leave at Stripe. */
+export function noteOf(a: StripeAccount): { row: string; by: string } | null {
+  const { app, pay_account: row = "", opened_by: by = "" } = a.metadata ?? {};
+  return app === "horsegpt" && UUID.test(row) && UUID.test(by) ? { row, by } : null;
+}
 
 const NEED_WORDS: [RegExp, string][] = [
   [/external_account/, "The bank account your money goes to"],
@@ -57,10 +60,11 @@ export const SELLER_PROBLEMS: Record<string, string> = {
   adults: "A parent or guardian sells from their own account.",
   not_yours: "Only a linked parent or guardian can do this.",
   limit: "You've opened this many times today. Try again tomorrow.",
+  other: "Another parent or guardian set this up, so only they can go on with it.",
   closed: "Stripe has closed this account, so the sign-up can't be opened.",
   failed: "Stripe's sign-up didn't open. Try again in a minute.",
 };
 const CODES: [RegExp, keyof typeof SELLER_PROBLEMS][] = [
-  [/HG_OFF/, "off"], [/HG_PARENT_DOES/, "parent"], [/HG_ADULTS_ONLY/, "adults"], [/HG_NOT_PARENT/, "not_yours"], [/HG_RATE_LIMIT/, "limit"], [/HG_BLOCKED_BY_STRIPE/, "closed"],
+  [/HG_OFF/, "off"], [/HG_PARENT_DOES/, "parent"], [/HG_ADULTS_ONLY/, "adults"], [/HG_NOT_PARENT/, "not_yours"], [/HG_OTHER_PERSON/, "other"], [/HG_RATE_LIMIT/, "limit"], [/HG_BLOCKED_BY_STRIPE/, "closed"],
 ];
 export const sellerProblem = (message: string) => CODES.find(([re]) => re.test(message))?.[1] ?? "failed";

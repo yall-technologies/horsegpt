@@ -1,5 +1,6 @@
 -- Undo of 20261226153000_horsegpt_seller_signup.sql. Put the older web version back first.
--- Saved Stripe accounts stay on pay_accounts. What Stripe last said about them, and which parent said yes, goes.
+-- Saved Stripe accounts stay on pay_accounts. What Stripe last said about them, and who opened them, goes. So do accounts that
+-- were set aside: read stripe_past first if any seller has one (their ids are also in the audit log).
 create or replace function horsegpt.shop_order_place(p_shop uuid, p_lines jsonb, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); s horsegpt.shops%rowtype; b record; v_id uuid; v_ship boolean := coalesce((p ->> 'ship')::boolean, false); v_max integer := horsegpt.setting_int('shop_orders_per_day', 30); v_minor boolean := horsegpt.is_minor_account(v_me); v_card boolean := coalesce((p ->> 'card')::boolean, false); v_no integer;
@@ -40,13 +41,22 @@ begin
   perform horsegpt.audit_write('market.parent_answer', 'shop_order', p_order::text, null, jsonb_build_object('yes', p_yes), null);
   perform horsegpt.notify(o.buyer_id, 'account', 'market_parent', case when p_yes then 'Your parent said yes. Your order is in' else 'Your parent said no to your order' end, null, '/shop/orders', (select auth.uid()), 'shop_order', p_order);
 end $$;
+create or replace function horsegpt.svc_seller_account_known(p_account text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from horsegpt.pay_accounts a where a.stripe_account_id = p_account) then return true; end if;
+  perform horsegpt.tell_staff('webhook_failed', 'seller-' || p_account, 'A payment notice for a seller we don''t know',
+    'Stripe account ' || p_account || ' isn''t on our books, so its notices are not counted.', '/admin/dlq');
+  return false;
+end $$;
 drop trigger if exists pay_accounts_kept on horsegpt.pay_accounts;
 drop function if exists horsegpt.guard_seller_account(), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(),
-  horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid), horsegpt.svc_seller_status(text, uuid, text, text[], timestamptz, timestamptz, text),
-  horsegpt.svc_seller_save(uuid, text), horsegpt.seller_of(uuid), horsegpt.seller_cleared(uuid);
-drop index if exists horsegpt.pay_accounts_stripe_once;
+  horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text),
+  horsegpt.svc_seller_save(uuid, text, uuid), horsegpt.seller_of(uuid), horsegpt.seller_cleared(uuid),
+  horsegpt.seller_holder_ok(uuid, uuid), horsegpt.seller_row_of(text);
+drop index if exists horsegpt.pay_accounts_stripe_once, horsegpt.pay_accounts_stripe_past;
 alter table horsegpt.pay_accounts drop column if exists stripe_state, drop column if exists stripe_needs, drop column if exists stripe_due_at, drop column if exists stripe_asked_at,
-  drop column if exists parent_asked_at, drop column if exists parent_ok_by, drop column if exists parent_ok_at, drop column if exists opens_on, drop column if exists opens;
+  drop column if exists parent_asked_at, drop column if exists opened_by, drop column if exists opened_at, drop column if exists stripe_past, drop column if exists opens_on, drop column if exists opens;
 delete from horsegpt.setting_definitions where key in ('seller_opens_per_day', 'seller_recheck_seconds', 'seller_ask_parent_hours', 'seller_country');
 delete from horsegpt.system_settings where key in ('seller_opens_per_day', 'seller_recheck_seconds', 'seller_ask_parent_hours', 'seller_country');
 delete from horsegpt.feature_flags where key = 'seller_signup';
