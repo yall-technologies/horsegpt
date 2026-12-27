@@ -1,7 +1,7 @@
 # Horse Health, Messages, and Directory and Services with HorsePages, in one release: they share the last file, so they go live and come back together.
 # 22 change files, after the safety fixes are live; run in this order before the code of this branch. Undo in the reverse order.
 bundle: 20261226_health_messages_directory
-branch: claude/project-thread-3zq3dm
+branch: claude/project-thread-wys8dd
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226160000_horsegpt_health_rules.sql
