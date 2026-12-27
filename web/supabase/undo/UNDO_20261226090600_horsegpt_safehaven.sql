@@ -10,6 +10,7 @@ alter table horsegpt.safehaven_cases drop column if exists farm_id, drop column 
 drop function if exists horsegpt.safe_program_save(uuid, text, text[], text[], text, text, text, text, boolean, text);
 drop function if exists horsegpt.safe_calendar_done();
 drop function if exists horsegpt.safe_board_paid(uuid);
+drop function if exists horsegpt.safe_next_board(date, integer);
 drop function if exists horsegpt.safe_agreement_back(uuid);
 drop function if exists horsegpt.safe_agreement_answer(uuid, boolean, text);
 drop function if exists horsegpt.safe_agreement_send(uuid, text, bigint, text);

@@ -122,10 +122,12 @@ create trigger safehaven_notes_guard before insert or update on horsegpt.safehav
 
 create trigger safehaven_notes_node after delete on horsegpt.safehaven_notes for each row execute function core.sync_node_trigger();
 
+-- An agreement outlives the horse's file: both sides keep what was agreed even when the rescue deletes the file.
+
 create table horsegpt.safehaven_agreements (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  case_id uuid not null references horsegpt.safehaven_cases(id) on delete cascade,
+  case_id uuid references horsegpt.safehaven_cases(id) on delete set null,
   adopter_id uuid references auth.users(id) on delete set null,
   horse_name text not null check (char_length(btrim(horse_name)) between 1 and 120),
   fee_cents bigint check (fee_cents between 0 and 100000000000),
@@ -147,7 +149,7 @@ create index safehaven_agreements_adopter_id_idx on horsegpt.safehaven_agreement
 alter table horsegpt.safehaven_agreements enable row level security;
 alter table horsegpt.safehaven_agreements force row level security;
 
-create policy safehaven_agreements_see on horsegpt.safehaven_agreements for select to authenticated using (horsegpt.safe_case_can(case_id, 'manage') or adopter_id = (select auth.uid()));
+create policy safehaven_agreements_see on horsegpt.safehaven_agreements for select to authenticated using (horsegpt.safe_case_can(case_id, 'manage') or adopter_id = (select auth.uid()) or (horsegpt.is_member() and owner_id = (select auth.uid())));
 
 revoke all on horsegpt.safehaven_agreements from public, anon, authenticated;
 grant select on horsegpt.safehaven_agreements to authenticated;
@@ -164,6 +166,7 @@ begin
   if v_who is null or v_who = v_me then raise exception 'HG_NO_MEMBER: nobody by that name' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_who) then raise exception 'HG_ADULT: an adult has to adopt' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_terms, ''))) < 20 then raise exception 'HG_BAD_VALUE: terms' using errcode = '22023'; end if;
+  if exists (select 1 from horsegpt.safehaven_cases c where c.id = p_case and c.stage in ('adopted', 'passed')) then raise exception 'HG_PLACED: this horse is not looking for a home' using errcode = '22023'; end if;
   update horsegpt.safehaven_agreements set taken_back_at = now() where case_id = p_case and answer is null and taken_back_at is null;
   select coalesce(c.horse_name, c.title) into v_name from horsegpt.safehaven_cases c where c.id = p_case;
   insert into horsegpt.safehaven_agreements (owner_id, case_id, adopter_id, horse_name, fee_cents, terms) values (v_me, p_case, v_who, left(v_name, 120), p_fee, btrim(p_terms)) returning id into v_id;
@@ -178,7 +181,7 @@ grant execute on function horsegpt.safe_agreement_send(uuid, text, bigint, text)
 create function horsegpt.safe_agreement_answer(p_agreement uuid, p_yes boolean, p_name text) returns void language plpgsql volatile security definer set search_path = '' as $$
 declare g horsegpt.safehaven_agreements; v_me uuid := (select auth.uid());
 begin
-  select * into g from horsegpt.safehaven_agreements where id = p_agreement and adopter_id = v_me and answer is null and taken_back_at is null for update;
+  select * into g from horsegpt.safehaven_agreements where id = p_agreement and adopter_id = v_me and case_id is not null and answer is null and taken_back_at is null for update;
   if not found then raise exception 'HG_NOT_FOUND: agreement' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_me) then raise exception 'HG_ADULT: an adult has to adopt' using errcode = '42501'; end if;
   if p_yes and char_length(btrim(coalesce(p_name, ''))) < 3 then raise exception 'HG_BAD_VALUE: name' using errcode = '22023'; end if;
@@ -194,9 +197,11 @@ revoke all on function horsegpt.safe_agreement_answer(uuid, boolean, text) from 
 grant execute on function horsegpt.safe_agreement_answer(uuid, boolean, text) to authenticated, service_role;
 
 create function horsegpt.safe_agreement_back(p_agreement uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_case uuid;
 begin
-  update horsegpt.safehaven_agreements set taken_back_at = now() where id = p_agreement and answer is null and taken_back_at is null and horsegpt.safe_case_can(case_id, 'manage');
-  if not found then raise exception 'HG_NOT_FOUND: agreement' using errcode = '22023'; end if;
+  update horsegpt.safehaven_agreements set taken_back_at = now() where id = p_agreement and answer is null and taken_back_at is null and horsegpt.safe_case_can(case_id, 'manage') returning case_id into v_case;
+  if v_case is null then raise exception 'HG_NOT_FOUND: agreement' using errcode = '22023'; end if;
+  update horsegpt.safehaven_cases set stage = 'ready' where id = v_case and stage = 'pending';
 end;
 $$;
 revoke all on function horsegpt.safe_agreement_back(uuid) from public, anon, authenticated;
@@ -212,6 +217,7 @@ create table horsegpt.safehaven_retirees (
   place_contact text check (char_length(place_contact) <= 300),
   month_cents bigint check (month_cents between 0 and 100000000000),
   next_board_on date,
+  board_day integer check (board_day between 1 and 31),
   started_on date,
   last_visit_on date,
   notes text check (char_length(notes) <= 2000),
@@ -251,10 +257,19 @@ create trigger safehaven_cases_due after insert or update or delete on horsegpt.
 
 create trigger safehaven_retirees_due after insert or update or delete on horsegpt.safehaven_retirees for each row execute function horsegpt.land_due_sync('horse_name', 'next_board_on', 'closed_at', 'money', 'private', 'Retirement board due:');
 
+-- Board due on the 31st comes round on the last day of a short month, then on the 31st again.
+
+create function horsegpt.safe_next_board(p_on date, p_day integer) returns date language sql immutable set search_path = '' as $$
+  select (date_trunc('month', p_on) + interval '1 month')::date
+    + least(coalesce(p_day, extract(day from p_on)::integer), extract(day from date_trunc('month', p_on) + interval '2 months' - interval '1 day')::integer) - 1;
+$$;
+revoke all on function horsegpt.safe_next_board(date, integer) from public, anon, authenticated;
+grant execute on function horsegpt.safe_next_board(date, integer) to authenticated, service_role;
+
 create function horsegpt.safe_board_paid(p_retiree uuid) returns date language plpgsql volatile security invoker set search_path = '' as $$
 declare v_next date;
 begin
-  update horsegpt.safehaven_retirees set next_board_on = (next_board_on + interval '1 month')::date where id = p_retiree and next_board_on is not null returning next_board_on into v_next;
+  update horsegpt.safehaven_retirees set next_board_on = horsegpt.safe_next_board(next_board_on, board_day) where id = p_retiree and next_board_on is not null returning next_board_on into v_next;
   if v_next is null then raise exception 'HG_NOT_FOUND: board' using errcode = '22023'; end if;
   return v_next;
 end;
@@ -266,7 +281,7 @@ create function horsegpt.safe_calendar_done() returns trigger language plpgsql v
 begin
   if pg_trigger_depth() > 1 then return null; end if;
   if new.source_table = 'safehaven_cases' then update horsegpt.safehaven_cases set check_done_at = now() where id = new.source_id;
-  else update horsegpt.safehaven_retirees set next_board_on = (next_board_on + interval '1 month')::date where id = new.source_id; end if;
+  else update horsegpt.safehaven_retirees set next_board_on = horsegpt.safe_next_board(next_board_on, board_day) where id = new.source_id; end if;
   return null;
 end;
 $$;
@@ -294,7 +309,7 @@ alter table horsegpt.safehaven_help force row level security;
 
 create policy safehaven_help_see on horsegpt.safehaven_help for select to authenticated using (owner_id = (select auth.uid()));
 
-create policy safehaven_help_add on horsegpt.safehaven_help for insert to authenticated with check (owner_id = (select auth.uid()) and owner_id = (select auth.uid()));
+create policy safehaven_help_add on horsegpt.safehaven_help for insert to authenticated with check (owner_id = (select auth.uid()) and horsegpt.is_member());
 
 create policy safehaven_help_change on horsegpt.safehaven_help for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
