@@ -17,6 +17,7 @@ export async function saveField(_: FormResult, f: FormData): Promise<FormResult>
   const acres = typed ?? (corners.length ? Math.round(acresOf(corners) * TENTHS) / TENTHS : null);
   const r = await saveRow("hayfield_fields", rowId, {
     name, field_use: use, acres, rest_days: rest, crop: words(f, "crop", FIELD.name), notes: words(f, "notes", FIELD.long), farm_id: id(f, "farm_id"),
+    ...(f.has("parcel_id") ? { parcel_id: id(f, "parcel_id") } : {}),
     map_json: corners.length ? { corners } : {}, lng: mid?.[0] ?? null, lat: mid?.[1] ?? null,
     ...(rowId ? { status: f.get("retired") ? "retired" : "active" } : {}),
   });

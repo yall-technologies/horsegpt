@@ -18,7 +18,9 @@ export async function startMap(box: HTMLElement, onFail: () => void, gestures: b
   const fit = (corners: Corner[]) => {
     const around: LngLatBounds = new ml.LngLatBounds();
     corners.forEach((c) => around.extend(c));
-    if (!around.isEmpty()) map.fitBounds(around, { padding: LAND_MAP.padding, maxZoom: LAND_MAP.nearZoom, animate: false });
+    if (around.isEmpty()) return;
+    const go = () => map.fitBounds(around, { padding: LAND_MAP.padding, maxZoom: LAND_MAP.nearZoom, animate: false });
+    if (box.clientWidth) go(); else map.once("resize", go); // inside a folded box it has no size until the box opens
   };
   return { ml, map, fit };
 }

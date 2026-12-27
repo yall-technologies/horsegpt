@@ -6,7 +6,7 @@ export const manifest = {
   name: "HayField",
   status: "rebuilt",
   owns: ["hayfield_fields", "hayfield_grazing", "hayfield_jobs", "hayfield_lots", "hayfield_water_logs", "hayfield_waters", "hay_turn_done"],
-  reads: ["expenses", "feature_flags", "system_settings"],
+  reads: ["acrebook_parcels", "expenses", "feature_flags", "system_settings"],
   routes: ["/hay", "/hay/fields/[id]", "/hay/fields/new", "/hay/stock", "/hay/water", "/hay/weather"],
   aiTools: [{ name: "graph_navigate", risk: "navigate" }],
   switches: ["app_hayfield"],

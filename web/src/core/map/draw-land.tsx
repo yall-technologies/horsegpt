@@ -36,6 +36,10 @@ export function DrawLand({ name, start = [], near = [], closed = true, label }: 
       fit([...first.current.start, ...first.current.near]);
       map.on("load", () => {
         showAbove(map, true);
+        if (first.current.near.length >= MIN_CORNERS) {
+          map.addSource("near", { type: "geojson", data: drawing(first.current.near, true) });
+          map.addLayer({ id: "near-line", type: "line", source: "near", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": LAND_MAP.white, "line-width": LAND_MAP.line } });
+        }
         map.addSource("mine", { type: "geojson", data: drawing(first.current.start, closed) });
         map.addLayer({ id: "mine-fill", type: "fill", source: "mine", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": LAND_MAP.gold, "fill-opacity": LAND_MAP.fill } });
         map.addLayer({ id: "mine-line", type: "line", source: "mine", paint: { "line-color": LAND_MAP.gold, "line-width": LAND_MAP.line } });

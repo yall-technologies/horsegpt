@@ -7,7 +7,7 @@ import { openFiles } from "@core/data/keep-file";
 import { loadRows } from "@core/data/safe";
 import { isUuid } from "@core/forms/read";
 import { LIST } from "../config/limits";
-import { landEstimate, rentTotals } from "../domain/land-money";
+import { landEstimate } from "../domain/land-money";
 import { loadRules } from "./load-rules";
 import { COLS, type LandDate, type Lease, type OnLand, type Parcel, type Photo, type RentRow, type Value } from "./rows";
 
@@ -32,7 +32,7 @@ export async function loadParcel(id: string) {
     p, today, rules, mayEdit: rights.may(p), mayMoney: rights.money(p), mine: p.owner_id === rights.me,
     leases: leases.rows, rents: rents.rows, dates: dates.rows, values: values.rows, fields: fields.rows,
     photos: photos.rows.map((x) => ({ ...x, url: urls.get(x.file_path) ?? null })),
-    totals: rentTotals(rents.rows, today), estimate: landEstimate(values.rows, p.acres, today, rules.sales),
+    estimate: landEstimate(values.rows, p.acres, today, rules.sales),
     failed: [leases, rents, dates, values, photos, fields].some((r) => r.state === "error"),
   };
 }

@@ -4,7 +4,6 @@ import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import { LIST } from "../config/limits";
-import { rentTotals } from "../domain/land-money";
 import { loadRules } from "./load-rules";
 import { COLS, type LandDate, type Lease, type Parcel, type RentRow } from "./rows";
 
@@ -25,6 +24,7 @@ export async function loadHome() {
     ...dates.rows.map((d) => ({ id: d.id, parcel: d.parcel_id, on: d.due_on, words: d.title, cents: d.amount_cents })),
     ...leases.rows.map((l) => ({ id: l.id, parcel: l.parcel_id, on: l.renew_by ?? today, words: `Lease with ${l.other_name} ends soon`, cents: null })),
   ].sort((a, b) => a.on.localeCompare(b.on));
-  return { today, rules, parcels: parcels.rows.filter((p) => p.status === "active"), archived: parcels.rows.filter((p) => p.status !== "active"), soon, late: rentTotals(rents.rows, today),
+  return { today, rules, parcels: parcels.rows.filter((p) => p.status === "active"), archived: parcels.rows.filter((p) => p.status !== "active"), soon,
     failed: [parcels, rents, dates, leases].some((r) => r.state === "error") };
 }
+export type Home = NonNullable<Awaited<ReturnType<typeof loadHome>>>;

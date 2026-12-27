@@ -1,6 +1,7 @@
 // Text lengths and choice lists the database itself checks (20261226090100). Rules an admin changes are system_settings rows.
+export const ICON = { mark: 20, hero: 24 } as const;
 export const FIELD = { name: 120, line: 160, short: 80, address: 200, contact: 300, url: 500, note: 1000, long: 2000, terms: 4000, map: 12_000, caption: 200 } as const;
-export const LIST = { parcels: 300, leases: 100, rents: 200, dates: 200, values: 200, photos: 60, soon: 40, fields: 100 } as const;
+export const LIST = { parcels: 300, leases: 100, rents: 200, dates: 200, values: 200, photos: 60, soon: 40, fields: 100, nextRents: 2 } as const;
 export const PHOTO_CORNERS = 4;
 export const LAND_USE = { mixed: "Mixed", pasture: "Pasture", hay: "Hay", crop: "Crop", timber: "Timber", homesite: "Homesite", arena: "Arena" } as const;
 export const SIDE = { out: "I rent it out", in: "I rent it from someone" } as const;
