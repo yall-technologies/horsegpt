@@ -11,4 +11,4 @@ export type VisitFields = { horse_id: string; visited_on: string; stop_id: strin
 export const NOTE_KEYS = ["owner_said", "found", "means", "plan"] as const;
 export type NoteKey = (typeof NOTE_KEYS)[number];
 export type Notes = Record<NoteKey, string>;
-export const NOTE_LABELS: Notes = { owner_said: "What the owner said", found: "What you found", means: "What it means", plan: "What's next" };
+export const NOTE_LABELS: Notes = { owner_said: "What the owner said", found: "What was found", means: "What it means", plan: "What's next" };

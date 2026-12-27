@@ -15,7 +15,7 @@ const LOOK: Record<SheetSize, { head: string; body: string; qr: number }> = {
 function Face({ size, w, url, turned }: { size: SheetSize; w: SheetWords; url: string; turned?: boolean }) {
   const look = LOOK[size];
   return (
-    <div className={cx("grid content-center justify-items-center gap-4 p-6 text-center", turned && "rotate-180")}>
+    <div className={cx("grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 p-6 text-center [&_svg]:h-auto [&_svg]:max-w-full", turned && "rotate-180")}>
       <p className={cx("font-bold leading-[1.05] long-text", look.head)}>{w.headline}</p>
       {w.line && <p className={cx("long-text", look.body)}>{w.line}</p>}
       {w.offer && <p className={cx("rounded-[16px] border-4 border-ink px-5 py-3 font-bold", look.body)}>{w.offer.value}: {w.offer.title}<span className="block font-normal">Code {w.offer.code}</span></p>}
@@ -30,9 +30,9 @@ function Face({ size, w, url, turned }: { size: SheetSize; w: SheetWords; url: s
 export function KitSheets({ sheets, words }: { sheets: readonly SheetSize[]; words: SheetWords }) {
   const url = useBrowserValue(() => `${window.location.origin}${scanPath(words.code)}`, "");
   return sheets.map((s) => (
-    <section key={s} aria-label={SHEETS[s].name} className="grid gap-2 print:break-after-page">
+    <section key={s} aria-label={SHEETS[s].name} className="grid grid-cols-[minmax(0,1fr)] gap-2 print:break-after-page">
       <h2 className="text-[19px] print:hidden">{SHEETS[s].name} <span className="font-normal text-muted">{SHEETS[s].words}</span></h2>
-      <div className="grid min-h-[240mm] border-2 border-ink bg-white text-ink print:border-0">{s === "table" && <Face size={s} w={words} url={url} turned />}<Face size={s} w={words} url={url} /></div>
+      <div className="grid min-h-[240mm] grid-cols-[minmax(0,1fr)] border-2 border-ink bg-white text-ink print:border-0">{s === "table" && <Face size={s} w={words} url={url} turned />}<Face size={s} w={words} url={url} /></div>
     </section>
   ));
 }

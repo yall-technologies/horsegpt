@@ -30,7 +30,7 @@ export async function BookPage({ params }: { params: Promise<{ id: string; proje
         return (
           <>
             <Part id="about" title={book.title} action={<Badge tone={book.status === "signed" ? "ok" : "neutral"}>{BOOK_STATES[book.status]}</Badge>}>
-              <p>{rider?.name ? `${rider.name}. ` : ""}{longDate(book.from_on)} to {longDate(book.to_on)}.</p>
+              <p>{rider?.name ? `${rider.name}, ` : ""}{longDate(book.from_on)} to {longDate(book.to_on)}.</p>
               {book.status === "signed" && <p>Signed by {book.signed_name ?? "a leader"}{book.signed_at ? ` on ${dayOf(book.signed_at, tz)}` : ""}.</p>}
               {book.leader_note && <p className="notice long-text">Leader&rsquo;s note: {book.leader_note}</p>}
               {!edit && book.goals && <p className="whitespace-pre-wrap long-text">Goals: {book.goals}</p>}

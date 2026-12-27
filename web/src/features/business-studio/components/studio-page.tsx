@@ -16,7 +16,7 @@ export async function StudioPage({ searchParams }: StudioQuery) {
           <>
             <Part id="waiting" title="Waiting on you">
               <Rows label="Waiting on you">
-                {on.questions && <DoorRow href={`/business/studio/questions${q}`} icon="help" title={b.open_questions === 1 ? "1 question to answer" : `${b.open_questions} questions to answer`} words="From people who opened your page" />}
+                {on.questions && <DoorRow href={`/business/studio/questions${q}`} icon="help" title={b.open_questions === 0 ? "No questions waiting" : b.open_questions === 1 ? "1 question to answer" : `${b.open_questions} questions to answer`} words="From people who opened your page" />}
                 {on.offers && <DoorRow href={`/business/studio/counter${q}`} icon="ticket" title="Mark an offer used" words="Type the six letters a customer shows you" />}
                 <DoorRow href={`/crm?page=${page.id}`} icon="profiles" title="Contact list" words="Followers who shared, people you added, and follow-ups" />
               </Rows>

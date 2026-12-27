@@ -9,5 +9,5 @@ export async function useOffer(_: DeskResult, f: FormData): Promise<DeskResult> 
   const page = id(f, "page");
   if (!page) return STALE;
   const r = await send<{ title: string; who: string | null }[]>("offer_use", { p_page: page, p_pass: text(f, "pass") }, STUDIO_WORDS), used = r.ok ? r.data[0] : undefined;
-  return told(r, `Good to go: ${used?.title ?? "offer"}${used?.who ? ` for ${used.who}` : ""}. It's marked used.`, "/business/studio");
+  return told(r, `Good: ${used?.title ?? "offer"}${used?.who ? `, for ${used.who}` : ""}: marked used.`, "/business/studio");
 }

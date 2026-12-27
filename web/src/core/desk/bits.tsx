@@ -22,7 +22,4 @@ export const Rows = ({ children, label }: { children: ReactNode; label?: string 
 export const Part = ({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) => (
   <section aria-labelledby={id} className="grid grid-cols-[minmax(0,1fr)] gap-3"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id={id} className="text-[20px]">{title}</h2>{action}</div>{children}</section>
 );
-/** A form that stays folded until it's wanted. */
-export const Fold = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) => (
-  <details open={open} className="rounded-[16px] border border-line bg-card"><summary className="flex min-h-14 cursor-pointer items-center gap-2 px-4 font-semibold"><Icon name="plus" size={18} className="text-teal" />{title}</summary><div className="border-t border-line p-4">{children}</div></details>
-);
+export { Fold } from "./fold";

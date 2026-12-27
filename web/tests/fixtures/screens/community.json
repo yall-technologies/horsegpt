@@ -24,8 +24,9 @@
   "/groups/[slug]/chat": {"under": "/groups/[slug]"},
   "/sites/[slug]": {
     "make": [
-      "insert into horsegpt.yallsify_sites (owner_id, slug, title, published) values (:member, 'sample-ranch', 'Sample Ranch', true) on conflict do nothing"
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing"
     ],
-    "address": "select '/sites/' || slug from horsegpt.yallsify_sites where slug = 'sample-ranch'"
+    "address": "select '/sites/sample-oak-farm'"
   }
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readCells } from "../../src/features/crm/domain/read-cells.ts";
 import { readRows } from "../../src/features/crm/domain/read-rows.ts";
-import { movedIds, stopView, withChanges } from "../../src/features/prodesk/domain/stops.ts";
+import { clockWords, movedIds, stopView, withChanges } from "../../src/features/prodesk/domain/stops.ts";
 import { draftNotes } from "../../src/features/prodesk/domain/draft.ts";
 import { KIT_CHOICES, isTier, scanPath } from "../../src/features/business-studio/domain/kits.ts";
 import { csvText } from "../../src/core/desk/csv.ts";
@@ -26,7 +26,8 @@ const HORSE = { id: "h", name: "Sample Horse", place: "North barn", person: "Sam
 const STOP = { id: "a", day: "2026-06-01", starts_at: "08:30:00", minutes: 45, person_id: null, horse_ids: ["h", "gone"], place: null, note: null, status: "planned" };
 test("a stop shows its own words first, then what its horse has", () => {
   const v = stopView(STOP, [HORSE], []);
-  assert.deepEqual([v.time, v.names, v.person, v.place, v.phone], ["08:30", "Sample Horse", "Sample Owner", "North barn", "5550100100"]);
+  assert.deepEqual([v.time, v.names, v.person, v.place, v.phone], ["8:30 AM", "Sample Horse", "Sample Owner", "North barn", "5550100100"]);
+  assert.deepEqual(["00:05:00", "12:00", "23:59:00"].map(clockWords), ["12:05 AM", "12:00 PM", "11:59 PM"]);
   assert.equal(stopView({ ...STOP, horse_ids: [], place: "Gate 2" }, [], []).names, "Stop");
 });
 test("taps that wait on the phone change the day the way they were made", () => {
