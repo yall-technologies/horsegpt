@@ -32,7 +32,7 @@ export function DeviceForm({ kind, d, choices, rules }: { kind: KindKey; d?: Dev
       {by === "number" && <Levels kind={kind} d={d} rules={rules} />}
       {(by === "gate" || by === "power") && <Box label="It should be" htmlFor="dev-wanted" hint="You're told when it's the other way.">
         <Select id="dev-wanted" name="state_wanted" defaultValue={d ? d.state_wanted ?? "" : STATES[by]?.[0]}>{STATES[by]?.map((s) => <option key={s} value={s}>{STATE[s]}</option>)}<option value="">Either way is fine</option></Select></Box>}
-      <Box label="Tell me after this many hours with no reading" htmlFor="dev-quiet" hint="Leave it blank to never be told."><TextInput id="dev-quiet" name="quiet_hours" inputMode="numeric" defaultValue={box(d?.quiet_hours)} /></Box>
+      <Box label={choices.tells ? "Tell me after this many hours with no reading" : "Mark it quiet after this many hours with no reading"} htmlFor="dev-quiet" hint={choices.tells ? "Leave it blank to never be told." : "It shows when you open RanchWatch. Leave it blank to never mark it."}><TextInput id="dev-quiet" name="quiet_hours" inputMode="numeric" defaultValue={box(d?.quiet_hours)} /></Box>
       <FarmPick id="dev-farm" value={d?.farm_id} />
       <MoreBox title="Where it is" keep>
         <div className="grid gap-4"><PickSpot start={d && d.lat !== null && d.lng !== null ? [Number(d.lng), Number(d.lat)] : null} near={choices.near} label="Map to pick where it is" />

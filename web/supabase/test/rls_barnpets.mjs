@@ -39,7 +39,9 @@ await check("a sitter sees the care sheet only for the pets shared, only between
   const d = await pet(p, null), other = await pet(p, null);
   for (const x of [d, other]) await add("barnpets_private", { pet_id: x.id, feed_notes: "Two cups" });
   const later = (await sit(who, [d.id], 1, 3)).id;
-  await signedIn(p.stranger); assert(await sees("barnpets_sits", later) === 1 && await sees("barnpets_private", d.id, "pet_id") === 0, "the sheet opened early");
+  await signedIn(p.stranger); assert(await sees("barnpets_sits", later) === 0 && await sees("barnpets_private", d.id, "pet_id") === 0, "the sheet opened early");
+  const ahead = (await db.query("select * from horsegpt.pet_sits_ahead()")).rows; assert(ahead.length === 1 && ahead[0].id === later && ahead[0].owner_id === p.owner && !JSON.stringify(ahead).includes("shed") && !JSON.stringify(ahead).includes("555-0100"), `the coming sit: ${JSON.stringify(ahead)}`);
+  await signedIn(p.client); assert(await rows("select * from horsegpt.pet_sits_ahead()") === 0, "someone else sees the coming sit");
   await signedIn(p.owner); const now = (await sit(`@${who}`, [d.id], 0, 0)).id;
   await signedIn(p.stranger); assert(await sees("barnpets_private", d.id, "pet_id") === 1 && await sees("barnpets_animals", d.id) === 1, "the sitter can't see the sheet");
   assert(await sees("barnpets_private", other.id, "pet_id") === 0 && await sees("barnpets_animals", other.id) === 0, "a pet that wasn't shared");

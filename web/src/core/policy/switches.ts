@@ -81,6 +81,7 @@ export const SWITCHES = {
   app_safehaven: { table: F, kind: B, owner: "safehaven", whenOff: "SafeHaven says it is off; saved rescue records stay" },
   app_open_ag: { table: F, kind: B, owner: "open-ag", whenOff: "Open Ag circles are hidden; saved circles stay" },
   ranch_gadget_posts: { table: F, kind: B, owner: "ranchwatch", whenOff: "Gadgets are refused; readings typed by hand still work" },
+  ranch_quiet_timer: { table: F, kind: B, owner: "ranchwatch", whenOff: "Nobody is told about a quiet device until RanchWatch is opened" },
   ai_land_tools: { table: F, kind: B, owner: "chat-ai", whenOff: "The chat can't read or add to the land and ranch apps" },
   results_follow_alerts: { table: F, kind: B, owner: "results-standings", whenOff: "Nobody is told about new results; following still works" },
   results_public_pages: { table: F, kind: B, owner: "results-standings", whenOff: "Results pages ask for an account" },

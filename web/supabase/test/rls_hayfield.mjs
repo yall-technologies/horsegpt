@@ -48,8 +48,8 @@ await check("a planned job is one open calendar item: it moves, closes when done
 await check("ticking the calendar item marks the job done, and a water turn is logged and dated again", async () => {
   const p = await farmPeople(); await signedIn(p.owner);
   const j = await job(p, p.farm), w = await add("hayfield_waters", { name: "Turn", next_turn_on: "2026-05-01", turn_every_days: 10, turn_hours: 6, farm_id: p.farm });
-  await asOwner();
-  await db.query("update horsegpt.calendar_events set status = 'done', done_by = $2 where source_id = any($1)", [[j.id, w.id], p.editor]);
+  await signedIn(p.editor);
+  await db.query("update horsegpt.calendar_events set status = 'done' where source_id = any($1)", [[j.id, w.id]]);
   assert((await one("select done_on from horsegpt.hayfield_jobs where id = $1", [j.id])).done_on !== null, "the job is still open");
   const l = await one("select owner_id, hours from horsegpt.hayfield_water_logs where water_id = $1", [w.id]);
   assert(l?.owner_id === p.editor && Number(l.hours) === 6, JSON.stringify(l));

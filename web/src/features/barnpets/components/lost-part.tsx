@@ -13,7 +13,7 @@ import type { OnePet } from "../services/load-pet";
 
 /** Where a lost pet was last seen, and how to tell its owner. For its own people: mark it lost, or home again. */
 export function LostPart({ one }: { one: OnePet }) {
-  const { p, today, tz, mayEdit, mine } = one;
+  const { p, today, tz, mayEdit, mine, tell } = one;
   if (!isLost(p)) {
     if (!mayEdit || p.status !== "active" || p.passed_on) return null;
     return (
@@ -32,7 +32,8 @@ export function LostPart({ one }: { one: OnePet }) {
       <p className="font-semibold long-text">{facts(p.lost_place, p.lost_state)}</p>
       {p.lost_at && <p><span>Lost since</span> <Day on={ymdIn(p.lost_at, tz)} today={today} /></p>}
       {p.lost_note && <p className="whitespace-pre-line long-text">{p.lost_note}</p>}
-      {!mine && <ButtonLink href={`/messages/new?to=${p.owner_id}`} variant="primary" icon="envelope" className="justify-self-start">Tell the owner you&apos;ve seen it</ButtonLink>}
+      {tell && <ButtonLink href={`/messages/new?to=${tell.user_id}`} variant="primary" icon="envelope" className="justify-self-start">{tell.is_parent ? "Tell the owner's parent you've seen it" : "Tell the owner you've seen it"}</ButtonLink>}
+      {!mine && !tell && <p>Its owner can&apos;t get messages from you here.</p>}
       {mayEdit && <ActionForm action={lostOrFound} submit="It's home" hidden={{ id: p.id, found: "1" }} />}
     </section>
   );

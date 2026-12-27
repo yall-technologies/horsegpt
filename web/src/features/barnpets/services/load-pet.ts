@@ -11,7 +11,8 @@ import { loadRows } from "@core/data/safe";
 import { isUuid } from "@core/forms/read";
 import { LIST } from "../config/limits";
 import { loadKinds } from "./load-kinds";
-import { COLS, type Care, type Pet, type Private } from "./rows";
+import { isLost } from "../domain/pet-days";
+import { COLS, type Care, type LostContact, type Pet, type Private } from "./rows";
 
 /** One pet. Anyone allowed to see its page gets the page; its care and private notes come back only for its people and a sitter during the sit. */
 export const loadPet = cache(async (id: string) => {
@@ -25,11 +26,13 @@ export const loadPet = cache(async (id: string) => {
   ]);
   const p = pet.rows[0];
   if (!p) return null;
-  const [photos, names] = await Promise.all([openFiles([p.photo_path]), memberNames([p.owner_id, ...care.rows.map((c) => c.logged_by)])]);
+  const mine = p.owner_id === rights.me;
+  const [photos, names, contact] = await Promise.all([openFiles([p.photo_path]), memberNames([p.owner_id, ...care.rows.map((c) => c.logged_by)]),
+    isLost(p) && !mine ? loadRows<LostContact>(sb.rpc("pet_lost_contact", { p_pet: id })) : { rows: [], state: "ok" as const }]);
   const due = care.rows.filter((c) => !c.closed_at && c.next_due_on).sort((a, b) => String(a.next_due_on).localeCompare(String(b.next_due_on)));
   return {
-    p, today: todayIn(tz), tz, lang, kinds, photo: p.photo_path ? photos.get(p.photo_path) ?? null : null, names, mine: p.owner_id === rights.me, me: rights.me, mayEdit: rights.may(p), mayCare: may.data === true,
-    own: own.rows[0] ?? null, due, history: care.rows.filter((c) => c.done_on), failed: own.state === "error" || care.state === "error" || Boolean(may.error),
+    p, today: todayIn(tz), tz, lang, kinds, photo: p.photo_path ? photos.get(p.photo_path) ?? null : null, names, mine, tell: contact.rows[0] ?? null, me: rights.me, mayEdit: rights.may(p), mayCare: may.data === true,
+    own: own.rows[0] ?? null, due, history: care.rows.filter((c) => c.done_on), failed: contact.state === "error" || own.state === "error" || care.state === "error" || Boolean(may.error),
   };
 });
 export type OnePet = NonNullable<Awaited<ReturnType<typeof loadPet>>>;

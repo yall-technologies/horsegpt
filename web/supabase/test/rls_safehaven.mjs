@@ -72,4 +72,14 @@ await check("a request for help is only its writer's, and only an admin edits th
   assert(await rows("select 1 from horsegpt.safehaven_programs") > 0, "no programs"); await refused(SAVE, [], /Only an admin/); await refused("update horsegpt.safehaven_programs set active = false", [], /permission denied/);
   await as("anon", null); for (const t of ["safehaven_help", "safehaven_agreements", "safehaven_programs"]) await refused(`select 1 from horsegpt.${t}`, [], /permission denied/);
 });
+
+await check("moving the horse to another stage takes a waiting agreement back, so a late yes can't undo what happened since", async () => {
+  const p = await farmPeople(), h = await handled(p.stranger);
+  for (const to of ["passed", "ready"]) {
+    await signedIn(p.owner); const c = await horse(p, null), a = await send(c, h); await db.query("update horsegpt.safehaven_cases set stage = $2 where id = $1", [c.id, to]);
+    await signedIn(p.stranger); await refused(ANSWER, [a, true, "Test Stranger"], /HG_NOT_FOUND/); const x = await stage(c); assert(x.stage === to && x.adopted_on === null, JSON.stringify(x));
+  }
+  await signedIn(p.owner); const c = await horse(p, null), a = await send(c, h); await db.query("update horsegpt.safehaven_cases set condition = 'Thin' where id = $1", [c.id]);
+  await signedIn(p.stranger); await db.query(ANSWER, [a, true, "Test Stranger"]); assert((await stage(c)).stage === "adopted", "another change took it back");
+});
 await finish();

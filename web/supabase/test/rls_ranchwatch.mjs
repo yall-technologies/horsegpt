@@ -95,4 +95,20 @@ await check("a gadget key: only the owner's side sets it, nobody reads it, and i
   await db.query("update horsegpt.system_settings set value = '2' where key = 'ranchwatch_gadget_per_hour'"); assert(await post(hash, 6) === "saved" && await post(hash, 7) === "slow_down", "the hourly limit");
   await signedIn(p.owner); await db.query("select horsegpt.ranch_gadget_key($1, null)", [d.id]); assert(await post(hash, 5) === "no_key", "a key that was turned off");
 });
+
+await check("a reading dated ahead is refused, so a true low one after it still warns; a clock a little fast is fine", async () => {
+  const p = await farmPeople(); await signedIn(p.owner); const d = await device(p, null), at = "insert into horsegpt.ranchwatch_readings (device_id, value, read_at) values ($1, 500, now() + $2::interval)";
+  for (const ahead of ["20 hours", "10 minutes"]) await refused(at, [d.id, ahead], /check constraint/);
+  await db.query(at, [d.id, "-1 minute"]); await read(d, 50); assert(await open(d, "low") === 1, "the low reading didn't warn");
+});
+
+await check("the timed job tells the owner about a quiet device once, only while its switch is on, and only the server can run it", async () => {
+  const p = await farmPeople(); await signedIn(p.owner); const d = await device(p, null, { quiet_hours: 2 }), fine = await device(p, null, { quiet_hours: 9 }), never = await device(p, null);
+  for (const x of [d, fine, never]) await db.query("insert into horsegpt.ranchwatch_readings (device_id, value, read_at) values ($1, 500, now() - interval '3 hours')", [x.id]);
+  await refused("select horsegpt.ranch_quiet_run()", [], /permission denied/);
+  const run = async () => { await as("service_role", null); const { n } = await one("select horsegpt.ranch_quiet_run() as n"); await asOwner(); return n; }, told = async () => rows("select 1 from horsegpt.notifications where user_id = $1 and kind = 'ranch_alert'", [p.owner]);
+  assert(await run() === 0 && await told() === 0, "it ran while off"); await db.query("update horsegpt.feature_flags set enabled = true where key = 'ranch_quiet_timer'");
+  assert(await run() === 1 && await told() === 1 && await open(d, "quiet") === 1, "the owner wasn't told"); assert(await run() === 0 && await told() === 1, "told twice");
+  await signedIn(p.owner); assert((await one("select horsegpt.ranch_quiet_check() as n")).n === 0, "the page told them again"); await read(d, 500); assert(await open(d, "quiet") === 0, "still quiet after a reading");
+});
 await finish();

@@ -9,6 +9,10 @@ export type Care = {
   notes: string | null; closed_at: string | null; logged_by: string | null;
 };
 export type Sit = { id: string; owner_id: string; sitter_id: string; pet_ids: string[]; starts_on: string; ends_on: string; house_notes: string | null; reach_me: string | null; stopped_at: string | null };
+/** A sit that hasn't started, as its sitter sees it: the days only. */
+export type SitAhead = Pick<Sit, "id" | "owner_id" | "sitter_id" | "pet_ids" | "starts_on" | "ends_on">;
+/** Who to tell about a lost pet: its owner, or the owner's linked parent. */
+export type LostContact = { user_id: string; is_parent: boolean };
 export const COLS = {
   pet: "id,owner_id,farm_id,name,pet_kind,breed,sex,born_on,color,about,photo_path,visibility,status,passed_on,lost_at,lost_place,lost_state,lost_note,found_at",
   private: "id,pet_id,chip_number,vet_name,vet_phone,feed_notes,habits,emergency,insurance",

@@ -9084,6 +9084,20 @@
     "type": "text"
    }
   ],
+  "ag_circle_fits": [
+   {
+    "args": [
+     "p_circle",
+     "p_user"
+    ],
+    "required": [
+     "p_circle",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ag_circle_in": [
    {
     "args": [
@@ -15956,6 +15970,20 @@
     "type": "trigger"
    }
   ],
+  "home_fits": [
+   {
+    "args": [
+     "p_place",
+     "p_user"
+    ],
+    "required": [
+     "p_place",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "home_invite": [
    {
     "args": [
@@ -17551,6 +17579,20 @@
     ]
    }
   ],
+  "land_blocked": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "land_can": [
    {
     "args": [
@@ -17599,12 +17641,38 @@
     "type": "jsonb"
    }
   ],
+  "land_owner_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "land_row_guard": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "land_teen_lines": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "ref",
+     "detail"
+    ]
    }
   ],
   "lane1_broadcast_open": [
@@ -21690,6 +21758,22 @@
     "type": "uuid"
    }
   ],
+  "pet_lost_contact": [
+   {
+    "args": [
+     "p_pet"
+    ],
+    "required": [
+     "p_pet"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "is_parent"
+    ]
+   }
+  ],
   "pet_sit_start": [
    {
     "args": [
@@ -21712,6 +21796,22 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "pet_sits_ahead": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "owner_id",
+     "sitter_id",
+     "pet_ids",
+     "starts_on",
+     "ends_on"
+    ]
    }
   ],
   "phone_alerts_on": [
@@ -22998,6 +23098,14 @@
    }
   ],
   "ranch_quiet_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "ranch_quiet_run": [
    {
     "args": [],
     "required": [],
@@ -24441,6 +24549,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "safe_stage_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "safety_alert_now": [

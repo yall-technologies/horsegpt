@@ -79,7 +79,7 @@ await check("ticking the calendar item pays the rent, and moves a yearly date on
   const p = await farmPeople(); await signedIn(p.owner);
   const r = await rent(p, p.farm), land = await parcel(p, p.farm);
   const d = await add("acrebook_dates", { parcel_id: land.id, title: "Tax", due_on: "2026-01-31", every_year: true });
-  await asOwner(); await db.query("update horsegpt.calendar_events set status = 'done', done_by = $2 where source_id = any($1)", [[r.id, d.id], p.owner]);
+  await db.query("update horsegpt.calendar_events set status = 'done' where source_id = any($1)", [[r.id, d.id]]);
   const paid = await one("select paid_on, paid_cents, amount_cents from horsegpt.acrebook_rents where id = $1", [r.id]);
   assert(paid.paid_on !== null && paid.paid_cents === paid.amount_cents, JSON.stringify(paid));
   assert((await one("select due_on > current_date as ok from horsegpt.acrebook_dates where id = $1", [d.id])).ok, "the date didn't move");

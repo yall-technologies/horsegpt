@@ -247,6 +247,7 @@ export const SETTINGS = {
   ranchwatch_rows_per_day: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 10_000 },
   ranchwatch_readings_per_day: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 100_000 },
   ranchwatch_gadget_per_hour: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 3600 },
+  ranchwatch_quiet_batch: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 10_000 },
   ranchwatch_shown: { table: S, kind: "integer", owner: "ranchwatch", min: 10, max: 1000 },
   ranchwatch_fence_volts: { table: S, kind: "integer", owner: "ranchwatch", min: 100, max: 20_000 },
   ranchwatch_tank_low_pct: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 99 },
