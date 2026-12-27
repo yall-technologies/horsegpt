@@ -6,7 +6,7 @@ import { Listing } from "@core/desk/listing";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { proHorses } from "../data/horses";
+import { horseOffice, proHorses } from "../data/horses";
 import { horseVisits } from "../data/visits";
 import { mapHref, telHref } from "../domain/day";
 import { lastNext } from "../domain/horses";
@@ -14,10 +14,10 @@ import { HorseForm } from "./horse-form";
 import { ProFrame, type ProQuery } from "./pro-frame";
 
 export async function HorsePage({ params, searchParams }: ProQuery & { params: Promise<{ id: string }> }) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
-  if (!isId(id)) notFound();
+  const [{ id }, query] = await Promise.all([params, searchParams]), owner = isId(id) ? await horseOffice(id) : null;
+  if (!owner) notFound();
   return (
-    <ProFrame asked={query.page} tab="horses" title="Horse" path="/pro/horses" back={{ href: query.page ? `/pro/horses?page=${query.page}` : "/pro/horses", label: "Horses" }}>
+    <ProFrame asked={owner} tab="horses" title="Horse" path="/pro/horses" back={{ href: `/pro/horses?page=${query.page ?? owner}`, label: "Horses" }}>
       {async ({ page }) => {
         const [horses, visits, tz] = await Promise.all([proHorses(page.id), horseVisits(id), getTz()]), h = horses.rows.find((x) => x.id === id);
         if (!h) return <p role="alert" className="error-box">{horses.state === "ok" ? "That horse isn't on this page's list." : "This horse didn't load. Reload the page to try again."}</p>;

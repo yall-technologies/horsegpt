@@ -1,5 +1,7 @@
 import "server-only";
 import { ask } from "@core/desk/call";
+import { db } from "@core/data/db";
+import { loadRows } from "@core/data/safe";
 import { liveNumbers } from "@core/policy/live";
 import type { Horse, Person } from "../domain/types";
 
@@ -14,3 +16,9 @@ export async function proPeople(page: string): Promise<Person[]> {
 
 /** Horses on the member's own lists here, which they may tie a client's horse to. */
 export const horsesICanSee = () => ask<{ id: string; name: string | null; barn_name: string | null }>("my_horses");
+
+/** The page a client's horse belongs to, or null when this member may not see it. */
+export async function horseOffice(id: string): Promise<string | null> {
+  const { sb } = await db();
+  return (await loadRows<{ page_id: string }>(sb.from("pro_horses").select("page_id").eq("id", id).limit(1))).rows[0]?.page_id ?? null;
+}

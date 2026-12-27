@@ -22,7 +22,7 @@ export async function BookPrintPage({ params }: { params: Promise<{ projectId: s
     <main id="main" className="mx-auto grid max-w-[900px] gap-4 p-4 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center gap-4 print:hidden"><Link href={`/clubs/${book.group_id}/books/${book.id}`} className="inline-flex min-h-12 items-center underline">Back to the book</Link><PrintButton /></div>
       <h1>Record book</h1>
-      <p className="long-text"><strong>{book.title}</strong>{who ? `, ${who.first_name}${who.last_initial ? ` ${who.last_initial}.` : ""}` : ""}. {longDate(book.from_on)} to {longDate(book.to_on)}.</p>
+      <p className="long-text"><strong>{book.title}</strong>{who ? `, ${who.first_name}${who.last_initial ? ` ${who.last_initial}.` : ""}` : ""}<br />{longDate(book.from_on)} to {longDate(book.to_on)}</p>
       {book.goals && <section><h2>Goals</h2><p className="whitespace-pre-wrap long-text">{book.goals}</p></section>}
       {book.story && <section><h2>Story</h2><p className="whitespace-pre-wrap long-text">{book.story}</p></section>}
       {entries.state === "error" ? <p role="alert" className="error-box">The lines didn&rsquo;t load. Reload before you print.</p>
