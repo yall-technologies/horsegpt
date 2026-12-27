@@ -1,6 +1,6 @@
 # CrewPay. Six change files, run in this order before the code of this branch. The Money app's files (bundle 20261226_money_app) have to be live first.
 bundle: 20261227_crewpay
-branch: claude/project-thread-m150wn
+branch: claude/project-thread-hhrafi
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227030000_horsegpt_crewpay_rules.sql

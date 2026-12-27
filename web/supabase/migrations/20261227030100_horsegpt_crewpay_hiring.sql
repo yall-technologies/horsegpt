@@ -230,8 +230,8 @@ begin
   select * into a from horsegpt.crew_applicants where id = o.applicant_id for update;
   if a.id is null or not horsegpt.crew_hire_can(a.created_by, a.barn_id) then raise exception 'HG_NOT_FOUND: that offer is gone' using errcode = '22023'; end if;
   if p_to = 'sent' and o.status = 'draft' then
-    v_may := horsegpt.crew_may_send(a.user_id, a.created_by);
-    if v_may = 'blocked' then raise exception 'HG_BLOCKED: you can''t send them an offer here' using errcode = '22023'; end if;
+    v_may := horsegpt.crew_may_send(a.user_id, horsegpt.money_keeper(a.created_by, a.barn_id));
+    if 'blocked' in (v_may, horsegpt.crew_may_send(a.user_id, a.created_by)) then raise exception 'HG_BLOCKED: you can''t send them an offer here' using errcode = '22023'; end if;
     if v_may <> 'ok' then raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501'; end if;
     update horsegpt.crew_offers set status = 'sent', sent_at = now() where id = o.id;
     update horsegpt.crew_applicants set stage = 'offer' where id = a.id;

@@ -149,4 +149,47 @@ await check("a blocked member can't be sent an offer; the switch and the daily t
   await mustFail(`insert into horsegpt.crew_applicants (barn_id, name) values ($1, 'x')`, [w.barn], /HG_RATE_LIMIT/);
 });
 
+await check("a block with the one who keeps the pay stops an offer too, whoever of the two made it and whoever sends it", async () => {
+  for (const way of ["worker", "owner"]) {
+    await db.query("savepoint way");
+    const w = await place();
+    await as("authenticated", w.M.id);
+    const a = await person(w);
+    await asOwner();
+    await db.query(`update horsegpt.crew_applicants set user_id = $2 where id = $1`, [a, w.X.id]);
+    eq((await one(`select horsegpt.money_keeper($1, $2) k`, [w.M.id, w.barn])).k, w.O.id, "the manager added them, the owner keeps the pay");
+    await as("authenticated", w.M.id);
+    const o = await offer(a);
+    const pair = way === "worker" ? [w.X.id, w.O.id] : [w.O.id, w.X.id];
+    await as("authenticated", pair[0]);
+    await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, pair);
+    for (const sender of [w.M.id, w.O.id]) {
+      await as("authenticated", sender);
+      await mustFail(`select horsegpt.crew_offer_mark($1, 'sent')`, [o], /HG_BLOCKED/);
+    }
+    await asOwner();
+    eq(await one(`select status, sent_at from horsegpt.crew_offers where id = $1`, [o]), { status: "draft", sent_at: null }, "still a draft");
+    eq(await cnt(`select count(*) n from horsegpt.notifications where user_id = $1 and kind = 'crew_offer'`, [w.X.id]), 0, "no notice");
+    await db.query(`delete from horsegpt.blocks where blocker = $1 and blocked = $2`, pair);
+    await as("authenticated", w.M.id);
+    await to(o, "sent");
+    await asOwner();
+    eq((await one(`select status from horsegpt.crew_offers where id = $1`, [o])).status, "sent", "goes out once the block is gone");
+    await db.query("rollback to savepoint way");
+  }
+});
+
+await check("a block with the manager who added them still stops the owner's offer", async () => {
+  const w = await place();
+  await as("authenticated", w.M.id);
+  const a = await person(w);
+  await asOwner();
+  await db.query(`update horsegpt.crew_applicants set user_id = $2 where id = $1`, [a, w.X.id]);
+  await as("authenticated", w.X.id);
+  await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [w.X.id, w.M.id]);
+  await as("authenticated", w.O.id);
+  const o = await offer(a);
+  await mustFail(`select horsegpt.crew_offer_mark($1, 'sent')`, [o], /HG_BLOCKED/);
+});
+
 await finish();
