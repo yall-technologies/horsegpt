@@ -59,6 +59,7 @@ jobs:
         env: { PART: "${{ matrix.part }}", OF: "${{ strategy.job-total }}" }
         run: |
           python3 ../scripts/playbook/click_parts.py pick --part "$PART" --of "$OF" /tmp/all.json > /tmp/files.txt
+          if [ "$SIZE$PART" = laptop2 ]; then python3 ../scripts/playbook/click_parts.py pick --part 1 --of "$OF" /tmp/all.json >> /tmp/files.txt; fi
           mapfile -t files < /tmp/files.txt
           PLAYWRIGHT_JSON_OUTPUT_NAME="/tmp/clicks/$SIZE-$PART.json" \
             npx playwright test --project="$SIZE" --add-reporter=json "${files[@]}"

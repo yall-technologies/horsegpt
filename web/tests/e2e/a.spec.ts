@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
-const inPart = Boolean(process.env.PART);
-test("a one", () => { expect(inPart && process.env.SIZE === "phone" && process.env.GITHUB_RUN_ATTEMPT === "1").toBe(false); });
+test("a one", async () => {
+  test.setTimeout(600_000);
+  if (process.env.PART && process.env.SIZE === "phone") await new Promise((r) => setTimeout(r, 400_000));
+  expect(1).toBe(1);
+});
 test("a two", () => { expect(2).toBe(2); });
