@@ -1,9 +1,9 @@
--- Undo of 20261225210100_horsegpt_market_find.sql. Put the older web version back first. What members saved in the new tables goes with them.
+-- Undo of 20261226210100_horsegpt_market_find.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists listings_price_note on horsegpt.listings;
 drop trigger if exists zz_guard_minor on horsegpt.listings;
 drop policy if exists listing_inquiries_quiet on horsegpt.listing_inquiries;
 drop policy if exists listing_saves_note on horsegpt.listing_saves;
-delete from core.node_sources where home_table in ('listing_groups', 'listing_price_changes', 'listing_private', 'listing_questions', 'listing_reports', 'market_notices', 'market_wants');
+delete from core.node_sources where home_table in ('listing_groups', 'listing_price_changes', 'listing_private', 'listing_questions', 'market_notices', 'market_wants');
 CREATE OR REPLACE FUNCTION horsegpt.can_view_listing(p_listing uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -74,12 +74,18 @@ AS $function$
   )
   (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
      from horsegpt.care_records c join l on l.animal_id = c.animal_id
-    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding')
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding') and not horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me)
     order by c.occurred_on desc nulls last limit 200)
   union all
   (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
+      -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
+      and not exists (select 1 from horsegpt.care_records c where c.animal_id = u.animal_id and (u.file_path = any (c.file_paths) or u.file_path = c.details ->> 'filePath')
+                         and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
+      and not exists (select 1 from horsegpt.care_record_history h where h.animal_id = u.animal_id and h.action = 'removed' and h.put_back_at is null
+                         and (h.before -> 'file_paths' ? u.file_path or u.file_path = h.before -> 'details' ->> 'filePath')
+                         and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
     order by u.created_at desc limit 200);
 $function$;
 CREATE OR REPLACE FUNCTION horsegpt.my_listing_inquiries()
@@ -100,7 +106,7 @@ AS $function$
   order by i.created_at desc
   limit 500;
 $function$;
-drop table if exists horsegpt.listing_groups, horsegpt.listing_price_changes, horsegpt.listing_private, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.market_notices, horsegpt.market_wants cascade;
+drop table if exists horsegpt.listing_groups, horsegpt.listing_price_changes, horsegpt.listing_private, horsegpt.listing_questions, horsegpt.market_notices, horsegpt.market_wants cascade;
 drop function if exists
   horsegpt.ad_cleared(uuid,text),
   horsegpt.ad_content(horsegpt.listings),
@@ -116,9 +122,6 @@ drop function if exists
   horsegpt.listing_question_ask(uuid,text),
   horsegpt.listing_question_drop(uuid),
   horsegpt.listing_questions_list(uuid),
-  horsegpt.listing_report(uuid,text,text),
-  horsegpt.listing_report_decide(uuid,boolean,text),
-  horsegpt.listing_reports_open(),
   horsegpt.listing_section(text,jsonb),
   horsegpt.listing_touch(uuid,text),
   horsegpt.market_acts_for(uuid,uuid),
@@ -142,5 +145,5 @@ drop index if exists horsegpt.listings_nudge_idx;
 drop index if exists horsegpt.listings_sold_idx;
 alter table horsegpt.listing_alerts drop column if exists how_often, drop column if exists last_sent_at;
 alter table horsegpt.listing_saves drop column if exists note;
-alter table horsegpt.listings drop column if exists audience, drop column if exists bumped_at, drop column if exists checked_at, drop column if exists drop_from_cents, drop column if exists dropped_at, drop column if exists held_at, drop column if exists hidden_at, drop column if exists hidden_by, drop column if exists hide_sold_price, drop column if exists lat, drop column if exists live_at, drop column if exists lng, drop column if exists nudged_at, drop column if exists parent_ok, drop column if exists sold_at, drop column if exists sold_cents;
+alter table horsegpt.listings drop column if exists audience, drop column if exists bumped_at, drop column if exists checked_at, drop column if exists drop_from_cents, drop column if exists dropped_at, drop column if exists held_at, drop column if exists hide_sold_price, drop column if exists lat, drop column if exists live_at, drop column if exists lng, drop column if exists nudged_at, drop column if exists parent_ok, drop column if exists sold_at, drop column if exists sold_cents;
 alter table horsegpt.tradingpost_orders drop column if exists cancelled_at, drop column if exists done_at;

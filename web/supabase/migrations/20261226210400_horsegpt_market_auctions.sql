@@ -1,5 +1,5 @@
 -- Auctions: a won lot opens a deal by itself, extra time on a late bid is a setting, a sale can have a video link, and a child can't bid. Also what the Marketplace does every minute.
--- Additive. Undo: supabase/undo/UNDO_20261225210400_horsegpt_market_auctions.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226210400_horsegpt_market_auctions.sql
 
 alter table horsegpt.auctions add column if not exists video_url text check (video_url ~ '^https://[^\s]{4,}$' and char_length(video_url) <= 300);
 

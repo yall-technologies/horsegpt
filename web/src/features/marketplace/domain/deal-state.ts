@@ -1,5 +1,5 @@
 // One deal as the database lists it, and where it stands. The rules are market_deal_step, market_deal_cancel,
-// market_case_say and market_hand_over (migration 20261225210200); this only words them and hides what they would refuse.
+// market_case_say and market_hand_over (migration 20261226210200); this only words them and hides what they would refuse.
 export type Deal = {
   id: string; kind: string; listing_id: string | null; title: string; photo_path: string | null; horse_id: string | null;
   amount_cents: number; deposit_cents: number | null; terms: string | null; status: string; side: "buyer" | "seller" | "parent" | "staff";

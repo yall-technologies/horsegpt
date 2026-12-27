@@ -7,11 +7,9 @@ import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { perMonth, usd, type Kind } from "@/lib/market/core";
 import { buyAd } from "../actions/offer-buy";
 import { makeOffer } from "../actions/offer-make";
-import { reportAd } from "../actions/report-ad";
 import { readRows } from "../data/call";
 import { iAmUnder18 } from "../data/shop-read";
 import { TEXT } from "../domain/form";
-import { REPORT_REASONS } from "../domain/report-reasons";
 import { AdActForm } from "./ad-act-form";
 import { ParentWrites } from "./parent-writes";
 import { Box, linkClass } from "./section";
@@ -23,7 +21,7 @@ type Offer = { id: string; mine: boolean; status: string; amount_cents: number }
 
 const summary = "flex min-h-12 cursor-pointer items-center gap-2 font-semibold";
 
-/** What a buyer can do on an ad besides writing to the seller: buy, offer, ask to come, report. */
+/** What a buyer can do on an ad besides writing to the seller: buy, offer, ask to come. Reporting is on the page itself (report-sheet). */
 export async function AdBuyerPanel({ ad }: { ad: Ad }) {
   const { sb, userId } = await db();
   if (!userId) return null;
@@ -95,20 +93,6 @@ export async function AdBuyerPanel({ ad }: { ad: Ad }) {
           </details>
         </Box>
       )}
-      <details>
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold">Report this ad</summary>
-        <AdActForm action={reportAd} label="Report this ad" clear>
-          <input type="hidden" name="listing" value={ad.id} />
-          <Field label="What is wrong?" htmlFor="r-reason">
-            <Select id="r-reason" name="reason" defaultValue="" required>
-              <option value="">Pick one</option>
-              {REPORT_REASONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            </Select>
-          </Field>
-          <Field label="Anything else we should know (optional)" htmlFor="r-note"><TextArea id="r-note" name="note" rows={3} maxLength={TEXT.body} /></Field>
-          <Button type="submit" variant="secondary" className="justify-self-start">Send the report</Button>
-        </AdActForm>
-      </details>
     </>
   );
 }

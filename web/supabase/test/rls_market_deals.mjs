@@ -1,4 +1,4 @@
-// Offers, deals, problems and money (20261225210200).
+// Offers, deals, problems and money (20261226210200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_deals.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { ad, answer, assert, block, call, deal, family, flag, member, no, nope, offer, one, q, row, rowCounts, run, save, service, setting, staff, told, wipe } from "./harness/market-helpers.mjs";

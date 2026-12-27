@@ -1,4 +1,4 @@
-// Shops (20261225210300): products, codes, orders, stock, booth sales, reminders, parents.
+// Shops (20261226210300): products, codes, orders, stock, booth sales, reminders, parents.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_shops.mjs
 import { check, db, finish } from "./harness/rls-harness.mjs";
 import { assert, block, call, family, flag, lines, member, no, nope, one, product, q, row, run, service, shop } from "./harness/market-helpers.mjs";

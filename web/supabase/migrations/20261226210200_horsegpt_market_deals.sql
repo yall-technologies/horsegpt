@@ -1,5 +1,5 @@
 -- From an offer to a finished deal: offers and counters, special prices for people who saved an ad, visits and trials, the steps of a deal, problems, refunds, papers both sides sign, and reviews after a real deal.
--- Additive. Undo: supabase/undo/UNDO_20261225210200_horsegpt_market_deals.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226210200_horsegpt_market_deals.sql
 
 alter table horsegpt.tradingpost_orders
   add column if not exists kind text not null default 'ad' check (kind in ('ad', 'auction', 'shop')),

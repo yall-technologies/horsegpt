@@ -1,5 +1,5 @@
 -- A shop for a member or a business page: products with sizes and stock, codes, orders, booth sales that work with no signal, and reminders to buy again.
--- Additive. Undo: supabase/undo/UNDO_20261225210300_horsegpt_market_shops.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226210300_horsegpt_market_shops.sql
 
 create table if not exists horsegpt.shops (
   id uuid primary key default gen_random_uuid(),

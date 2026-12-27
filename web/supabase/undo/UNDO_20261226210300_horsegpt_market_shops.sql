@@ -1,4 +1,4 @@
--- Undo of 20261225210300_horsegpt_market_shops.sql. Put the older web version back first. What members saved in the new tables goes with them.
+-- Undo of 20261226210300_horsegpt_market_shops.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists shop_follow_deal on horsegpt.tradingpost_orders;
 delete from core.node_sources where home_table in ('shop_codes', 'shop_order_lines', 'shop_orders', 'shop_products', 'shop_reorders', 'shop_variants', 'shops');
 CREATE OR REPLACE FUNCTION horsegpt.listing_photo_visible(p_name text)

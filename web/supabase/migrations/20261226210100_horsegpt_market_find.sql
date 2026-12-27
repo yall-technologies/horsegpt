@@ -1,5 +1,5 @@
 -- Finding and showing ads: who can see an ad, wanted ads, public questions, reports, group boards, sold prices, price drops, and notices for saved searches.
--- Additive. Undo: supabase/undo/UNDO_20261225210100_horsegpt_market_find.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226210100_horsegpt_market_find.sql
 
 alter table horsegpt.listings
   add column if not exists audience text not null default 'members' check (audience in ('members', 'followers')),
@@ -7,8 +7,6 @@ alter table horsegpt.listings
   add column if not exists bumped_at timestamptz,
   add column if not exists nudged_at timestamptz,
   add column if not exists checked_at timestamptz,
-  add column if not exists hidden_at timestamptz,
-  add column if not exists hidden_by uuid,
   add column if not exists held_at timestamptz,
   add column if not exists parent_ok text check (parent_ok in ('yes', 'waiting', 'no')),
   add column if not exists drop_from_cents bigint check (drop_from_cents >= 0),
@@ -18,7 +16,7 @@ alter table horsegpt.listings
   add column if not exists hide_sold_price boolean not null default false,
   add column if not exists lat double precision check (lat between -90 and 90),
   add column if not exists lng double precision check (lng between -180 and 180);
--- hidden_at: staff took the ad down, and it can't be up at the same time. held_at: enough members reported it, so nobody else sees it until staff look; it keeps its place.
+-- hidden_at (from the safety fixes, 20261226110000): staff took the ad down, and it can't be up at the same time. held_at: enough members reported it, so nobody else sees it until staff look; it keeps its place.
 grant insert (audience, hide_sold_price, lat, lng), update (audience, hide_sold_price, lat, lng) on horsegpt.listings to authenticated;
 create index if not exists listings_live_idx on horsegpt.listings (kind, live_at desc) where status = 'active';
 create index if not exists listings_sold_idx on horsegpt.listings (kind, sold_at desc) where status = 'sold';
@@ -69,23 +67,6 @@ create index if not exists listing_questions_ad_idx on horsegpt.listing_question
 create index if not exists listing_questions_by_idx on horsegpt.listing_questions (asked_by, created_at desc);
 comment on table horsegpt.listing_questions is 'Questions about an ad that everyone who sees the ad can read, and the answers.';
 
-create table if not exists horsegpt.listing_reports (
-  id uuid primary key default gen_random_uuid(),
-  listing_id uuid not null references horsegpt.listings (id) on delete cascade,
-  reporter uuid references auth.users (id) on delete set null,
-  reason text not null check (reason in ('scam', 'not_theirs', 'wrong_facts', 'already_sold', 'welfare', 'not_allowed', 'other')),
-  note text check (char_length(note) <= 1000),
-  status text not null default 'open' check (status in ('open', 'kept', 'removed')),
-  decided_by uuid references auth.users (id) on delete set null,
-  decided_at timestamptz,
-  created_at timestamptz not null default now()
-);
-create unique index if not exists listing_reports_once_idx on horsegpt.listing_reports (listing_id, reporter) where status = 'open';
-create index if not exists listing_reports_open_idx on horsegpt.listing_reports (created_at) where status = 'open';
-create index if not exists listing_reports_by_idx on horsegpt.listing_reports (reporter, created_at desc);
-create index if not exists listing_reports_decided_idx on horsegpt.listing_reports (decided_by) where decided_by is not null;
-comment on table horsegpt.listing_reports is 'Ads members reported, and what staff decided.';
-
 create table if not exists horsegpt.listing_groups (
   id uuid primary key default gen_random_uuid(),
   listing_id uuid not null references horsegpt.listings (id) on delete cascade,
@@ -130,8 +111,6 @@ alter table horsegpt.listing_price_changes enable row level security;
 alter table horsegpt.listing_price_changes force row level security;
 alter table horsegpt.listing_questions enable row level security;
 alter table horsegpt.listing_questions force row level security;
-alter table horsegpt.listing_reports enable row level security;
-alter table horsegpt.listing_reports force row level security;
 alter table horsegpt.listing_groups enable row level security;
 alter table horsegpt.listing_groups force row level security;
 alter table horsegpt.market_wants enable row level security;
@@ -199,12 +178,10 @@ AS $$
 $$;
 
 -- The horse's records behind an ad open only to people who can open the ad itself.
-CREATE OR REPLACE FUNCTION horsegpt.listing_shared_records(p_listing uuid)
- RETURNS TABLE(section text, id uuid, kind text, title text, on_date date)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $$
+-- As Horse Health left it (20261226160200), so what an owner keeps to themselves stays out, and only for somebody who can see the ad.
+create or replace function horsegpt.listing_shared_records(p_listing uuid)
+returns table (section text, id uuid, kind text, title text, on_date date)
+language sql stable security definer set search_path = '' as $$
   with l as (
     select li.animal_id from horsegpt.listings li
     where li.id = p_listing and li.share_records and li.animal_id is not null and horsegpt.is_member() and horsegpt.can_view_listing(li.id)
@@ -212,12 +189,18 @@ AS $$
   )
   (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
      from horsegpt.care_records c join l on l.animal_id = c.animal_id
-    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding')
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding') and not horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me)
     order by c.occurred_on desc nulls last limit 200)
   union all
   (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
+      -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
+      and not exists (select 1 from horsegpt.care_records c where c.animal_id = u.animal_id and (u.file_path = any (c.file_paths) or u.file_path = c.details ->> 'filePath')
+                         and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
+      and not exists (select 1 from horsegpt.care_record_history h where h.animal_id = u.animal_id and h.action = 'removed' and h.put_back_at is null
+                         and (h.before -> 'file_paths' ? u.file_path or u.file_path = h.before -> 'details' ->> 'filePath')
+                         and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
     order by u.created_at desc limit 200);
 $$;
 
@@ -226,16 +209,15 @@ create policy listing_price_changes_read on horsegpt.listing_price_changes for s
 create policy listing_questions_read on horsegpt.listing_questions for select to authenticated
   using (asked_by = (select auth.uid()) or horsegpt.listing_is_mine(listing_id) or (select horsegpt.is_admin())
          or (hidden_at is null and horsegpt.can_view_listing(listing_id) and not horsegpt.blocked_either(asked_by)));
-create policy listing_reports_read on horsegpt.listing_reports for select to authenticated using (reporter = (select auth.uid()) or (select horsegpt.is_admin()));
 create policy listing_groups_read on horsegpt.listing_groups for select to authenticated using (horsegpt.listing_is_mine(listing_id) or (horsegpt.in_group(group_id) and horsegpt.can_view_listing(listing_id)));
 create policy market_wants_read on horsegpt.market_wants for select to authenticated
   using (user_id = (select auth.uid()) or (select horsegpt.is_admin())
          or (status = 'open' and closes_at > now() and (select horsegpt.is_member()) and horsegpt.account_active(user_id) and horsegpt.test_row_visible(user_id) and not horsegpt.blocked_either(user_id)));
 create policy market_notices_mine on horsegpt.market_notices for select to authenticated using (user_id = (select auth.uid()));
 
-revoke all on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices from public, anon, authenticated;
-grant select on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices to authenticated;
-grant select, insert, update, delete on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices to service_role;
+revoke all on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices from public, anon, authenticated;
+grant select on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices to authenticated;
+grant select, insert, update, delete on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices to service_role;
 
 -- ---------- Parents ----------
 create or replace function horsegpt.market_tell_parents(p_minor uuid, p_title text, p_link text, p_ref uuid, p_body text default null)
@@ -529,56 +511,6 @@ returns table (id uuid, body text, answer text, asked_name text, mine boolean, c
    order by q.created_at desc limit 100;
 $$;
 
--- ---------- Reports ----------
-create or replace function horsegpt.listing_report(p_listing uuid, p_reason text, p_note text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_n integer; r record; v_max integer := horsegpt.setting_int('ad_reports_per_day', 10); v_title text;
-begin
-  if not horsegpt.can_view_listing(p_listing) then raise exception 'HG_NOT_FOUND: ad' using errcode = '22023'; end if;
-  if horsegpt.listing_is_mine(p_listing) then raise exception 'HG_OWN_LISTING: this is your own ad' using errcode = '22023'; end if;
-  if (select count(*) from horsegpt.listing_reports x where x.reporter = v_me and x.created_at > now() - interval '1 day') >= v_max then
-    raise exception 'HG_RATE_LIMIT: % reports a day', v_max using errcode = '54000';
-  end if;
-  insert into horsegpt.listing_reports (listing_id, reporter, reason, note) values (p_listing, v_me, p_reason, nullif(left(btrim(coalesce(p_note, '')), 1000), ''))
-  on conflict (listing_id, reporter) where status = 'open' do nothing;
-  if not found then return; end if;
-  select count(*) into v_n from horsegpt.listing_reports x where x.listing_id = p_listing and x.status = 'open';
-  if v_n >= horsegpt.setting_int('ad_reports_to_hide', 3) then update horsegpt.listings set held_at = coalesce(held_at, now()) where id = p_listing; end if;
-  select title into v_title from horsegpt.listings where id = p_listing;
-  for r in select a.user_id from horsegpt.admins a loop
-    perform horsegpt.notify(r.user_id, 'safety', 'ad_reported', 'An ad was reported', v_title, '/market/desk', null, 'listing', p_listing);
-  end loop;
-end $$;
-
-create or replace function horsegpt.listing_reports_open()
-returns table (listing_id uuid, title text, seller text, hidden boolean, reports integer, reasons text[], notes text[], first_at timestamptz) language plpgsql stable security definer set search_path = '' as $$
-begin
-  if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
-  return query select l.id, l.title, horsegpt.member_label(l.seller_id, l.profile_id), coalesce(l.hidden_at, l.held_at) is not null, count(*)::int, array_agg(distinct x.reason), array_remove(array_agg(x.note), null), min(x.created_at)
-    from horsegpt.listing_reports x join horsegpt.listings l on l.id = x.listing_id where x.status = 'open' group by l.id order by count(*) desc, min(x.created_at) limit 100;
-end $$;
-
-create or replace function horsegpt.listing_report_decide(p_listing uuid, p_keep boolean, p_reason text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); l horsegpt.listings%rowtype; r record;
-begin
-  if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
-  if btrim(coalesce(p_reason, '')) = '' then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
-  select * into l from horsegpt.listings where id = p_listing for update;
-  if l.id is null then raise exception 'HG_NOT_FOUND: ad' using errcode = '22023'; end if;
-  if l.seller_id = v_me or horsegpt.listing_is_mine(p_listing) then raise exception 'HG_OWN_LISTING: another admin looks at this one' using errcode = '42501'; end if;
-  -- Only staff's own steps may hide or show an ad. A hidden ad comes off the market; one staff leave up goes on as it was.
-  perform set_config('horsegpt.allow_hide', 'on', true);
-  if p_keep then update horsegpt.listings set held_at = null, hidden_at = null, hidden_by = null where id = p_listing;
-  else update horsegpt.listings set held_at = null, hidden_at = coalesce(hidden_at, now()), hidden_by = coalesce(hidden_by, v_me), status = case when status in ('active', 'pending') then 'withdrawn' else status end where id = p_listing; end if;
-  perform set_config('horsegpt.allow_hide', 'off', true);
-  for r in update horsegpt.listing_reports set status = case when p_keep then 'kept' else 'removed' end, decided_by = v_me, decided_at = now() where listing_id = p_listing and status = 'open' returning reporter loop
-    if r.reporter is not null then perform horsegpt.notify(r.reporter, 'account', 'ad_report_done', case when p_keep then 'We looked at the ad you reported. It stays up' else 'We took down the ad you reported' end, l.title, null, null, 'listing', p_listing); end if;
-  end loop;
-  perform horsegpt.audit_write('market.report_decide', 'listing', p_listing::text, jsonb_build_object('hidden_at', l.hidden_at, 'held_at', l.held_at, 'status', l.status), jsonb_build_object('kept', p_keep), p_reason);
-  if not p_keep then perform horsegpt.notify(l.seller_id, 'account', 'ad_removed', 'Your ad was taken down by HorseGPT', left(p_reason, 1000), '/market/mine', null, 'listing', p_listing); end if;
-end $$;
-
 -- ---------- Group boards ----------
 create or replace function horsegpt.listing_groups_set(p_listing uuid, p_groups uuid[])
 returns integer language plpgsql security definer set search_path = '' as $$
@@ -745,11 +677,11 @@ grant execute on function horsegpt.market_quiet_me(uuid, uuid), horsegpt.inquiry
 revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
-  horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text), horsegpt.listing_groups_set(uuid, uuid[]),
+  horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_groups_set(uuid, uuid[]),
   horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text), horsegpt.market_alerts_run() from public, anon, authenticated;
 grant execute on function horsegpt.is_my_child(uuid), horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
-  horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text),
+  horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid),
   horsegpt.listing_groups_set(uuid, uuid[]), horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text) to authenticated;
 grant execute on function horsegpt.market_alerts_run() to service_role;
 
@@ -759,7 +691,6 @@ values
   ('listing_private', 'id', '{id}', 'listing_offer_order', 'listing_private', null, null, null, 'belongs_to', true, true, 'What only the seller sees about an ad, made a node when first looked up'),
   ('listing_price_changes', 'id', '{id}', 'listing_offer_order', 'listing_price_change', null, null, null, 'belongs_to', true, true, 'An asking price an ad had, made a node when first looked up'),
   ('listing_questions', 'id', '{id}', 'listing_offer_order', 'listing_question', null, null, 'asked_by', 'belongs_to', true, true, 'A question about an ad, made a node when first looked up'),
-  ('listing_reports', 'id', '{id}', 'listing_offer_order', 'listing_report', null, null, 'reporter', 'belongs_to', true, true, 'A report about an ad, made a node when first looked up'),
   ('listing_groups', 'id', '{id}', 'listing_offer_order', 'listing_group', null, null, null, 'belongs_to', true, true, 'An ad on a group board, made a node when first looked up'),
   ('market_wants', 'id', '{id}', 'listing_offer_order', 'market_want', null, 'title', 'user_id', 'belongs_to', true, true, 'A wanted ad, made a node when first looked up'),
   ('market_notices', 'id', '{id}', 'listing_offer_order', 'market_notice', null, null, 'user_id', 'belongs_to', true, true, 'A marketplace notice that was sent, made a node when first looked up')
@@ -767,7 +698,6 @@ on conflict (home_table) do nothing;
 create trigger listing_private_node after delete on horsegpt.listing_private for each row execute function core.sync_node_trigger();
 create trigger listing_price_changes_node after delete on horsegpt.listing_price_changes for each row execute function core.sync_node_trigger();
 create trigger listing_questions_node after delete on horsegpt.listing_questions for each row execute function core.sync_node_trigger();
-create trigger listing_reports_node after delete on horsegpt.listing_reports for each row execute function core.sync_node_trigger();
 create trigger listing_groups_node after delete on horsegpt.listing_groups for each row execute function core.sync_node_trigger();
 create trigger market_wants_node after delete on horsegpt.market_wants for each row execute function core.sync_node_trigger();
 create trigger market_notices_node after delete on horsegpt.market_notices for each row execute function core.sync_node_trigger();

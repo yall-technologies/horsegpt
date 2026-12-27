@@ -1,4 +1,4 @@
--- Undo of 20261225210200_horsegpt_market_deals.sql. Put the older web version back first. What members saved in the new tables goes with them.
+-- Undo of 20261226210200_horsegpt_market_deals.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists tradingpost_quiet_words on horsegpt.tradingpost_orders;
 drop trigger if exists tradingpost_refund_guard on horsegpt.tradingpost_orders;
 drop policy if exists dealpapers_parent on horsegpt.dealpapers;

@@ -1,4 +1,4 @@
--- Undo of 20261225210400_horsegpt_market_auctions.sql. Put the older web version back first. What members saved in the new tables goes with them.
+-- Undo of 20261226210400_horsegpt_market_auctions.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists auction_lots_ad on horsegpt.auction_lots;
 drop trigger if exists auctions_host_age on horsegpt.auctions;
 CREATE OR REPLACE FUNCTION horsegpt.market_tick()

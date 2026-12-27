@@ -1,4 +1,4 @@
-// Auctions and the every-minute job (20261225210400).
+// Auctions and the every-minute job (20261226210400).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_auctions.mjs
 import { check, db, finish } from "./harness/rls-harness.mjs";
 import { bid, lot } from "./harness/wave4-helpers.mjs";

@@ -1,4 +1,4 @@
-// Papers, visits, reviews, messages and what parents see (20261225210200).
+// Papers, visits, reviews, messages and what parents see (20261226210200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_papers.mjs
 import { asOwner, check, db, finish } from "./harness/rls-harness.mjs";
 import { ad, assert, block, call, deal, family, member, no, nope, offer, one, q, row, run, staff } from "./harness/market-helpers.mjs";

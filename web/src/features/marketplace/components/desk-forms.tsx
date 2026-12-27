@@ -5,7 +5,6 @@ import { Field, FormNote, TextArea } from "@/components/care/fields";
 import { caseClose } from "../actions/case-close";
 import { decideSale } from "../actions/decide-sale";
 import { deskRefund } from "../actions/desk-refund";
-import { deskReport } from "../actions/desk-report";
 import { TEXT } from "../domain/form";
 
 /** A card sale: pay it out, hand it back to the buyer to release, or refund it. */
@@ -43,21 +42,6 @@ export function CloseForm({ order }: { order: string }) {
       <input type="hidden" name="order" value={order} />
       <Field label="Your answer to both sides" htmlFor={`close-${order}`}><TextArea id={`close-${order}`} name="words" required maxLength={TEXT.body} /></Field>
       <div><ConfirmButton className="btn btn-primary" label="Close the problem" confirmLabel="Yes, close it" disabled={pending} /></div>
-      <FormNote result={r} />
-    </form>
-  );
-}
-
-export function ReportDecision({ listing }: { listing: string }) {
-  const [r, run, pending] = useActionState(deskReport, null);
-  return (
-    <form action={run} className="grid gap-2">
-      <input type="hidden" name="listing" value={listing} />
-      <Field label="Why? The seller sees this if it comes down." htmlFor={`report-${listing}`}><TextArea id={`report-${listing}`} name="reason" required maxLength={TEXT.body} /></Field>
-      <div className="flex flex-wrap gap-2">
-        <ConfirmButton className="btn btn-secondary" name="decision" value="keep" label="Keep the ad up" confirmLabel="Yes, keep it up" disabled={pending} />
-        <ConfirmButton name="decision" value="down" label="Take it down" confirmLabel="Yes, take it down" disabled={pending} />
-      </div>
       <FormNote result={r} />
     </form>
   );
