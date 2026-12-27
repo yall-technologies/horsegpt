@@ -16,7 +16,7 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean; held?: boolean };
 // The database's own refusals about an ad's photos, in words for the seller.
-const AD_HELD = /HG_AD_(CHECK|MATCH):/;
+const AD_HELD = /HG_AD_(CHECK|MATCH|HIDDEN):/;
 const AD_MATCH = /HG_AD_MATCH:/;
 const heldWords = (m: string) => m.replace(/^.*?HG_AD_\w+:\s*/, "");
 type PgError = { code?: string; message?: string } | null | undefined;

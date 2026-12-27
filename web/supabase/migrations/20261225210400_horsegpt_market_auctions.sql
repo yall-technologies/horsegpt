@@ -6,7 +6,7 @@ alter table horsegpt.auctions add column if not exists video_url text check (vid
 -- A child's ad, one still waiting for a parent, or one staff hid is never sold at an online sale, and a child doesn't run one.
 create or replace function horsegpt.lot_ad_ok(p_listing uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.listings l where l.id = p_listing and l.hidden_at is null and not horsegpt.is_minor_account(l.seller_id) and horsegpt.ad_cleared(l.seller_id, l.parent_ok));
+  select exists (select 1 from horsegpt.listings l where l.id = p_listing and l.hidden_at is null and l.held_at is null and not horsegpt.is_minor_account(l.seller_id) and horsegpt.ad_cleared(l.seller_id, l.parent_ok));
 $$;
 create or replace function horsegpt.guard_lot_ad()
 returns trigger language plpgsql security definer set search_path = '' as $$

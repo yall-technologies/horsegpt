@@ -894,11 +894,11 @@ $$;
 
 -- What each of my ads brought in.
 create or replace function horsegpt.my_ad_numbers()
-returns table (listing_id uuid, saves integer, questions integer, offers integer, best_cents integer, waiting integer, can_top boolean, still boolean, parent_ok text, hidden boolean) language sql stable security definer set search_path = '' as $$
+returns table (listing_id uuid, saves integer, questions integer, offers integer, best_cents integer, waiting integer, can_top boolean, still boolean, parent_ok text, held boolean, taken boolean) language sql stable security definer set search_path = '' as $$
   select l.id, (select count(*)::int from horsegpt.listing_saves s where s.listing_id = l.id), (select count(*)::int from horsegpt.listing_questions q where q.listing_id = l.id and q.hidden_at is null),
          (select count(*)::int from horsegpt.market_offers o where o.listing_id = l.id and o.from_buyer and o.sent_at is not null), (select max(o.amount_cents) from horsegpt.market_offers o where o.listing_id = l.id and o.from_buyer and o.status = 'open' and o.expires_at > now()),
          (select count(*)::int from horsegpt.listing_questions q where q.listing_id = l.id and q.hidden_at is null and q.answer is null),
-         l.status = 'active' and greatest(l.bumped_at, l.live_at, l.created_at) < now() - make_interval(days => horsegpt.setting_int('ad_bump_days', 7)), l.nudged_at is not null, l.parent_ok, l.hidden_at is not null
+         l.status = 'active' and greatest(l.bumped_at, l.live_at, l.created_at) < now() - make_interval(days => horsegpt.setting_int('ad_bump_days', 7)), l.nudged_at is not null, l.parent_ok, l.held_at is not null, l.hidden_at is not null
     from horsegpt.listings l where l.seller_id = (select auth.uid()) or (l.profile_id is not null and horsegpt.is_team_admin(l.profile_id)) order by l.created_at desc limit 200;
 $$;
 

@@ -8,6 +8,8 @@ alter table horsegpt.listings
   add column if not exists nudged_at timestamptz,
   add column if not exists checked_at timestamptz,
   add column if not exists hidden_at timestamptz,
+  add column if not exists hidden_by uuid,
+  add column if not exists held_at timestamptz,
   add column if not exists parent_ok text check (parent_ok in ('yes', 'waiting', 'no')),
   add column if not exists drop_from_cents bigint check (drop_from_cents >= 0),
   add column if not exists dropped_at timestamptz,
@@ -16,6 +18,7 @@ alter table horsegpt.listings
   add column if not exists hide_sold_price boolean not null default false,
   add column if not exists lat double precision check (lat between -90 and 90),
   add column if not exists lng double precision check (lng between -180 and 180);
+-- hidden_at: staff took the ad down, and it can't be up at the same time. held_at: enough members reported it, so nobody else sees it until staff look; it keeps its place.
 grant insert (audience, hide_sold_price, lat, lng), update (audience, hide_sold_price, lat, lng) on horsegpt.listings to authenticated;
 create index if not exists listings_live_idx on horsegpt.listings (kind, live_at desc) where status = 'active';
 create index if not exists listings_sold_idx on horsegpt.listings (kind, sold_at desc) where status = 'sold';
@@ -170,7 +173,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
     select 1 from horsegpt.listings l
      where l.id = p_listing and p_user is not null and horsegpt.account_active(l.seller_id)
        and (not horsegpt.is_test_account(l.seller_id) or horsegpt.is_test_account(p_user))
-       and l.hidden_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
+       and l.hidden_at is null and l.held_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
        and ((l.status = 'active' and l.expires_at > now())
             or (l.status = 'sold' and horsegpt.flag_on('market_sold_prices') and l.sold_at > now() - make_interval(months => horsegpt.setting_int('comps_months', 24))))
        and (l.audience = 'members' or exists (select 1 from horsegpt.follows f where f.follower = p_user and ((f.target_kind = 'member' and f.target_id = l.seller_id) or (f.target_kind = 'profile' and f.target_id = l.profile_id))))
@@ -250,7 +253,7 @@ end $$;
 -- What an ad says and shows. The rest of the row is dates, counts and where the ad is in its life.
 create or replace function horsegpt.ad_content(l horsegpt.listings)
 returns jsonb language sql stable set search_path = '' as $$
-  select to_jsonb(l) - array['status', 'created_at', 'updated_at', 'expires_at', 'live_at', 'bumped_at', 'nudged_at', 'checked_at', 'hidden_at', 'parent_ok', 'drop_from_cents', 'dropped_at', 'sold_cents', 'sold_at', 'hide_sold_price', 'featured_until', 'views', 'big_live_at', 'owner_page_slug'];
+  select to_jsonb(l) - array['status', 'created_at', 'updated_at', 'expires_at', 'live_at', 'bumped_at', 'nudged_at', 'checked_at', 'hidden_at', 'hidden_by', 'held_at', 'parent_ok', 'drop_from_cents', 'dropped_at', 'sold_cents', 'sold_at', 'hide_sold_price', 'featured_until', 'views', 'big_live_at', 'owner_page_slug'];
 $$;
 
 -- An ad by a member under 18 waits for a linked parent. Any change to what it says or shows asks again, whether the ad is up or down.
@@ -348,7 +351,7 @@ language sql stable security definer set search_path = '' as $$
          horsegpt.member_label(l.seller_id, l.profile_id), coalesce(l.live_at, l.created_at), l.details ->> 'category', case when not f.sold then l.drop_from_cents end, l.sold_at,
          l.video_url is not null, l.share_records, case when f.lat is not null and l.lat is not null then round(horsegpt.market_miles(f.lat, f.lng, l.lat, l.lng))::int end, count(*) over ()
     from horsegpt.listings l cross join f
-   where horsegpt.is_member() and l.status = case when f.sold then 'sold' else 'active' end and l.hidden_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
+   where horsegpt.is_member() and l.status = case when f.sold then 'sold' else 'active' end and l.hidden_at is null and l.held_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
      and (f.sold or l.expires_at > now()) and (not f.sold or horsegpt.flag_on('market_sold_prices'))
      and horsegpt.listing_open_to(l.id, f.me)
      and (coalesce(p ->> 'group', '') = '' or exists (select 1 from horsegpt.group_members m where m.group_id::text = p ->> 'group' and m.user_id = f.me and m.status = 'active'))
@@ -540,7 +543,7 @@ begin
   on conflict (listing_id, reporter) where status = 'open' do nothing;
   if not found then return; end if;
   select count(*) into v_n from horsegpt.listing_reports x where x.listing_id = p_listing and x.status = 'open';
-  if v_n >= horsegpt.setting_int('ad_reports_to_hide', 3) then update horsegpt.listings set hidden_at = coalesce(hidden_at, now()) where id = p_listing; end if;
+  if v_n >= horsegpt.setting_int('ad_reports_to_hide', 3) then update horsegpt.listings set held_at = coalesce(held_at, now()) where id = p_listing; end if;
   select title into v_title from horsegpt.listings where id = p_listing;
   for r in select a.user_id from horsegpt.admins a loop
     perform horsegpt.notify(r.user_id, 'safety', 'ad_reported', 'An ad was reported', v_title, '/market/desk', null, 'listing', p_listing);
@@ -551,7 +554,7 @@ create or replace function horsegpt.listing_reports_open()
 returns table (listing_id uuid, title text, seller text, hidden boolean, reports integer, reasons text[], notes text[], first_at timestamptz) language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
-  return query select l.id, l.title, horsegpt.member_label(l.seller_id, l.profile_id), l.hidden_at is not null, count(*)::int, array_agg(distinct x.reason), array_remove(array_agg(x.note), null), min(x.created_at)
+  return query select l.id, l.title, horsegpt.member_label(l.seller_id, l.profile_id), coalesce(l.hidden_at, l.held_at) is not null, count(*)::int, array_agg(distinct x.reason), array_remove(array_agg(x.note), null), min(x.created_at)
     from horsegpt.listing_reports x join horsegpt.listings l on l.id = x.listing_id where x.status = 'open' group by l.id order by count(*) desc, min(x.created_at) limit 100;
 end $$;
 
@@ -564,11 +567,15 @@ begin
   select * into l from horsegpt.listings where id = p_listing for update;
   if l.id is null then raise exception 'HG_NOT_FOUND: ad' using errcode = '22023'; end if;
   if l.seller_id = v_me or horsegpt.listing_is_mine(p_listing) then raise exception 'HG_OWN_LISTING: another admin looks at this one' using errcode = '42501'; end if;
-  update horsegpt.listings set hidden_at = case when p_keep then null else coalesce(hidden_at, now()) end where id = p_listing;
+  -- Only staff's own steps may hide or show an ad. A hidden ad comes off the market; one staff leave up goes on as it was.
+  perform set_config('horsegpt.allow_hide', 'on', true);
+  if p_keep then update horsegpt.listings set held_at = null, hidden_at = null, hidden_by = null where id = p_listing;
+  else update horsegpt.listings set held_at = null, hidden_at = coalesce(hidden_at, now()), hidden_by = coalesce(hidden_by, v_me), status = case when status in ('active', 'pending') then 'withdrawn' else status end where id = p_listing; end if;
+  perform set_config('horsegpt.allow_hide', 'off', true);
   for r in update horsegpt.listing_reports set status = case when p_keep then 'kept' else 'removed' end, decided_by = v_me, decided_at = now() where listing_id = p_listing and status = 'open' returning reporter loop
     if r.reporter is not null then perform horsegpt.notify(r.reporter, 'account', 'ad_report_done', case when p_keep then 'We looked at the ad you reported. It stays up' else 'We took down the ad you reported' end, l.title, null, null, 'listing', p_listing); end if;
   end loop;
-  perform horsegpt.audit_write('market.report_decide', 'listing', p_listing::text, jsonb_build_object('hidden_at', l.hidden_at), jsonb_build_object('kept', p_keep), p_reason);
+  perform horsegpt.audit_write('market.report_decide', 'listing', p_listing::text, jsonb_build_object('hidden_at', l.hidden_at, 'held_at', l.held_at, 'status', l.status), jsonb_build_object('kept', p_keep), p_reason);
   if not p_keep then perform horsegpt.notify(l.seller_id, 'account', 'ad_removed', 'Your ad was taken down by HorseGPT', left(p_reason, 1000), '/market/mine', null, 'listing', p_listing); end if;
 end $$;
 

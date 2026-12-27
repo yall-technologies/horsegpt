@@ -205,7 +205,10 @@ begin
   if not horsegpt.flag_on('market_shops') then raise exception 'HG_OFF: shops' using errcode = '22023'; end if;
   select s.owner_id into v_owner from horsegpt.shops s where s.id = p_shop for update;
   if char_length(btrim(coalesce(p ->> 'title', ''))) not between 2 and 120 or v_status not in ('draft', 'live', 'gone') then raise exception 'HG_BAD_NAME: give it a name' using errcode = '22023'; end if;
-  if jsonb_typeof(v_photos) <> 'array' or exists (select 1 from jsonb_array_elements(v_photos) e where jsonb_typeof(e) <> 'object' or (coalesce(e ->> 'path', '') not like (select auth.uid())::text || '/%' and coalesce(e ->> 'path', '') not like v_owner::text || '/%') or char_length(e ->> 'path') > 300) then
+  -- A new photo comes from the saver's own folder or the shop owner's. One already on this product stays, whoever added it.
+  if jsonb_typeof(v_photos) <> 'array' or exists (select 1 from jsonb_array_elements(v_photos) e where jsonb_typeof(e) <> 'object' or char_length(e ->> 'path') > 300
+       or (coalesce(e ->> 'path', '') not like (select auth.uid())::text || '/%' and coalesce(e ->> 'path', '') not like v_owner::text || '/%'
+           and not exists (select 1 from horsegpt.shop_products x, jsonb_array_elements(x.photos) o where x.id = p_product and x.shop_id = p_shop and o ->> 'path' = e ->> 'path'))) then
     raise exception 'HG_LISTING_PHOTO: upload photos to your own folder first' using errcode = '22023'; end if;
   if jsonb_typeof(p -> 'variants') is distinct from 'array' or jsonb_array_length(p -> 'variants') not between 1 and 50 then raise exception 'HG_NO_PRICE: add a price' using errcode = '22023'; end if;
   if v_id is null then

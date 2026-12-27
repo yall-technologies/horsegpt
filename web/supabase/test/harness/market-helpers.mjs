@@ -29,6 +29,13 @@ export async function staff() {
   await db.query("insert into horsegpt.admins (user_id) values ($1)", [id]);
   return id;
 }
+/** An ad the way staff leave it when they take it down. */
+export async function takeDown(id) {
+  await asOwner();
+  await db.query("select set_config('horsegpt.allow_hide', 'on', true)");
+  await db.query("update horsegpt.listings set status = 'withdrawn', hidden_at = now() where id = $1", [id]);
+  await db.query("select set_config('horsegpt.allow_hide', 'off', true)");
+}
 /** A parent and their 15 year old. */
 export async function family() {
   const parent = await member();

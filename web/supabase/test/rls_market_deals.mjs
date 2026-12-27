@@ -48,7 +48,7 @@ await check("an offer can't be accepted while the ad is hidden by reports", asyn
   const [seller, buyer] = [await member(), await member()];
   const id = await ad(seller);
   const o = await offer(buyer, id);
-  await q("update horsegpt.listings set hidden_at = now() where id = $1", [id]);
+  await q("update horsegpt.listings set held_at = now() where id = $1", [id]);
   await nope(seller, /HG_/, "market_offer_answer", o, "accept", null, null);
 });
 await check("under 18: offer waits for the right parent; no direct buying or countering", async () => {

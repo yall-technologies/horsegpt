@@ -36,14 +36,14 @@ export function SaveSearch({ query, label }: { query: string; label: string }) {
   );
 }
 
-// Seller: switch an ad between live, pending, sold and taken down.
-export function StatusButtons({ id, options }: { id: string; options: ListingStatus[] }) {
+// Seller: switch an ad between live, pending, sold and taken down. One that staff took down can't go back up, so it has no such button.
+export function StatusButtons({ id, options, taken }: { id: string; options: ListingStatus[]; taken: boolean }) {
   const [r, run, pending] = useActionState(adStatus, null);
   return (
     <form action={run} className="grid gap-2">
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap gap-2">
-        {options.map((s) => (
+        {options.filter((s) => !(taken && s === "active")).map((s) => (
           <button key={s} type="submit" name="status" value={s} disabled={pending}
             className={buttonClass(s === "active" ? "primary" : s === "withdrawn" ? "ghost" : "secondary", "sm")}>{STATUS_ACTION[s]}</button>
         ))}

@@ -3803,6 +3803,8 @@
    "nudged_at",
    "checked_at",
    "hidden_at",
+   "hidden_by",
+   "held_at",
    "parent_ok",
    "drop_from_cents",
    "dropped_at",
@@ -20560,7 +20562,8 @@
      "can_top",
      "still",
      "parent_ok",
-     "hidden"
+     "held",
+     "taken"
     ]
    }
   ],

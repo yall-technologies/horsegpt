@@ -25,7 +25,7 @@ export default async function EditAdPage({ params }: { params: Promise<{ id: str
     <div className="mx-auto grid max-w-[760px] gap-1">
       {back}
       <PageHeader title="Edit your ad" sub={<span className="inline-flex flex-wrap items-center gap-2">{KIND_LABEL[l.kind]} <Badge>{STATUS_LABEL[l.status]}</Badge></span>} />
-      <AdHeldNote parentOk={held.parent_ok} hidden={Boolean(held.hidden_at)} />
+      <AdHeldNote parentOk={held.parent_ok} held={Boolean(held.held_at)} taken={Boolean(held.hidden_at)} />
       <AdForm breeds={breeds} disciplines={disciplines} kind={l.kind} userId={me.userId} listingId={l.id} newId={l.id} horses={[]} profiles={profiles}
         photos={l.photos.map((p) => ({ path: p.path, url: p.url ?? null }))}
         values={{

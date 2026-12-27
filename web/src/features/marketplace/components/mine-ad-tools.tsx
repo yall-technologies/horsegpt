@@ -10,7 +10,7 @@ import { TEXT } from "../domain/form";
 import { AdActForm } from "./ad-act-form";
 import { AdHeldNote } from "./ad-held-note";
 
-export type MineNumbers = { listing_id: string; saves: number; questions: number; offers: number; best_cents: number | null; waiting: number; can_top: boolean; still: boolean; parent_ok: string | null; hidden: boolean };
+export type MineNumbers = { listing_id: string; saves: number; questions: number; offers: number; best_cents: number | null; waiting: number; can_top: boolean; still: boolean; parent_ok: string | null; held: boolean; taken: boolean };
 export type MinePrivate = { listing_id: string; min_offer_cents: number | null; auto_reply: string | null; note: string | null };
 type Ad = { id: string; title: string; status: string; price_cents: number | null };
 
@@ -28,7 +28,7 @@ export function MineAdTools({ ad, numbers, secret, groups, onGroups }: {
     ...(numbers.best_cents === null ? [] : [["Best open offer", money(numbers.best_cents)] as [string, string]])] : [];
   return (
     <div className="grid gap-2">
-      {numbers && <AdHeldNote parentOk={numbers.parent_ok} hidden={numbers.hidden} />}
+      {numbers && <AdHeldNote parentOk={numbers.parent_ok} held={numbers.held} taken={numbers.taken} />}
       {counts.length > 0 && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] sm:grid-cols-3">
           {counts.map(([k, v]) => <div key={k} className="flex justify-between gap-2 border-b border-line py-1"><dt className="text-muted">{k}</dt><dd className="font-semibold num">{v}</dd></div>)}

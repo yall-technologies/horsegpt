@@ -71,7 +71,7 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
                       <ButtonLink href={`/market/${a.id}/edit`} size="sm" icon="pencil">Edit</ButtonLink>
                       {(perAd.get(a.id) ?? 0) > 0 && <ButtonLink href="/market/mine?tab=leads" size="sm" variant="ghost">See questions</ButtonLink>}
                     </div>
-                    <StatusButtons id={a.id} options={nextStatuses(a.status)} />
+                    <StatusButtons id={a.id} options={nextStatuses(a.status)} taken={Boolean(byAd.get(a.id)?.taken)} />
                     {a.status === "active" && !isFeatured(a.featured_until) && <div><FeatureForm id={a.id} title={a.title} /></div>}
                     <MineAdTools ad={a} numbers={byAd.get(a.id)} secret={secretBy.get(a.id)} groups={myBoards} onGroups={new Set(boards.filter((b) => b.listing_id === a.id).map((b) => b.group_id))} />
                   </div>

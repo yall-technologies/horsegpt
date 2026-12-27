@@ -19,7 +19,7 @@ await check("can_view_listing and listing_open_to: members yes; signed out, bloc
   assert(!(await run(other, "can_view_listing", id)) && !(await open(id, other)), "blocked sees nothing");
   await q("update horsegpt.listings set audience = 'followers' where id = $1", [id]);
   assert(!(await open(id, buyer)), "followers only");
-  await q("update horsegpt.listings set audience = 'members', hidden_at = now() where id = $1", [id]);
+  await q("update horsegpt.listings set audience = 'members', held_at = now() where id = $1", [id]);
   assert(!(await run(buyer, "can_view_listing", id)) && (await run(seller, "can_view_listing", id)), "hidden from buyers, not the seller");
 });
 await check("market_find: a member finds live ads; blocked members don't; a hidden sold price stays hidden", async () => {
@@ -138,7 +138,11 @@ await check("reports: listing_report, listing_reports_open, listing_report_decid
   await nope(a, /check constraint/, "listing_report", id, "rubbish", "");
   await nope("anon", /permission denied/, "listing_report", id, "scam", "");
   await run(a, "listing_report", id, "scam", "bad");
-  assert((await row("listings", id)).hidden_at, "hidden");
+  const held = await row("listings", id);
+  assert(held.held_at && !held.hidden_at && held.status === "active" && !(await open(id, a)), "held: nobody else sees it, and it keeps its place");
+  const mine = async () => (await call(seller, "select held, taken from horsegpt.my_ad_numbers() where listing_id = $1", [id]))[0];
+  assert((await mine()).held && !(await mine()).taken, "the seller is told it is held");
+  await no(seller, /permission denied/, "update horsegpt.listings set held_at = null where id = $1", [id]);
   assert((await call(seller, "select * from horsegpt.listing_reports")).length === 0, "seller can't see who reported");
   for (const who of [a, seller, "anon"]) {
     await nope(who, /HG_ADMIN_ONLY|permission denied/, "listing_reports_open");
@@ -147,7 +151,25 @@ await check("reports: listing_report, listing_reports_open, listing_report_decid
   assert((await call(boss, "select * from horsegpt.listing_reports_open()")).length === 1, "desk");
   await nope(boss, /HG_REASON/, "listing_report_decide", id, true, " ");
   await run(boss, "listing_report_decide", id, true, "fine");
-  assert(!(await row("listings", id)).hidden_at, "back up");
+  const back = await row("listings", id);
+  assert(!back.held_at && !back.hidden_at && back.status === "active" && String(back.live_at) === String(held.live_at) && (await open(id, a)), "back up as it was");
+  await run(a, "listing_report", id, "scam", "again");
+  await run(boss, "listing_report_decide", id, false, "A scam");
+  const down = await row("listings", id);
+  assert(!down.held_at && down.hidden_at && down.hidden_by === boss && down.status === "withdrawn" && (await mine()).taken, "taken down");
+  assert((await told(seller, "ad_removed")) === 1 && (await call(boss, "select * from horsegpt.listing_reports_open()")).length === 0, "told, and off the desk");
+});
+await check("reports: an ad in an open deal keeps its place while staff look", async () => {
+  const [seller, buyer, a, boss] = [await member(), await member(), await member(), await staff()];
+  await setting("ad_reports_to_hide", 1);
+  const id = await ad(seller);
+  await run(buyer, "market_buy", id, null);
+  await q("insert into horsegpt.listing_reports (listing_id, reporter, reason) values ($1, $2, 'scam')", [id, a]);
+  await q("update horsegpt.listings set held_at = now() where id = $1", [id]);
+  assert((await row("listings", id)).status === "pending", "still in the deal");
+  await run(boss, "listing_report_decide", id, true, "Fine");
+  const l = await row("listings", id);
+  assert(!l.held_at && l.status === "pending", "the deal goes on");
 });
 await check("an admin can't decide the reports on their own ad", async () => {
   const [boss, a] = [await staff(), await member()];

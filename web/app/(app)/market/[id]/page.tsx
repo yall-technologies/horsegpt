@@ -45,7 +45,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   return (
     <article className="mx-auto grid max-w-[1080px] gap-4">
       <div>{back}</div>
-      {own && <AdHeldNote parentOk={own.parent_ok} hidden={Boolean(own.hidden_at)} />}
+      {own && <AdHeldNote parentOk={own.parent_ok} held={Boolean(own.held_at)} taken={Boolean(own.hidden_at)} />}
       {posted && (!own?.parent_ok || own.parent_ok === "yes") && (l.status === "active" ? <Notice>Your ad is live. Buyers can find it now. Share the link or feature it to show it first.</Notice> : <Notice tone="gold">Saved as a draft. Publish it from My ads when you&rsquo;re ready.</Notice>)}
       {!live && <p className="notice"><span className="font-semibold">{STATUS_LABEL[l.status] ?? "Not live"}.</span> {l.is_mine ? "Only you can see this ad right now." : "This ad isn't taking questions right now."}</p>}
 
@@ -142,7 +142,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               <h2 className="text-[19px]">This is your ad</h2>
               <p className="text-[15px] text-muted num">{l.views.toLocaleString()} views. Questions and offers come to your Messages and My ads.</p>
               <ButtonLink href={`/market/${l.id}/edit`} variant="primary" icon="pencil">Edit the ad</ButtonLink>
-              <StatusButtons id={l.id} options={nextStatuses(l.status)} />
+              <StatusButtons id={l.id} options={nextStatuses(l.status)} taken={Boolean(own?.hidden_at)} />
               {live && <FeatureForm id={l.id} title={l.title} />}
               <Link href="/market/mine" className="inline-flex min-h-11 items-center font-semibold">Go to My ads and leads</Link>
             </div>

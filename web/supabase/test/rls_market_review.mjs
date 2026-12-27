@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { asOwner, check, finish, mustFail } from "./harness/rls-harness.mjs";
 import { bid, lot } from "./harness/wave4-helpers.mjs";
-import { ad, assert, block, call, deal, family, find, lines, member, no, nope, offer, one, product, q, row, run, service, shop, staff, told } from "./harness/market-helpers.mjs";
+import { ad, assert, block, call, deal, family, find, lines, member, no, nope, offer, one, product, q, row, run, service, shop, staff, takeDown, told } from "./harness/market-helpers.mjs";
 
 const QUIET = "Your parent has this message";
 const SECRET = "Meet me behind the barn";
@@ -169,7 +169,7 @@ await check("online sales: a child's ad, a hidden ad and a child's sale are refu
   await run(parent, "listing_parent_answer", waiting, true);
   await system(waiting, /HG_ADULTS_ONLY/);
   const hidden = await ad(host);
-  await q("update horsegpt.listings set hidden_at = now() where id = $1", [hidden]);
+  await q("update horsegpt.listings set held_at = now() where id = $1", [hidden]);
   await system(hidden, /HG_AD_DOWN/);
   await no(teen, /HG_ADULTS_ONLY|row-level security/, "insert into horsegpt.auctions (title, starts_at, ends_at, status) values ('Teen sale', now(), now() + interval '1 day', 'live')");
 });
@@ -177,7 +177,7 @@ await check("online sales: a lot whose ad went bad takes no bid and opens no dea
   const w = await lot(await member());
   const bidder = await member();
   await bid(bidder, w.lot, 100000);
-  await q("update horsegpt.listings set hidden_at = now() where id = $1", [w.listing]);
+  await takeDown(w.listing);
   await nope(await member(), /HG_/, "place_bid", w.lot, 200000, null);
   await q("select set_config('horsegpt.allow_auction_system', 'on', true)");
   await q("update horsegpt.auction_lots set ends_at = now() - interval '1 second' where id = $1", [w.lot]);
@@ -243,7 +243,7 @@ await check("a horse's records open only with the ad", async () => {
   await q("update horsegpt.listings set animal_id = $2, share_records = true where id = $1", [listing, horse.id]);
   const records = async (who) => (await call(who, "select * from horsegpt.listing_shared_records($1)", [listing])).length;
   assert((await records(viewer)) === 1, "an open ad shows them");
-  for (const set of ["hidden_at = now()", "audience = 'followers'", "parent_ok = 'waiting'"]) {
+  for (const set of ["held_at = now()", "audience = 'followers'", "parent_ok = 'waiting'"]) {
     await q("savepoint s");
     await q(`update horsegpt.listings set ${set} where id = $1`, [listing]);
     assert((await records(viewer)) === 0, `shown with ${set}`);

@@ -49,5 +49,9 @@ await check("a page helper's shop photo opens for buyers", async () => {
   const viewer = await member();
   const open = async (name) => (await call(viewer, "select horsegpt.listing_photo_visible($1) ok", [name]))[0].ok;
   assert((await open(path)) && !(await open(`${owner}/${randomUUID()}.jpg`)), "photo doors");
+  const save = (photos) => [s, p.id, { title: "Sample halter", status: "live", photos, variants: [{ id: p.size, price_cents: 2500, stock: 5 }] }];
+  await run(owner, "shop_product_save", ...save([{ path }]));
+  assert((await row("shop_products", p.id)).photos[0].path === path, "the owner can save the product again");
+  await nope(owner, /HG_LISTING_PHOTO/, "shop_product_save", ...save([{ path }, { path: `${viewer}/${randomUUID()}.jpg` }]));
 });
 await finish();
