@@ -12,3 +12,5 @@ export { SetupPage } from "./components/setup-page";
 export { MyStorePage } from "./components/my-store-page";
 export { StoreMembers } from "./components/store-members";
 export { LowFeed } from "./components/low-feed";
+export { feedOrder, type FeedOrder } from "./services/feed-order";
+export { sendFeedOrder } from "./services/send-feed-order";

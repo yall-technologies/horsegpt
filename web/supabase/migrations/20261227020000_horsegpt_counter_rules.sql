@@ -1,4 +1,4 @@
--- Every number, list, set of words and switch CounterTop (the feed and tack store) goes by, as Admin settings at their starting values. Adds rows only.
+-- Every number, list, set of words and switch CounterTop (the feed and tack store) goes by, as Admin settings at their starting values, and its one AI tool, switched off. Adds rows only.
 -- Undo: supabase/undo/UNDO_20261227020000_horsegpt_counter_rules.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('store_terms_days', '30'::jsonb, false, false, 'How many days a house account has to pay a statement, unless the store or the account says otherwise.', 'integer', 0, 120, null, false, 'Days to pay a statement', 'CounterTop', 'days'),
@@ -29,3 +29,10 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('store_members_shown', true, false, 'A store''s page lists the members who picked it. Each member can leave themselves out.'),
   ('store_timer', false, false, 'Tells a store when its statement day comes, reminds members of repeat orders, and sends the ones they set to send themselves. Off, people do it by hand.')
 on conflict (key) do nothing;
+
+-- The AI's one tool here: an order for feed running low, sent only when the member taps Confirm. It starts off, so the AI is sent what it is sent today.
+insert into horsegpt.ai_tool_registry (tool_key, app_id, risk_tier, enabled, hot_path, description, always_on, ai_tools, words, pages) values
+  ('reorder_feed_from_store', 'feed-tack-store', 'high_risk_write', false, false,
+   'Order the feed and supplies running low from the member''s own store, up to a most they name, after they tap Confirm',
+   false, '{reorder_feed}', '{reorder,order more,running low,feed store,pienso,tienda,pedir}', '{/barn/stock,/my-store}')
+on conflict (tool_key) do nothing;

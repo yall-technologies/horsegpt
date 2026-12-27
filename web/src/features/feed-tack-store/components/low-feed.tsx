@@ -5,7 +5,7 @@ import { MoreBox } from "@core/ui/more-box";
 import { iAmUnder18 } from "@features/marketplace/server";
 import { barnLinks, myAccount, pickedStore } from "../data/mine";
 import { sizes, zones } from "../data/store";
-import { lowItems, type LowItem } from "../domain/low-stock";
+import { lowItems, readyLines, type LowItem } from "../domain/low-stock";
 import { CARD, linkClass, NotLoaded, Part } from "./counter-frame";
 import { LinkForm, LowOrder } from "./low-order";
 
@@ -19,14 +19,7 @@ export async function LowFeed({ items }: { items: LowItem[] }) {
   const [links, goods, areas, { account }, minor, deliver] = await Promise.all([barnLinks(), sizes(store.id), zones(store.id), myAccount(store.id), iAmUnder18(), readLiveFlag("store_deliveries")]);
   if (links.failed || goods.failed || areas.failed) return <NotLoaded what="What your store sells" />;
   const sold = new Map(goods.rows.map((s) => [s.variant, s])), tied = new Map(links.rows.map((l) => [l.item_id, l]));
-  const ready = new Map<string, { variant: string; qty: number; title: string; item: string }>();
-  for (const i of low) {
-    const l = tied.get(i.id), s = l && sold.get(l.variant_id);
-    if (!l || !s) continue;
-    const had = ready.get(s.variant);
-    ready.set(s.variant, { variant: s.variant, title: s.title, qty: (had?.qty ?? 0) + l.qty, item: had ? `${had.item}, ${i.name}` : i.name });
-  }
-  const lines = [...ready.values()], loose = low.filter((i) => !sold.has(tied.get(i.id)?.variant_id ?? "")).length;
+  const { lines, loose } = readyLines(low, links.rows, goods.rows);
   return (
     <div className="my-4 grid gap-3">
       <Part id="store" title="From my store" sub={<Link href="/my-store" className={linkClass} data-no-translate>{store.name}</Link>}>

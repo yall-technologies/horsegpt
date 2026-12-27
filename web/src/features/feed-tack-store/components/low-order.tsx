@@ -8,13 +8,13 @@ import { orderFeed } from "../actions/order-feed";
 import { priceLines } from "../actions/price-lines";
 import { FIELD, QTY_MAX } from "../config/limits";
 import { tidyLines, type Area } from "../domain/lines";
+import type { ReadyLine } from "../domain/low-stock";
 import type { Quote, Size } from "../domain/types";
 
-export type LowLine = { variant: string; qty: number; title: string; item: string };
 type Priced = { of: string; quote: Quote | null; problem: string | null };
 
 /** What is running low, ready to send to the member's store. Nothing goes until they tap. */
-export function LowOrder({ shop, lines, areas, pickup, account }: { shop: string; lines: LowLine[]; areas: Area[]; pickup: boolean; account: boolean }) {
+export function LowOrder({ shop, lines, areas, pickup, account }: { shop: string; lines: ReadyLine[]; areas: Area[]; pickup: boolean; account: boolean }) {
   const [many, setMany] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((l) => [l.variant, String(l.qty)])));
   const [zone, setZone] = useState(pickup ? "" : areas[0]?.id ?? ""), [priced, setPriced] = useState<Priced | null>(null);
   const wanted = JSON.stringify(tidyLines(lines.map((l) => ({ variant: l.variant, qty: many[l.variant] ?? "0" })))), asked = `${wanted} ${zone}`;

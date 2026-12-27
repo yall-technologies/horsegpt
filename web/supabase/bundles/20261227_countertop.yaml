@@ -5,7 +5,7 @@ branch: claude/project-thread-7qy81p
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227020000_horsegpt_counter_rules.sql
-    does: "Adds CounterTop's ten Admin settings and seven switches. The timer that reminds a store of its statement day and sends repeat orders starts off. Adds rows only."
+    does: "Adds CounterTop's ten Admin settings, seven switches and one AI tool, which starts off. The timer that reminds a store of its statement day and sends repeat orders starts off. Adds rows only."
     undo: undo/UNDO_20261227020000_horsegpt_counter_rules.sql
   - file: migrations/20261227020100_horsegpt_counter_tables.sql
     does: "Thirteen new tables for a store's setup, stock places, house accounts, delivery areas and days, special orders, members, repeat orders and barn stock links, and seven new columns on shop orders."
