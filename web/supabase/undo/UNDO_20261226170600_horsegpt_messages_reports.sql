@@ -3,6 +3,50 @@ drop trigger if exists reports_hide_barn_message on horsegpt.reports;
 drop function if exists horsegpt.hide_reported_barn_message();
 drop function if exists horsegpt.page_update_report(uuid, text, text);
 -- The functions as they were before.
+CREATE OR REPLACE FUNCTION horsegpt.admin_second_look_decide(p_id uuid, p_action text, p_note text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare h horsegpt.hidden_items%rowtype; v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can decide this' using errcode = '42501'; end if;
+  if p_action not in ('restore', 'keep') then raise exception 'Unknown action' using errcode = '22023'; end if;
+  update horsegpt.hidden_items set status = case p_action when 'restore' then 'restored' else 'kept' end, decided_at = now(), decided_by = (select auth.uid()), decision_note = v_note
+   where id = p_id and status = 'asked' returning * into h;
+  if not found then raise exception 'HG_NOT_OPEN: this is already decided' using errcode = '22023'; end if;
+  if p_action = 'restore' then
+    perform set_config('horsegpt.allow_hide', 'on', true);
+    case h.target_kind
+      when 'profile' then update horsegpt.profiles set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'animal' then update horsegpt.animals set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'post' then update horsegpt.posts set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'comment' then update horsegpt.post_comments set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'group_post' then update horsegpt.group_posts set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'meet_profile' then update horsegpt.meet_profiles set hidden_at = null, hidden_by = null where user_id = h.target_id;
+      when 'group' then update horsegpt.groups set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'barn_announcement' then update horsegpt.barn_announcements set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'message' then update horsegpt_lockbox.dm_messages set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'group_message' then update horsegpt_lockbox.group_messages set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'listing' then update horsegpt.listings set hidden_at = null, hidden_by = null where id = h.target_id;
+      when 'member' then
+        update horsegpt.profiles set hidden_at = null, hidden_by = null where owner_id = h.target_id and hidden_at = h.hidden_at;
+        update horsegpt.animals set hidden_at = null, hidden_by = null where owner_id = h.target_id and hidden_at = h.hidden_at;
+        update horsegpt.posts set hidden_at = null, hidden_by = null where author = h.target_id and hidden_at = h.hidden_at;
+        update horsegpt.post_comments set hidden_at = null, hidden_by = null where author = h.target_id and hidden_at = h.hidden_at;
+        update horsegpt.group_posts set hidden_at = null, hidden_by = null where author = h.target_id and hidden_at = h.hidden_at;
+        update horsegpt.meet_profiles set hidden_at = null, hidden_by = null where user_id = h.target_id and hidden_at = h.hidden_at;
+      else raise exception 'Unknown kind of hidden item' using errcode = '22023';
+    end case;
+    perform set_config('horsegpt.allow_hide', 'off', true);
+  end if;
+  insert into horsegpt.audit_log (actor, action, target_kind, target_id, after, reason)
+  values ((select auth.uid()), 'second_look.' || p_action, 'hidden_item', h.id::text, jsonb_build_object('action', p_action, 'report', h.report_id), v_note);
+  perform horsegpt.notify(h.owner, 'safety', 'second_look_done',
+    case p_action when 'restore' then 'We put your ' || horsegpt.reported_words(h.target_kind) || ' back' else 'Your ' || horsegpt.reported_words(h.target_kind) || case h.target_kind when 'member' then ' stay hidden' else ' stays hidden' end end,
+    case when p_action = 'restore' and h.target_kind = 'listing' then 'You were right to ask. Your ad is off the market until you put it up again.' when p_action = 'restore' then 'You were right to ask. Members can see it again.' else 'A person looked at it again and kept the decision.' end, '/safety#hidden', null, 'hidden_item', h.id);
+end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.report_item(p_kind text, p_id uuid, p_reason text, p_note text DEFAULT NULL::text)
  RETURNS text
  LANGUAGE plpgsql
@@ -75,13 +119,14 @@ AS $function$
 begin
   if not horsegpt.is_admin() then raise exception 'Only an admin can read reported items' using errcode = '42501'; end if;
   return query
-    select r.target_kind, coalesce(horsegpt.user_of_link(gm.sender_link), mp.user_id, ba.sender_id),
-           horsegpt.display_name(coalesce(horsegpt.user_of_link(gm.sender_link), mp.user_id, ba.sender_id)),
-           coalesce(gm.body, mp.about, ba.title || E'\n' || ba.body),
-           coalesce(gm.created_at, mp.updated_at, ba.created_at),
-           coalesce(gm.hidden_at, mp.hidden_at, ba.hidden_at) is not null
+    select r.target_kind, coalesce(horsegpt.user_of_link(coalesce(gm.sender_link, k.sender_link)), mp.user_id, ba.sender_id),
+           horsegpt.display_name(coalesce(horsegpt.user_of_link(coalesce(gm.sender_link, k.sender_link)), mp.user_id, ba.sender_id)),
+           coalesce(gm.body, horsegpt._kept_words(k.body), mp.about, ba.title || chr(10) || ba.body),
+           coalesce(gm.created_at, k.created_at, mp.updated_at, ba.created_at),
+           coalesce(gm.hidden_at, k.removed_at, mp.hidden_at, ba.hidden_at) is not null
     from horsegpt.reports r
     left join horsegpt_lockbox.group_messages gm on r.target_kind = 'group_message' and gm.id = r.target_id
+    left join horsegpt_lockbox.msg_removed k on r.target_kind = 'group_message' and k.message_id = r.target_id
     left join horsegpt.meet_profiles mp on r.target_kind = 'meet_profile' and mp.user_id = r.target_id
     left join horsegpt.barn_announcements ba on r.target_kind = 'barn_announcement' and ba.id = r.target_id
     where r.id = p_report and r.target_kind in ('group_message', 'meet_profile', 'barn_announcement');
@@ -98,6 +143,11 @@ begin
     select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.display_name(horsegpt.user_of_link(d.sender_link)),
            d.body, d.attachments, d.created_at, d.hidden_at is not null
     from horsegpt.reports r join horsegpt_lockbox.dm_messages d on d.id = r.target_id
+    where r.id = p_report and r.target_kind = 'message'
+    union all
+    select k.message_id, horsegpt.user_of_link(k.sender_link), horsegpt.display_name(horsegpt.user_of_link(k.sender_link)),
+           horsegpt._kept_words(k.body), k.attachments, k.created_at, true
+    from horsegpt.reports r join horsegpt_lockbox.msg_removed k on k.message_id = r.target_id
     where r.id = p_report and r.target_kind = 'message';
 end $function$;
 drop function if exists horsegpt._msg_told(uuid, text);

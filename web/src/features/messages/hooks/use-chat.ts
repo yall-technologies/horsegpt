@@ -44,6 +44,9 @@ export function useChat({ chat, list: firstList, pulse: firstPulse, canSend: fir
     setList((now) => [...back.filter((m) => !now.some((n) => n.id === m.id)), ...now]);
   }, [ask, list, loading, shown]);
 
+  /** I muted or unmuted someone here: older messages already on the screen follow at once. */
+  const mark = useCallback((sender: string, muted: boolean) => setList((now) => now.map((m) => (m.sender === sender ? { ...m, muted } : m))), []);
+
   useEffect(() => {
     if (still) return;
     const look = () => { if (document.visibilityState === "visible") void refresh(false); };
@@ -52,5 +55,5 @@ export function useChat({ chat, list: firstList, pulse: firstPulse, canSend: fir
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", look); };
   }, [refresh, refreshSeconds, still]);
 
-  return { list, pulse, canSend, more, trouble, loading, refresh, older };
+  return { list, pulse, canSend, more, trouble, loading, refresh, older, mark };
 }

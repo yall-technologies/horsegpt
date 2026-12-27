@@ -50,7 +50,7 @@ begin
            coalesce((select p.name from horsegpt.profiles p where p.id = t.page_id and t.page_link is distinct from v_t) || ' (page), ', '')
              || coalesce((select a.first_name || ' ' || a.last_name from horsegpt_lockbox.dm_members o join horsegpt.accounts a on a.user_id = horsegpt.user_of_link(o.link_id)
                            where o.thread_id = t.id and o.link_id <> v_t limit 1), 'A closed account'),
-           t.last_message_at, (select count(*)::int from horsegpt_lockbox.dm_messages d where d.thread_id = t.id), null::timestamptz
+           t.last_message_at, (select count(*)::int from horsegpt_lockbox.dm_messages d where d.thread_id = t.id) + (select count(*)::int from horsegpt_lockbox.msg_removed r where r.chat = t.id), null::timestamptz
       from horsegpt_lockbox.dm_members m join horsegpt_lockbox.dm_threads t on t.id = m.thread_id where m.link_id = v_t
     union all
     select c.chat, c.kind, coalesce((select g.name from horsegpt.groups g where g.id = c.chat), (select p.name from horsegpt.profiles p where p.id = c.chat),
@@ -58,7 +58,8 @@ begin
       from horsegpt._parent_chats(p_teen) c
       cross join lateral (select max(q.at) as last_at, count(*)::int as messages from (
         select d.created_at as at from horsegpt_lockbox.group_messages d where c.kind = 'group' and d.group_id = c.chat
-        union all select d.created_at from horsegpt.barn_messages d where c.kind = 'barn' and d.barn_id = c.chat and d.to_user_id is null) q where q.at <= c.until) n
+        union all select d.created_at from horsegpt.barn_messages d where c.kind = 'barn' and d.barn_id = c.chat and d.to_user_id is null
+        union all select r.created_at from horsegpt_lockbox.msg_removed r where r.chat = c.chat and (r.to_user is null or r.to_user = p_teen or r.sender_link = v_t)) q where q.at <= c.until) n
      where c.kind in ('group', 'barn')
     order by 4 desc nulls last;
 end $$;
@@ -81,7 +82,7 @@ begin
             union all select d.id, d.sender_link, d.body, '[]'::jsonb, null, d.created_at, d.hidden_at is not null, '[]'::jsonb from horsegpt_lockbox.group_messages d where v_kind = 'group' and d.group_id = p_chat
             union all select d.id, horsegpt._msg_link(d.sender_id), d.body, '[]'::jsonb, null, d.created_at, d.hidden_at is not null, '[]'::jsonb from horsegpt.barn_messages d
              where v_kind = 'barn' and d.barn_id = p_chat and d.to_user_id is null
-            union all select r.message_id, r.sender_link, r.body, r.attachments, null, r.created_at, true, r.earlier from horsegpt_lockbox.msg_removed r
+            union all select r.message_id, r.sender_link, r.body, r.attachments, r.card, r.created_at, true, r.earlier from horsegpt_lockbox.msg_removed r
              where r.chat = p_chat and (r.to_user is null or r.to_user = p_teen or r.sender_link = v_t)) q
       left join horsegpt_lockbox.msg_extras x on x.message_id = q.id
      where q.at < coalesce(p_before, 'infinity'::timestamptz) and (q.at <= v_until or v_until = 'infinity')
@@ -142,14 +143,14 @@ begin
       select 'comment_received', c.created_at, c.post_id, left(horsegpt.safe_name(c.author) || ': ' || c.body, 500)
         from horsegpt.post_comments c join horsegpt.posts p on p.id = c.post_id where p.author = p_teen and c.author <> p_teen and c.hidden_at is null
       union all
-      select 'group_message', g.created_at, g.group_id, left(coalesce(g.body, ''), 500)
-        from horsegpt_lockbox.group_messages g where g.sender_link = v_t
+      select 'group_message', g.created_at, g.group_id, left(case when x.deleted_at is null then coalesce(g.body, '') else horsegpt._kept_words(g.body) end, 500)
+        from horsegpt_lockbox.group_messages g left join horsegpt_lockbox.msg_extras x on x.message_id = g.id where g.sender_link = v_t
       union all
       select 'group_message_received', g.created_at, g.group_id,
-             left(horsegpt.safe_name(horsegpt.user_of_link(g.sender_link)) || ': ' || coalesce(g.body, ''), 500)
-        from horsegpt_lockbox.group_messages g
+             left(horsegpt.safe_name(horsegpt.user_of_link(g.sender_link)) || ': ' || case when x.deleted_at is null then coalesce(g.body, '') else horsegpt._kept_words(g.body) end, 500)
+        from horsegpt_lockbox.group_messages g left join horsegpt_lockbox.msg_extras x on x.message_id = g.id
         join chats gm on gm.chat = g.group_id and gm.kind = 'group' and g.created_at <= gm.until
-       where g.sender_link <> v_t and g.hidden_at is null
+       where g.sender_link <> v_t and (g.hidden_at is null or x.deleted_at is not null)
       union all
       select case when p.author = p_teen then 'group_message' else 'group_message_received' end, p.created_at, p.group_id,
              left(horsegpt.safe_name(p.author) || ': ' || coalesce(p.body, ''), 500)
@@ -166,8 +167,8 @@ begin
         from horsegpt.barn_messages m
        where m.to_user_id is null and (m.sender_id = p_teen or exists (select 1 from chats c where c.chat = m.barn_id and c.kind = 'barn' and m.created_at <= c.until))
       union all
-      select 'direct_message', d.created_at, d.thread_id, left(coalesce(d.body, ''), 500)
-        from horsegpt_lockbox.dm_messages d where d.sender_link = v_t
+      select 'direct_message', d.created_at, d.thread_id, left(case when x.deleted_at is null then coalesce(d.body, '') else horsegpt._kept_words(d.body) end, 500)
+        from horsegpt_lockbox.dm_messages d left join horsegpt_lockbox.msg_extras x on x.message_id = d.id where d.sender_link = v_t
       union all
       select case when b.sender_id = p_teen then 'direct_message' else 'direct_message_received' end, b.created_at, b.thread_id,
              left(horsegpt.safe_name(case when t.member_a = p_teen then t.member_b else t.member_a end) || ': ' || b.body, 500)
@@ -177,6 +178,11 @@ begin
       select case when m.sender_id = p_teen then 'direct_message' else 'direct_message_received' end, m.created_at, m.barn_id,
              left(horsegpt.safe_name(case when m.sender_id = p_teen then m.to_user_id else m.sender_id end) || ': ' || m.body, 500)
         from horsegpt.barn_messages m where m.to_user_id is not null and p_teen in (m.sender_id, m.to_user_id)
+      union all
+      -- What was taken away while the teen was part of it. A private chat shows the other side's messages on its own page.
+      select case when k.place = 'dm' or k.to_user is not null then 'direct_message' else 'group_message' end || case when k.sender_link = v_t then '' else '_received' end, k.created_at, k.chat,
+             left(horsegpt.safe_name(horsegpt.user_of_link(k.sender_link)) || ': ' || horsegpt._kept_words(k.body), 500)
+        from horsegpt_lockbox.msg_removed k where v_t = any (k.minors) and (k.place <> 'dm' or k.sender_link = v_t)
       union all
       select case when p_teen = r.asker_id then 'money_request' else 'money_request_received' end, r.created_at, r.id,
              left(horsegpt.safe_name(case when p_teen = r.asker_id then r.payer_id else r.asker_id end) || ': ' || horsegpt.cash_dollars(r.amount_cents) || coalesce(', ' || r.note, ''), 500)

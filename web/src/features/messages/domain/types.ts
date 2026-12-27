@@ -22,6 +22,8 @@ export type ChatHead = {
 };
 export type ChatMessage = {
   id: string; sender: string; sender_name: string; mine: boolean; body: string | null; attachments: ChatFile[]; card: ChatCard | null; reply: ReplyTo | null;
+  /** Set on the server for the reader alone: they muted the sender, or the words look like a scam (why, in plain words). */
+  muted?: boolean; warn?: string[];
   reactions: ReactionCount[]; votes: Vote[] | null; edited_at: string | null; pinned: boolean; saved: boolean; automatic: boolean; hidden: boolean; for_me: boolean; created_at: string;
 };
 export type ChatPerson = { user_id: string; name: string; role: string; is_me: boolean; can_message: boolean; read_at: string | null; handle: string | null };
@@ -42,7 +44,7 @@ export type SendExtra = { client: string; reply_to?: string; attachments?: ChatF
 /** Admin's numbers and switches, read on the server and handed to the screen. */
 export type ChatRules = {
   length: number; files: number; fileMb: number; voiceSeconds: number; shown: number; refreshSeconds: number; editMinutes: number; pollChoices: number; laterDays: number; careDays: number;
-  voice: boolean; polls: boolean; later: boolean;
+  voice: boolean; polls: boolean; later: boolean; mute: boolean;
 };
 export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: string };
 export type SavedMessage = { id: string; chat: string; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };

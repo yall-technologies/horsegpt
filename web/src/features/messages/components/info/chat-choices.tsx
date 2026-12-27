@@ -10,7 +10,7 @@ import { Nickname } from "./nickname";
 
 const AWAY: readonly ChatChoice[] = ["archived", "cleared", "unread"];
 
-export function ChatChoices({ head }: { head: ChatHead }) {
+export function ChatChoices({ head, canMute }: { head: ChatHead; canMute: boolean }) {
   const router = useRouter();
   const [busy, run] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function ChatChoices({ head }: { head: ChatHead }) {
               <div className="field"><label htmlFor="alerts">Alert me about</label>
                 <select id="alerts" defaultValue={head.alerts} disabled={busy} onChange={(e) => set("alerts", e.target.value)} className="input"><option value="all">Every message</option><option value="mentions">Only messages that name me</option><option value="none">Nothing</option></select></div>
             ) : null}
-            <div className="flex flex-wrap gap-2">{MUTE_CHOICES.map((m) => <Button key={m.value} size="sm" disabled={busy} onClick={() => set("muted", m.value)}>{m.label}</Button>)}</div>
+            {canMute ? <div className="flex flex-wrap gap-2">{MUTE_CHOICES.map((m) => <Button key={m.value} size="sm" disabled={busy} onClick={() => set("muted", m.value)}>{m.label}</Button>)}</div> : null}
           </>
         )}
       </div>

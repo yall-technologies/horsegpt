@@ -1,5 +1,6 @@
 "use client";
 import { Icon, cx } from "@core/ui";
+import { ScamWarning } from "@features/trust-safety";
 import { ICON } from "../../config/ui";
 import type { ChatMessage } from "../../domain/types";
 import { usePress } from "../../hooks/use-press";
@@ -34,6 +35,7 @@ export function Bubble({ m, named, last, read, onOpen, onReply, refresh }: Props
         <button type="button" onClick={onOpen} aria-label="Message options" className="grid h-11 w-9 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-soft hover:text-ink md:opacity-0 md:focus-visible:opacity-100 md:group-hover/m:opacity-100"><Icon name="more" size={ICON.normal} /></button>
         <button type="button" onClick={onReply} className="hidden h-11 shrink-0 rounded-[10px] px-2 text-[14px] font-semibold text-muted hover:bg-soft hover:text-ink md:opacity-0 md:focus-visible:opacity-100 md:group-hover/m:inline-block md:group-hover/m:opacity-100">Reply</button>
       </div>
+      <ScamWarning why={m.warn} />
       <Reactions m={m} refresh={refresh} />
       {last || notes.length ? <p className="flex flex-wrap gap-x-2 px-1 text-[13px] text-muted"><LocalTime iso={m.created_at} />{notes.map((n) => <span key={String(n)}>{n}</span>)}</p> : null}
     </div>

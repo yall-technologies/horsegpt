@@ -80,20 +80,8 @@ create table if not exists horsegpt_lockbox.msg_saved (
   unique (link_id, message_id)
 );
 
--- A deleted barn message with its earlier words, kept only for a linked parent of someone under 18 on the team, or for staff after a report.
-create table if not exists horsegpt_lockbox.msg_removed (
-  message_id uuid primary key,
-  chat uuid not null,
-  sender_link uuid not null references horsegpt_lockbox.links (link_id) on delete cascade,
-  body text not null,
-  attachments jsonb not null default '[]'::jsonb,
-  earlier jsonb not null default '[]'::jsonb,
-  to_user uuid,
-  created_at timestamptz not null,
-  removed_at timestamptz not null default now()
-);
-create index if not exists msg_removed_chat_idx on horsegpt_lockbox.msg_removed (chat, created_at desc);
-create index if not exists msg_removed_sender_idx on horsegpt_lockbox.msg_removed (sender_link);
+-- The kept copy of a deleted message (20261225139908) also holds what it said before it was changed.
+alter table horsegpt_lockbox.msg_removed add column if not exists earlier jsonb not null default '[]'::jsonb;
 
 create table if not exists horsegpt_lockbox.msg_later (
   id uuid primary key default gen_random_uuid(),
@@ -201,8 +189,6 @@ alter table horsegpt_lockbox.msg_edits enable row level security;
 alter table horsegpt_lockbox.msg_edits force row level security;
 alter table horsegpt_lockbox.msg_saved enable row level security;
 alter table horsegpt_lockbox.msg_saved force row level security;
-alter table horsegpt_lockbox.msg_removed enable row level security;
-alter table horsegpt_lockbox.msg_removed force row level security;
 alter table horsegpt_lockbox.msg_later enable row level security;
 alter table horsegpt_lockbox.msg_later force row level security;
 alter table horsegpt_lockbox.msg_votes enable row level security;
@@ -224,7 +210,6 @@ revoke all on horsegpt_lockbox.msg_state,
   horsegpt_lockbox.msg_reactions,
   horsegpt_lockbox.msg_edits,
   horsegpt_lockbox.msg_saved,
-  horsegpt_lockbox.msg_removed,
   horsegpt_lockbox.msg_later,
   horsegpt_lockbox.msg_votes,
   horsegpt_lockbox.msg_prefs,

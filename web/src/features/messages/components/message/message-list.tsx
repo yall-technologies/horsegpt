@@ -1,6 +1,7 @@
 "use client";
 import { Fragment } from "react";
 import { useHydrated } from "@core/ui/use-hydrated";
+import { MutedFold } from "@features/trust-safety";
 import type { ChatHead, ChatMessage, ChatRules } from "../../domain/types";
 import { layOut } from "../../domain/lay-out";
 import { LocalTime } from "../parts/local-time";
@@ -27,7 +28,7 @@ export function MessageList({ list, head, newSince, readAt, rules, editing, onOp
           {m.id === fresh && m.id !== list[0]?.id ? <li className={LINE}>New</li> : null}
           <li id={`m-${m.id}`} className={`flex scroll-mt-24 ${m.mine ? "justify-end" : "justify-start"} ${last ? "mb-2" : ""}`}>
             {editing === m.id ? <EditBox m={m} max={rules.length} onDone={onEdited} />
-              : <Bubble m={m} named={many && first && !m.mine} last={last} read={read === m.id} onOpen={() => onOpen(m.id)} onReply={() => onReply(m)} refresh={refresh} />}
+              : <MutedFold on={many && Boolean(m.muted)} name={m.sender_name}><Bubble m={m} named={many && first && !m.mine} last={last} read={read === m.id} onOpen={() => onOpen(m.id)} onReply={() => onReply(m)} refresh={refresh} /></MutedFold>}
           </li>
         </Fragment>
       ))}

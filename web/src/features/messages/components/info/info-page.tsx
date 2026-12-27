@@ -34,7 +34,7 @@ export async function ChatInfoPage({ params }: { params: Promise<{ id: string }>
         <div className="flex items-center gap-3"><Face title={head.title} kind={head.kind} photo={head.photo} size={AVATAR.row} /><PageHeader title={head.title} /></div>
         {about ? <ButtonLink href={about} size="sm">{ABOUT[head.kind]}</ButtonLink> : null}
       </div>
-      <ChatChoices head={head} />
+      <ChatChoices head={head} canMute={rules.mute} />
       {two ? null : <PeopleList people={people} />}
       <section aria-labelledby="files" className="grid gap-2">
         <h2 id="files" className="text-[19px]">Photos and files</h2>

@@ -1,7 +1,40 @@
 -- Undo: take these Messages functions away. Put the older code back first. No saved message changes.
-drop trigger if exists barn_messages_keep on horsegpt.barn_messages;
+create or replace trigger barn_messages_keep before delete on horsegpt.barn_messages for each row execute function horsegpt.keep_removed_message('barn');
 drop function if exists horsegpt.keep_removed_barn_message();
 -- The functions as they were before.
+CREATE OR REPLACE FUNCTION horsegpt.keep_group_messages()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_team uuid[] := horsegpt._kept_for('group', old.id, '{}');
+begin
+  insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, place, minors, by_sender, created_at)
+  select d.id, d.group_id, d.sender_link, d.body, 'group', v_team || horsegpt._kept_for(null, null, array[d.sender_link]), coalesce((select auth.uid()) = l.user_id, false), d.created_at
+    from horsegpt_lockbox.group_messages d join horsegpt_lockbox.links l on l.link_id = d.sender_link
+   where d.group_id = old.id and (v_team || horsegpt._kept_for(null, null, array[d.sender_link]) <> '{}' or d.hidden_at is not null
+     or exists (select 1 from horsegpt.reports r where r.target_id = d.id and r.target_kind = 'group_message' and r.status = 'open'))
+  on conflict do nothing;
+  return old;
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.keep_barn_messages()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_team uuid[] := horsegpt._kept_for('barn', old.id, '{}');
+begin
+  insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, to_user, place, minors, by_sender, created_at)
+  select q.id, old.id, q.link_id, q.body, q.to_user_id, 'barn', q.minors, coalesce((select auth.uid()) = q.sender_id, false), q.created_at from (
+    select b.*, l.link_id, case when b.to_user_id is null then v_team else '{}' end
+             || horsegpt._kept_for(null, null, array[l.link_id, (select t.link_id from horsegpt_lockbox.links t where t.user_id = b.to_user_id)]) as minors
+      from horsegpt.barn_messages b join horsegpt_lockbox.links l on l.user_id = b.sender_id where b.barn_id = old.id) q
+   where q.minors <> '{}'
+  on conflict do nothing;
+  return old;
+end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.barn_message_send(p_barn uuid, p_body text, p_to uuid DEFAULT NULL::uuid, p_animal uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -129,6 +162,8 @@ drop function if exists horsegpt.msg_close_poll(uuid);
 drop function if exists horsegpt.msg_vote(uuid, int, boolean);
 drop function if exists horsegpt.msg_mark(uuid, text, boolean);
 drop function if exists horsegpt.msg_delete(uuid);
+drop function if exists horsegpt._kept_extras(uuid);
+drop function if exists horsegpt._kept_left(uuid, timestamptz);
 drop function if exists horsegpt.msg_edit(uuid, text);
 drop function if exists horsegpt.msg_react(uuid, text);
 drop function if exists horsegpt.msg_send(uuid, text, jsonb);

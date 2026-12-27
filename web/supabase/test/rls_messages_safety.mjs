@@ -197,7 +197,7 @@ await check("a barn message can be reported; staff read it, hide it for the team
   assert((await list(c, barn)).length === 0 && (await rows(c, `select id from horsegpt.barn_messages where id = $1`, [id])).length === 0, "the team still sees it");
   assert((await list(a, barn))[0].hidden, "the sender doesn't see it is hidden");
   await rows(a, `delete from horsegpt.barn_messages where id = $1`, [id]);
-  assert((await rows(admin, READ, [report]))[0].body === "bad words", "the words are gone for staff");
+  assert((await rows(admin, READ, [report]))[0].body === "(deleted) bad words", "the words are gone for staff");
 });
 
 await check("a page's update can be reported with its words, also a second one, and only by someone who sees it", async () => {

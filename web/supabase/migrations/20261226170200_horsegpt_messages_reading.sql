@@ -30,10 +30,26 @@ language sql stable security definer set search_path = '' as $$
    where t.id = p_thread and o.uid is not null and horsegpt.is_member();
 $$;
 
--- Does this chat stay quiet for this member? 'all', 'mentions' or 'none'.
+-- Did this member mute the chat? Until a time (kept with the chat), or for good (kept with the muted groups and chats of the safety page).
+create or replace function horsegpt._msg_muted_until(p_user uuid, p_chat uuid) returns timestamptz language sql stable security definer set search_path = '' as $$
+  select case when horsegpt.starter_switch_on('mute_everywhere') then
+    case when exists (select 1 from horsegpt.muted_places m where m.muter = p_user and m.target_id = p_chat) then 'infinity'::timestamptz
+         else (select s.muted_until from horsegpt_lockbox.msg_state s where s.chat = p_chat and s.link_id = horsegpt._msg_link(p_user) and s.muted_until > now()) end end;
+$$;
+
+-- Does this chat stay quiet for this member? 'all', 'mentions', 'none' or 'muted'.
 create or replace function horsegpt._msg_alerts(p_user uuid, p_chat uuid) returns text language sql stable security definer set search_path = '' as $$
-  select coalesce((select case when s.muted_until > now() then case s.alerts when 'none' then 'none' else 'muted' end else s.alerts end
-    from horsegpt_lockbox.msg_state s where s.chat = p_chat and s.link_id = horsegpt._msg_link(p_user)), 'all');
+  select case when a.alerts <> 'none' and horsegpt._msg_muted_until(p_user, p_chat) is not null then 'muted' else a.alerts end
+    from (select coalesce((select s.alerts from horsegpt_lockbox.msg_state s where s.chat = p_chat and s.link_id = horsegpt._msg_link(p_user)), 'all') as alerts) a;
+$$;
+
+-- A group muted on its own page is quiet in Messages too: its chat has the group's id.
+create or replace function horsegpt.muted_place(p_user uuid, p_ref_kind text, p_ref_id uuid) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select horsegpt.starter_switch_on('mute_everywhere') and exists (select 1 from horsegpt.muted_places m where m.muter = p_user
+    and ((p_ref_kind = 'thread' and m.target_id = p_ref_id)
+      or (p_ref_kind = 'group_post' and m.target_kind = 'group'
+          and m.target_id = (select p.group_id from horsegpt.group_posts p where p.id = p_ref_id))));
 $$;
 
 create or replace function horsegpt._msg_last_read(p_chat uuid, p_kind text) returns timestamptz language sql stable security definer set search_path = '' as $$
@@ -115,7 +131,7 @@ returns table (chat uuid, kind text, title text, other_id uuid, link text, photo
 language sql stable security definer set search_path = '' as $$
   select c.chat, c.kind, c.title, c.other_id, c.link, c.photo, c.page_id, case when c.kind = 'page' then (select p.name from horsegpt.profiles p where p.id = c.page_id) end,
          c.my_page, horsegpt._msg_may((select auth.uid()), c.chat), c.state,
-         (select count(*)::int from horsegpt._msg_people(c.chat)), s.nickname, horsegpt._msg_alerts((select auth.uid()), c.chat), s.muted_until,
+         (select count(*)::int from horsegpt._msg_people(c.chat)), s.nickname, horsegpt._msg_alerts((select auth.uid()), c.chat), horsegpt._msg_muted_until((select auth.uid()), c.chat),
          s.pinned_at is not null, s.archived_at is not null,
          case when c.other_id is not null and horsegpt._msg_shows('receipts', (select auth.uid()), c.other_id) then
            (select m.last_read_at from horsegpt_lockbox.dm_members m where m.thread_id = c.chat and m.link_id = horsegpt._msg_link(c.other_id)) end,
@@ -293,5 +309,55 @@ AS $function$
 $function$;
 
 -- Who may call them
-revoke all on function horsegpt._msg_shows(text, uuid, uuid), horsegpt._msg_covers(text, uuid, uuid), horsegpt._msg_alerts(uuid, uuid), horsegpt._msg_last_read(uuid, text), horsegpt._msg_mine(), horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() from public, anon, authenticated;
+revoke all on function horsegpt._msg_shows(text, uuid, uuid), horsegpt._msg_covers(text, uuid, uuid), horsegpt._msg_alerts(uuid, uuid), horsegpt._msg_muted_until(uuid, uuid), horsegpt._msg_last_read(uuid, text), horsegpt._msg_mine(), horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() from public, anon, authenticated;
 grant execute on function horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() to authenticated;
+
+-- The safety page's list of what I muted. A chat with a page carries the page's name, never the name of the person who answers for it.
+CREATE OR REPLACE FUNCTION horsegpt.social_my_mutes()
+ RETURNS TABLE(target_kind text, target_id uuid, name text, member_no bigint, slug text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select m.target_kind, m.target_id,
+         case m.target_kind when 'member' then coalesce(horsegpt.display_name(m.target_id), 'A member')
+              when 'group' then coalesce((select g.name from horsegpt.groups g where g.id = m.target_id and horsegpt.group_visible(g.id)), 'A group')
+              when 'chat' then coalesce('Chat with ' || coalesce((select c.title from horsegpt._msg_mine() c where c.chat = m.target_id),
+                case when not exists (select 1 from horsegpt_lockbox.dm_threads t where t.id = m.target_id and (t.page_id is not null or t.page_link is not null))
+                     then horsegpt.display_name(horsegpt.chat_other(m.target_id)) end), 'A private chat')
+              else coalesce((select p.name from horsegpt.profiles p where p.id = m.target_id and horsegpt.social_page_visible(p.id)), 'A page') end,
+         case when m.target_kind = 'member' then horsegpt.member_no_of(m.target_id) end,
+         case m.target_kind
+              when 'profile' then (select p.slug from horsegpt.profiles p where p.id = m.target_id and horsegpt.social_page_visible(p.id))
+              when 'group' then (select g.slug from horsegpt.groups g where g.id = m.target_id and horsegpt.group_visible(g.id)) end,
+         m.created_at
+  from (select x.muter, x.target_kind, x.target_id, x.created_at from horsegpt.mutes x
+        union all select y.muter, y.target_kind, y.target_id, y.created_at from horsegpt.muted_places y) m
+  where m.muter = (select auth.uid()) and horsegpt.is_member()
+  order by m.created_at desc limit horsegpt.setting_int('mute_list_rows');
+$function$;
+
+-- The scam check also reads the words on a card: a poll's question and choices, a place, a shared page.
+create or replace function horsegpt._msg_card_words(p_card jsonb) returns text language sql immutable set search_path = '' as $$
+  select string_agg(v #>> '{}', chr(10)) from jsonb_path_query(coalesce(p_card, '{}'::jsonb), 'strict $.** ? (@.type() == "string")') v;
+$$;
+create or replace function horsegpt.chat_warnings(p_chat uuid) returns table (message_id uuid, why text[]) language plpgsql stable security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_link uuid := horsegpt_lockbox.my_link(); v_other uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if exists (select 1 from horsegpt_lockbox.dm_members m where m.thread_id = p_chat and m.link_id = v_link) then
+    v_other := horsegpt.dm_other(p_chat);
+    if horsegpt.blocked_by_me(v_other) then return; end if;
+    return query select q.id, q.found from (select d.id, horsegpt.scam_reasons(concat_ws(chr(10), d.body, horsegpt._msg_card_words(coalesce(x.card, d.card)))) found
+      from horsegpt_lockbox.dm_messages d left join horsegpt_lockbox.msg_extras x on x.message_id = d.id
+      where d.thread_id = p_chat and d.sender_link <> v_link and d.hidden_at is null order by d.created_at desc limit horsegpt.setting_int('scam_chat_messages')) q where cardinality(q.found) > 0;
+  else
+    select case when b.member_a = v_me then b.member_b else b.member_a end into v_other from horsegpt.barnline_threads b where b.id = p_chat and v_me in (b.member_a, b.member_b);
+    if v_other is null then return; end if;
+    return query select q.id, q.found from (select b.id, horsegpt.scam_reasons(b.body) found from horsegpt.barnline_messages b
+      where b.thread_id = p_chat and b.sender_id <> v_me order by b.created_at desc limit horsegpt.setting_int('scam_chat_messages')) q where cardinality(q.found) > 0;
+  end if;
+  return query select null::uuid, array[w.why] from horsegpt.accounts a, lateral (select horsegpt.scam_sign_why('copied name') why) w
+    where a.user_id = v_other and w.why is not null and horsegpt.copies_verified_name(a.first_name || ' ' || a.last_name, v_other);
+end $$;
+revoke all on function horsegpt._msg_card_words(jsonb) from public, anon, authenticated;

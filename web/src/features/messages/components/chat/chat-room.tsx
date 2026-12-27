@@ -59,7 +59,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
           : <Composer head={head} me={me} rules={rules} people={people} replies={replies} replyTo={replyTo} onNoReply={() => setReplyTo(null)} onSend={send} />}
       </div>
       <MessageMenu m={open} head={head} rules={rules} canWrite={!closed} onClose={() => setPicked(null)} onReply={setReplyTo}
-        onEdit={(id) => { setPicked(null); setEditing(id); }} refresh={chat.refresh} />
+        onEdit={(id) => { setPicked(null); setEditing(id); }} onMuted={chat.mark} refresh={chat.refresh} />
     </div>
   );
 }

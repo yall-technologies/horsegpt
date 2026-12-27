@@ -9,6 +9,7 @@ import { useBrowserValue } from "@core/ui/use-browser-value";
 import { REACTIONS } from "../../config/reactions";
 import { ICON, MINUTE_MS } from "../../config/ui";
 import { deleteMessage } from "../../actions/delete-message";
+import { mutePerson } from "../../actions/mute-person";
 import { markMessage } from "../../actions/mark-message";
 import { reactTo } from "../../actions/react-to";
 import type { ChatHead, ChatMessage, ChatRules, Result } from "../../domain/types";
@@ -17,7 +18,7 @@ import { MenuLine } from "../parts/menu-line";
 import { OldWords } from "./old-words";
 
 type Props = {
-  m: ChatMessage | null; head: ChatHead; rules: ChatRules; canWrite: boolean; onClose: () => void; onReply: (m: ChatMessage) => void; onEdit: (id: string) => void; refresh: () => Promise<void>;
+  m: ChatMessage | null; head: ChatHead; rules: ChatRules; canWrite: boolean; onClose: () => void; onReply: (m: ChatMessage) => void; onEdit: (id: string) => void; onMuted: (sender: string, on: boolean) => void; refresh: () => Promise<void>;
 };
 
 /** Everything one message can do. Opens from its button, or by holding the message on a phone. */
@@ -25,7 +26,7 @@ export function MessageMenu({ m, onClose, ...rest }: Props) {
   return <Dialog open={Boolean(m)} onClose={onClose} title="Message">{m ? <Choices key={m.id} m={m} onClose={onClose} {...rest} /> : null}</Dialog>;
 }
 
-function Choices({ m, head, rules, canWrite, onClose, onReply, onEdit, refresh }: Omit<Props, "m"> & { m: ChatMessage }) {
+function Choices({ m, head, rules, canWrite, onClose, onReply, onEdit, onMuted, refresh }: Omit<Props, "m"> & { m: ChatMessage }) {
   const [busy, run] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState<"remind" | "old" | "sure" | null>(null);
@@ -52,6 +53,9 @@ function Choices({ m, head, rules, canWrite, onClose, onReply, onEdit, refresh }
       {m.mine || (head.kind === "group" && head.can_manage) ? (more === "sure"
         ? <MenuLine icon="trash" danger onClick={() => act(() => deleteMessage(m.id))}>Tap again to delete it for everyone</MenuLine>
         : <MenuLine icon="trash" danger onClick={() => setMore("sure")}>Delete</MenuLine>) : null}
+      {head.kind === "group" && !m.mine ? (
+        <MenuLine icon={m.muted ? "eye" : "eyeOff"} onClick={() => act(async () => { const r = await mutePerson(m.sender, !m.muted); if (r.ok) onMuted(m.sender, !m.muted); return r; })}>{m.muted ? `Unmute ${m.sender_name}` : `Mute ${m.sender_name}`}</MenuLine>
+      ) : null}
       {m.mine || m.automatic ? null : (
         <div className="mt-2 flex flex-wrap items-start gap-2 border-t border-line pt-3">
           {head.kind === "direct" || head.kind === "page" ? <ReportSheet kind="message" id={m.id} what="this message" compact />

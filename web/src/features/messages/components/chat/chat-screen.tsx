@@ -1,6 +1,8 @@
 import { readLiveFlag } from "@core/policy/live-flag";
 import { memberHandle } from "@/lib/data/handles";
 import { ReportButton } from "@/components/groups/report-button";
+import { ScamWarning } from "@features/trust-safety";
+import { chatWarnings } from "@features/trust-safety/server";
 import type { ChatHead } from "../../domain/types";
 import { listChats } from "../../services/list-chats";
 import { chatMessages } from "../../services/chat-messages";
@@ -20,10 +22,10 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
   const many = head.kind === "group" || head.kind === "barn";
   const jump = at && !Number.isNaN(Date.parse(at)) ? new Date(Date.parse(at) + AFTER_MS).toISOString() : null;
   const rules = await chatRules();
-  const [pulse, messages, side, people, replies, handle, cash] = await Promise.all([
+  const [pulse, messages, side, people, replies, handle, cash, warn] = await Promise.all([
     chatPulse(head.chat), chatMessages(head.chat, { before: jump, limit: rules.shown, cover: head.covers_contacts }), listChats(),
     many ? chatPeople(head.chat) : [], head.my_page && head.page_id ? pageReplies(head.page_id) : [], head.kind === "direct" ? memberHandle(head.other_id) : null,
-    readLiveFlag("app_yalls_cash_wallet"),
+    readLiveFlag("app_yalls_cash_wallet"), chatWarnings(head.chat),
   ]);
   if (!head.blocked && !jump) await rows("msg_read", { p_chat: head.chat });
   return (
@@ -32,6 +34,7 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
       <div className="grid min-w-0">
         <ChatHeader head={head} handle={handle} home={home} cash={cash} />
         {head.kind === "group" ? <div className="justify-self-end pt-1"><ReportButton kind="group" id={head.chat} what="this group" compact /></div> : null}
+        <ScamWarning title="Check who this is" why={warn.person} />
         <ChatRoom key={`${head.chat}${jump ?? ""}`} head={head} me={me} rules={rules} people={people} replies={replies} list={messages.list} failed={messages.state === "error"} pulse={pulse} jumped={Boolean(jump)}
           startAgain={head.page_id && head.title === head.page_name ? <MessagePageButton page={head.page_id} /> : null} />
       </div>

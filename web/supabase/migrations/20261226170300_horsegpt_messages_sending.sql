@@ -257,19 +257,31 @@ begin
   perform horsegpt._msg_touch(o.chat);
 end $$;
 
--- Whoever takes a barn message away, and by whichever door, a copy with its earlier words stays out of sight when someone under 18 is part of it
+-- Children who have left a group or barn chat, but were in it when this was written.
+create or replace function horsegpt._kept_left(p_chat uuid, p_at timestamptz) returns uuid[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(m.minor_link), '{}') from horsegpt_lockbox.minor_chats_left m where m.chat = p_chat and p_at <= m.left_at;
+$$;
+-- The files, card and earlier words that go with a message.
+create or replace function horsegpt._kept_extras(p_id uuid) returns table (files jsonb, card jsonb, earlier jsonb) language sql stable security definer set search_path = '' as $$
+  select coalesce((select x.attachments from horsegpt_lockbox.msg_extras x where x.message_id = p_id), '[]'::jsonb), (select x.card from horsegpt_lockbox.msg_extras x where x.message_id = p_id),
+         coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = p_id), '[]'::jsonb);
+$$;
+
+-- Whoever takes a barn message away, and by whichever door, a copy with its files and earlier words stays out of sight when someone under 18 is part of it
 -- (for the linked parent), when it was reported or hidden (for staff), or when someone other than the sender took it away.
 create or replace function horsegpt.keep_removed_barn_message() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_link uuid := horsegpt._msg_link(old.sender_id); v_minors uuid[];
 begin
-  if pg_trigger_depth() = 1 and horsegpt._msg_link(old.sender_id) is not null
-     and (old.hidden_at is not null or (select auth.uid()) is distinct from old.sender_id or horsegpt.is_minor_account(old.sender_id) or horsegpt.is_minor_account(old.to_user_id)
-       or exists (select 1 from horsegpt.reports r where r.target_id = old.id and r.target_kind = 'group_message' and r.status = 'open')
-       or (old.to_user_id is null and exists (select 1 from horsegpt._msg_people(old.barn_id) as w (id) where horsegpt.is_minor_account(w.id)))
-       or old.to_user_id is null and exists (select 1 from horsegpt_lockbox.minor_chats_left m where m.chat = old.barn_id and old.created_at <= m.left_at)) then
-    insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, earlier, to_user, created_at)
-    values (old.id, old.barn_id, horsegpt._msg_link(old.sender_id), old.body, coalesce((select x.attachments from horsegpt_lockbox.msg_extras x where x.message_id = old.id), '[]'::jsonb),
-            coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = old.id), '[]'::jsonb), old.to_user_id, old.created_at)
-    on conflict do nothing;
+  if pg_trigger_depth() = 1 and v_link is not null then
+    v_minors := horsegpt._kept_for(case when old.to_user_id is null then 'barn' end, old.barn_id, array[v_link, horsegpt._msg_link(old.to_user_id)])
+             || horsegpt._kept_left(case when old.to_user_id is null then old.barn_id end, old.created_at);
+    if v_minors <> '{}' or old.hidden_at is not null or (select auth.uid()) is distinct from old.sender_id
+       or exists (select 1 from horsegpt.reports r where r.target_id = old.id and r.target_kind = 'group_message' and r.status = 'open') then
+      insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, card, earlier, to_user, place, minors, by_sender, created_at)
+      select old.id, old.barn_id, v_link, old.body, k.files, k.card, k.earlier, old.to_user_id, 'barn', v_minors, coalesce((select auth.uid()) = old.sender_id, false), old.created_at
+        from horsegpt._kept_extras(old.id) k
+      on conflict do nothing;
+    end if;
   end if;
   delete from horsegpt_lockbox.msg_extras where message_id = old.id;
   delete from horsegpt_lockbox.msg_edits where message_id = old.id;
@@ -279,6 +291,35 @@ begin
   return old;
 end $$;
 create or replace trigger barn_messages_keep before delete on horsegpt.barn_messages for each row execute function horsegpt.keep_removed_barn_message();
+
+-- A whole group or barn page is deleted: as before, and the copies also know children who left earlier, and a barn's keep files, earlier words and what staff hid or a member reported.
+create or replace function horsegpt.keep_group_messages() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_team uuid[] := horsegpt._kept_for('group', old.id, '{}');
+begin
+  insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, place, minors, by_sender, created_at)
+  select q.id, old.id, q.sender_link, q.body, 'group', q.minors, coalesce((select auth.uid()) = q.user_id, false), q.created_at from (
+    select d.*, l.user_id, v_team || horsegpt._kept_for(null, null, array[d.sender_link]) || horsegpt._kept_left(old.id, d.created_at) as minors
+      from horsegpt_lockbox.group_messages d join horsegpt_lockbox.links l on l.link_id = d.sender_link where d.group_id = old.id) q
+   where q.minors <> '{}' or q.hidden_at is not null
+      or exists (select 1 from horsegpt.reports r where r.target_id = q.id and r.target_kind = 'group_message' and r.status = 'open')
+  on conflict do nothing;
+  return old;
+end $$;
+create or replace function horsegpt.keep_barn_messages() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_team uuid[] := horsegpt._kept_for('barn', old.id, '{}');
+begin
+  insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, card, earlier, to_user, place, minors, by_sender, created_at)
+  select q.id, old.id, q.link_id, q.body, k.files, k.card, k.earlier, q.to_user_id, 'barn', q.minors, coalesce((select auth.uid()) = q.sender_id, false), q.created_at from (
+    select b.*, l.link_id, case when b.to_user_id is null then v_team || horsegpt._kept_left(old.id, b.created_at) else '{}' end
+             || horsegpt._kept_for(null, null, array[l.link_id, horsegpt._msg_link(b.to_user_id)]) as minors
+      from horsegpt.barn_messages b join horsegpt_lockbox.links l on l.user_id = b.sender_id where b.barn_id = old.id) q
+    cross join lateral horsegpt._kept_extras(q.id) k
+   where q.minors <> '{}' or q.hidden_at is not null
+      or exists (select 1 from horsegpt.reports r where r.target_id = q.id and r.target_kind = 'group_message' and r.status = 'open')
+  on conflict do nothing;
+  return old;
+end $$;
+revoke all on function horsegpt._kept_left(uuid, timestamptz), horsegpt._kept_extras(uuid) from public, anon, authenticated;
 
 -- Deleting takes a message away for everyone. A copy stays out of sight only when someone under 18 is in the chat (for the linked parent)
 -- or someone reported it (for staff); otherwise the words are gone for good.
@@ -293,7 +334,8 @@ begin
   end if;
   v_keep := o.reported or o.hidden or not v_mine or horsegpt.is_minor_account(o.sender)
          or exists (select 1 from horsegpt._msg_people(o.chat) as w (id) where horsegpt.is_minor_account(w.id))
-         or exists (select 1 from horsegpt_lockbox.minor_chats_left m where m.chat = o.chat and o.created_at <= m.left_at);
+         or horsegpt._kept_for(case when o.store in ('dm', 'group', 'barn') then o.store end, o.chat, array[o.sender_link]) <> '{}'
+         or horsegpt._kept_left(o.chat, o.created_at) <> '{}';
   if o.store = 'barn' then
     delete from horsegpt.barn_messages where id = p_id;
   elsif v_keep then
@@ -383,6 +425,13 @@ begin
   elsif p_what = 'archived' then update horsegpt_lockbox.msg_state set archived_at = case when v_on then now() end, pinned_at = case when v_on then null else pinned_at end where chat = p_chat and link_id = v_link;
   elsif p_what = 'unread' then update horsegpt_lockbox.msg_state set marked_unread = v_on where chat = p_chat and link_id = v_link;
   elsif p_what = 'muted' then
+    -- For good, a private or page chat goes on the safety page's list of what I muted. Turning alerts back on clears both, and a group muted on its own page.
+    if p_value <> 'off' and not horsegpt.starter_switch_on('mute_everywhere') then raise exception 'HG_OFF: muting is switched off' using errcode = '42501'; end if;
+    delete from horsegpt.muted_places where muter = (select auth.uid()) and target_id = p_chat and (p_value = 'off' or target_kind = 'chat');
+    if p_value = 'forever' and horsegpt.msg_kind(p_chat) in ('direct', 'page') then
+      insert into horsegpt.muted_places (muter, target_kind, target_id) values ((select auth.uid()), 'chat', p_chat) on conflict do nothing;
+      p_value := 'off';
+    end if;
     update horsegpt_lockbox.msg_state set muted_until = case p_value when 'forever' then 'infinity'::timestamptz when 'off' then null
       else case when p_value ~ '^[0-9]{1,4}$' then now() + make_interval(hours => p_value::int) end end where chat = p_chat and link_id = v_link;
   elsif p_what = 'alerts' and p_value in ('all', 'mentions', 'none') then update horsegpt_lockbox.msg_state set alerts = p_value where chat = p_chat and link_id = v_link;
