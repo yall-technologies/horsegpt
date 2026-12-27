@@ -190,7 +190,7 @@ await check("inquiries: buyer and seller only; a DM and a sales lead with a memb
   assert(thread, "dm thread opened");
   assert((await count(`select count(*) n from horsegpt_lockbox.dm_messages where thread_id = $1`, [thread])) === 1, "dm sent");
 });
-await check("reviews need an inquiry on that seller's ad; one per ad; reviewer edits, seller replies once", async () => {
+await check("reviews need a finished deal on that seller's ad; one per ad; reviewer edits, seller replies once", async () => {
   const seller = await member();
   const buyer = await member();
   const stranger = await member();
@@ -200,6 +200,10 @@ await check("reviews need an inquiry on that seller's ad; one per ad; reviewer e
   await as("authenticated", buyer);
   await mustFail(`insert into horsegpt.seller_reviews (seller_id, listing_id, rating) values ($1, $2, 5)`, [seller, id], /row-level security/);
   await db.query(`select horsegpt.listing_contact($1, 'question', 'Still for sale?')`, [id]);
+  await mustFail(`insert into horsegpt.seller_reviews (seller_id, listing_id, rating) values ($1, $2, 5)`, [seller, id], /row-level security/);
+  const deal = (await one(`select horsegpt.market_buy($1, null) as id`, [id])).id;
+  await as("authenticated", seller); await db.query(`select horsegpt.market_deal_step($1, 'got_money')`, [deal]);
+  await as("authenticated", buyer); await db.query(`select horsegpt.market_deal_step($1, 'got_item')`, [deal]);
   const rv = (await one(`insert into horsegpt.seller_reviews (seller_id, listing_id, rating, body) values ($1, $2, 5, 'Honest seller') returning id`,
     [seller, id])).id;
   await mustFail(`insert into horsegpt.seller_reviews (seller_id, listing_id, rating) values ($1, $2, 4)`, [seller, id], /duplicate|unique/);

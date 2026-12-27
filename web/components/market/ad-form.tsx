@@ -3,12 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { saveAdAction, writeAdAction, type AdState } from "@/app/(app)/market/actions";
+import { writeAdAction } from "@/app/(app)/market/actions";
+import { saveAd } from "@features/marketplace";
+
+type AdState = Awaited<ReturnType<typeof saveAd>>;
 import { supabaseBrowser } from "@core/supabase/client";
 import { Photo, Badge, Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { US_STATES } from "@core/config/states";
-import { AD_MAX, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, factsLine, isHorseKind, perMonth, placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind } from "@/lib/market/core";
+import { AD_MAX, FEED_CATEGORY, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, factsLine, isHorseKind, perMonth, placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind } from "@/lib/market/core";
 import { BLANK, shrink, type AdValues, type ExistingPhoto, type NewPhoto } from "./ad-form-core";
 import { DetailFields, HorseFields } from "./ad-form-fields";
 import { withoutLocation } from "@core/photos/strip-location";
@@ -17,9 +20,9 @@ import { HorseOptions } from "@/components/horses/horse-options";
 export type { AdValues, ExistingPhoto } from "./ad-form-core";
 
 
-export function AdForm({ kind, userId, listingId, newId, values, photos, horses, profiles, fromHorse, autoWrite, priceNote }: {
+export function AdForm({ kind, userId, listingId, newId, values, photos, horses, profiles, fromHorse, autoWrite, priceNote, breeds, disciplines }: {
   kind: Kind; userId: string; listingId: string | null; newId: string; values?: Partial<AdValues>; photos?: ExistingPhoto[];
-  horses: { id: string; name: string }[]; profiles: { id: string; name: string }[]; fromHorse?: string | null; autoWrite?: boolean; priceNote?: string | null;
+  horses: { id: string; name: string }[]; profiles: { id: string; name: string }[]; fromHorse?: string | null; autoWrite?: boolean; priceNote?: string | null; breeds?: string[]; disciplines?: string[];
 }) {
   const v = { ...BLANK, ...values };
   const horse = isHorseKind(kind);
@@ -60,7 +63,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
       }
     }
     setSending("Saving the ad…");
-    const r = await saveAdAction(prev, fd);
+    const r = await saveAd(prev, fd);
     setSending(null);
     return r;
   }, null);
@@ -133,7 +136,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
         </div>
       )}
 
-      {!listingId && !["tack", "property", "equipment"].includes(kind) && (
+      {!listingId && !["tack", "property"].includes(kind) && !(kind === "equipment" && v.details.category === FEED_CATEGORY) && (
         <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3.5 py-3 text-[15.5px]">
           <span className="font-semibold">To post this ad you need:</span> at least one photo, the state it is in, and a price (or Call for price). You can save a draft without them.
         </p>
@@ -190,7 +193,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           <TextInput id="ad-title" name="title" defaultValue={v.title} maxLength={120} required aria-invalid={Boolean(err.title)} aria-describedby={err.title ? "ad-title-err" : undefined} />
           {err.title && <p id="ad-title-err" className="font-semibold text-error">{err.title}</p>}
         </Field>
-        {horse && <HorseFields v={v} err={err} yearNow={yearNow} />}
+        {horse && <HorseFields v={v} err={err} yearNow={yearNow} breeds={breeds} disciplines={disciplines} />}
         <DetailFields kind={kind} v={v} />
       </section>
 
