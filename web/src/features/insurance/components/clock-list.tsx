@@ -3,7 +3,7 @@ import { ActButton } from "@features/money";
 import { longDate, timeIn, ymdIn } from "@/lib/care-dates";
 import { agentTellAction } from "../actions/agent-tell-action";
 import { clockCloseAction } from "../actions/clock-close-action";
-import { timeLeft, type Clock } from "../domain/clock";
+import { clockLeft, type Clock } from "../domain/clock";
 import { nameOf, type Choice, type Policy } from "../domain/policy";
 import { CallLine, Own } from "./facts";
 import { ToldForm } from "./told-form";
@@ -12,7 +12,7 @@ const LEFT = { minutes: "minutes left to tell them", hours: "hours left to tell 
 const LATE = { minutes: "minutes past the time to tell them", hours: "hours past the time to tell them", days: "days past the time to tell them" } as const;
 
 function ClockCard({ clock, now, tz, policy, horse, kinds }: { clock: Clock; now: number; tz: string; policy: Policy | undefined; horse: string | null; kinds: Choice[] }) {
-  const left = timeLeft(clock.dueAt, now);
+  const left = clockLeft(clock.dueAt, now);
   return (
     <li className={`grid gap-3 rounded-[16px] border-[1.5px] p-4 ${left.late ? "border-error-line bg-error-soft" : "border-gold-line bg-gold-soft"}`}>
       <div>

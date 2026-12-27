@@ -6,7 +6,7 @@ export const TOLD_KEYS = Object.keys(TOLD_HOW) as ToldHow[];
 export type Clock = { id: string; policyId: string; what: string; startedAt: string; dueAt: string; agentTold: boolean };
 
 /** How long is left, in the unit a person thinks in. Late once the time has passed. */
-export function timeLeft(dueAt: string, now: number): { late: boolean; count: number; unit: "minutes" | "hours" | "days" } {
+export function clockLeft(dueAt: string, now: number): { late: boolean; count: number; unit: "minutes" | "hours" | "days" } {
   const gap = new Date(dueAt).getTime() - now, hours = Math.abs(gap) / HOUR_MS, late = gap <= 0;
   if (hours < 1) return { late, count: Math.max(1, Math.round((hours * HOUR_MS) / 60_000)), unit: "minutes" };
   if (hours < 2 * DAY_HOURS) return { late, count: Math.floor(hours), unit: "hours" };

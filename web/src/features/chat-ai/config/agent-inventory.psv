@@ -252,6 +252,21 @@ money|removeLineAction|Not yet: will need Confirm|
 money|importExpensesAction|Not yet: will save with Undo|
 money|saveReceiptPathAction|Not yet: will save with Undo|
 money|addMileageAction|Not yet: will save with Undo|
+insurance|clockStartAction|YES: saves with Undo (off until its answer test passes)|start_claim_clock
+insurance|policySaveAction|Not yet: will need Confirm|
+insurance|policyDropAction|Not yet: will need Confirm|
+insurance|claimSaveAction|Not yet: will need Confirm|
+insurance|claimDropAction|Not yet: will need Confirm|
+insurance|clockToldAction|Not yet: will need Confirm|
+insurance|clockCloseAction|Not yet: will need Confirm|
+insurance|agentTellAction|Not yet: will need Confirm|
+insurance|packetSaveAction|Not yet: will need Confirm|
+insurance|linkMakeAction|Not yet: will need Confirm|
+insurance|linkStopAction|Not yet: will need Confirm|
+insurance|quoteSendAction|Not yet: will need Confirm|
+insurance|quoteAnswerAction|Not yet: will need Confirm|
+insurance|quoteCloseAction|Not yet: will need Confirm|
+insurance|paperReadAction|Not yet: will need Confirm|
 news|toggleNewsFollow|Not yet: will save with Undo|
 news|addNewsSource|Not yet: will save with Undo|
 news|adminSourceAction|Never|
