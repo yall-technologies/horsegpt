@@ -83,6 +83,25 @@ const EXTRA_TITLES: [string, string][] = [
   ["/wallet", "Cash"],
   ["/barn/team", "Barn team"],
   ["/barn/billing", "Barn billing"],
+  ["/barn/horses", "Care sheets"],
+  ["/barn/turnout", "Turnout"],
+  ["/barn/whiteboard", "Whiteboard"],
+  ["/barn/walk", "Barn walk"],
+  ["/barn/tools", "All barn tools"],
+  ["/barn/find", "Search the barn"],
+  ["/barn/repairs", "Repairs"],
+  ["/barn/machines", "Tools and machines"],
+  ["/barn/orders", "Orders"],
+  ["/barn/fields", "Field work"],
+  ["/barn/locations", "Locations"],
+  ["/barn/emergency", "Emergency sheet"],
+  ["/barn/requests", "Requests"],
+  ["/barn/charges", "Extra charges"],
+  ["/barn/bookings", "Book a time"],
+  ["/barn/reports", "Barn reports"],
+  ["/barn/settings", "Barn settings"],
+  ["/barn/tablet", "Barn tablet"],
+  ["/barn/kids", "Kids' chores"],
   ["/money/bills", "Bills"],
   ["/account", "Your profile"],
   ["/care", "Health and schedule"],
@@ -120,7 +139,6 @@ export function isActive(path: string, href: string) {
 
 export function titleFor(path: string) {
   // Longest match wins, so /event/tickets is "My tickets", not the /event page's title.
-  const hit = NAV.filter((n) => isActive(path, n.href)).sort((a, b) => b.href.length - a.href.length)[0];
-  if (hit) return hit.title ?? hit.label;
-  return EXTRA_TITLES.find(([p]) => isActive(path, p))?.[1] ?? "HorseGPT";
+  const named: [string, string][] = [...NAV.map((n): [string, string] => [n.href, n.title ?? n.label]), ...EXTRA_TITLES];
+  return named.filter(([p]) => isActive(path, p)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? "HorseGPT";
 }

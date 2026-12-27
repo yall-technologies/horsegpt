@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
-import { BarnTabs } from "@/components/barn/barn-tabs";
+import { BarnTop } from "@/components/barn/barn-top";
 import { BlanketPanel } from "@/components/barn/blanket-panel";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { Bar } from "@/components/riding/dialog";
 import { Badge, ButtonLink, Icon, PageHeader } from "@core/ui";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedBoard, lowStock } from "@/lib/data/barn";
+import { barnScope } from "@/lib/data/barn-scope";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
-import { getMyBarn } from "@/lib/data/care";
+import { workBarn } from "@/lib/data/work-barn";
+import { BarnChoice } from "@features/barn-manager/server";
 import { OfflineNotes } from "@features/barnboss/server";
 import { getTz } from "@core/config/tz";
 
@@ -21,14 +23,16 @@ const card = "grid content-start gap-2 rounded-[16px] border border-line bg-card
 export default async function BarnPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [barn, ov, board, low] = await Promise.all([getMyBarn(), roundOverview(today), feedBoard(today), lowStock()]);
+  const scope = await barnScope();
+  const [barn, ov, board, low] = await Promise.all([workBarn(), roundOverview(today, scope), feedBoard(today, scope), lowStock(scope)]);
   const prog = { state: ov.state, rows: ov.today };
   const fed = board.rows.filter((r) => r.ticked).length;
   return (
     <>
       <TzCookie current={tz} />
       <PageHeader title={barn ? `${barn.name}: barn care` : "Barn care"} sub={`${dayTitle(today)}. Rounds, feeding, stalls, stock and tack.`} />
-      <BarnTabs current="home" />
+      <BarnTop current="home" />
+      <BarnChoice />
       <div className="mb-4 max-w-2xl"><QuickLogBox /></div>
       <div className="mb-4 grid gap-4"><MissedAlert missed={ov.missed} /></div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -67,6 +71,9 @@ export default async function BarnPage() {
         <section aria-label="More barn tools" className={card}>
           <h2 className="text-[18px]">More</h2>
           <ul className="grid gap-1 text-[16px]">
+            <li><Link href="/barn/tools">All barn tools</Link></li>
+            <li><Link href="/barn/whiteboard">Whiteboard: who is on and what is left</Link></li>
+            <li><Link href="/barn/repairs">Repairs</Link></li>
             <li><Link href="/barn/places">Stalls, pastures and horse moves</Link></li>
             <li><Link href="/barn/tack">Tack and fit notes</Link></li>
             <li><Link href="/barn/billing">Billing: monthly invoices and online payments</Link></li>
@@ -77,7 +84,7 @@ export default async function BarnPage() {
       </div>
       {ov.lists.length > 0 && <div className="mt-4 max-w-3xl"><WeeklyCard weekly={ov.weekly} /></div>}
       <div className="mt-4 max-w-3xl"><OfflineNotes /></div>
-      <div className="mt-4 max-w-3xl"><BlanketPanel /></div>
+      <div className="mt-4 max-w-3xl"><BlanketPanel scope={scope} /></div>
     </>
   );
 }

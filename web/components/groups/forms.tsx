@@ -11,6 +11,7 @@ import {
 } from "@/lib/groups-core";
 import { Button, Icon, buttonClass } from "@core/ui";
 import { postToGroup } from "@features/social-feed";
+import { AnnounceWhere } from "./announce-where";
 import { GroupFields } from "./group-fields";
 import { HorseOptions } from "@/components/horses/horse-options";
 
@@ -171,7 +172,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
   );
 }
 
-export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string }) {
+export function AnnounceForm({ barns, barn, sites = {} }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string; sites?: Record<string, { key: string; label: string }[]> }) {
   const [s, run, pending] = useActionState<FormState, FormData>(announceAction, {});
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
@@ -180,14 +181,7 @@ export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: 
   }, [s]);
   return (
     <form ref={form} action={run} className="grid gap-4">
-      {barns.length > 1 ? (
-        <div className="field">
-          <label htmlFor={`${id}-barn`}>Barn</label>
-          <select id={`${id}-barn`} name="barn" defaultValue={barn} className="input">
-            {barns.map((b) => <option key={b.barn_id} value={b.barn_id}>{b.name}</option>)}
-          </select>
-        </div>
-      ) : <input type="hidden" name="barn" value={barns[0]?.barn_id ?? ""} />}
+      <AnnounceWhere barns={barns} barn={barn} sites={sites} />
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">Who is it for?</legend>
         <div className="flex flex-wrap gap-2">

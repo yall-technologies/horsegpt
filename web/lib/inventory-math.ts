@@ -3,6 +3,7 @@
 // tests/unit/inventory-math.test.mjs. (The cattle stock screen uses lib/stock-use.ts: that is a different thing.)
 import { daysBetween } from "./care-dates.ts";
 
+import { unitWord } from "./unit-words.ts";
 import { need } from "../src/core/data/need.ts";
 export const DAYS_PER_MONTH = 30;
 export const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -91,7 +92,7 @@ export function shoppingList(items: ShopItem[], targetDays = 30): ShopLine[] {
 /** Plain text for copy and share. */
 export function shoppingText(lines: ShopLine[], title = "Barn shopping list"): string {
   const money = (n: number) => `$${n.toFixed(2)}`;
-  const rows = lines.map((l) => `- ${l.name}: ${l.buy}${l.unit ? ` ${l.unit}` : ""}${l.packs ? ` (${l.packs} pack${l.packs === 1 ? "" : "s"})` : ""}${l.cost != null ? `, about ${money(l.cost)}` : ""} (${l.why})`);
+  const rows = lines.map((l) => `- ${l.name}: ${l.buy}${l.unit ? ` ${unitWord(l.buy, l.unit)}` : ""}${l.packs ? ` (${l.packs} pack${l.packs === 1 ? "" : "s"})` : ""}${l.cost != null ? `, about ${money(l.cost)}` : ""} (${l.why})`);
   const total = lines.reduce((s, l) => s + (l.cost ?? 0), 0);
   return [title, ...rows, ...(total > 0 ? [`Total about ${money(total)}`] : [])].join("\n");
 }

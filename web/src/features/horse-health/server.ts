@@ -8,7 +8,7 @@ export { RecordLinks } from "./components/record-links";
 export { RecordList } from "./components/record-list";
 export { ShotTable } from "./components/shot-table";
 export { healthListRows, healthLists } from "./data/lists";
-export { healthNumbers, type HealthNumbers } from "./data/numbers";
+export { healthNumbers, shareHours, type HealthNumbers } from "./data/numbers";
 export { shotRules } from "./data/shot-rules";
 export { healthSwitches } from "./data/switches";
 export { viewerOf } from "./data/viewer";

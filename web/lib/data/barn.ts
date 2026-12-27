@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { itemKeys, isLow, type Assignment, type BoardRow, type CheckItem, type Checklist, type FeedItem, type FeedPlan, type Place, type Progress, type Stock, type Tack, type Turnout } from "@/lib/barn-shared";
-import { getMyBarn } from "./care";
+import { withFeedMore } from "./feed-more";
+import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { listStockCompat } from "./inventory";
+import type { BarnScope } from "@/lib/barn-scope";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 import { need } from "../../src/core/data/need.ts";
@@ -23,7 +25,7 @@ const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? null : String(v));
 const num = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
-export const barnOf = cache(async () => (await getMyBarn())?.id ?? null);
+export const barnOf = cache(async () => (await workBarn())?.id ?? null);
 
 async function write(call: PromiseLike<{ data?: unknown; error: { code?: string; message?: string } | null }>, where: string): Promise<Saved> {
   const { sb, userId } = await db();
@@ -140,12 +142,13 @@ export async function saveTurnout(barn: string, id: string | null, v: { name: st
 }
 
 // ---------------------------------------------------------------- feed
-export async function feedBoard(date: string): Promise<Loaded<BoardRow>> {
+/** Every feeding of the day; with a scope, only the horses on that barn's screens. */
+export async function feedBoard(date: string, scope: BarnScope | null = null): Promise<Loaded<BoardRow>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   type R = { animal_id: string; name: string; feeding_time: string; plan_id: string; items: { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean }[] | null; ticked: boolean; ate_all: boolean | null; note: string | null };
   const r = await loadRows<R>(sb.rpc("feed_board", { p_barn: null, p_date: date }));
-  return { rows: r.rows.map((b) => ({ animalId: b.animal_id, name: b.name, time: b.feeding_time, planId: b.plan_id, items: (b.items ?? []).map((i) => ({ ...i, amount: num(i.amount) })), ticked: b.ticked, ateAll: b.ate_all, note: b.note })), state: r.state };
+  return { rows: await withFeedMore(r.rows.filter((b) => !scope || scope.here(b.animal_id)).map((b) => ({ animalId: b.animal_id, name: b.name, time: b.feeding_time, planId: b.plan_id, items: (b.items ?? []).map((i) => ({ ...i, amount: num(i.amount) })), ticked: b.ticked, ateAll: b.ate_all, note: b.note }))), state: r.state };
 }
 export async function feedTick(plan: string, date: string, on: boolean, ateAll: boolean | null): Promise<Saved> {
   const { sb, userId } = await db();
@@ -183,11 +186,11 @@ export async function addFeedItem(plan: string, v: { kind: string; product: stri
 // ---------------------------------------------------------------- stock
 type StockRow = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; days_left: number | string | null; notes: string | null };
 const toStock = (r: StockRow): Stock => ({ id: r.id, name: r.name, kind: r.kind, unit: r.unit, onHand: Number(r.on_hand), usePerDay: num(r.use_per_day), reorderDays: r.reorder_days, daysLeft: num(r.days_left), notes: r.notes });
-export async function listStock(): Promise<Loaded<Stock>> {
-  return listStockCompat(); // days left counts the feed plans too (lib/data/inventory.ts)
+export async function listStock(scope: BarnScope | null = null): Promise<Loaded<Stock>> {
+  return listStockCompat(scope); // days left counts the feed plans too (lib/data/inventory.ts)
 }
-export async function lowStock(): Promise<Loaded<Stock>> {
-  const all = await listStock();
+export async function lowStock(scope: BarnScope | null = null): Promise<Loaded<Stock>> {
+  const all = await listStock(scope);
   return { rows: all.rows.filter(isLow).sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0)), state: all.state };
 }
 export async function saveStock(id: string | null, v: { name: string; kind: string; unit: string | null; onHand: number; usePerDay: number | null; reorderDays: number; notes: string | null }): Promise<Saved> {

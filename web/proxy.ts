@@ -19,11 +19,12 @@ import { movedTo } from "@core/config/moved-screens";
 import { NO_SEARCH, isSearchPage } from "@core/config/search-pages";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { barnAsked } from "@/lib/barn-scope";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 import { contentPolicy } from "@core/net/content-policy";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/offline$/, /^\/tv$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   /^\/api\/health$/, /^\/api\/og$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
@@ -96,6 +97,9 @@ export async function proxy(request: NextRequest) {
     out.headers.set("content-security-policy", policy);
     return out;
   };
+  // A barn screen whose address names a barn opens on that barn. Only this request is told: the barn picker keeps the pick.
+  const barn = barnAsked(path, request.nextUrl.searchParams.get("barn"));
+  if (barn) request.cookies.set("barn", barn);
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
