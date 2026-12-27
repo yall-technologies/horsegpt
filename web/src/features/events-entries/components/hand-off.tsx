@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { Button, buttonClass } from "@core/ui/button";
 import { handOffLines, handOffText, webAddress } from "../domain/hand-off";
 
@@ -27,7 +28,7 @@ export function HandOff({ show, dates, horses, url }: { show: string; dates: str
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 md:grid-cols-3">
-        {horses.length > 0 && <Field label="Horse" htmlFor="ho-horse"><Select id="ho-horse" value={pick} onChange={(e) => setPick(e.target.value)}>{horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}<option value="">Another horse (type the name)</option></Select></Field>}
+        {horses.length > 0 && <Field label="Horse" htmlFor="ho-horse"><Select id="ho-horse" value={pick} onChange={(e) => setPick(e.target.value)}><HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} /><option value="">Another horse (type the name)</option></Select></Field>}
         {!horse && <Field label="Horse's name" htmlFor="ho-name"><TextInput id="ho-name" value={typed} maxLength={120} autoComplete="off" onChange={(e) => setTyped(e.target.value)} /></Field>}
         <Field label="Class" htmlFor="ho-class"><TextInput id="ho-class" value={className} maxLength={120} autoComplete="off" onChange={(e) => setClassName(e.target.value)} /></Field>
         <Field label="Rider" htmlFor="ho-rider"><TextInput id="ho-rider" value={rider} maxLength={120} onChange={(e) => setRider(e.target.value)} /></Field>

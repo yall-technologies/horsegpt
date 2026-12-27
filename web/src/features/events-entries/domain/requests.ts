@@ -1,5 +1,5 @@
 // Words and amounts for what a member asks the show office to change, and for money taken at the office.
-import { money } from "../../../../lib/events-core.ts";
+import { money } from "../../../../lib/producer-core.ts";
 
 export type RequestKind = "horse" | "pass" | "credit" | "refund";
 export type RequestStatus = "asked" | "agreed" | "yes" | "no" | "taken_back";

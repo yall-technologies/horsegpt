@@ -1,5 +1,6 @@
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { EventForm } from "@/components/events/event-form";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { money } from "@/lib/events-core";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { requestEntryAction } from "../actions/request-entry";
@@ -44,7 +45,7 @@ export async function EntryChange({ slug, eventId, entry, label, horses, people 
         <EventForm action={requestEntryAction} hidden={{ slug, entry: id, kind: "horse" }} submit={<>Change the horse{about}</>} variant="secondary" className="mt-2">
           <p className="text-[15px] text-muted">The office has to agree once entries are closed.</p>
           <div className="grid gap-3 md:grid-cols-3">
-            {horses.length > 0 && <Field label="Horse" htmlFor={`eh-${id}`}><Select id={`eh-${id}`} name="horse" defaultValue=""><option value="">Another horse (type the name)</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}</Select></Field>}
+            {horses.length > 0 && <Field label="Horse" htmlFor={`eh-${id}`}><Select id={`eh-${id}`} name="horse" defaultValue=""><option value="">Another horse (type the name)</option><HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} /></Select></Field>}
             <Field label={horses.length ? "Another horse's name" : "Horse's name"} htmlFor={`en-${id}`}><TextInput id={`en-${id}`} name="horse_name" maxLength={120} autoComplete="off" /></Field>
             <Field label="Registration number (optional)" htmlFor={`eg-${id}`}><TextInput id={`eg-${id}`} name="reg_number" maxLength={60} autoComplete="off" /></Field>
           </div>
