@@ -8,6 +8,7 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
 async function checkA11y(page: Page, label: string) {
+  await expect(page).toHaveTitle(/\S/); // a save swaps the page title for a moment
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("[class*='-mx-1'][class*='overflow-y-auto']").analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
