@@ -51,7 +51,8 @@ async function makeWorld(p: Page): Promise<World> {
 }
 
 // A horse's own AI tools start switched off in Admin > AI tools, so this run turns them on and puts them back.
-const horseTools = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'horse_story_and_sharing'", [on]);
+// Starting a contract is switched off there too.
+const horseTools = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key in ('horse_story_and_sharing', 'papers_draft')", [on]);
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }: { browser: Browser }, info) => {
   test.setTimeout(90_000);
@@ -129,6 +130,19 @@ test("horse and barn care actions save for real and Undo takes them back", async
   await savedThenUndone("/health", "Temp 100.4 this morning", "log_vitals", { horse: w.horse, temp_f: 100.4, pulse: 36 });
   await savedThenUndone("/reminders", "Remind me to order feed", "add_reminder", { title: `TEST order feed ${w.tag}`, date: day(2) });
   await savedThenUndone("/money", "Spent 45 on fly spray", "add_expense", { amount: 45, kind: "supplements", vendor: "TEST store" });
+});
+
+test("a contract starts as a private draft with only what was said, and Undo deletes it", async () => {
+  test.setTimeout(120_000);
+  const boxes = [{ box: "Price", words: "4500" }, { box: "Buyer: full legal name", words: "TEST Buyer" }];
+  const { card, log } = await askOn("/deal-papers", "Start a bill of sale contract", "draft_contract", { contract: "Bill of sale", horse: w.horse, boxes }, "done");
+  const [paper] = await sql<{ sent: boolean; status: string; facts: Record<string, string>; horse: string }>(
+    "select d.sent_at is not null sent, d.status, d.facts, a.name horse from horsegpt.dealpapers d join horsegpt.animals a on a.id = d.horse_uuid where d.id = $1", [log.result!.id]);
+  expect([paper.sent, paper.status, paper.horse, paper.facts.price, paper.facts.other_name]).toEqual([false, "draft", w.horse, "450000", "TEST Buyer"]);
+  expect(Object.keys(paper.facts).sort(), "nothing was filled that nobody said").toEqual(["horse", "other_name", "price"]);
+  await card.getByRole("button", { name: "Undo" }).click();
+  await expect(card).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
+  expect(await rowCount("dealpapers", log.result!.id!)).toBe(0);
 });
 
 test("a horse's own actions: story, About text, follow, a card to share, missing alert", async () => {

@@ -1,0 +1,26 @@
+{
+  "/deal-papers/new/[key]": {
+    "address": "select '/deal-papers/new/bill_of_sale'"
+  },
+  "/deal-papers/[id]/edit": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) c) select horsegpt.paper_save(null, 'bill_of_sale', (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), '{\"maker_name\": \"Sam Sample\", \"other_name\": \"Pat Sample\", \"horse\": \"Sample mare, bay, born 2018\", \"price\": \"450000\", \"sale_on\": \"2027-01-20\", \"paid\": \"Check at pickup\", \"known\": \"Sample: cribs a little\", \"state\": \"Texas\"}'::jsonb) from me where not exists (select 1 from horsegpt.dealpapers where owner_id = :member and template_key = 'bill_of_sale')"
+    ],
+    "address": "select '/deal-papers/' || id || '/edit' from horsegpt.dealpapers where owner_id = :member and template_key = 'bill_of_sale' order by created_at limit 1"
+  },
+  "/deal-papers/care-plans": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) c) select horsegpt.care_plan_save((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), '{\"guardian_name\": \"Pat Sample\", \"guardian_contact\": \"pat@example.test\", \"backup_name\": \"Lee Sample\", \"money_cents\": \"250000\", \"money_where\": \"Sample savings account\", \"care\": \"Sample: hay twice a day, farrier every six weeks\", \"wishes\": \"Sample: keep the horse, or find it a quiet home\"}'::jsonb) from me where not exists (select 1 from horsegpt.legal_care_plans where owner_id = :member and animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1))"
+    ],
+    "address": "select '/deal-papers/care-plans'"
+  },
+  "/deal-papers/care-plans/[id]": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) c) select horsegpt.care_plan_save((select id from horsegpt.animals where owner_id = :member order by created_at limit 1), '{\"guardian_name\": \"Pat Sample\", \"guardian_contact\": \"pat@example.test\", \"backup_name\": \"Lee Sample\", \"money_cents\": \"250000\", \"money_where\": \"Sample savings account\", \"care\": \"Sample: hay twice a day, farrier every six weeks\", \"wishes\": \"Sample: keep the horse, or find it a quiet home\"}'::jsonb) from me where not exists (select 1 from horsegpt.legal_care_plans where owner_id = :member and animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1))"
+    ],
+    "address": "select '/deal-papers/care-plans/' || id from horsegpt.legal_care_plans where owner_id = :member order by created_at limit 1"
+  },
+  "/deal-papers/signs": {
+    "address": "select '/deal-papers/signs?state=PA'"
+  }
+}

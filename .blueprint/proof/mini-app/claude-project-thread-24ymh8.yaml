@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-24ymh8
+roadmap_item: S-6-11-04
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start 2026-12-27 11:51 UTC: main, the branch and its last commits, pull request 169, the newest Handoffs rows and the roadmap list in the repository were read"}]}
+  MA-2: {"status": "open", "why": "Not the next story in the roadmap's order (S-3-01-01 is). The owner said yes to starting it on a side branch, 2026-12-27 08:53 UTC. The order is settled when its turn to go live comes"}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://docs.google.com/document/d/1kcF8-GfMonIKl_Xub-yyl7wjIj_85_p1PoZLVlH31fY part GX-10"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "acd5045223c17b8911f5527e6aabee60147f3769"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "npm run lint:boundaries: no violations in 3,783 modules. python3 scripts/manifest_check.py: 67 apps, 0 problems. python3 scripts/line_law.py: 0 files over 300"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Numbers and switches are 5 settings and 3 switches; contracts and state signs are database rows edited at /admin/legal-papers. An admin changing a contract with a reason is a click test on phone and laptop"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: 313, the ceiling. Not built from the spec: a question thread with an attorney (there is a directory search instead), and lease rent through Money"}]}
+  MA-8: {"status": "open", "why": "Empty, loading, error, switched off, under 18 and Spanish are built and seen on phone and laptop, and buttons are 48px. Not built: a voice button on each box, and a help and suggestion box"}
+  MA-9: {"status": "open", "why": "Run here and green on the joined copy: 1,293 unit tests, 141 access test files, build, whole lint, types, and the DealPapers and market deal click tests on phone and laptop. The commerce and assistant click tests last ran here at f6f198bc. Waiting: GitHub's full click tests, and two older Marketplace files the stale-overwrite check names"}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050000_horsegpt_legal_library.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050100_horsegpt_legal_papers.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050200_horsegpt_legal_care_plans.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261227050300_horsegpt_legal_merges.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "open", "why": "VERIFIED, code and database, at c076edfc009da782aba42334bcd6fa6e8e9b8db8 by session_016NssW5wG8qdBSphs355o4A, who built none of it. One small fix came after it (a yes from an old care plan page is refused), and that commit waits for its own short look"}

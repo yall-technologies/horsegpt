@@ -1,0 +1,2 @@
+/** Printing a paper, a care plan or a sign prints only the sheet. */
+export const PRINT_STYLE = "@media print { @page { margin: 12mm } aside, header, nav, .no-print, [role=note] { display: none !important } main { overflow: visible !important } body, .h-dvh { height: auto !important; overflow: visible !important } .sheet { border: 0 !important; padding: 0 !important; font-size: 11pt; line-height: 1.35 } }";

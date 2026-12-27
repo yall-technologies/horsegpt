@@ -9,6 +9,8 @@ export const MEMBERS_READ = [
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
   "visibility_defaults",
+  // DealPapers' list of each state's horse liability law. No member's data.
+  "legal_notices",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
@@ -19,7 +21,7 @@ export const MEMBERS_READ = [
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "follows",
-  "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "race_cards", "race_entries",
+  "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "market_wants", "race_cards", "race_entries",
   "race_picks", "rehoming_listings", "seller_reviews", "sponsors",
 ];
 
@@ -44,12 +46,14 @@ export const OPENED_BY = {
   learn_courses: { status: ["published"] },
   learn_patterns: { status: ["published"] },
   learn_videos: { status: ["published"] },
+  legal_templates: { enabled: [true] },
   listings: { status: ["active"] },
   news_sources: { status: ["ok"] },
   open_ag_web_finds: { verified: [true] },
   phone_countries: { enabled: [true] },
   posts: { audience: ["everyone"] },
   profiles: { visibility: ["members"] },
+  shops: { open: [true] },
   sport_result_uploads: { status: ["approved", "disputed"] },
   travel_stops: { status: ["listed"] },
   unclaimed_events: { status: ["unclaimed", "claimed"] },

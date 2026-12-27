@@ -357,4 +357,13 @@ join/[code]|join|Never|
 sign-in|signIn|Never|
 sign-in|signOut|Never|
 forgot-password|requestReset|Never|
+legal-papers|handSignedAction|Not yet: will need Confirm|
+legal-papers|paperOffAction|Not yet: will need Confirm|
+legal-papers|paperSaveAction|YES: saves with Undo|draft_contract
+legal-papers|paperSendAction|Not yet: will need Confirm|
+legal-papers|planSaveAction|Not yet: will need Confirm|
+legal-papers|planShareAction|Not yet: will need Confirm|
+legal-papers|planStepAction|Not yet: will need Confirm|
+legal-papers|signSaveAction|Never|
+legal-papers|templateSaveAction|Never|
 reset-password|setNewPassword|Never|

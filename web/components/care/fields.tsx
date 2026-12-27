@@ -27,11 +27,11 @@ export function TextArea({ className, ...rest }: ComponentProps<"textarea">) {
 }
 
 /** Saved / not saved line under a form. Words and an icon, not color alone. */
-export function FormNote({ result }: { result: { ok: boolean; message: string } | null }) {
+export function FormNote({ result }: { result: { ok: boolean; message: string; about?: string } | null }) {
   return (
     <p role="status" aria-live="polite" className={cx(!result && "sr-only",
       result && (result.ok ? "rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2" : "rounded-[12px] border border-error-line bg-error-soft px-3 py-2"))}>
-      {result ? <><span className="font-semibold">{result.ok ? "Saved. " : "Not saved. "}</span>{result.message.replace(/^Saved[.:] /, "")}</> : ""}
+      {result ? <><span className="font-semibold">{result.ok ? "Saved. " : "Not saved. "}</span>{result.message.replace(/^Saved[.:] /, "")}{result.about && <> <span>{result.about}</span></>}</> : ""}
     </p>
   );
 }

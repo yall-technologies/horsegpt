@@ -106,6 +106,8 @@ _VISIBLE = {
                 "Gold ruler and stopwatch", SLATE, "4+", [], "/kit"),
     "brandbook": ("BrandBook", "Brands, marks & inspections", "Horses",
                   "Cream iron mark and gold ring", TEAL, "4+", [], "/brands"),
+    "legal-papers": ("DealPapers", "Horse contracts & care plans", "Business",
+                     "Gold quill and cream page", TEAL, "13+", [], "/deal-papers"),
     "showoffice": ("Free ShowOffice", "Flyer, draw, gate & payouts", "Business",
                    "Gold clipboard and trophy", SLATE, "13+", ["camera"], "/showoffice"),
     "runclock": ("Practice Clock", "Practice runs & split times", "Tools",

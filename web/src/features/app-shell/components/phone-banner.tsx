@@ -13,7 +13,7 @@ export function PhoneBanner() {
   if (hidden) return null;
   const close = () => { try { localStorage.setItem(KEY, "1"); } catch { /* private mode */ } listeners.forEach((l) => l()); };
   return (
-    <div role="region" aria-label="Add your cell number" className="flex shrink-0 items-center gap-2 border-b border-line bg-side px-4 py-1 text-[15px]">
+    <div role="region" aria-label="Add your cell number" className="flex shrink-0 print:hidden items-center gap-2 border-b border-line bg-side px-4 py-1 text-[15px]">
       <p className="min-w-0 flex-1">Add your cell number so you can sign in with a text code. <Link href="/account#cell" className="inline-flex min-h-12 items-center font-semibold text-teal underline underline-offset-[3px]">Add it</Link></p>
       <button type="button" onClick={close} className="min-h-12 shrink-0 px-2 font-semibold text-muted">Not now</button>
     </div>

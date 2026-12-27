@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-24ymh8
+roadmap_item: S-6-11-04
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "acd5045223c17b8911f5527e6aabee60147f3769"}, {"kind": "gate_log", "ref": "papers_advice_note, papers_draft_note, papers_new_per_day, papers_sends_per_day and papers_remind_days, each with a kind, limits, label, group and unit, listed in core/policy"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: 0 settings with no editor. The new rows were not opened by hand in Admin"}]}
+  ST-4: {"status": "open", "why": "VERIFIED, code and database, at c076edfc009da782aba42334bcd6fa6e8e9b8db8 by session_016NssW5wG8qdBSphs355o4A, who built none of it. One small fix came after it (a yes from an old care plan page is refused), and that commit waits for its own short look"}

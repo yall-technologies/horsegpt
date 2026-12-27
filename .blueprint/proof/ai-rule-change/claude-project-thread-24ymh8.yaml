@@ -1,0 +1,11 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/project-thread-24ymh8
+roadmap_item: S-6-11-04
+steps:
+  AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "One new action, draft_contract: starts a contract from the library as a private draft, with only what the member said, and Undo deletes it. It never sends or signs, and it starts switched off"}]}
+  AI-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The tool is the row papers_draft in the AI tool list, switched in Admin. The code keeps only the connector"}]}
+  AI-3: {"status": "open", "why": "Not run. No real AI has been tried with this action. Its click test, with a stand-in AI, passes on phone and laptop"}
+  AI-5: {"status": "open", "why": "VERIFIED, code and database, at c076edfc009da782aba42334bcd6fa6e8e9b8db8 by session_016NssW5wG8qdBSphs355o4A, who built none of it. One small fix came after it (a yes from an old care plan page is refused), and that commit waits for its own short look"}

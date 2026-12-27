@@ -69,6 +69,7 @@ DESCRIPTION: dict[str, str] = {
     "ranchwatch": "Gate, camera and ranch alerts in one list.",
     "barnkit": "Tack, tools and barn gear checked in and out.",
     "brandbook": "Brand marks, inspections and haul papers for branded stock.",
+    "legal-papers": "Fill in horse contracts, sign them with another member, and write care plans.",
 }
 
 # 13+ apps a linked parent may turn on for an under-13 (settled minor rules: under-13 only with a parent linked;
