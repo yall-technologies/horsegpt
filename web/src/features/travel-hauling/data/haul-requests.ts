@@ -4,7 +4,7 @@ import { readRows, save } from "./call";
 export type HaulRequest = {
   id: string; post_id: string; i_haul: boolean; i_sent: boolean; other_id: string; other_name: string; horses: number; horse_rows: { name: string; feed: string | null; care: string | null }[]; pickup_place: string | null;
   dropoff_place: string | null; message: string | null; quote_cents: number | null; quote_note: string | null; status: "asked" | "quoted" | "accepted" | "declined" | "cancelled" | "done"; trip_id: string | null; i_done: boolean; they_done: boolean;
-  reviewed: boolean; from_city: string | null; from_state: string; to_city: string | null; to_state: string; leave_on: string; created_at: string;
+  reviewed: boolean; can_review: boolean; from_city: string | null; from_state: string; to_city: string | null; to_state: string; leave_on: string; created_at: string;
 };
 export type AskHorse = { animal_id: string | null; name: string; feed: string | null; care: string | null };
 export const myHaulRequests = () => readRows<HaulRequest>("myHaulRequests", (sb) => sb.rpc("haul_requests_mine"));

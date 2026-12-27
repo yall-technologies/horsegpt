@@ -11,8 +11,10 @@ const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short"
 const KIND: Record<TeenActivity["kind"], string> = {
   follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", comment: "Comment written", comment_received: "Comment on their post", direct_message: "Message sent", direct_message_received: "Message received",
   money_request: "Asked for money", money_request_received: "Was asked for money", money_sent: "Sent money", money_received: "Got money",
+  trip_share: "Shared a trip", trip_share_received: "Was asked on a trip", trip_checkin: "Trip check-in", trip_checkin_received: "Trip check-in they can see", haul_request: "Haul request sent", haul_request_received: "Haul request received",
+  haul_post: "Hauling board post", haul_review: "Haul review written", haul_review_received: "Haul review about them", stop_review: "Stop review written",
 };
-const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"], ["money", "Money"]] as const;
+const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"], ["money", "Money"], ["travel", "Travel"]] as const;
 
 export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
   const { teen } = await params;
@@ -22,13 +24,13 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
   const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
-  const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || a.kind === `${show}_received` || (show === "money" && a.kind.startsWith("money_")));
+  const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || a.kind === `${show}_received` || (show === "money" && a.kind.startsWith("money_")) || (show === "travel" && /^(trip|haul|stop)_/.test(a.kind)));
   const rows = show === "all" ? wanted.slice(0, EVERYTHING_MAX) : wanted;
   const more = rows.length < wanted.length || Object.keys(KIND).some((k) => rows.filter((a) => a.kind === k).length >= NEWEST_OF_EACH);
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
-      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts, comments, group messages and money. This look is recorded." />
+      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts, comments, group messages, money and travel. This look is recorded." />
 
       <section aria-labelledby="msgs" className="mb-6 grid gap-3">
         <h2 id="msgs">Messages</h2>

@@ -160,11 +160,12 @@ type HaulRow = {
   to_state: string; leave_on: string; spaces: number | null; notes: string | null; status: HaulPost["status"]; created_at: string;
 };
 
+/** Names as this reader may see them: an under 18 the reader doesn't know is "Young rider" and two letters. */
 async function names(ids: string[]): Promise<Map<string, string>> {
   const { sb } = await db();
   const out = new Map<string, string>();
   await Promise.all([...new Set(ids)].slice(0, 60).map(async (id) => {
-    const { data } = await sb.rpc("display_name", { p_user: id });
+    const { data } = await sb.rpc("safe_name", { p_user: id });
     out.set(id, typeof data === "string" && data.trim() ? data : "A member");
   }));
   return out;

@@ -38,7 +38,7 @@ function Steps({ r, trips, today, canReview }: { r: HaulRequest; trips: { id: st
       </>
     );
   }
-  if (r.status === "done" && canReview) return r.reviewed ? <p className="text-muted">You reviewed this haul.</p> : <HaulReviewForm requestId={r.id} name={r.other_name} />;
+  if (r.status === "done" && canReview && r.can_review) return r.reviewed ? <p className="text-muted">You reviewed this haul.</p> : <HaulReviewForm requestId={r.id} name={r.other_name} />;
   return null;
 }
 

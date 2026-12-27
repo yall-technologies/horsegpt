@@ -7,9 +7,10 @@ import { HAUL_MAX } from "../components/haul-limits";
 import { centsIn, numberIn, text, textOrNull } from "../domain/form";
 import { PRICE_KINDS, TRAILER_TYPES, isKey } from "../domain/words";
 
-export function refresh() {
+export function refresh(hauler: string | null = null) {
   revalidatePath("/travel/haul");
   revalidatePath("/travel/haul/requests");
+  if (hauler) revalidatePath(`/travel/haul/hauler/${hauler}`);
 }
 // The one set of checks for posting and editing a post.
 export async function readPost(f: FormData) {

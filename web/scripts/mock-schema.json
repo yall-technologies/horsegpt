@@ -5220,6 +5220,18 @@
    "created_at",
    "updated_at"
   ],
+  "review_reports": [
+   "id",
+   "haul_review_id",
+   "stop_review_id",
+   "reporter",
+   "reason",
+   "note",
+   "status",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -7072,6 +7084,22 @@
     "type": "smallint"
    }
   ],
+  "_review_hide": [
+   {
+    "args": [
+     "p_haul",
+     "p_stop",
+     "p_note"
+    ],
+    "required": [
+     "p_haul",
+     "p_stop",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "_stop_open": [
    {
     "args": [
@@ -7082,6 +7110,112 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "_travel_blocked": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_travel_name": [
+   {
+    "args": [
+     "p_reader",
+     "p_user"
+    ],
+    "required": [
+     "p_reader",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_travel_notify": [
+   {
+    "args": [
+     "p_user",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "required": [
+     "p_user",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_travel_pair_ok": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_trip_address_open": [
+   {
+    "args": [
+     "h"
+    ],
+    "required": [
+     "h"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_trip_open_to": [
+   {
+    "args": [
+     "p",
+     "t"
+    ],
+    "required": [
+     "p",
+     "t"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_trip_role_of": [
+   {
+    "args": [
+     "p_trip",
+     "p_user"
+    ],
+    "required": [
+     "p_trip",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "_trip_tell": [
@@ -14987,6 +15121,14 @@
     "type": "trigger"
    }
   ],
+  "guard_trip_ids": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_trip_rows": [
    {
     "args": [],
@@ -15324,6 +15466,7 @@
      "i_done",
      "they_done",
      "reviewed",
+     "can_review",
      "from_city",
      "from_state",
      "to_city",
@@ -15331,6 +15474,18 @@
      "leave_on",
      "created_at"
     ]
+   }
+  ],
+  "haul_review_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "haul_review_save": [
@@ -23230,6 +23385,61 @@
     ]
    }
   ],
+  "review_report_decide": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_hide",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_hide"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "review_report_send": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "review_reports_open": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "review_id",
+     "stars",
+     "body",
+     "by_name",
+     "about_name",
+     "reasons",
+     "notes",
+     "reports",
+     "urgent",
+     "first_at"
+    ]
+   }
+  ],
   "revoke_invite": [
    {
     "args": [
@@ -26729,6 +26939,36 @@
     "type": "void"
    }
   ],
+  "trip_horses_list": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "animal_id",
+     "horse_name",
+     "owner_name",
+     "owner_user",
+     "feed_notes",
+     "care_notes",
+     "pickup_place",
+     "pickup_on",
+     "pickup_time",
+     "dropoff_place",
+     "dropoff_on",
+     "dropoff_time",
+     "stall",
+     "status",
+     "request_id"
+    ]
+   }
+  ],
   "trip_own_horse_mark": [
    {
     "args": [
@@ -26820,6 +27060,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "trip_sees": [
+   {
+    "args": [
+     "p_writer"
+    ],
+    "required": [
+     "p_writer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "trip_shared": [

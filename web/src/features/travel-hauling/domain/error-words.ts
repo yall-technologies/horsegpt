@@ -4,6 +4,7 @@ import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 // What each refusal from the travel database functions means, in plain words.
 const WORDS: [RegExp, string | ((n: string | null) => string)][] = [
   [/youth_rule/, YOUTH_RULE_TEXT],
+  [/HG_YOUNG/, "Hauls with a rider under 18 aren't reviewed."],
   [/HG_DM_NOT_ALLOWED/, "You can't reach this member here."],
   [/HG_RATE_LIMIT/, (n) => `That's the limit for one day${n ? ` (${n})` : ""}. Try again tomorrow.`],
   [/HG_LIMIT/, (n) => `You've reached the most you can keep${n ? ` (${n})` : ""}. Remove one first.`],
