@@ -68,6 +68,6 @@ apply_in_order:
     does: Adds the question "may this member see this photo on a business page or a review", and two indexes for it. Hidden and taken-down ones stay shut.
     undo: undo/UNDO_20261226180800_horsegpt_directory_photos_open.sql
   - file: migrations/20261226190000_horsegpt_health_messages_directory_joined.sql
-    does: "The three apps together, in five functions more than one of them adds lines to: putting two copies of a horse together, download my data, and which photos open. The rest of each function is unchanged. Changes no saved row."
+    does: "The three apps together, in five functions more than one of them adds lines to: putting two copies of a horse together, download my data, and which photos open. The rest of each function is unchanged. Changes no saved row the first time. After an undo it puts back the health records an owner keeps to themselves, which the undo sets aside in a locked table so they don't open."
     undo: undo/UNDO_20261226190000_horsegpt_health_messages_directory_joined.sql
 undo_in_order: [20261226190000, 20261226180800, 20261226180600, 20261226180500, 20261226180400, 20261226180300, 20261226180200, 20261226180100, 20261226180000, 20261226170700, 20261226170600, 20261226170500, 20261226170400, 20261226170300, 20261226170200, 20261226170100, 20261226170000, 20261226169900, 20261226160300, 20261226160200, 20261226160100, 20261226160000]

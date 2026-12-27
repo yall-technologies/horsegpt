@@ -4,6 +4,7 @@
 -- 3) "Download my data" holds what Messages and Horse Health keep about a member. The directory has its own list, my_directory_data().
 -- 4) Photos on a business page or a review open for the members who can see that page or review (biz_photo_open).
 -- The rest of each function is unchanged. The next app that rewrites one starts from this file, at place 40. Additive; changes no saved row.
+-- 5) At the end: health records an owner keeps to themselves, which the undo of this file sets aside, go back. Only after an undo.
 -- Undo: web/supabase/undo/UNDO_20261226190000_horsegpt_health_messages_directory_joined.sql
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
 returns table (place int, home text, line uuid) language sql stable security definer set search_path = '' as $$
@@ -258,3 +259,84 @@ returns boolean language sql stable security invoker set search_path = '' as $$
       or exists (select 1 from horsegpt.horse_alerts_open() x where x.photo = p_name)
       or horsegpt.biz_photo_open(p_name);
 $$;
+
+-- Put back what the undo set aside: records, medicine plans and feed plans an owner keeps to themselves, with the owners' choices (UNDO_20261226190000).
+-- On a first run there is nothing. A line goes back only where the same people see it as before. When that isn't sure (the horse has a new owner, or something newer
+-- stands in its place), the line stays in the locked table. The empty table stays; the next undo drops it.
+do $back$
+declare x record; r horsegpt.care_records%rowtype; m horsegpt.medication_plans%rowtype; f horsegpt.feed_plans%rowtype; h horsegpt.care_record_history%rowtype;
+        v_animal uuid; v_merge uuid; v_left integer;
+begin
+  if to_regclass('horsegpt_lockbox.health_aside') is null then return; end if;
+  update horsegpt.visibility_defaults d set default_audience = a.line ->> 'default_audience', updated_by = (a.line ->> 'updated_by')::uuid
+    from horsegpt_lockbox.health_aside a where a.home = 'visibility_defaults' and d.key = a.line ->> 'key';
+  insert into horsegpt.horse_field_settings
+  select (jsonb_populate_record(null::horsegpt.horse_field_settings, a.line)).* from horsegpt_lockbox.health_aside a join horsegpt.animals an on an.id = a.animal_id
+   where a.home = 'horse_field_settings' and (an.owner_id is not distinct from a.owner_id or a.line ->> 'audience' = 'owner')
+  on conflict (animal_id, group_key) do nothing;
+  delete from horsegpt_lockbox.health_aside a where a.home in ('visibility_defaults', 'horse_field_settings');
+
+  for x in select a.* from horsegpt_lockbox.health_aside a
+            order by array_position(array['care_records', 'medication_plans', 'feed_plans', 'care_record_history', 'uploads'], a.home), a.set_at, a.id loop
+    begin
+      if x.owner_id is distinct from coalesce((select an.owner_id from horsegpt.animals an where an.id = x.animal_id), (select p.owner_id from horsegpt.profiles p where p.id = x.barn_id)) then continue; end if;
+      -- Two copies of the horse put together meanwhile: the line goes along when the kept copy hides it as well. If not, a record goes along marked "only me" and the rest stays on the copy.
+      v_animal := x.animal_id; v_merge := null;
+      select g.kept_id, g.id into v_animal, v_merge from horsegpt.horse_merges g where g.copy_id = x.animal_id and g.undone_at is null;
+      if v_merge is null then v_animal := x.animal_id;
+      elsif x.home <> 'care_records' and x.group_key is not null and horsegpt.horse_field_audience(v_animal, x.group_key) is distinct from 'owner' then v_animal := x.animal_id; v_merge := null; end if;
+      if x.home <> 'care_records' and x.group_key is not null and horsegpt.horse_field_audience(v_animal, x.group_key) is distinct from 'owner' then continue; end if;
+
+      if x.home = 'care_records' then
+        r := jsonb_populate_record(null::horsegpt.care_records, x.line);
+        r.animal_id := v_animal;
+        r.only_me := coalesce(r.only_me, false) or (x.group_key is not null and horsegpt.horse_field_audience(v_animal, x.group_key) is distinct from 'owner');
+        if not exists (select 1 from horsegpt.providers p where p.id = r.provider_id) then r.provider_id := null; end if;
+        if not exists (select 1 from horsegpt.calendar_events e where e.id = r.calendar_event_id) then r.calendar_event_id := null; end if;
+        insert into horsegpt.care_records select r.*;
+        update horsegpt.calendar_occurrences o set record_id = r.id where x.linked -> 'calendar_occurrences' ? o.id::text and o.record_id is null;
+        update horsegpt.care_helper_asks o set saved_record_id = r.id where x.linked -> 'care_helper_asks' ? o.id::text and o.saved_record_id is null;
+        update horsegpt.expenses o set care_record_id = r.id where x.linked -> 'expenses' ? o.id::text and o.care_record_id is null;
+        update horsegpt.invoice_lines o set care_record_id = r.id where x.linked -> 'invoice_lines' ? o.id::text and o.care_record_id is null;
+      elsif x.home = 'medication_plans' then
+        m := jsonb_populate_record(null::horsegpt.medication_plans, x.line);
+        m.animal_id := v_animal;
+        if not exists (select 1 from horsegpt.providers p where p.id = m.prescribed_by) then m.prescribed_by := null; end if;
+        if not exists (select 1 from horsegpt.calendar_events e where e.id = m.calendar_event_id) then m.calendar_event_id := null; end if;
+        insert into horsegpt.medication_plans select m.*;
+      elsif x.home = 'feed_plans' then
+        f := jsonb_populate_record(null::horsegpt.feed_plans, x.line);
+        f.animal_id := v_animal;
+        insert into horsegpt.feed_plans select f.*;
+        insert into horsegpt.feed_items select i.* from jsonb_populate_recordset(null::horsegpt.feed_items, case when jsonb_typeof(x.linked -> 'feed_items') = 'array' then x.linked -> 'feed_items' else '[]' end) i
+         where exists (select 1 from horsegpt.accounts a where a.user_id = i.created_by);
+        insert into horsegpt.feed_ticks select t.* from jsonb_populate_recordset(null::horsegpt.feed_ticks, case when jsonb_typeof(x.linked -> 'feed_ticks') = 'array' then x.linked -> 'feed_ticks' else '[]' end) t
+         where exists (select 1 from horsegpt.accounts a where a.user_id = t.done_by);
+      elsif x.home = 'care_record_history' then
+        h := jsonb_populate_record(null::horsegpt.care_record_history, x.line);
+        if exists (select 1 from horsegpt_lockbox.health_aside a where a.home = 'care_records' and a.row_id = h.record_id) then continue; end if;
+        h.animal_id := v_animal;
+        if not exists (select 1 from horsegpt.accounts a where a.user_id = h.changed_by) then h.changed_by := null; end if;
+        insert into horsegpt.care_record_history select h.*;
+      else
+        -- A file goes back to the horse its hidden record is on now, so an ad leaves both out.
+        select c.animal_id into v_animal from horsegpt.care_records c
+         where c.animal_id is not null and (x.line ->> 'file_path' = any (c.file_paths) or x.line ->> 'file_path' = c.details ->> 'filePath') and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me) limit 1;
+        if not found then
+          select c.animal_id into v_animal from horsegpt.care_record_history c
+           where c.animal_id is not null and c.action = 'removed' and c.put_back_at is null and (c.before -> 'file_paths' ? (x.line ->> 'file_path') or x.line ->> 'file_path' = c.before -> 'details' ->> 'filePath')
+             and horsegpt.health_kept(c.animal_id, c.area_code, c.before ->> 'kind', (c.before ->> 'only_me')::boolean) limit 1;
+          if not found then continue; end if;
+        end if;
+        update horsegpt.uploads u set animal_id = v_animal where u.id = x.row_id and u.animal_id is null;
+      end if;
+      -- Taking the two copies apart again takes the line back too.
+      if v_merge is not null and x.home <> 'uploads' then update horsegpt.horse_merges g set moved = g.moved || jsonb_build_array(jsonb_build_array(x.home, x.row_id)) where g.id = v_merge; end if;
+      delete from horsegpt_lockbox.health_aside a where a.id = x.id;
+    exception when others then
+      raise notice 'one % line stays set aside (%)', x.home, sqlstate;
+    end;
+  end loop;
+  select count(*) into v_left from horsegpt_lockbox.health_aside;
+  if v_left > 0 then raise notice '% lines stay set aside', v_left; end if;
+end $back$;
