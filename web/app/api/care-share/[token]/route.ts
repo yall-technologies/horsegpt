@@ -1,4 +1,5 @@
 import { readSnapshot, snapshotHtml, verifyToken } from "@/lib/care-share";
+import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 
 // A shared care report for someone without an account (vet, show office, buyer). The link is signed and expires; the file it points to
@@ -13,7 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   const svc = supabaseService();
   if (!key || !svc) return gone("Share links aren't switched on yet.", 503);
   const v = verifyToken(decodeURIComponent(token), key, Math.floor(Date.now() / 1000));
-  if (!v) return gone("This link has expired or isn't right.");
+  if (!v || !plainPath(v.path)) return gone("This link has expired or isn't right.");
   const { data, error } = await svc.storage.from("records").download(v.path);
   if (error || !data) return gone("This link was taken back by its owner.");
   const snap = readSnapshot(await data.text());

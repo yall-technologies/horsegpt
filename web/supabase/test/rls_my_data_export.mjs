@@ -7,6 +7,8 @@ import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
 const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start"];
+// Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
+const NOT_SHOWN = ["msg_removed"];
 
 await check("every table the four apps added is in the download", async () => {
   await asOwner();
@@ -15,7 +17,7 @@ await check("every table the four apps added is in the download", async () => {
   const tables = readdirSync(dir).filter((f) => f >= "20261225100000" && f < "20261225139999")
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table if not exists horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
   assert(tables.length > 35, `only ${tables.length} tables looked at`);
-  const left = tables.filter((t) => !NOT_A_MEMBERS.includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
+  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });
 

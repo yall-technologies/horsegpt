@@ -61,6 +61,17 @@ async function teenAndParent() {
 }
 const told = async (who) => { await asOwner(); return (await db.query(`select title, body, link from horsegpt.notifications where user_id = $1 and kind = 'child_shared_numbers'`, [who])).rows; };
 
+await check("the papers on a card: a Coggins only while its last answer is negative, and the newest certificate", async () => {
+  const me = await member(); const id = await horse(me); await as(me); const token = await make(id, { parts: ["papers"] });
+  const paper = async (kind, ago, result) => { await as(me); return (await one(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', $2, current_date - $3::int, $4) returning id`, [id, kind, ago, result === undefined ? {} : { result }])).id; };
+  const shows = async (want, why) => { const got = (await openCard(token)).papers.map((p) => p.kind).join(); assert(got === want, `${why}: ${got}`); };
+  await shows("", "none"); await paper("coggins", 60, "Negative"); await shows("coggins", "good");
+  await paper("health_certificate", 20); await shows("coggins,health_certificate", "both");
+  await paper("coggins", 9, "Waiting on the lab"); await shows("coggins,health_certificate", "at the lab: the last answer stands");
+  for (const r of [undefined, "Positive", "Reactive", "Not negative", "Non negative", "Suspect", "Rejected", "Negative, reactive", "Negative ELISA; AGID positive"]) { const bad = await paper("coggins", 3, r); await shows("health_certificate", String(r)); await as(me); await db.query(`delete from horsegpt.care_records where id = $1`, [bad]); }
+  for (const r of ["Non-reactive", "Non reactive", "Unreactive", "neg", "NEGATIVE (AGID)"]) { await paper("coggins", 2, r); await shows("coggins,health_certificate", r); }
+});
+
 await check("a parent is told when their teen makes a card with phone numbers on it, and not without them", async () => {
   const { teen, parent } = await teenAndParent(); const id = await horse(teen);
   await as(teen); await make(id); assert((await told(parent)).length === 0, "told about a card with no numbers");

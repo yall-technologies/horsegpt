@@ -1,6 +1,7 @@
 import "server-only";
 import { AiBlocked, monthlyCap } from "@core/ai";
 import { liveNumbers } from "@core/policy/live";
+import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import type { Extraction, FileRead } from "../domain/extract-core";
 import { readResult } from "../domain/fields-from-read";
@@ -29,6 +30,7 @@ async function readJob(sb: Service, job: Job, known: KnownReads): Promise<Outcom
   const kind = kindOf(job.mime_type, name);
   let bytes: Uint8Array | null = null;
   if (kind !== "video") {
+    if (!plainPath(job.file_path)) return { error: "file address not allowed", retry: false };
     const { data, error } = await sb.storage.from(BUCKET).download(job.file_path);
     if (error || !data) return { error: `file not downloaded: ${error?.message ?? "empty"}`, retry: !/not found/i.test(error?.message ?? "") };
     bytes = new Uint8Array(await data.arrayBuffer());
