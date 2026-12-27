@@ -8,11 +8,12 @@ import { orderedKeys, platformPicks } from "../../src/core/ai/pool/platform-defa
 import { keyRests, restKey } from "../../src/core/ai/pool/key-health.ts";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 
+const NONE = { fast: "", tools: "", deep: "", vision: "" };
 const env = { OLLAMA_API_KEY: "main-k", OLLAMA_API_KEY_BACKUP: "backup-k", OLLAMA_MODEL_FAST: "a", OLLAMA_MODEL_TOOLS: "b" };
 
 test("Admin's choice of account goes first, on every model", () => {
   assert.deepEqual(orderedKeys(env, 2).map((k) => k.apiKey), ["backup-k", "main-k"]);
-  assert.deepEqual(platformPicks("fast", env, 3, 2).map((p) => [p.model, p.keyIndex]), [["a", 1], ["a", 0], ["b", 1]]);
+  assert.deepEqual(platformPicks("fast", env, NONE, 3, 2).map((p) => [p.model, p.keyIndex]), [["a", 1], ["a", 0], ["b", 1]]);
   assert.deepEqual(orderedKeys({ OLLAMA_API_KEY: "main-k" }, 2).map((k) => k.keyIndex), [0]);
 });
 
@@ -42,7 +43,7 @@ test("a model that asks for one lookup too many still gets to write its answer",
     },
   });
   const look = tool({ description: "look", inputSchema: jsonSchema({ type: "object", properties: {} }), execute: async () => "found" });
-  const r = await generateText({ model, prompt: "q", tools: { look }, stopWhen: isStepCount(4), prepareStep: stepTools({ maxSteps: 4 }), maxRetries: 0 });
+  const r = await generateText({ model, prompt: "q", tools: { look }, stopWhen: isStepCount(4), prepareStep: stepTools({ maxSteps: 4, writeNow: { role: "user", content: "Write it now." } }), maxRetries: 0 });
   assert.equal(r.text, "Written.");
   assert.deepEqual(offered, [1, 1, 0, 0]);
 });

@@ -160,7 +160,7 @@ function streamReply(res, body) {
   const toolMsgs = (body.messages ?? []).filter((m) => m.role === "tool");
   const marked = markedTool(body);
   if (marked && toolMsgs.length) {
-    const words = "Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go".split(/(?<= )/);
+    const words = `Mock reply after ${marked.name}. Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go`.split(/(?<= )/);
     let n = 0;
     const t = setInterval(() => {
       if (n < words.length) { chunk({ content: words[n++] }); return; }

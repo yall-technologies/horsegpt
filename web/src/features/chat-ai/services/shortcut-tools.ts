@@ -7,6 +7,7 @@ import { ASSOCIATIONS } from "@/lib/rules/associations";
 import { PATTERNS } from "@/lib/rules/patterns";
 import { clock, dateRange, money, when } from "@/lib/events-core";
 import { bestMatch, drawSentence, entryHref, followHref, matchScore, monthRange, nominationHref, patternBookHref, patternHref, patternTarget, rankMatches, shiftHref, tokens, weekdayIn, weekdayIndex } from "../domain/chat-shortcuts-core";
+import { entryFees } from "../domain/entry-price";
 import { safeTz } from "@/lib/care-dates";
 
 const BARE_3 = 3;
@@ -144,7 +145,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
         push(actions, { label, href: cls || mare ? entryHref({ slug: ev.slug, classId: cls?.id, animalId: mare?.id }) : page });
         return {
           event: brief(ev), entries_open: true,
-          class: cls ? { name: cls.name, fee: money(cls.entry_fee_cents), office_fee: cls.office_fee_cents ? money(cls.office_fee_cents) : null } : null,
+          class: cls ? { name: cls.name, ...entryFees(cls, money) } : null,
           horse: mare ? mare.name : null,
           open_classes: cls ? undefined : open.slice(0, BARE_12).map((c) => `${c.name} (${money(c.entry_fee_cents)})`),
           your_horses: mare ? undefined : horses.slice(0, BARE_10).map((h) => h.name),
