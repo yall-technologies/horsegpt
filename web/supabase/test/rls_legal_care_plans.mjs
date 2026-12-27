@@ -3,6 +3,9 @@ import { as, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, ok, one, rows, world } from "./harness/barn_care-helpers.mjs";
 import { force, handle, set, words } from "./harness/legal-papers-helpers.mjs";
 
+// Yes to the words as they stand now.
+const yes = (c) => db.query(`select horsegpt.care_plan_answer(id, true, updated_at) from horsegpt.care_plans_mine($1)`, [c]);
+
 await check("a care plan is its writer's, then the guardian's while shared and while the writer owns the horse", async () => {
   const w = await world();
   const h = await handle(w.X.id);
@@ -16,7 +19,7 @@ await check("a care plan is its writer's, then the guardian's while shared and w
   await as("authenticated", w.X.id);
   eq(await list(), [{ id: c, mine: false, horse: "SAMPLE BRISK ARROW", animal_id: null, answer: null }], "the guardian reads it");
   await mustFail(`select horsegpt.care_plan_drop($1)`, [c], /HG_NOT_FOUND/);
-  await db.query(`select horsegpt.care_plan_answer($1, true)`, [c]);
+  await yes(c);
   await force(`update horsegpt.accounts set status = 'closed' where user_id = $1`, [w.O.id]);
   await as("authenticated", w.X.id);
   eq((await list()).length, 1, "still there when the writer's account closes");
@@ -53,7 +56,7 @@ const sharedYes = async (w) => {
   const c = await planSave(w, PLAN);
   await db.query(`select horsegpt.care_plan_share($1, $2)`, [c, h]);
   await as("authenticated", w.X.id);
-  await db.query(`select horsegpt.care_plan_answer($1, true)`, [c]);
+  await yes(c);
   return c;
 };
 
@@ -73,7 +76,7 @@ await check("a yes is to the words that were read: a changed plan asks again, te
   await as("authenticated", w.O.id);
   await mustFail(`select horsegpt.care_plan_save($1, $2)`, [w.dash, JSON.stringify({ ...PLAN, money_cents: "5" })], /HG_DAY_LIMIT/);
   await as("authenticated", w.X.id);
-  await db.query(`select horsegpt.care_plan_answer($1, true)`, [c]);
+  await yes(c);
   await as("authenticated", w.O.id);
   await planSave(w, { ...PLAN, guardian_name: "Vera", guardian_contact: "555-0100", money_cents: "0" });
   const v = await planRow(c);
@@ -82,6 +85,31 @@ await check("a yes is to the words that were read: a changed plan asks again, te
   await as("authenticated", w.X.id);
   eq(await cnt(`select count(*) n from horsegpt.care_plans_mine()`), 0, "and can't read the new person's phone");
   await mustFail(`select horsegpt.care_plan_answer($1, true)`, [c], /HG_NOT_FOUND/);
+});
+
+await check("a yes from a page opened before the plan changed is refused; a no from it still counts", async () => {
+  const w = await world();
+  const h = await handle(w.X.id);
+  await as("authenticated", w.O.id);
+  const c = await planSave(w, PLAN);
+  await db.query(`select horsegpt.care_plan_share($1, $2)`, [c, h]);
+  // The whole test is one transaction with one clock, so the page's day is set back by hand.
+  await force(`update horsegpt.legal_care_plans set updated_at = now() - interval '1 hour' where id = $1`, [c]);
+  await as("authenticated", w.X.id);
+  const seen = (await one(`select updated_at::text at from horsegpt.care_plans_mine($1)`, [c])).at;
+  await as("authenticated", w.O.id);
+  await planSave(w, { ...PLAN, money_cents: "0" });
+  const said = (await told(w.O, c)).length;
+  await as("authenticated", w.X.id);
+  await mustFail(`select horsegpt.care_plan_answer($1, true, $2)`, [c, seen], /HG_PLAN_CHANGED/);
+  await mustFail(`select horsegpt.care_plan_answer($1, true)`, [c], /HG_PLAN_CHANGED/);
+  eq([(await planRow(c)).answer, (await told(w.O, c)).length], [null, said], "no answer, and the writer isn't told");
+  await as("authenticated", w.X.id);
+  await yes(c);
+  eq((await planRow(c)).answer, "yes", "the new words, read, can be agreed to");
+  await as("authenticated", w.X.id);
+  await db.query(`select horsegpt.care_plan_answer($1, false, $2)`, [c, seen]);
+  eq((await planRow(c)).answer, "no", "a no is always taken");
 });
 
 await check("a no stays a no when the plan changes, and nobody is told", async () => {

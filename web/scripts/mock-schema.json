@@ -11270,7 +11270,8 @@
    {
     "args": [
      "p_plan",
-     "p_yes"
+     "p_yes",
+     "p_seen"
     ],
     "required": [
      "p_plan",

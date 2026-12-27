@@ -97,13 +97,15 @@ begin
   update horsegpt.legal_care_plans set guardian_id = null, shared_at = null, answer = null, answered_at = null where id = p_plan and owner_id = (select auth.uid()) and horsegpt.is_member();
   if not found then raise exception 'HG_NOT_FOUND: plan' using errcode = '22023'; end if;
 end $$;
-create or replace function horsegpt.care_plan_answer(p_plan uuid, p_yes boolean)
+-- p_seen is the updated_at of the words on the screen. A yes counts only for those words; a no needs none.
+create or replace function horsegpt.care_plan_answer(p_plan uuid, p_yes boolean, p_seen timestamptz default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); c horsegpt.legal_care_plans%rowtype;
 begin
   select * into c from horsegpt.legal_care_plans where id = p_plan for update;
   if c.id is null or not horsegpt.is_member() or not coalesce(horsegpt.care_plan_shown(c, v_me), false) then raise exception 'HG_NOT_FOUND: plan' using errcode = '22023'; end if;
   if p_yes is null then raise exception 'HG_MISSING: yes or no' using errcode = '22023'; end if;
+  if p_yes and c.updated_at is distinct from p_seen then raise exception 'HG_PLAN_CHANGED: read it again' using errcode = '22023'; end if;
   if c.answer is not distinct from (case when p_yes then 'yes' else 'no' end) then return; end if;
   update horsegpt.legal_care_plans set answer = case when p_yes then 'yes' else 'no' end, answered_at = now() where id = p_plan;
   perform horsegpt.notify(c.owner_id, 'messages', 'care_plan', case when p_yes then 'The person you named said yes to taking your horse' else 'The person you named can''t take your horse. Pick somebody else' end, null, '/deal-papers/care-plans/' || p_plan, v_me, 'care_plan', p_plan);
@@ -125,8 +127,8 @@ returns table (id uuid, mine boolean, animal_id uuid, horse text, writer text, g
    where horsegpt.is_member() and (p_plan is null or c.id = p_plan) and (c.owner_id = (select auth.uid()) or (c.guardian_id = (select auth.uid()) and horsegpt.care_plan_shown(c, (select auth.uid()))))
    order by c.owner_id = (select auth.uid()) desc, a.name;
 $$;
-revoke all on function horsegpt.care_plan_shown(horsegpt.legal_care_plans, uuid), horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) to authenticated, service_role;
+revoke all on function horsegpt.care_plan_shown(horsegpt.legal_care_plans, uuid), horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean, timestamptz), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.care_plan_save(uuid, jsonb), horsegpt.care_plan_share(uuid, text), horsegpt.care_plan_unshare(uuid), horsegpt.care_plan_answer(uuid, boolean, timestamptz), horsegpt.care_plan_drop(uuid), horsegpt.care_plans_mine(uuid) to authenticated, service_role;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('legal_care_plans', 'id', '{id}', 'document_artifact', 'care_plan', null, null, 'owner_id', 'belongs_to', true, true, 'Who takes a horse if something happens to its owner, made a node when first looked up')

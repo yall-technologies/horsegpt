@@ -14,6 +14,7 @@ const WORDS: readonly [RegExp, string | ((detail: string) => string)][] = [
   [/HG_MAKER_ONLY/, "Only the person who made this paper changes it."],
   [/HG_SELF/, "Pick somebody other than yourself."],
   [/HG_CHANGED/, "The paper changed since you opened it. Refresh the page and read it again."],
+  [/HG_PLAN_CHANGED/, "The plan changed since you opened it. Refresh the page and read it again."],
   [/HG_HORSE_MOVED/, "This horse has another owner now, so this paper can't be signed. Its new owner can start one."],
   [/HG_NOT_SENT/, "This paper isn't open for signing."],
   [/HG_SENT/, "This paper was already sent."],

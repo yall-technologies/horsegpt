@@ -51,9 +51,20 @@ test("write a care plan, share it, get a yes, stop sharing and delete it", async
   // the yes was to the old words, so the plan waits for a new one
   expect((await planRow(id)).answer).toBeNull();
   await expect(page.getByText("Waiting for an answer")).toBeVisible();
+  // a page opened before the next change can't say yes to words it doesn't show
   await x.page.reload({ waitUntil: "networkidle" });
   await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay three times a day");
   await expect(x.page.getByRole("button", { name: "Yes, I'll take the horse" })).toBeVisible();
+  await page.getByLabel("Daily care").fill("Hay and grain");
+  await page.getByRole("button", { name: "Save the plan" }).click();
+  await expect.poll(async () => (await planRow(id)).care).toBe("Hay and grain");
+  await twice(x.page, "Yes, I'll take the horse", "Yes, tell them");
+  await expect(x.page.getByText("The plan changed since you opened it. Refresh the page and read it again.")).toBeVisible();
+  expect((await planRow(id)).answer).toBeNull();
+  await x.page.reload({ waitUntil: "networkidle" });
+  await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay and grain");
+  await twice(x.page, "Yes, I'll take the horse", "Yes, tell them");
+  await expect.poll(async () => (await planRow(id)).answer).toBe("yes");
   await twice(page, "Stop sharing", "Yes, stop sharing");
   await expect.poll(async () => (await planRow(id)).guardian_id).toBeNull();
   await x.page.reload({ waitUntil: "networkidle" });

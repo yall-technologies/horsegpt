@@ -52,6 +52,6 @@ function Writer({ p, on }: { p: CarePlan; on: boolean }) {
 }
 const Guardian = ({ p }: { p: CarePlan }) => (
   <Part id="answer" title="Will you take this horse?" sub={p.answer === "yes" ? "You said yes. You can still change your mind." : "Your answer goes to the person who wrote this plan."} className="no-print">
-    <div className="flex flex-wrap gap-3">{p.answer !== "yes" && <PlanStep plan={p.id} step="yes" />}<PlanStep plan={p.id} step="no" /></div>
+    <div className="flex flex-wrap gap-3">{p.answer !== "yes" && <PlanStep plan={p.id} step="yes" seen={p.updated_at} />}<PlanStep plan={p.id} step="no" /></div>
   </Part>
 );
