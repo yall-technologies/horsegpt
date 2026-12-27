@@ -73,9 +73,10 @@ test("barn stock running low becomes one line a product, and unmatched feed is c
 });
 
 test("every refusal the database gives has plain words", () => {
-  for (const code of ["HG_BAD_TAX", "HG_OVER_LIMIT", "HG_NO_ZONE", "HG_ZONE_MIN", "HG_BAD_DAY", "HG_NOT_MEMBER", "HG_NOT_COUNTED"]) {
+  for (const code of ["HG_BAD_TAX", "HG_OVER_LIMIT", "HG_NO_ZONE", "HG_BAD_DAY", "HG_NOT_MEMBER", "HG_NOT_COUNTED"]) {
     const said = counterProblem(`${code}: detail`);
     assert.ok(said && !said.includes("HG_"), code);
   }
+  assert.equal(counterProblem("HG_ZONE_MIN: $50.00 or more"), "The smallest order the store delivers there is $50.00.");
   assert.equal(counterProblem(undefined), null);
 });

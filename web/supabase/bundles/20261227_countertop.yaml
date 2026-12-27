@@ -1,7 +1,7 @@
 # CounterTop, place 4.3: a feed and tack store's counter. It builds on the Marketplace's shops and the Money app's invoices,
 # so both must be live first. Six change files, run in this order before the code of this branch. No saved data is removed.
 bundle: 20261227_countertop
-branch: claude/project-thread-7qy81p
+branch: claude/project-thread-s2h7nh
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227020000_horsegpt_counter_rules.sql
