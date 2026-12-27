@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BATCH, STOP_MS, inBatches } from "../../src/features/today-reminders/domain/in-batches.ts";
-import { laterHow, laterNotice, laterStateOf } from "../../src/features/messages/domain/later-words.ts";
+import { laterEmpty, laterHow, laterNotice, laterStateOf } from "../../src/features/messages/domain/later-words.ts";
 import { errorText } from "../../src/features/messages/domain/error-text.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -17,6 +17,14 @@ test("only a running schedule earns the words 'sends by itself'", () => {
   assert.match(laterHow("remind", "waits"), /anyone opens Messages/);
   assert.equal(laterNotice("timed"), null);
   assert.notEqual(laterNotice("waits"), laterNotice("off"));
+});
+
+test("the empty list doesn't send anyone to a button that is switched off, in English or Spanish", () => {
+  for (const state of ["timed", "waits"]) assert.match(laterEmpty(state), /tap the plus sign/, state);
+  assert.doesNotMatch(laterEmpty("off"), /tap/);
+  assert.match(laterEmpty("off"), /switched off/);
+  const es = JSON.parse(read("src/core/i18n/es-ui.json"));
+  for (const state of ["timed", "off"]) assert.ok(es[laterEmpty(state)], state);
 });
 
 test("no answer from the database promises less, not more", () => {

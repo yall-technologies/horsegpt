@@ -96,6 +96,34 @@ test("a message set for later goes out by the timed job with Messages closed, an
   await b.close();
 });
 
+test("with send later switched off, the empty list doesn't say to tap a button that isn't there, in English or Spanish", async ({ page, context, baseURL, browser }) => {
+  test.setTimeout(120_000);
+  const { a, b, chat } = await pair(page, browser);
+  await a.page.goto("/messages/later");
+  await expect(a.page.getByText("In a chat, tap the plus sign, then Send a message later.")).toBeVisible();
+  try {
+    await sql(`update horsegpt.feature_flags set enabled = false where key = 'message_schedule'`);
+    await a.page.reload();
+    await expect(a.page.getByText(/Sending later and reminders about messages are switched off right now/)).toBeVisible();
+    await expect(a.page.getByText(/tap the plus sign/)).toHaveCount(0);
+    await checkA11y(a.page, "send-later-off");
+    // The chat asks for its switches again after 15 seconds, so look until the button is gone.
+    await expect(async () => {
+      await a.page.goto(`/messages/${chat}`);
+      await add(a.page);
+      await expect(a.page.getByRole("button", { name: "A horse", exact: true })).toBeVisible({ timeout: 5000 });
+      await expect(a.page.getByRole("button", { name: "Send a message later" })).toHaveCount(0, { timeout: 1500 });
+    }).toPass({ timeout: 40_000 });
+    await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+    await a.page.goto("/messages/later");
+    await expect(a.page.getByText(/Enviar después y los recordatorios sobre mensajes están apagados ahora/)).toBeVisible();
+    await expect(a.page.getByText(/toca el signo más/)).toHaveCount(0);
+  } finally {
+    await sql(`update horsegpt.feature_flags set enabled = true where key = 'message_schedule'`);
+  }
+  await b.close();
+});
+
 test("a message written without a signal goes out once, by itself", async ({ page, browser }) => {
   const { a, b, chat } = await pair(page, browser);
   await a.page.context().setOffline(true);

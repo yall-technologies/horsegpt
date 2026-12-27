@@ -5,7 +5,7 @@ import { buttonClass } from "@core/ui/button";
 import { LoadFailed } from "@/components/social/states";
 import { cancelLater } from "../../actions/cancel-later";
 import { errorText } from "../../domain/error-text";
-import { laterNotice } from "../../domain/later-words";
+import { laterEmpty, laterNotice } from "../../domain/later-words";
 import type { Repeats } from "../../domain/types";
 import { laterItems } from "../../services/later-items";
 import { laterState } from "../../services/later-state";
@@ -23,7 +23,7 @@ export async function LaterPage() {
       <PageHeader title="Send later" sub="Messages set to go out by themselves, and your reminders about messages." />
       {notice && r.rows.length > 0 ? <p className="notice mb-4">{notice}</p> : null}
       {r.state === "error" ? <LoadFailed what="your list" href="/messages/later" /> : r.rows.length === 0 ? (
-        <EmptyState icon="clock" title="Nothing waiting" body="In a chat, tap the plus sign, then Send a message later." action={{ label: "Open messages", href: "/messages" }} />
+        <EmptyState icon="clock" title="Nothing waiting" body={laterEmpty(state)} action={{ label: "Open messages", href: "/messages" }} />
       ) : (
         <ul className="grid gap-3">
           {r.rows.map((l) => (
