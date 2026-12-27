@@ -2,7 +2,8 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
-import { billPaidWithMoney, checkoutSale } from "../domain/checkout-sale";
+import { checkoutSale } from "../domain/checkout-sale";
+import { commissionMessage } from "../domain/commission-message";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
 import { stripe } from "./stripe-request";
@@ -61,20 +62,9 @@ export async function stripeConnectWebhookRoute(req: Request) {
     if (event.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
     const connect = isConnectEvent(event.type, event.account ?? claimed.account);
     const checkout = checkoutSale(event);
-    if (checkout && typeof checkout === "object") {
-      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "sale_paid", p_dedupe: webhookDedupeKey("stripe", checkout.sale), p_payload: { stripe_id: event.id, connect } });
-      if (enq.error) throw new Error(enq.error.message);
-    }
-    if (billPaidWithMoney(event)) {
-      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "subscription_renewed", p_dedupe: dedupe, p_payload: { stripe_id: event.id, connect } });
-      if (enq.error) throw new Error(enq.error.message);
-    }
-    if (event.type === "charge.refunded") {
-      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "refund", p_dedupe: `refund-${event.id}`, p_payload: { stripe_id: event.id } });
-      if (enq.error) throw new Error(enq.error.message);
-    }
-    if (event.type === "charge.dispute.created") {
-      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
+    const tell = commissionMessage(event, event.account ?? claimed.account);
+    if (tell) {
+      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: tell.kind, p_dedupe: tell.key, p_payload: { stripe_id: tell.ref, event_id: event.id, connect } });
       if (enq.error) throw new Error(enq.error.message);
     }
     const upd = await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);

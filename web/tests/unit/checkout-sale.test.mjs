@@ -42,6 +42,8 @@ function madeUpDb() {
   return { from, rpc, notices, kinds: () => [...line.values()] };
 }
 const event = (id, type, object) => ({ id, type, livemode: false, data: { object } });
+/** The same notice, from a connected seller's own Stripe account. */
+const seller = (e) => ({ ...e, account: "acct_made_up" });
 const session = (payment_status, over = {}) => ({ id: "cs_test_1", payment_status, metadata: {}, ...over });
 
 /** Stripe's own copy is `real`; `sent` is what the notice claims (the same unless a test says otherwise). */
@@ -110,16 +112,16 @@ test("no money, no sale: a free start, a hold on a card, a missing or unknown st
   assert.deepEqual(read(session("paid", { metadata: null })), { sale: "cs_test_1" });
 });
 
-test("renewals, refunds and chargebacks are lined up as before, and other notices count nothing", async () => {
-  await send(event("evt_renew1", "invoice.paid", { id: "in_1", amount_paid: 800 }));
-  await send(event("evt_refund", "charge.refunded", { id: "ch_1" }));
-  await send(event("evt_disput", "charge.dispute.created", { id: "dp_1" }));
+test("a connected seller's renewals, refunds and chargebacks are lined up, and other notices count nothing", async () => {
+  await send(seller(event("evt_renew1", "invoice.paid", { id: "in_1", amount_paid: 800 })));
+  await send(seller(event("evt_refund", "charge.refunded", { id: "ch_1" })));
+  await send(seller(event("evt_disput", "charge.dispute.created", { id: "dp_1" })));
   await send(event("evt_other1", "checkout.session.expired", session("unpaid")));
   assert.deepEqual(counted(), ["subscription_renewed", "refund", "chargeback"]);
 });
 
 test("a bill for nothing is not a renewal, and the first bill with money is", async () => {
-  const bill = (id, over) => event(id, "invoice.paid", { id: `in_${id}`, status: "paid", total: 800, amount_due: 0, amount_paid: 0, ...over });
+  const bill = (id, over) => seller(event(id, "invoice.paid", { id: `in_${id}`, status: "paid", total: 800, amount_due: 0, amount_paid: 0, ...over }));
   const free = {
     evt_trial1: { total: 0, billing_reason: "subscription_create" },
     evt_discnt: { total: 0, subtotal: 800, billing_reason: "subscription_cycle" },
@@ -141,4 +143,36 @@ test("only a paid bill with an amount above zero counts", () => {
   for (const amount_paid of [0, -1, null, undefined, "800"]) assert.equal(billPaidWithMoney(event("evt_x", "invoice.paid", { amount_paid })), false);
   assert.equal(billPaidWithMoney(event("evt_x", "invoice.payment_failed", { amount_paid: 800 })), false);
   assert.equal(billPaidWithMoney(event("evt_x", "invoice.paid", { amount_paid: 1 })), true);
+});
+
+test("what the first door tells is not told again here: plan bills, Learn, refunds and chargebacks on our own account", async () => {
+  const learn = { kind: "learn_purchase", purchase_id: "7d9f0c3e-0000-4000-8000-000000000001" };
+  await send(event("evt_plan01", "checkout.session.completed", session("paid", { mode: "subscription" })));
+  await send(event("evt_plan02", "invoice.paid", { id: "in_1", amount_paid: 800 }));
+  await send(event("evt_plan03", "charge.refunded", { id: "ch_1" }));
+  await send(event("evt_plan04", "charge.dispute.created", { id: "dp_1" }));
+  await send(event("evt_learn1", "checkout.session.completed", session("paid", { mode: "payment", metadata: learn })));
+  assert.deepEqual(counted(), []);
+  await send(event("evt_ticket", "checkout.session.completed", session("paid", { mode: "payment", metadata: { kind: "event_ticket" } })));
+  assert.deepEqual(counted(), ["sale_paid"]);
+});
+
+test("a connected seller's subscription is counted by its bills, not by the checkout that starts it", async () => {
+  await send(seller(event("evt_start1", "checkout.session.completed", session("paid", { mode: "subscription" }))));
+  await send(seller(event("evt_bill01", "invoice.paid", { id: "in_1", amount_paid: 800 })));
+  assert.deepEqual(counted(), ["subscription_renewed"]);
+});
+
+test("messages about the same money carry the same payment key, and other messages carry none", async () => {
+  const { paymentKey, worthSendingAgain } = await import("../../supabase/functions/commission-events/keys.ts");
+  const key = (kind, payload) => paymentKey({ kind, payload });
+  assert.equal(key("sale_paid", { stripe_id: "in_1" }), "sale:in_1");
+  assert.equal(key("subscription_renewed", { stripe_id: "in_1" }), "sale:in_1");
+  assert.equal(key("sale_paid", { stripe_id: "sale:in_1" }), "sale:in_1");
+  assert.equal(key("marketplace_order_settled", { order_id: "o1" }), key("sale_paid", { order_id: "o1" }));
+  assert.equal(key("refund", { stripe_id: "re_1" }), "refund:re_1");
+  assert.equal(key("chargeback", { stripe_id: "dp_1" }), "chargeback:dp_1");
+  assert.equal(key("joined", { stripe_id: "x" }), null);
+  assert.equal(key("sale_paid", null), null);
+  assert.deepEqual([200, 400, 404, 408, 429, 500, 503].filter(worthSendingAgain), [408, 429, 500, 503]);
 });
