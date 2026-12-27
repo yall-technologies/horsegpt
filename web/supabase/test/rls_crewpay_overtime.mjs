@@ -201,4 +201,75 @@ await check("300 made-up weeks agree with a second way of counting, under every 
   }
 });
 
+// ---------- The first day of the work week is changed ----------
+const weekStart = (w, n) => db.query(`update horsegpt.crew_setup set week_starts = $2 where barn_id = $1`, [w.barn, n]);
+const changes = async (w) => (await one(`select week_changes j from horsegpt.crew_setup where barn_id = $1`, [w.barn])).j;
+await check("a new first day of the week after pay went out: no overtime is paid twice", async () => {
+  const w = await place("CA", "farm");
+  const c = await worker(w);
+  await hours(c, "2026-12-07", [10, 10, 10, 10, 10]);
+  const a = await start(w, SUN, SAT);
+  eq(nums((await lines(a))[0]), [50, 10, 0, 100000, 10000, 110000], "five days of 10 hours");
+  await payOut(a);
+  await weekStart(w, 1);
+  await hours(c, "2026-12-13", [4]);
+  eq(nums((await lines(await start(w, SUN, "2026-12-19")))[0]), [4, 0, 0, 8000, 0, 8000], "4 more hours are 4 hours");
+  const [base, next] = await changes(w);
+  eq([base.starts, next.starts, (await one(`select extract(dow from $1::date)::int d, $1::date >= current_date later`, [next.from]))], [0, 1, { d: 1, later: true }], "it counts from a Monday that isn't in the past");
+  await mustFail(`update horsegpt.crew_setup set week_changes = '[]'`, [], /permission denied/);
+});
+
+await check("with nothing paid yet a new first day counts for every week, and changing it back forgets the change", async () => {
+  const w = await place("TX", "other");
+  const c = await worker(w);
+  await hours(c, SUN, [10, 0, 10, 10, 10, 10]);
+  await weekStart(w, 1);
+  eq(await changes(w), [], "no dates to keep");
+  const run = await start(w, SUN, SAT);
+  eq((await lines(run))[0].ot, 0, "Monday weeks");
+  await payOut(run);
+  await weekStart(w, 3);
+  eq((await changes(w)).map((x) => x.starts), [1, 3], "one change waiting");
+  await weekStart(w, 5);
+  eq((await changes(w)).map((x) => x.starts), [1, 5], "the one that never began is gone");
+  await weekStart(w, 1);
+  eq(await changes(w), [], "back to where it was");
+});
+
+await check("the week the first day moves in: 60 made-up changes pay the higher of the two ways, however the paydays fall", async () => {
+  let seed = 11;
+  const next = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const day = (n) => new Date(Date.UTC(2026, 11, 6 + n)).toISOString().slice(0, 10);
+  let higher = 0;
+  for (let i = 0; i < 60; i++) {
+    await db.query("savepoint one");
+    const [state, kind] = [["TX", "other"], ["CA", "farm"], ["CO", "other"]][i % 3], was = next(7), now = (was + 1 + next(6)) % 7;
+    const w = await place(state, kind, now), c = await worker(w), list = Array.from({ length: 28 }, () => (next(4) === 0 ? 0 : 1 + next(13)));
+    const from = 7 + ((now + 7) % 7); // day 0 is a Sunday, so this day is a new first day
+    await asOwner();
+    const r = await one(`select week_after::float, day_after::float, double_after::float, seventh_day from horsegpt.crew_rule_on($1, $2, '2026-12-20')`, [state, kind]);
+    await db.query(`update horsegpt.crew_setup set week_changes = $2 where barn_id = $1`, [w.barn, JSON.stringify([{ from: "1900-01-01", starts: was }, { from: day(from), starts: now }])]);
+    await as("authenticated", w.O.id);
+    // Extra money, in cents, for the days a..b of the week that begins on day f.
+    const extra = (f, a, b) => { const [ot, dbl] = slow(Array.from({ length: 7 }, (_, k) => (f + k >= a && f + k <= b ? list[f + k] ?? 0 : 0)), r); return (ot * 0.5 + dbl) * 2000; };
+    const old = from - (((now - was + 7) % 7) || 7); // the old week the change cuts short
+    let want = 0;
+    for (let f = old - 7; f > -7; f -= 7) want += extra(f, f, f + 6);
+    for (let f = from + 7; f < 28; f += 7) want += extra(f, f, f + 6);
+    const oldFirst = extra(old, old, old + 6) + extra(from, old + 7, from + 6), newFirst = extra(old, old, from - 1) + extra(from, from, from + 6);
+    if (oldFirst > newFirst) higher++;
+    want += Math.max(oldFirst, newFirst);
+    await hours(c, day(0), list);
+    const cuts = [next(9), 9 + next(6), 15 + next(8), 27];
+    for (const cut of cuts) {
+      if (!(await cnt(`select count(*) n from horsegpt.money_work where crew_id = $1 and run_id is null and worked_on <= $2`, [c, day(cut)]))) continue;
+      await payOut(await start(w, day(0), day(cut)));
+    }
+    eq(await cnt(`select coalesce(sum(l.extra_cents), 0) n from horsegpt.crew_run_lines l where l.crew_id = $1`, [c]), want, `${state}, from day ${was} to ${now}, paid through ${cuts}, hours ${list}`);
+    await asOwner();
+    await db.query("rollback to savepoint one");
+  }
+  if (higher < 5) throw new Error(`the old week won only ${higher} times, so this shows too little`);
+});
+
 await finish();

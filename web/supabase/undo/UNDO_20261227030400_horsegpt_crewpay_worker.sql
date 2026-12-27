@@ -149,6 +149,7 @@ begin
      ) x) y where y.nth <= v_n order by y.at desc;
 end $function$;
 
+drop function if exists horsegpt.crew_teen_words(p_teen uuid);
 drop function if exists horsegpt.crew_mine();
 drop function if exists horsegpt.crew_my_data(p_me uuid);
 drop function if exists horsegpt.crew_barn_handover();

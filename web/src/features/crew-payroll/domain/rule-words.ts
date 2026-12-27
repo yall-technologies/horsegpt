@@ -4,7 +4,7 @@ import type { Week } from "../services/rows";
 const OVER = 1.5;
 const timesWords = (n: number) => (Number(n) === OVER ? "time and a half" : Number(n) === 2 ? "double pay" : `${Number(n)} times the pay`);
 /** The rule one week went by, in a sentence. */
-export function ruleWords(w: Omit<Week, "week" | "hours" | "overtime" | "double" | "extra_cents">): string {
+export function ruleWords(w: Omit<Week, "week" | "through" | "both_ways" | "hours" | "overtime" | "double" | "extra_cents">): string {
   const where = w.rule_state === "US" ? "Federal rule" : `${STATES[w.rule_state] ?? w.rule_state} rule`;
   const after = [w.day_after && `${Number(w.day_after)} hours in a day`, w.week_after && `${Number(w.week_after)} hours in a week`].filter(Boolean).join(" or ");
   if (!after) return `${where}: no overtime for this kind of work.`;

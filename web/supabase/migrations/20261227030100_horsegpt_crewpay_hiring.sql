@@ -92,12 +92,35 @@ create index crew_offers_applicant_idx on horsegpt.crew_offers (applicant_id);
 create index crew_offers_by_idx on horsegpt.crew_offers (created_by);
 comment on table horsegpt.crew_offers is 'A job offered to one person, with the pay, and their answer. Once sent its words never change.';
 
+create table horsegpt.crew_told (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  barn_id uuid references horsegpt.profiles (id) on delete set null,
+  kind text not null check (kind in ('offer', 'agreement', 'pay', 'hours')),
+  ref_id uuid not null,
+  words text check (char_length(words) <= 6000),
+  was_in timestamptz,
+  was_out timestamptz,
+  now_in timestamptz,
+  now_out timestamptz,
+  created_at timestamptz not null default clock_timestamp(),
+  check (case when kind = 'hours' then was_in is not null and now_in is not null and now_out is not null and words is null else words is not null and was_in is null end)
+);
+create index crew_told_user_idx on horsegpt.crew_told (user_id, created_at desc);
+create index crew_told_ref_idx on horsegpt.crew_told (ref_id, created_at);
+create index crew_told_by_idx on horsegpt.crew_told (created_by) where created_by is not null;
+create index crew_told_barn_idx on horsegpt.crew_told (barn_id) where barn_id is not null;
+comment on table horsegpt.crew_told is 'A copy that stays: clock times before and after a fix, and the typed words an under-18 worker was sent, so a linked parent reads the same ones.';
+
 alter table horsegpt.crew_applicants enable row level security;
 alter table horsegpt.crew_applicants force row level security;
 alter table horsegpt.crew_references enable row level security;
 alter table horsegpt.crew_references force row level security;
 alter table horsegpt.crew_offers enable row level security;
 alter table horsegpt.crew_offers force row level security;
+alter table horsegpt.crew_told enable row level security;
+alter table horsegpt.crew_told force row level security;
 create policy crew_applicants_read on horsegpt.crew_applicants for select to authenticated using (horsegpt.crew_hire_can(created_by, barn_id));
 create policy crew_applicants_add on horsegpt.crew_applicants for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.crew_hire_can(created_by, barn_id));
 create policy crew_applicants_change on horsegpt.crew_applicants for update to authenticated using (horsegpt.crew_hire_can(created_by, barn_id)) with check (horsegpt.crew_hire_can(created_by, barn_id));
@@ -110,17 +133,43 @@ create policy crew_offers_read on horsegpt.crew_offers for select to authenticat
 create policy crew_offers_add on horsegpt.crew_offers for insert to authenticated with check (created_by = (select auth.uid()) and exists (select 1 from horsegpt.crew_applicants a where a.id = applicant_id));
 create policy crew_offers_change on horsegpt.crew_offers for update to authenticated using (status = 'draft' and exists (select 1 from horsegpt.crew_applicants a where a.id = applicant_id)) with check (status = 'draft');
 create policy crew_offers_drop on horsegpt.crew_offers for delete to authenticated using (status = 'draft' and exists (select 1 from horsegpt.crew_applicants a where a.id = applicant_id));
-revoke all on horsegpt.crew_applicants, horsegpt.crew_references, horsegpt.crew_offers from public, anon, authenticated;
+-- Only the doors below write it. Offers show to the ones who hire, the rest to the ones who handle the pay.
+create policy crew_told_read on horsegpt.crew_told for select to authenticated using (case when kind = 'offer' then horsegpt.crew_hire_can(created_by, barn_id) else horsegpt.money_can(created_by, barn_id, true) end);
+revoke all on horsegpt.crew_applicants, horsegpt.crew_references, horsegpt.crew_offers, horsegpt.crew_told from public, anon, authenticated;
+grant select on horsegpt.crew_told to authenticated;
 grant select, delete on horsegpt.crew_applicants, horsegpt.crew_references, horsegpt.crew_offers to authenticated;
 grant insert (created_by, barn_id, name, phone, email, for_job, notes), update (name, phone, email, for_job, notes, meet_at, meet_where) on horsegpt.crew_applicants to authenticated;
 grant insert (created_by, applicant_id, name, relation, phone, called_on, said, hire_again), update (name, relation, phone, called_on, said, hire_again) on horsegpt.crew_references to authenticated;
 grant insert (created_by, applicant_id, title, worker_type, pay_by, rate_cents, hours_week, starts_on, housing, terms), update (title, worker_type, pay_by, rate_cents, hours_week, starts_on, housing, terms) on horsegpt.crew_offers to authenticated;
-grant select, insert, update, delete on horsegpt.crew_applicants, horsegpt.crew_references, horsegpt.crew_offers to service_role;
+grant select, insert, update, delete on horsegpt.crew_applicants, horsegpt.crew_references, horsegpt.crew_offers, horsegpt.crew_told to service_role;
 create trigger crew_applicants_touch before update on horsegpt.crew_applicants for each row execute function horsegpt.touch_updated_at();
 create trigger crew_offers_touch before update on horsegpt.crew_offers for each row execute function horsegpt.touch_updated_at();
 create trigger crew_applicants_guard before insert on horsegpt.crew_applicants for each row execute function horsegpt.crew_row_guard();
 create trigger crew_references_guard before insert on horsegpt.crew_references for each row execute function horsegpt.crew_row_guard();
 create trigger crew_offers_guard before insert on horsegpt.crew_offers for each row execute function horsegpt.crew_row_guard();
+
+-- Whether typed words of this place may show to a member: anybody 18 or over, or a teen with a linked parent. Under 13 only when their own parent typed them.
+create function horsegpt.crew_words_ok(p_user uuid, p_from uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_user is null or not horsegpt.is_minor_account(p_user) or (p_from is not null and horsegpt.is_linked_parent(p_from, p_user)) or (horsegpt.is_linked_parent(null, p_user) and not horsegpt.is_under_13_account(p_user));
+$$;
+-- Whether the member signed in may send typed words to a worker: the same rule as a message, and no block with them or with the one who keeps the place's pay.
+create function horsegpt.crew_may_send(p_to uuid, p_keeper uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when p_to is null or p_to = (select auth.uid()) then 'ok'
+    when horsegpt.blocked_either(p_to) or exists (select 1 from horsegpt.blocks b where (b.blocker = p_to and b.blocked = p_keeper) or (b.blocker = p_keeper and b.blocked = p_to)) then 'blocked'
+    else horsegpt.youth_message_rule((select auth.uid()), p_to) end;
+$$;
+-- Keeps a copy of the words an under-18 worker was sent.
+create function horsegpt.crew_tell(p_user uuid, p_barn uuid, p_kind text, p_ref uuid, p_words text)
+returns void language sql security definer set search_path = '' as $$
+  insert into horsegpt.crew_told (user_id, barn_id, kind, ref_id, words) select p_user, p_barn, p_kind, p_ref, p_words where p_user is not null and horsegpt.is_minor_account(p_user);
+$$;
+-- Everything an offer says, as one text.
+create function horsegpt.crew_offer_words(o horsegpt.crew_offers)
+returns text language sql stable set search_path = '' as $$
+  select o.title || '. ' || horsegpt.cash_dollars(o.rate_cents) || ' by the ' || o.pay_by || coalesce('. ' || trim_scale(o.hours_week) || ' hours a week', '') || coalesce('. Starts ' || o.starts_on, '') || case when o.housing then '. Housing comes with it' else '' end || coalesce('. ' || o.terms, '');
+$$;
 
 -- The interview shows in Today and on the calendar of the member who set it. It moves with the time and goes when the person is hired, turned down or removed.
 create function horsegpt.crew_meet_calendar()
@@ -174,20 +223,23 @@ end $$;
 -- What the ones who hire do with an offer: send it, take it back, or write down the answer of somebody without an account.
 create function horsegpt.crew_offer_mark(p_id uuid, p_to text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare o horsegpt.crew_offers%rowtype; a horsegpt.crew_applicants%rowtype;
+declare o horsegpt.crew_offers%rowtype; a horsegpt.crew_applicants%rowtype; v_may text;
 begin
   if not horsegpt.flag_on('app_crewpay') then raise exception 'HG_OFF: CrewPay is switched off' using errcode = '22023'; end if;
   select * into o from horsegpt.crew_offers where id = p_id for update;
   select * into a from horsegpt.crew_applicants where id = o.applicant_id for update;
   if a.id is null or not horsegpt.crew_hire_can(a.created_by, a.barn_id) then raise exception 'HG_NOT_FOUND: that offer is gone' using errcode = '22023'; end if;
   if p_to = 'sent' and o.status = 'draft' then
-    if a.user_id is not null and horsegpt.blocked_either(a.user_id) then raise exception 'HG_BLOCKED: you can''t send them an offer here' using errcode = '22023'; end if;
+    v_may := horsegpt.crew_may_send(a.user_id, a.created_by);
+    if v_may = 'blocked' then raise exception 'HG_BLOCKED: you can''t send them an offer here' using errcode = '22023'; end if;
+    if v_may <> 'ok' then raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501'; end if;
     update horsegpt.crew_offers set status = 'sent', sent_at = now() where id = o.id;
     update horsegpt.crew_applicants set stage = 'offer' where id = a.id;
+    perform horsegpt.crew_tell(a.user_id, a.barn_id, 'offer', o.id, horsegpt.crew_offer_words(o));
     perform horsegpt.notify(a.user_id, 'comments', 'crew_offer', 'You have a job offer: ' || o.title, 'Read it, then answer yes or no', '/crew/mine', (select auth.uid()), 'crew_offer', o.id);
   elsif p_to = 'taken_back' and o.status in ('sent', 'yes') and a.crew_id is null then
     update horsegpt.crew_offers set status = 'taken_back' where id = o.id;
-    perform horsegpt.notify(a.user_id, 'comments', 'crew_offer_back', 'A job offer was taken back: ' || o.title, null, '/crew/mine', (select auth.uid()), 'crew_offer', o.id);
+    perform horsegpt.notify(a.user_id, 'comments', 'crew_offer_back', 'A job offer was taken back' || case when horsegpt.crew_words_ok(a.user_id, o.created_by) then ': ' || o.title else '' end, null, '/crew/mine', (select auth.uid()), 'crew_offer', o.id);
   elsif p_to in ('yes', 'no') and o.status = 'sent' and a.user_id is null then
     update horsegpt.crew_offers set status = p_to, answered_at = now(), answered_here = false where id = o.id;
   elsif a.user_id is not null and p_to in ('yes', 'no') then
@@ -233,13 +285,15 @@ begin
   update horsegpt.crew_applicants set stage = 'hired', crew_id = v_crew where id = a.id;
   return v_crew;
 end $$;
-revoke all on function horsegpt.crew_hire_can(uuid, uuid), horsegpt.crew_row_guard(), horsegpt.crew_meet_calendar(), horsegpt.crew_stage(uuid, text), horsegpt.crew_from_job(uuid, uuid), horsegpt.crew_offer_mark(uuid, text), horsegpt.crew_offer_answer(uuid, boolean, text), horsegpt.crew_hire(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.crew_words_ok(uuid, uuid), horsegpt.crew_may_send(uuid, uuid), horsegpt.crew_tell(uuid, uuid, text, uuid, text), horsegpt.crew_offer_words(horsegpt.crew_offers), horsegpt.crew_hire_can(uuid, uuid), horsegpt.crew_row_guard(), horsegpt.crew_meet_calendar(), horsegpt.crew_stage(uuid, text), horsegpt.crew_from_job(uuid, uuid), horsegpt.crew_offer_mark(uuid, text), horsegpt.crew_offer_answer(uuid, boolean, text), horsegpt.crew_hire(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.crew_hire_can(uuid, uuid), horsegpt.crew_stage(uuid, text), horsegpt.crew_from_job(uuid, uuid), horsegpt.crew_offer_mark(uuid, text), horsegpt.crew_offer_answer(uuid, boolean, text), horsegpt.crew_hire(uuid) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('crew_applicants', 'id', '{id}', 'listing_offer_order', 'crew_applicant', null, null, 'created_by', 'belongs_to', true, true, 'Somebody who asked about a job, made a node when first looked up'),
   ('crew_references', 'id', '{id}', 'listing_offer_order', 'crew_reference', null, null, 'created_by', 'belongs_to', true, true, 'A reference called about a job, made a node when first looked up'),
-  ('crew_offers', 'id', '{id}', 'listing_offer_order', 'crew_offer', null, null, 'created_by', 'belongs_to', true, true, 'A job offer, made a node when first looked up');
+  ('crew_offers', 'id', '{id}', 'listing_offer_order', 'crew_offer', null, null, 'created_by', 'belongs_to', true, true, 'A job offer, made a node when first looked up'),
+  ('crew_told', 'id', '{id}', 'financial_ledger_entry', 'crew_told', null, null, 'created_by', 'belongs_to', true, true, 'What a worker was told, made a node when first looked up');
 create trigger crew_applicants_node after delete on horsegpt.crew_applicants for each row execute function core.sync_node_trigger();
 create trigger crew_references_node after delete on horsegpt.crew_references for each row execute function core.sync_node_trigger();
 create trigger crew_offers_node after delete on horsegpt.crew_offers for each row execute function core.sync_node_trigger();
+create trigger crew_told_node after delete on horsegpt.crew_told for each row execute function core.sync_node_trigger();

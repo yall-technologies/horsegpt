@@ -7,9 +7,10 @@ export type MyPay = {
   id: string; from: string; through: string; status: string; paid_on: string | null; paid_how: string | null; hours: number; overtime: number; double: number;
   work_cents: number; extra_cents: number; add_cents: number; add_why: string | null; off_cents: number; off_why: string | null; total_cents: number;
 };
+export type FixedHours = { id: string; was_in: string; was_out: string | null; now_in: string; now_out: string };
 export type MyJob = {
-  id: string; place: string | null; barn_id: string | null; name: string; pay_by: string; rate_cents: number; over: boolean; young: boolean; waiting_hours: number; work: { id: string; day: string; qty: number; cents: number }[]; pay: MyPay[];
-  agreements: Omit<Agreement, "crew_id" | "agreed_here">[]; lessons: number; has_lessons: boolean; housing: { name: string; from: string; to: string | null; charge_cents: number } | null;
+  id: string; place: string | null; barn_id: string | null; name: string; pay_by: string; rate_cents: number; over: boolean; young: boolean; held: boolean; fixed: FixedHours[]; waiting_hours: number; work: { id: string; day: string; qty: number; cents: number }[]; pay: MyPay[];
+  agreements: Omit<Agreement, "crew_id" | "agreed_here">[]; lessons: number; has_lessons: boolean; housing: { name: string | null; from: string; to: string | null; charge_cents: number } | null;
 };
 /** What the member may see about their own work. The database leaves out notes, references and anybody else's pay. */
 export async function loadMine(): Promise<{ offers: MyOffer[]; jobs: MyJob[]; failed: boolean }> {

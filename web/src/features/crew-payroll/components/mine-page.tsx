@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { longDate } from "@/lib/care-dates";
+import { dayShort, longDate, timeIn, ymdIn } from "@/lib/care-dates";
+import { getTz } from "@core/config/tz";
 import { Field, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/community/action-form";
 import { dollars, facts } from "@core/forms/show";
@@ -38,18 +39,21 @@ function PayRow({ y }: { y: MyPay }) {
     </Row>
   );
 }
-function Job({ j }: { j: MyJob }) {
+const stretch = (from: string, to: string | null, tz: string) => `${dayShort(ymdIn(from, tz))}, ${timeIn(from, tz)} ${to ? `to ${ymdIn(to, tz) === ymdIn(from, tz) ? "" : `${dayShort(ymdIn(to, tz))}, `}${timeIn(to, tz)}` : "and not clocked out"}`;
+function Job({ j, tz }: { j: MyJob; tz: string }) {
   const waiting = Number(j.waiting_hours);
   return (
     <Card className="grid gap-4">
       <div className="grid gap-1">
         <h2><Name>{j.place ?? j.name}</Name></h2>
         <p className="text-[15px] text-muted">{facts(j.over && "You don't work here any more", j.rate_cents > 0 && `${dollars(j.rate_cents)} ${wordOf(PER, j.pay_by)}`)}</p>
-        {j.housing && <p>You live in <Name>{j.housing.name}</Name>{j.housing.charge_cents > 0 && `, ${dollars(j.housing.charge_cents)} a month`}</p>}
+        {j.housing && <p>{j.housing.name ? <>You live in <Name>{j.housing.name}</Name></> : "Housing comes with this job"}{j.housing.charge_cents > 0 && `, ${dollars(j.housing.charge_cents)} a month`}</p>}
         {j.has_lessons && <p>{Number(j.lessons) === 1 ? "1 lesson" : `${Number(j.lessons)} lessons`} left to take</p>}
       </div>
+      {j.held && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">You&apos;re under 18 and no parent is linked, so what they typed for you isn&apos;t shown here. You can read it once a parent is linked to your account.</p>}
       {waiting > 0 && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">{waiting === 1 ? "1 clocked hour is" : `${waiting} clocked hours are`} waiting for a yes from the ones who run the barn.</p>}
       {j.barn_id && !j.over && <p><Link href="/barn/team" className="inline-flex min-h-11 items-center font-semibold underline">Clock in or out</Link></p>}
+      {j.fixed.length > 0 && <MoreBox title="Clock times they changed" count={j.fixed.length}><ul className="grid gap-3">{j.fixed.map((x) => <li key={x.id} className="grid gap-1"><span>Now: {stretch(x.now_in, x.now_out, tz)}</span><span className="text-[15px] text-muted">Before: {stretch(x.was_in, x.was_out, tz)}</span></li>)}</ul></MoreBox>}
       {j.agreements.map((g) => (
         <div key={`${g.id}-${g.status}`} className="grid gap-3 rounded-[14px] border border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-2"><h3>Working student agreement</h3><Badge tone={g.status === "agreed" ? "ok" : "neutral"}>{g.status === "sent" ? "Waiting for your yes" : wordOf(AGREEMENT, g.status)}</Badge></div>
@@ -65,13 +69,13 @@ function Job({ j }: { j: MyJob }) {
   );
 }
 async function Body() {
-  const d = await loadMine(), open = d.offers.filter((o) => o.status === "sent"), old = d.offers.filter((o) => o.status !== "sent");
+  const [d, tz] = await Promise.all([loadMine(), getTz()]), open = d.offers.filter((o) => o.status === "sent"), old = d.offers.filter((o) => o.status !== "sent");
   return (
     <Shell title="My own work" sub="Job offers, your hours and your pay, from every place that has you on its crew." tab="mine" path="/crew/mine">
       {d.failed && <PartFailed />}
       {!d.failed && !d.offers.length && !d.jobs.length && <EmptyState icon="wallet" title="Nothing here yet" body="When a barn sends you a job offer, or puts you on its crew, your hours and pay show up here." action={{ label: "Look for a job", href: "/jobs" }} />}
       {open.length > 0 && <Part id="offers" title="Job offers"><ul className="grid gap-3">{open.map((o) => <OfferCard key={o.id} o={o} />)}</ul></Part>}
-      {d.jobs.map((j) => <Job key={j.id} j={j} />)}
+      {d.jobs.map((j) => <Job key={j.id} j={j} tz={tz} />)}
       {old.length > 0 && <MoreBox title="Older offers" count={old.length}><ul className="grid gap-3">{old.map((o) => <OfferCard key={o.id} o={o} />)}</ul></MoreBox>}
     </Shell>
   );

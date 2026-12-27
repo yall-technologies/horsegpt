@@ -2,7 +2,7 @@
 import { as, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, ok, one, rows, signUp, makeInvite } from "./harness/barn_care-helpers.mjs";
 import { birthDate, linkParent } from "./harness/profiles_social-helpers.mjs";
-import { hours, payOut, place, start, worker } from "./harness/crewpay-helpers.mjs";
+import { hours, onTeam, payOut, place, start, worker } from "./harness/crewpay-helpers.mjs";
 
 const T = ["crew_setup", "crew_terms", "crew_paper_marks", "crew_housing", "crew_stays", "crew_agreements", "crew_credits", "crew_runs", "crew_run_lines"];
 const mine = async () => (await one(`select horsegpt.crew_mine() j`)).j;
@@ -88,6 +88,7 @@ await check("under 18: the run says so, a parent signs on paper, and a linked pa
   const c = await worker(w, { name: "Teen" });
   await asOwner();
   await db.query(`update horsegpt.money_crew set user_id = $2 where id = $1`, [c, teen]);
+  await onTeam(w, teen);
   await as("authenticated", w.O.id);
   const g = (await one(`insert into horsegpt.crew_agreements (crew_id, starts_on, duties) values ($1, '2026-12-01', 'Feed') returning id`, [c])).id;
   await db.query(`select horsegpt.crew_agreement_mark($1, 'sent')`, [g]);

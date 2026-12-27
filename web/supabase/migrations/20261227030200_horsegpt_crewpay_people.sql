@@ -8,13 +8,14 @@ create table horsegpt.crew_setup (
   work_state text not null check (work_state ~ '^[A-Z]{2}$'),
   work_kind text not null check (work_kind in ('farm', 'other')),
   week_starts smallint not null default 0 check (week_starts between 0 and 6),
+  week_changes jsonb not null default '[]' check (jsonb_typeof(week_changes) = 'array'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create unique index crew_setup_barn on horsegpt.crew_setup (barn_id) where barn_id is not null;
 create unique index crew_setup_own on horsegpt.crew_setup (created_by) where barn_id is null;
 create index crew_setup_by_idx on horsegpt.crew_setup (created_by);
-comment on table horsegpt.crew_setup is 'The state, the kind of work and the first day of the work week for one place, which overtime goes by.';
+comment on table horsegpt.crew_setup is 'The state, the kind of work and the first day of the work week for one place, which overtime goes by. week_changes holds each first day of the week and the day it counts from, once pay went by an older one.';
 
 create table horsegpt.crew_terms (
   id uuid primary key default gen_random_uuid(),
@@ -199,10 +200,22 @@ returns setof uuid language sql stable security definer set search_path = '' as 
    where c.barn_id is not distinct from p_barn and (p_barn is not null or c.created_by = (select auth.uid())) and horsegpt.money_can(c.created_by, c.barn_id, true) and horsegpt.crew_young(c.id);
 $$;
 
+-- Everything an agreement says in typed words, as one text.
+create function horsegpt.crew_agreement_words(g horsegpt.crew_agreements)
+returns text language sql immutable set search_path = '' as $$
+  select g.duties || coalesce('. Gets: ' || g.gets, '') || coalesce('. Parent: ' || g.parent_name, '');
+$$;
+-- Whether the worker may read an agreement: it isn't a draft, its words may show to them, and it was sent or they have no block with the one who wrote it.
+create function horsegpt.crew_agreement_shown(g horsegpt.crew_agreements, p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select g.status <> 'draft' and horsegpt.crew_words_ok(p_user, g.created_by)
+    and (g.sent_at is not null or not exists (select 1 from horsegpt.blocks b where (b.blocker = p_user and b.blocked = g.created_by) or (b.blocker = g.created_by and b.blocked = p_user)));
+$$;
+
 -- The ones who run the crew send an agreement, write down that it was signed on paper, or end it.
 create function horsegpt.crew_agreement_mark(p_id uuid, p_to text, p_name text default null, p_on date default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare g horsegpt.crew_agreements%rowtype; c horsegpt.money_crew%rowtype; v_name text := nullif(left(btrim(p_name), 120), '');
+declare g horsegpt.crew_agreements%rowtype; c horsegpt.money_crew%rowtype; v_name text := nullif(left(btrim(p_name), 120), ''); v_may text;
 begin
   if not horsegpt.flag_on('app_crewpay') then raise exception 'HG_OFF: CrewPay is switched off' using errcode = '22023'; end if;
   select * into g from horsegpt.crew_agreements where id = p_id for update;
@@ -210,7 +223,11 @@ begin
   if c.id is null or not horsegpt.money_can(c.created_by, c.barn_id, true) then raise exception 'HG_NOT_FOUND: that agreement is gone' using errcode = '22023'; end if;
   if p_to = 'sent' and g.status = 'draft' then
     if c.user_id is null then raise exception 'HG_NO_ACCOUNT: they have no account here. Print it and have it signed on paper' using errcode = '22023'; end if;
+    v_may := horsegpt.crew_may_send(c.user_id, horsegpt.money_keeper(c.created_by, c.barn_id));
+    if v_may = 'blocked' then raise exception 'HG_BLOCKED: you can''t send it to them here. Print it and have it signed on paper' using errcode = '22023'; end if;
+    if v_may <> 'ok' then raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501'; end if;
     update horsegpt.crew_agreements set status = 'sent', sent_at = now() where id = g.id;
+    perform horsegpt.crew_tell(c.user_id, c.barn_id, 'agreement', g.id, horsegpt.crew_agreement_words(g));
     perform horsegpt.notify(c.user_id, 'comments', 'crew_agreement', 'Read your working student agreement', 'What you do and what you get for it', '/crew/mine', (select auth.uid()), 'crew_agreement', g.id);
   elsif p_to = 'draft' and g.status = 'sent' then
     update horsegpt.crew_agreements set status = 'draft', sent_at = null where id = g.id;
@@ -237,7 +254,7 @@ begin
   update horsegpt.crew_agreements set status = 'agreed', agreed_on = current_date, agreed_name = v_name, agreed_here = true where id = g.id;
   perform horsegpt.notify(horsegpt.money_keeper(g.created_by, c.barn_id), 'comments', 'crew_agreement_yes', c.name || ' agreed to the working student agreement', null, '/crew/people/' || c.id, v_me, 'crew_agreement', g.id);
 end $$;
-revoke all on function horsegpt.crew_young(uuid), horsegpt.crew_young_list(uuid), horsegpt.crew_agreement_mark(uuid, text, text, date), horsegpt.crew_agreement_yes(uuid, text) from public, anon, authenticated;
+revoke all on function horsegpt.crew_agreement_words(horsegpt.crew_agreements), horsegpt.crew_agreement_shown(horsegpt.crew_agreements, uuid), horsegpt.crew_young(uuid), horsegpt.crew_young_list(uuid), horsegpt.crew_agreement_mark(uuid, text, text, date), horsegpt.crew_agreement_yes(uuid, text) from public, anon, authenticated;
 grant execute on function horsegpt.crew_young_list(uuid), horsegpt.crew_agreement_mark(uuid, text, text, date), horsegpt.crew_agreement_yes(uuid, text) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values

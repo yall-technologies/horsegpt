@@ -44,7 +44,7 @@ async function Body({ searchParams }: AskedBook) {
     {d.failed && <PartFailed />}
     {run && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">{run.status === "approved" ? "A pay run is approved and waiting to be paid." : "A pay run is being worked out."} <Link href={inBook("/crew/pay-run", book)} className="inline-flex min-h-11 items-center font-semibold underline">Open the pay run</Link></p>}
     {d.setup ? (
-      <MoreBox key={`${d.setup.work_state}${d.setup.work_kind}${d.setup.week_starts}`} title={facts(wordOf(STATES, d.setup.work_state), wordOf(WORK_KIND_SHORT, d.setup.work_kind), `week starts ${WEEK_DAY[d.setup.week_starts as keyof typeof WEEK_DAY]}`)}><SetupForm barnId={book.barnId} setup={d.setup} /></MoreBox>
+      <MoreBox key={`${d.setup.work_state}${d.setup.work_kind}${d.setup.week_starts}${d.setup.week_changes.length}`} title={facts(wordOf(STATES, d.setup.work_state), wordOf(WORK_KIND_SHORT, d.setup.work_kind), `week starts ${WEEK_DAY[d.setup.week_starts as keyof typeof WEEK_DAY]}`)}><SetupForm barnId={book.barnId} setup={d.setup} /></MoreBox>
     ) : <Part id="setup" title="Where does your crew work?"><p className="text-muted">Overtime is worked out from these three answers.</p><SetupForm barnId={book.barnId} /></Part>}
     <Part id="people" title="Your crew">
       {d.here.length === 0 ? <EmptyState icon="profiles" title="Nobody on your crew yet" body="Add somebody you already pay, or start with people who want a job.">{add}<ButtonLink href={inBook("/crew/hiring", book)}>Go to hiring</ButtonLink></EmptyState> : <People list={d.here} place={place} />}

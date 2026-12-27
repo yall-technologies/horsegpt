@@ -1,13 +1,13 @@
 # CrewPay. Six change files, run in this order before the code of this branch. The Money app's files (bundle 20261226_money_app) have to be live first.
 bundle: 20261227_crewpay
-branch: claude/project-thread-xf0bux
+branch: claude/project-thread-a4d7ya
 after_live_entry: "20261226000600"
 apply_in_order:
   - file: migrations/20261227030000_horsegpt_crewpay_rules.sql
     does: Adds the app's numbers, words and switches as Admin settings, a list of overtime rules by state with a source on each, and a list of papers to keep. Changes no saved row.
     undo: undo/UNDO_20261227030000_horsegpt_crewpay_rules.sql
   - file: migrations/20261227030100_horsegpt_crewpay_hiring.sql
-    does: Adds the people who asked about a job, their references and job offers. An interview shows in Today and on the calendar. Changes no saved row.
+    does: Adds the people who asked about a job, their references and job offers, and a kept copy of clock times that were fixed and of words sent to an under-18 worker. An interview shows in Today and on the calendar. Changes no saved row.
     undo: undo/UNDO_20261227030100_horsegpt_crewpay_hiring.sql
   - file: migrations/20261227030200_horsegpt_crewpay_people.sql
     does: Adds each place's set-up, each worker's own facts, papers on file, housing, working student agreements and lessons. Changes no saved row.

@@ -1,6 +1,6 @@
 // The columns each CrewPay screen reads. The database's access rules decide which rows come back.
 export type Worker = { id: string; name: string; worker_type: string; pay_by: string; rate_cents: number; phone: string | null; user_id: string | null; archived_at: string | null };
-export type Setup = { id: string; work_state: string; work_kind: string; week_starts: number };
+export type Setup = { id: string; work_state: string; work_kind: string; week_starts: number; week_changes: { from: string; starts: number }[] };
 export type Terms = {
   id: string; crew_id: string; work_state: string | null; work_kind: string | null; no_overtime: boolean; no_overtime_why: string | null; under_18: boolean; h2a: boolean; student: boolean;
   started_on: string | null; ended_on: string | null; emergency_name: string | null; emergency_phone: string | null;
@@ -25,10 +25,11 @@ export type Offer = {
 };
 export type HourRow = {
   entry_id: string; crew_id: string | null; name: string; clock_in: string; clock_out: string | null; day: string; hours: number | null; note: string | null; ok_hours: number | null; paid: boolean; by_hour: boolean;
+  was_in: string | null; was_out: string | null;
 };
 export type Run = { id: string; from_on: string; through_on: string; status: string; approved_at: string | null; paid_on: string | null; paid_how: string | null };
 export type Week = {
-  week: string; hours: number; overtime: number; double: number; extra_cents: number; rule_state: string; week_after: number | null; day_after: number | null; double_after: number | null; seventh_day: boolean;
+  week: string; through: string; both_ways: boolean; hours: number; overtime: number; double: number; extra_cents: number; rule_state: string; week_after: number | null; day_after: number | null; double_after: number | null; seventh_day: boolean;
   times: number; double_times: number; work_kind: string;
 };
 export type RunLine = {
@@ -37,7 +38,7 @@ export type RunLine = {
 };
 export const COLS = {
   worker: "id,name,worker_type,pay_by,rate_cents,phone,user_id,archived_at",
-  setup: "id,work_state,work_kind,week_starts",
+  setup: "id,work_state,work_kind,week_starts,week_changes",
   terms: "id,crew_id,work_state,work_kind,no_overtime,no_overtime_why,under_18,h2a,student,started_on,ended_on,emergency_name,emergency_phone",
   kind: "id,label,help,who,keep_words,source_url",
   mark: "id,crew_id,paper_id,done_on,runs_out_on,kept_where",

@@ -31,3 +31,9 @@ export const lines = async (run) => (await rows(`select l.id, c.name, l.hours, l
   .map((l) => ({ ...l, hours: Number(l.hours), ot: Number(l.ot), dbl: Number(l.dbl), work: Number(l.work), extra: Number(l.extra), total: Number(l.total) }));
 export const nums = (l) => [l.hours, l.ot, l.dbl, l.work, l.extra, l.total];
 export const flag = async (key, on) => { await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = $2 where key = $1`, [key, on]); };
+/** Puts a member on the barn's team, as if they had said yes to an invite, and has them follow the owner, which the message rule asks of an under-18. */
+export async function onTeam(w, who) {
+  await asOwner();
+  await db.query(`insert into horsegpt.barn_members (barn_id, user_id, role, accepted_at) values ($1, $2, 'staff', now())`, [w.barn, who]);
+  await db.query(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'member', $2)`, [who, w.O.id]);
+}

@@ -21,11 +21,12 @@ await check("clocked hours wait for a yes, land on the local day, and count once
   await mustFail(`select horsegpt.crew_run_start($1, '2026-12-06', '2026-12-12')`, [w.barn], /HG_NOTHING/);
   eq([await yes([e]), await yes([e])], [1, 0], "one yes");
   eq((await cards(w))[0].ok_hours, 3.5, "said yes");
-  await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-08T02:00:00Z', '2026-12-08T04:00:00Z')`, [e], /HG_HAS_YES/);
+  await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-08T02:00:00Z', '2026-12-08T04:00:00Z', 'America/Denver')`, [e], /HG_HAS_YES/);
   await db.query(`select horsegpt.crew_hours_undo($1)`, [e]);
-  await db.query(`select horsegpt.crew_hours_fix($1, '2026-12-08T02:00:00Z', '2026-12-08T04:00:00Z')`, [e]);
+  await db.query(`select horsegpt.crew_hours_fix($1, '2026-12-08T02:00:00Z', '2026-12-08T04:00:00Z', 'America/Denver')`, [e]);
   await asOwner();
-  eq(await cnt(`select count(*) n from horsegpt.notifications where user_id = $1 and title = 'Your clocked hours were changed'`, [w.S.id]), 1, "the worker is told");
+  eq((await rows(`select body from horsegpt.notifications where user_id = $1 and title = 'Your clocked hours were changed'`, [w.S.id])).map((n) => n.body),
+    ["Before: Dec 7, 7:00 PM to Dec 7, 10:30 PM. Now: Dec 7, 7:00 PM to Dec 7, 9:00 PM. If that is wrong, tell the ones who run the barn"], "the worker is told both");
   await as("authenticated", w.O.id);
   eq(await yes([e]), 1, "two hours now");
   const run = await start(w, "2026-12-06", "2026-12-12");
@@ -33,6 +34,29 @@ await check("clocked hours wait for a yes, land on the local day, and count once
   await payOut(run);
   await mustFail(`select horsegpt.crew_hours_undo($1)`, [e], /HG_NOT_FOUND/);
   eq((await cards(w))[0].paid, true, "paid");
+});
+
+await check("a fixed clock time keeps the old one: the barn and the worker see both, however often it's fixed", async () => {
+  const w = await place("TX", "other");
+  await worker(w, { user: w.S.id });
+  const e = await clocked(w, "2026-12-07T14:00:00Z", null), fix = (a, b) => db.query(`select horsegpt.crew_hours_fix($1, $2, $3, $4)`, [e, a, b, TZ]);
+  const first = async () => (await rows(`select was_in, was_out from horsegpt.crew_hours($1, '2026-12-06', '2026-12-12', $2)`, [w.barn, TZ]))[0];
+  eq(await first(), { was_in: null, was_out: null }, "nothing was changed yet");
+  await fix("2026-12-07T14:00:00Z", "2026-12-07T22:00:00Z");
+  await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-07T14:00:00Z', '2026-12-07T22:00:00Z', 'UTC')`, [e], /HG_SAME_TIMES/);
+  await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-07T14:00:00Z', '2026-12-07T21:00:00Z', 'Nowhere')`, [e], /HG_BAD_ZONE/);
+  await fix("2026-12-07T15:00:00Z", "2026-12-07T21:00:00Z");
+  eq(JSON.parse(JSON.stringify(await first())), { was_in: "2026-12-07T14:00:00.000Z", was_out: null }, "as it was clocked at first");
+  await mustFail(`delete from horsegpt.crew_told`, [], /permission denied/);
+  await mustFail(`update horsegpt.crew_told set was_in = now()`, [], /permission denied/);
+  await as("authenticated", w.S.id);
+  const iso = (d) => d && new Date(d).toISOString().slice(11, 16);
+  const seen = (await one(`select horsegpt.crew_mine() j`)).j.jobs[0].fixed.map((f) => [f.was_in, f.was_out, f.now_in, f.now_out].map(iso)).sort();
+  eq(seen, [["14:00", null, "14:00", "22:00"], ["14:00", "22:00", "15:00", "21:00"]], "the worker reads each change");
+  eq((await one(`select horsegpt.my_data_export() j`)).j.crew_my_hours_changed.length, 2, "and can download them");
+  eq(await cnt(`select count(*) n from horsegpt.crew_told`), 0, "through their own page only");
+  await as("authenticated", w.X.id);
+  eq(await cnt(`select count(*) n from horsegpt.crew_told`), 0, "a stranger reads none");
 });
 
 await check("nobody without money access can read, approve or change hours", async () => {
@@ -43,12 +67,12 @@ await check("nobody without money access can read, approve or change hours", asy
     await as("authenticated", who.id);
     await mustFail(`select * from horsegpt.crew_hours($1, '2026-12-06', '2026-12-12', 'UTC')`, [w.barn], /HG_NOT_ALLOWED/);
     eq(await yes([e]), 0, "no yes");
-    await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-08T15:00:00Z', '2026-12-08T23:00:00Z')`, [e], /HG_NOT_FOUND/);
+    await mustFail(`select horsegpt.crew_hours_fix($1, '2026-12-08T15:00:00Z', '2026-12-08T23:00:00Z', 'UTC')`, [e], /HG_NOT_FOUND/);
     await mustFail(`select horsegpt.crew_run_start($1, '2026-12-06', '2026-12-12')`, [w.barn], /HG_NOT_ALLOWED/);
   }
   await as("authenticated", w.O.id);
   for (const [a, b] of [["2026-12-08T15:00:00Z", "2026-12-08T14:00:00Z"], ["2026-12-08T15:00:00Z", "2026-12-09T16:00:00Z"], ["2099-01-01T00:00:00Z", "2099-01-01T01:00:00Z"]]) {
-    await mustFail(`select horsegpt.crew_hours_fix($1, $2, $3)`, [e, a, b], /HG_BAD_TIMES/);
+    await mustFail(`select horsegpt.crew_hours_fix($1, $2, $3, 'UTC')`, [e, a, b], /HG_BAD_TIMES/);
   }
 });
 
