@@ -33,7 +33,7 @@ function OpenStripe({ label, child }: { label: string; child: string | null }) {
 }
 
 /** Where the seller stands, what Stripe still needs, and the one button that helps. `mayOpen` is off for a seller under 18. */
-export function SellerStatus({ view, child, mayOpen, tz }: { view: SellerView; child: string | null; mayOpen: boolean; tz: string }) {
+export function SellerStatus({ view, child, mayOpen, tz, lang }: { view: SellerView; child: string | null; mayOpen: boolean; tz: string; lang: string }) {
   const w = view.again ? { ...AGAIN, body: againWhy(view, child) } : view.other ? OTHER : WORDS[view.state];
   const more = view.state === "ready" && !view.other && view.needs.length > 0;
   const button = more ? "Finish it with Stripe" : w.button;
@@ -47,7 +47,7 @@ export function SellerStatus({ view, child, mayOpen, tz }: { view: SellerView; c
         <div className="grid gap-1">
           <h3 className="text-[16px]">What Stripe still needs</h3>
           <ul className="list-disc pl-5">{needWords(view.needs).map((n) => <li key={n}>{n}</li>)}</ul>
-          {view.due_at && <p><span className="font-semibold">Send it by</span> <span>{longDate(new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(view.due_at)))}</span></p>}
+          {view.due_at && <p><span className="font-semibold">Send it by</span> <span>{longDate(new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(view.due_at)), lang === "es" ? "es" : undefined)}</span></p>}
         </div>
       )}
       {view.on && mayOpen && button && <OpenStripe label={button} child={child} />}

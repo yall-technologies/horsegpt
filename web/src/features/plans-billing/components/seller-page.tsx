@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, EmptyState, ErrorState, Icon, PageHeader } from "@core/ui";
 import { getTz } from "@core/config/tz";
+import { getLang } from "@core/i18n/server";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { SELLER_PROBLEMS } from "../domain/seller-state";
 import { sellerView, type SellerView } from "../services/seller-view";
@@ -22,12 +23,12 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 );
 
 /** What a seller under 18 sees: a parent or guardian does the sign-up, because Stripe asks for one too. */
-function UnderAge({ view, tz }: { view: SellerView; tz: string }) {
+function UnderAge({ view, tz, lang }: { view: SellerView; tz: string; lang: string }) {
   if (view.under_13 || !view.minors_on) return <Card><p>A parent or guardian sells from their own account and gets paid there.</p></Card>;
   if (!view.has_parent) return <Card className="grid gap-2"><p>You&rsquo;re under 18, so a parent or guardian sets this up. Link one to your account first.</p><p><Link href="/parent" className={link}>Link a parent or guardian</Link></p></Card>;
   return (
     <>
-      {view.account && <SellerStatus view={view} child={null} mayOpen={false} tz={tz} />}
+      {view.account && <SellerStatus view={view} child={null} mayOpen={false} tz={tz} lang={lang} />}
       {!view.cleared && view.state !== "blocked" && view.state !== "checking" && view.on && (
         <Card className="grid gap-3">
           <p>You&rsquo;re under 18, so your linked parent or guardian does this step with Stripe.</p>
@@ -60,7 +61,7 @@ export async function SellerPage({ searchParams }: { searchParams: Promise<Query
   const me = await getMe();
   const child = sp.child && UUID.test(sp.child) && sp.child !== me?.userId ? sp.child : null;
   if (!me) redirect("/sign-in?next=/pay/seller");
-  const [{ view, refused, old }, tz] = await Promise.all([sellerView(child), getTz()]);
+  const [{ view, refused, old }, tz, lang] = await Promise.all([sellerView(child), getTz(), getLang()]);
   if (refused) return <Frame><EmptyState icon="user" title="This isn't your child's account" body="Only a linked parent or guardian can open this." action={{ label: "My own card payments", href: "/pay/seller" }} /></Frame>;
   if (!view) return <Frame><ErrorState title="Your card payments didn't load" body="Reload the page to try again." /></Frame>;
   const problem = sp.problem ? SELLER_PROBLEMS[sp.problem] ?? SELLER_PROBLEMS.failed : null;
@@ -79,7 +80,7 @@ export async function SellerPage({ searchParams }: { searchParams: Promise<Query
       {child && mayOpen && view.on && !view.other && (
         <Card tone="cream"><p>You&rsquo;re doing this for your child. Stripe asks for a parent or guardian for sellers aged 13 to 17, so you become the account holder and agree to Stripe&rsquo;s terms.</p></Card>
       )}
-      {(view.on || view.account) && (view.under_18 && !child ? <UnderAge view={view} tz={tz} /> : mayOpen ? <SellerStatus view={view} child={child} mayOpen tz={tz} /> : <Card><p>A child under 13 can&rsquo;t have card payments. Sell from your own account instead.</p></Card>)}
+      {view.on && (view.under_18 && !child ? <UnderAge view={view} tz={tz} lang={lang} /> : mayOpen ? <SellerStatus view={view} child={child} mayOpen tz={tz} lang={lang} /> : <Card><p>A child under 13 can&rsquo;t have card payments. Sell from your own account instead.</p></Card>)}
       {!view.under_18 || child ? <Children picked={child} /> : null}
       <p className="text-[14.5px] text-muted">HorseGPT runs on Stripe&rsquo;s test system for now, so no real money moves.</p>
     </Frame>

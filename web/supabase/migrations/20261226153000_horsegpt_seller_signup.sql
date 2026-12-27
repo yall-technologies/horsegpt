@@ -65,10 +65,10 @@ begin
 end $$;
 create trigger pay_accounts_kept before update on horsegpt.pay_accounts for each row execute function horsegpt.guard_seller_account();
 
--- The one place that says if a member can be paid by card. Whoever opened the account must still be the right person.
+-- The one place that says if a member can be paid by card. Nobody can while seller_signup is off. Whoever opened the account must still be the right person.
 create or replace function horsegpt.seller_cleared(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.account_active(p_user) and exists (
+  select horsegpt.flag_on('seller_signup') and horsegpt.account_active(p_user) and exists (
     select 1 from horsegpt.pay_accounts a
      where a.owner_id = p_user and a.kind = 'seller' and a.stripe_account_id is not null and a.stripe_state = 'ready'
        and horsegpt.seller_holder_ok(p_user, a.opened_by) and (not horsegpt.is_minor_account(p_user) or horsegpt.flag_on('market_minors')));
@@ -213,7 +213,8 @@ begin
 end $$;
 
 -- Keeps what Stripe answered about an account. p_row and p_by, from the note we left on the account at Stripe, save an account
--- whose first save was lost. For an account that was set aside only its state is kept. An answer older than the one kept is dropped. The seller is told when it changes something for them.
+-- whose first save was lost. For an account that was set aside only its state is kept. An answer older than the one kept is dropped. The seller is told when it changes something for them,
+-- so not when the account's owner can't be paid for them any more, nor that they can be paid while they can't.
 create or replace function horsegpt.svc_seller_status(p_account text, p_row uuid, p_by uuid, p_state text, p_needs text[], p_due timestamptz, p_asked timestamptz, p_reason text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.pay_accounts%rowtype; v_title text; v_body text;
@@ -232,6 +233,7 @@ begin
   if a.stripe_state <> p_state then
     perform horsegpt.audit_write('pay.seller_state', 'pay_account', a.id::text, jsonb_build_object('state', a.stripe_state), jsonb_build_object('state', p_state, 'stripe_reason', p_reason), null);
   end if;
+  if not horsegpt.seller_holder_ok(a.owner_id, a.opened_by) or (p_state = 'ready' and not horsegpt.seller_cleared(a.owner_id)) then return p_state; end if;
   if a.stripe_state = p_state and not (p_state = 'ready' and p_due is not null and a.stripe_due_at is null) then return p_state; end if;
   if p_state = 'ready' and p_due is null then v_title := 'You can be paid by card now'; v_body := 'Stripe has cleared your account.';
   elsif p_state = 'ready' then v_title := 'Stripe needs something more from you'; v_body := 'You can still be paid by card. Finish it in time to keep it that way.';

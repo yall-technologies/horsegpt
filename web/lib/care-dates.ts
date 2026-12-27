@@ -58,7 +58,7 @@ export function shortDate(ymd: string, today?: string, locale?: string) {
   return F(sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }, locale).format(parse(ymd));
 }
 /** "Apr 6, 2026" */
-export function longDate(ymd: string) { return F({ month: "short", day: "numeric", year: "numeric" }).format(parse(ymd)); }
+export function longDate(ymd: string, locale?: string) { return F({ month: "short", day: "numeric", year: "numeric" }, locale).format(parse(ymd)); }
 /** "Tuesday, December 15" */
 export function dayTitle(ymd: string, locale?: string) { return F({ weekday: "long", month: "long", day: "numeric" }, locale).format(parse(ymd)); }
 /** "Wed, Dec 16" */

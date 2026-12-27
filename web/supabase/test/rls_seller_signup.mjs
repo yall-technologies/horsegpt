@@ -217,6 +217,17 @@ await check("barn bills: as before while sign-up is off, only a cleared barn whi
   assert.equal(await run(buyer, "bill_takes_cards", bad), true);
 });
 
+await check("switched off again: a cleared shop stops taking cards, and its page says it isn't open", async () => {
+  await on();
+  await flag("market_card_pay", true);
+  const { uid } = await clearedSeller(), buyer = await member(), s = await shop(uid), { size } = await product(uid, s);
+  await flag("seller_signup", false);
+  assert.equal(await run(buyer, "shop_takes_cards", s), false);
+  await nope(buyer, /HG_NO_CARDS/, "shop_order_place", s, lines([size, 1]), { card: true, seen_cents: "2500" });
+  const { on: open, cleared: can } = (await seeSeller(uid)).view;
+  assert.deepEqual([open, can], [false, false]);
+});
+
 await check("a closed account is never cleared", async () => {
   await on();
   const { uid } = await clearedSeller();

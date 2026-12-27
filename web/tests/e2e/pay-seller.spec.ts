@@ -23,11 +23,15 @@ const title = (page: Page, name: string) => expect(page.getByRole("heading", { n
 const toStripe = (page: Page, name: string) => page.locator('form[action="/pay/seller/open"]').getByRole("button", { name, exact: true });
 
 test("switched off, the page says it isn't open and offers no way to Stripe", async ({ page }) => {
-  await signUpMember(page, "selleroff");
+  const me = await userId(await signUpMember(page, "selleroff"));
   await page.goto("/pay/seller", { waitUntil: "networkidle" });
   await title(page, "Not open yet");
   await expect(page.locator('form[action="/pay/seller/open"]')).toHaveCount(0);
   await bothLanguages(page, "seller-off");
+  await heard(me, "ready");
+  await page.reload();
+  await title(page, "Not open yet");
+  await expect(page.getByRole("heading", { name: "You can be paid by card" })).toHaveCount(0);
 });
 
 test("each thing Stripe can say has its own words and only the button that helps", async ({ page }) => {
@@ -47,6 +51,10 @@ test("each thing Stripe can say has its own words and only the button that helps
   await see("Stripe needs something more", "Finish it with Stripe", "seller-needs");
   await expect(page.locator("main li").filter({ hasText: "Your date of birth" })).toHaveCount(1);
   await expect(page.getByText(/2027/)).toBeVisible();
+  await page.context().addCookies([{ name: "hg_lang", value: "es", url: new URL(page.url()).origin }]);
+  await page.reload();
+  await expect(page.getByText("1 mar 2027")).toBeVisible();
+  await page.context().clearCookies({ name: "hg_lang" });
   await heard(me, "checking");
   await see("Stripe is checking your details", null, "seller-checking");
   await heard(me, "ready");

@@ -132,4 +132,17 @@ await check("two parents at the same moment: a late answer from Stripe is never 
   assert.equal((await changed(late)).status, 200);
   assert.deepEqual([(await rowFor(teen)).stripe_account_id, await cleared(teen)], [mine, false]);
 });
+await check("nobody is told about an account that doesn't count for the seller any more", async () => {
+  await on();
+  const { parent, teen } = await family();
+  await openSignUp(parent, { child: teen });
+  const { stripe_account_id: id } = await rowFor(teen);
+  await unlink(teen, parent);
+  const before = await told(teen, "seller_payments");
+  says(id, CLEARED);
+  await changed(id);
+  says(id, { ...CLEARED, charges_enabled: false, requirements: { currently_due: ["external_account"] } });
+  await changed(id);
+  assert.equal(await told(teen, "seller_payments"), before);
+});
 await finish();
