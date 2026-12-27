@@ -17,7 +17,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('insurance_value_gap_percent', '25'::jsonb, false, false, 'How far the insured value can be from the middle sale price before the member is told to look at it.', 'integer', 5, 90, null, false, 'Gap that asks for a look', 'Insurance', 'percent'),
   ('insurance_quotes_per_day', '10'::jsonb, false, false, 'How many quote requests one member can send in a day.', 'integer', 0, 200, null, false, 'Quote requests a day', 'Insurance', 'requests'),
   ('insurance_paper_reads_day', '10'::jsonb, false, false, 'How many policy pages one member can have read in a day.', 'integer', 0, 1000, null, false, 'Policy pages read a day', 'Insurance', 'pages'),
-  ('insurance_advice_note', to_jsonb('HorseGPT keeps your papers in order. It does not sell insurance, and nothing here is legal, tax or insurance advice. Your policy decides what is covered and how fast you must call.'::text), false, false, 'The line shown on every insurance screen.', 'text', null, null, 600, false, 'Words on insurance screens', 'Insurance', null)
+  ('insurance_advice_note', to_jsonb('HorseGPT keeps your papers in order. It does not sell insurance or give legal, tax or insurance advice. Your policy decides what is covered and how fast you must call.'::text), false, false, 'The line shown on every insurance screen.', 'text', null, null, 600, false, 'Words on insurance screens', 'Insurance', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'insurance', s.category, s.value_kind,
