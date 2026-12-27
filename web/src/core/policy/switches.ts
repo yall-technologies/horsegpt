@@ -93,4 +93,12 @@ export const SWITCHES = {
   social_contacts: { table: F, kind: B, owner: "social-feed", whenOff: "Nobody can share contact with a page, and owners see no list" },
   social_contact_download: { table: F, kind: B, owner: "social-feed", whenOff: "The download button is hidden" },
   social_insights: { table: F, kind: B, owner: "social-feed", whenOff: "The numbers page is hidden" },
+  directory_quotes: { table: F, kind: B, owner: "directory-services", whenOff: "Quote buttons are hidden; requests already sent stay readable" },
+  directory_reviews: { table: F, kind: B, owner: "directory-services", whenOff: "Reviews are hidden and can't be written" },
+  directory_wants: { table: F, kind: B, owner: "directory-services", whenOff: "Who do you recommend is hidden" },
+  directory_faves: { table: F, kind: B, owner: "directory-services", whenOff: "Barn Faves is hidden" },
+  directory_travel_days: { table: F, kind: B, owner: "directory-services", whenOff: "Travel days are hidden" },
+  directory_workbooks: { table: F, kind: B, owner: "directory-services", whenOff: "Clients and workbooks are hidden" },
+  directory_deals: { table: F, kind: B, owner: "directory-services", whenOff: "Deals are hidden" },
+  directory_sponsored: { table: F, kind: B, owner: "directory-services", whenOff: "No sponsored businesses show" },
 } as const satisfies Record<string, PolicySpec>;

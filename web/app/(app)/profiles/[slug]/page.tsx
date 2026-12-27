@@ -13,6 +13,7 @@ import { BlockButton } from "@features/trust-safety";
 import { myMutes } from "@features/trust-safety/server";
 import { MuteButton } from "@/components/social/toggle-forms";
 import { FollowButton } from "@/components/profiles/follow-button";
+import { BusinessParts } from "@features/directory-services/server";
 import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
@@ -30,8 +31,8 @@ type Animal = { id: string; hidden_at: string | null; name: string; barn_name: s
 const SHORT: Record<string, string> = { farm: "farm", business: "business", rider: "rider", trainer: "trainer", event: "event", producer: "producer" };
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 
-export default async function ProfileView({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ before?: string }> }) {
-  const { slug } = await params;
+export default async function ProfileView({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ before?: string; reviews?: string }> }) {
+  const [{ slug }, asked] = await Promise.all([params, searchParams]);
   const me = await getMe();
   const sb = await supabaseServer();
   const { data } = await sb.from("profiles").select("*").eq("slug", slug).maybeSingle();
@@ -115,6 +116,8 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
         </ul>
       )}
 
+      {hasHorses ? <BusinessParts pageId={p.id} slug={p.slug} name={p.name} kind={(p as { service_kind?: string | null }).service_kind} state={p.state} skip={asked.reviews} /> : null}
+
       <div className="grid gap-6 md:grid-cols-[1fr_300px] md:items-start">
         <div className="grid min-w-0 gap-8">
           {p.kind === "event" && (p.event_start || p.venue) && (
@@ -156,20 +159,16 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
             </section>
           )}
 
-          {(services.length > 0 || mine) && (
+          {services.length > 0 && (
             <section aria-labelledby="services" className="grid gap-3">
               <h2 id="services">Services</h2>
-              {services.length === 0 ? (
-                <p className="text-muted">No services listed yet. Members see what you offer here, like training, lessons, boarding or hauling.</p>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {services.map((s) => <li key={s} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-line bg-side px-4"><Icon name="check" size={18} className="text-teal" />{s}</li>)}
-                </ul>
-              )}
+              <ul className="flex flex-wrap gap-2">
+                {services.map((s) => <li key={s} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-line bg-side px-4"><Icon name="check" size={18} className="text-teal" />{s}</li>)}
+              </ul>
             </section>
           )}
 
-          <PagePosts page={p} q={await searchParams} />
+          <PagePosts page={p} q={asked} />
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>

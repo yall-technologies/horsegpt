@@ -2,6 +2,7 @@
 import { ANSWER_CHECK_SETTINGS } from "./settings-answer-checks";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
+import { DIRECTORY_SETTINGS } from "./settings-directory";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import type { PolicySpec } from "./types";
 
@@ -11,6 +12,7 @@ export const SETTINGS = {
   ...ANSWER_CHECK_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
+  ...DIRECTORY_SETTINGS,
   ...SOCIAL_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
