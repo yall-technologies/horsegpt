@@ -2,7 +2,7 @@
 # the barn TV, linked ranches, splitting one, work sent later with no signal and announcements for one location. Six change files, run in this order before the code.
 # No existing record changes who can see it. It goes after Horse Health, Messages and Directory are live (20261226190000).
 bundle: 20261226_barn_manager
-branch: claude/project-thread-yv1s7h
+branch: claude/project-thread-u9abzc
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226201000_horsegpt_barn_rules.sql
