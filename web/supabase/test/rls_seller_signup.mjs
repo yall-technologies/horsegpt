@@ -120,7 +120,7 @@ await check("Stripe closes an account: card sales stop, the seller is told, and 
   assert.deepEqual([(await rowFor(uid)).stripe_state, await cleared(uid)], ["blocked", false]);
   assert.match(await openSignUp(uid), /problem=closed$/);
   assert.equal(JSON.stringify((await seeSeller(uid)).view).includes("fraud"), false, "why is for staff, not the page");
-  assert.equal((await one("select after ->> 'stripe_reason' r from horsegpt.audit_log where action = 'pay.seller_state' and after ->> 'state' = 'blocked' order by created_at desc limit 1")).r, "rejected.fraud");
+  assert.equal((await one("select after ->> 'stripe_reason' r from horsegpt.audit_log where action = 'pay.seller_state' and after ->> 'state' = 'blocked' order by at desc limit 1")).r, "rejected.fraud");
 });
 
 await check("an account that isn't connected to us any more is closed, and its last notice is settled", async () => {
@@ -190,8 +190,11 @@ await check("under 13, or no parent linked: refused", async () => {
   await on();
   const parent = await member();
   await asOwner();
-  const kid = await signUp({ is_18_plus: false, birth_date: birthDate(11) }), alone = await signUp({ is_18_plus: false, birth_date: birthDate(15) });
+  const kid = await signUp({ is_18_plus: false, birth_date: birthDate(15) }), alone = await signUp({ is_18_plus: false, birth_date: birthDate(15) });
   await linkParent(parent, kid);
+  await q("set local session_replication_role = replica"); // sign-up refuses under 13, so the test sets the age directly
+  await q("update horsegpt.accounts set adult_on = $2::date + interval '18 years', age_group = null where user_id = $1", [kid, birthDate(11)]);
+  await q("set local session_replication_role = origin");
   await nope(kid, /HG_ADULTS_ONLY/, "seller_signup_ask");
   assert.match(await openSignUp(parent, { child: kid }), /problem=(adults|not_yours)$/);
   await nope(alone, /HG_NEEDS_PARENT/, "seller_signup_ask");
@@ -250,7 +253,8 @@ await check("barn bills: as before while sign-up is off, only a cleared barn whi
 await check("a closed account is never cleared", async () => {
   await on();
   const { uid } = await clearedSeller();
-  await q("update horsegpt.accounts set status = 'deleted' where user_id = $1", [uid]).catch(() => q("update horsegpt.accounts set status = 'suspended' where user_id = $1", [uid]));
+  await q("select set_config('horsegpt.allow_status_change', 'on', true)");
+  await q("update horsegpt.accounts set status = 'closed' where user_id = $1", [uid]);
   assert.equal(await cleared(uid), false);
 });
 await finish();

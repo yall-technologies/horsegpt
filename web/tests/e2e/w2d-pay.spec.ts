@@ -19,7 +19,7 @@ test("barn owner: make the month's invoice, send it, mark it paid by cash", asyn
   await expect(page.getByRole("heading", { name: "Barn billing", level: 1 })).toBeVisible();
   await expect(page.getByText("Online payments are in test mode.")).toBeVisible();
   await expect(page.getByText(/HorseGPT's own Stripe test account/)).toBeVisible();
-  await expect(page.getByText(/Stripe Connect/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "See my card payments" })).toBeVisible();
   await expect(page.getByText("Sample Rio for Sample C.")).toBeVisible();
   await expect(page.getByText("$650.00 a month")).toBeVisible();
   await expect(page.getByTestId("open-total")).toHaveText("$0.00");

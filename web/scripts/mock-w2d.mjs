@@ -29,7 +29,7 @@ const PRO = "cccccccc-0000-4000-8000-000000000001";
 const TABLES = ["animals", "horse_shares", "providers", "provider_horses", "care_records", "calendar_events", "care_helper_asks", "medication_plans", "expenses",
   "expense_splits", "outbreak_alerts", "invoice_lines", "client_invoices", "board_plans", "profiles"];
 const RPCS = ["my_care_horses", "my_barns", "barn_team", "care_record_add", "invoice_send", "invoice_mark_paid", "board_billing_run", "care_invite_create",
-  "calendar_range", "money_report", "care_report"];
+  "calendar_range", "money_report", "care_report", "bill_takes_cards"];
 
 export function w2dMock(userId, port) {
   let on = false, as = "vet", mode = "normal", t, team, sessions, events, invites, accepted;
@@ -105,6 +105,7 @@ export function w2dMock(userId, port) {
   function rpc(name, b) {
     switch (name) {
       case "my_care_horses": return careHorses();
+      case "bill_takes_cards": return true; // as while seller sign-up is off
       case "my_barns": {
         if (as === "vet") return [{ barn_id: PRACTICE, name: "Sample Equine Vets", slug: "sample-equine-vets", my_role: "owner", acts_for_owner: true, can_see_health: true, can_see_money: true, can_edit: true }];
         if (as === "barn") return [{ barn_id: BARN, name: "Sample Barn", slug: "sample-barn", my_role: "owner", acts_for_owner: true, can_see_health: true, can_see_money: true, can_edit: true }];
