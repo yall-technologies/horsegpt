@@ -9,7 +9,8 @@ const fromEnd = (b: HTMLElement) => b.scrollHeight - b.scrollTop - b.clientHeigh
 export function useScroll(firstId: string | undefined, lastId: string | undefined, mineLast: boolean, hold: boolean) {
   const seen = useRef<{ first?: string; last?: string; height: number }>({ height: 0 });
   const [below, setBelow] = useState(false);
-  const toEnd = useCallback(() => { const b = box(); if (b) b.scrollTop = b.scrollHeight; setBelow(false); }, []);
+  const atEnd = useRef(!hold);
+  const toEnd = useCallback(() => { const b = box(); if (b) b.scrollTop = b.scrollHeight; atEnd.current = true; setBelow(false); }, []);
 
   useLayoutEffect(() => {
     const b = box();
@@ -28,9 +29,12 @@ export function useScroll(firstId: string | undefined, lastId: string | undefine
   useEffect(() => {
     const b = box();
     if (!b) return;
-    const look = () => { if (fromEnd(b) < NEAR_BOTTOM_PX) setBelow(false); };
+    const look = () => { atEnd.current = fromEnd(b) < NEAR_BOTTOM_PX; if (atEnd.current) setBelow(false); };
     b.addEventListener("scroll", look, { passive: true });
-    return () => b.removeEventListener("scroll", look);
-  }, []);
+    // A picture, a day line or a note that shows a moment later makes the chat longer: whoever was at the newest message stays there.
+    const grown = new ResizeObserver(() => { if (atEnd.current && !hold) toEnd(); });
+    for (const part of [b, ...b.children]) grown.observe(part);
+    return () => { b.removeEventListener("scroll", look); grown.disconnect(); };
+  }, [hold, toEnd]);
   return { below, toEnd };
 }

@@ -28,3 +28,6 @@ apply_in_order:
   - file: migrations/20261225140700_horsegpt_closed_accounts.sql
     does: The job that removes closed accounts for good, off unless the owner turns it on, no longer stops on a member who owns a horse, a group or a barn with a team. Changes no saved row.
     undo: undo/UNDO_20261225140700_horsegpt_closed_accounts.sql
+  - file: migrations/20261225140800_horsegpt_messages_download.sql
+    does: The member's "download my data" also holds what Messages keeps about them, with every line it had before. Changes no saved row.
+    undo: undo/UNDO_20261225140800_horsegpt_messages_download.sql
