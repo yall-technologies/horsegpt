@@ -125,7 +125,6 @@ connect|addCameraAction|Not yet: will save with Undo|
 connect|removeCameraAction|Not yet: will need Confirm|
 connect|importCsvAction|Not yet: will save with Undo|
 connect|importGpxRideAction|Not yet: will save with Undo|
-directory|savePro|Not yet: will need Confirm|
 directory|setListing|Not yet: will need Confirm|
 event-auctions|bidAction|Never|
 event-auctions|createLotAction|Not yet: will need Confirm|
