@@ -37,11 +37,11 @@ test("result words: a possible or probable negative is no result, and a possible
 });
 
 test("result words: turned round, hoped for or still waited on is never negative, with or without accents", () => {
-  for (const v of ["No salió negativo", "No salio negativo", "No salio\u0301 negativo", "No dio negativo", "No está negativo", "No esta negativo", "No ha salido negativo", "No resultó negativa", "Nunca dio negativo", "Isn't negative", "isn’t neg", "wasn't neg", "Did not test negative", "Didn't come back negative"]) assert.equal(cleanResult(v), "", v);
+  for (const v of ["No salió negativo", "No salio negativo", "No salio\u0301 negativo", "No dio negativo", "No está negativo", "No esta negativo", "No ha salido negativo", "No resultó negativa", "Nunca dio negativo", "Isn't negative", "isn’t neg", "wasn't neg", "Did not test negative", "Didn't come back negative", "Did not come back as negative", "Not a negative", "Not really negative", "wasnt negative"]) assert.equal(cleanResult(v), "", v);
   for (const v of ["Should be neg", "should be negative", "Prob neg", "Hopefully neg", "Awaiting neg", "Awaiting negative", "Waiting, neg", "Maybe neg", "Might be negative", "Expected negative", "Neg?", "Aún no: negativo", "Todavía no, negativo", "Tal vez negativo", "Quizás negativo", "Espero negativo", "Debería ser negativo"]) assert.equal(cleanResult(v), "", v);
   for (const v of ["No salió positivo", "No dio positivo", "Isn't positive", "Isn't pos, neg", "Not positive, negative", "No salió positivo, negativo"]) assert.equal(cleanResult(v), "", v);
-  for (const v of ["posative", "Posotive", "Salió positivo", "Dio positivo", "Should be positive", "Tal vez positivo"]) assert.equal(cleanResult(v), "positive", v);
-  for (const v of ["Salió negativo", "Dio negativo", "Resultó negativa", "Test: neg", "Came back negative"]) assert.equal(cleanResult(v), "negative", v);
+  for (const v of ["posative", "Posotive", "Salió positivo", "Dio positivo", "Should be positive", "Tal vez positivo", "Patient tested positive", "Current test positive", "Agent positive", "Recent test: pos", "Patient test came back positive"]) assert.equal(cleanResult(v), "positive", v);
+  for (const v of ["Salió negativo", "Dio negativo", "Resultó negativa", "Test: neg", "Came back negative", "Patient tested negative", "Current test negative"]) assert.equal(cleanResult(v), "negative", v);
 });
 
 test("reading -> form: no printed expiry means 12 months after the test", () => {

@@ -51,7 +51,7 @@ const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|uncl
 /** A guess or a hope, or still waiting: "should be neg", "tal vez negativo", "aún no: negativo". */
 const HOPED = /\?|\bprob\b|\bshould\b|\bhop(e|ing)|\bawait|\bwaiting|\bmaybe\b|\bmay be\b|\bmight\b|\bexpect|\bassum|\bpresum|\blikely\b|\bthink\b|\bnot yet\b|\btal vez\b|\bquiza|\besper|\ba lo mejor\b|\bdeb(e|eria)\b|\bcreo\b|\baun\b|\btodavia\b/;
 /** "Not negative" and "no salió positivo" only say what it isn't, so they count for neither. */
-const TURNED_ROUND = /\b(not|non|no|never|nunca|[a-z]+n'?t)[\s-]+((es|fue|esta|era|ha|sale|salio|salido|da|dio|dado|resulto|resultado|sido|be|been|come|came|back|test|tested)\s+){0,3}(neg|pos)[a-z]*/g;
+const TURNED_ROUND = /\b(not|non|no|never|nunca|(is|are|was|were|has|have|had|do|does|did|ca|could|would|should|wo|ai)n'?t)[\s-]+((a|as|really|es|fue|esta|era|ha|sale|salio|salido|da|dio|dado|resulto|resultado|sido|be|been|come|came|back|test|tested)\s+){0,3}(neg|pos)[a-z]*/g;
 const NON_REACTIVE = /\b(non|not|no|un)[\s-]*((es|fue|esta)\s+)?reactiv[eoa]s?\b/g;
 const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[aeo]?tiv|positiv[eoa]|\breactiv[eoa]s?\b/;
 /** The result a paper's words give, in English or Spanish. A slip such as "positve" or "posative" still counts as positive. Empty when they give none or name both. An unsure positive still counts, so the member is told to call the vet. */
