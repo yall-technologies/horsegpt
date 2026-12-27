@@ -1,0 +1,62 @@
+# Live look at PR 138, taken on horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-138-live-look
+roadmap_item: S-4-02-04
+status: backfill
+live_screens:
+  of: claude-project-thread-r3bwed
+  looked_by: session_01VXTDa1cCkjqqhigTDqewZp
+  seen:
+    "/":
+      phone: 8a2de565594c885ef75c7276a293a30ce3c872fc719eb9a5b299c145bb006394
+      laptop: 8560597b9079505e43fbe97d9f683ed3ecf6c0dfd892ef948e1d14dd1320969b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["forwards to horsegpt.com/chat"]
+    "/ai":
+      phone: ffb13743f902e2246efef112b30926ee5101cd6dd21fe573ad9a6741f5a8af49
+      laptop: 7ead6e1c6be70586b4bec226640622fede911d2016bec9e6ff17be0eaf755224
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["forwards to horsegpt.com/ai/activity", "the screen goes on below this picture; the words of the whole page were read"]
+    "/care/[horseId]":
+      phone: e0cf24ba949c9e3df1acfd68a72a8b5a29fa2363a2eef043a158b6de4851aa8f
+      laptop: 72f2ba624da5fabe15308a9821479e0afe4c629009315de25d9daabf2230f8f3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["No vaccines records for this horse yet", "Nothing on this horse's timeline yet.", "No vitals or weights for this horse yet", "No medicine plans for this horse", "Phone: the Quick log hint text is cut off in its box", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "No photo of the horse", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/alerts":
+      phone: 056f0f9796b36d53e83c639fb1ede8e0490743509cf72969e0a7500c27a6a16b
+      laptop: 3a9ff99282ff9aee03b85b759a6ed1520e0289050c53cb1bcbe7e876f46e2b86
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["No alerts have been saved for these states yet. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.", "No alerts for the member's state in the last 90 days", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/first-aid":
+      phone: 220d3fe5a1679c3f322c5f74d31cb6f75393f4b5ae8e8ac61e91a52f02f5c5ee
+      laptop: 38a7a50724b413337d3da46d9137a636368ad06b868625fde7354456bf7dd636
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/health/first-aid/[slug]":
+      phone: 3bd1c10ea1e5e2aad2b61e83d66cc456b83c6dc59bba743c3f6dc1b2dcc9adbd
+      laptop: 397f2d1edd6c7c83fb74e28abf7a412301bedd0363f6093f7262e55c9adc5ac5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/health/first-aid/kit":
+      phone: 82d8500bc9c0cbee9d63cfb8ba2a12ce542c1657fca9886b85b18e0d54b0b868
+      laptop: cb6543351550eb3b7477bd028f291f513b0a03911a825de18fc16ac4e1df82bc
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/health/laminitis":
+      phone: 5a7a5b8657bdbb78abd9df6fc03cd51a434371a11153480a2c9801bfc478e518
+      laptop: fa97fe91582cdc9d9f2b23973cb461b7dfb162931df309b967bd0d7d954b4816
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "No checks saved yet. Save one above and it shows here, so you can compare over time.", "The grazing box further down says \"Lower risk right now\" before anyone fills it in, because bright sun and early morning are already picked, and it still says so when the result above says to call the vet now", "Laptop: the Ask AI button covers part of the \"Save this check\" heading", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/medicine":
+      phone: e29ce699f8371c421972565de7a6f660fbd2b49008dad950a6e5a408e3d902f6
+      laptop: b624bd99b15ad70769d899659ca8ccabaf4d18224471b80af6ca73229de7b78f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["No plans in progress", "No medicine has been given lately, so there is nothing to wait out.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/log":
+      phone: 089fc98d1383071bc638c66305f89eb905cdc3d92c4ccf7f0e015fe52a2e3f49
+      laptop: 8f902ab2c8b0da251744acf244900e78c5b3497040313b7843cb4909997867a1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-27-pr138
+      missing: ["Phone: the Quick log hint text is cut off in its box"]
