@@ -63,7 +63,8 @@ export default async function MedicinePage() {
               <section aria-labelledby="h-clear" className="grid gap-3">
                 <h2 id="h-clear">Competition clearance</h2>
                 <p className="text-muted">Days until the published detection time has passed, from the last dose given in the last 4 months.</p>
-                {clear.length === 0 ? <p className="text-muted">No medicine has been given lately, so there is nothing to wait out.</p> : (
+                {recent.state !== "ok" ? <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">The doses given didn&apos;t load. Reload the page before you go by this.</p>
+                  : clear.length === 0 ? <p className="text-muted">No doses are logged here from the last 4 months, so this can&apos;t say when a horse is clear. Log each dose you give and the wait shows here.</p> : (
                   <ul className="grid gap-2">
                     {clear.map((x) => (
                       <li key={`${x.horseId}:${x.drug}`} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-card px-4 py-3">
