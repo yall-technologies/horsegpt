@@ -72,7 +72,7 @@ await check("nothing starts for other words, old history, an ended policy, a swi
 
 await check("a stranger's policy on a horse learns nothing from its care, and can't call it insured", async () => {
   const w = await world();
-  await asOwner(); await db.query(`update horsegpt.animals set visibility = 'members' where id = $1`, [w.dash]);
+  await as("authenticated", w.O.id); await db.query(`update horsegpt.animals set visibility = 'members' where id = $1`, [w.dash]);
   await as("authenticated", w.X.id);
   await policy({ animal_id: w.dash, show_insured: true });
   eq((await one(`select horsegpt.horse_insured($1) y`, [w.dash])).y, false, "no line on somebody else's horse");
@@ -108,7 +108,7 @@ await check("the notice time comes from the policy, then its company, then the u
 
 await check("Insured shows to people who can open the horse, only when ticked, running and switched on", async () => {
   const w = await world();
-  await asOwner(); await db.query(`update horsegpt.animals set visibility = 'members' where id = $1`, [w.dash]);
+  await as("authenticated", w.O.id); await db.query(`update horsegpt.animals set visibility = 'members' where id = $1`, [w.dash]);
   const said = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.horse_insured($1) y`, [w.dash])).y; };
   await as("authenticated", w.O.id);
   const p = await policy({ animal_id: w.dash, show_insured: true });
@@ -122,8 +122,14 @@ await check("Insured shows to people who can open the horse, only when ticked, r
   await set("feature_flags", "insurance_badge", false);
   eq(await said(w.X.id), false, "switched off");
   await set("feature_flags", "insurance_badge", true);
-  await db.query(`update horsegpt.animals set visibility = 'private' where id = $1`, [w.dash]);
+  await as("authenticated", w.O.id); await db.query(`update horsegpt.animals set visibility = 'private' where id = $1`, [w.dash]);
   eq(await said(w.X.id), false, "a private horse says nothing");
+  // A barn owner may edit a client's horse, but only its owner can have it called insured.
+  await as("authenticated", w.O.id); await policy({ animal_id: w.rio, barn_id: w.barn, show_insured: true });
+  await as("authenticated", w.C.id);
+  eq((await one(`select horsegpt.horse_insured($1) y`, [w.rio])).y, false, "a barn can't call a client's horse insured");
+  await policy({ animal_id: w.rio, show_insured: true });
+  eq((await one(`select horsegpt.horse_insured($1) y`, [w.rio])).y, true, "its owner can");
 });
 
 await check("the value check counts sold horses of the same breed and sex", async () => {

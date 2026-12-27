@@ -61,12 +61,19 @@ begin
   return v_id;
 end $$;
 
--- "Insured" on a horse page: yes only while a policy runs today, its keeper can edit the horse, and they left the box ticked. Says nothing else about the policy.
+-- Whether this person owns the horse, alone or with a share. A barn that only keeps or cares for a horse doesn't speak for its insurance.
+create or replace function horsegpt.cover_owns(p_user uuid, p_animal uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = p_user)
+      or exists (select 1 from horsegpt.horse_ownership_shares h where h.animal_id = p_animal and h.user_id = p_user and h.status = 'active');
+$$;
+
+-- "Insured" on a horse page: yes only while a policy runs today, its keeper owns the horse, and they left the box ticked. Says nothing else about the policy.
 create or replace function horsegpt.horse_insured(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.flag_on('app_insurance') and horsegpt.flag_on('insurance_badge') and horsegpt.can_view_animal(p_animal) and exists (
     select 1 from horsegpt.stablecover_policies s where s.horse_uuid = p_animal and s.show_insured and s.status = 'bound'
-       and s.ends_on >= current_date and coalesce(s.starts_on, current_date) <= current_date and horsegpt._horse_can(s.owner_id, p_animal, null, true));
+       and s.ends_on >= current_date and coalesce(s.starts_on, current_date) <= current_date and horsegpt.account_active(horsegpt.money_keeper(s.owner_id, s.barn_id)) and horsegpt.cover_owns(horsegpt.money_keeper(s.owner_id, s.barn_id), p_animal));
 $$;
 
 -- Prices horses of the same breed and sex brought, and this horse's own last sale. Runs as the person asking, so it reads only sales they may see.
@@ -82,7 +89,7 @@ returns table (sales integer, low_cents bigint, middle_cents bigint, high_cents 
     from like_it l;
 $$;
 
-revoke all on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) from public, anon, authenticated;
+revoke all on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.cover_owns(uuid, uuid), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) from public, anon, authenticated;
 grant execute on function horsegpt.cover_mine(uuid), horsegpt.cover_policy_save(uuid, jsonb), horsegpt.horse_insured(uuid), horsegpt.cover_sales_like(uuid, integer) to authenticated, service_role;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values

@@ -46,7 +46,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('cover_quote:' || v_me::text, 0));
   if (select count(*) from horsegpt.stablecover_quotes q where q.owner_id = v_me and q.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % requests a day. Try again tomorrow', v_max using errcode = '54000'; end if;
   if exists (select 1 from horsegpt.stablecover_quotes q where q.owner_id = v_me and q.agent_page_id = v_page and q.kind_key = p ->> 'kind_key' and q.status = 'open' and q.created_at > now() - interval '10 minutes') then raise exception 'HG_DONE: you just asked this agent. Give them time to answer' using errcode = '22023'; end if;
-  if v_horse is not null and not horsegpt._horse_can(v_me, v_horse, null, true) then raise exception 'HG_NOT_FOUND: that horse is not yours to pick' using errcode = '42501'; end if;
+  if v_horse is not null and not horsegpt.cover_owns(v_me, v_horse) then raise exception 'HG_NOT_FOUND: only an owner can ask about insuring a horse' using errcode = '42501'; end if;
   select coalesce(array_agg(x), '{}') into v_share from jsonb_array_elements_text(case when jsonb_typeof(p -> 'share') = 'array' then p -> 'share' else '[]'::jsonb end) x;
   -- Only the facts the member ticked, read from the horse itself.
   select coalesce(jsonb_object_agg(f.k, f.v), '{}'::jsonb) into v_facts from horsegpt.animals a cross join lateral (values ('name', a.name), ('breed', a.breed), ('sex', a.sex::text), ('foal_year', a.foal_year::text), ('color', a.color)) f(k, v)

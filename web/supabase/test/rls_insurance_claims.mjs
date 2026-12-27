@@ -16,7 +16,9 @@ async function claimWorld() {
   const claim = (await one(`select horsegpt.cover_clock_told($1, 'phone') id`, [await start(p)])).id;
   const care = (await one(`insert into horsegpt.care_records (animal_id, area_code, kind, title, details) values ($1, 'health', 'vet_visit', 'Belly check', '{"findings":"Tubed and walked","givenBy":"Dr. Sample"}') returning id`, [w.dash])).id;
   const cost = (await one(`insert into horsegpt.expenses (animal_id, kind, amount_cents, vendor) values ($1, 'vet', 45000, 'Sample Vet') returning id`, [w.dash])).id;
-  const paper = (await one(`insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, source, visibility) values ($1, $2, 'bill.pdf', 'application/pdf', 10, 'file', 'private') returning id`, [w.O.id, `${w.O.id}/bill.pdf`])).id;
+  await asOwner();
+  const paper = (await one(`insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, file_sha256, source, visibility) values ($1, $2, 'bill.pdf', 'application/pdf', 10, repeat('a', 64), 'other', 'private') returning id`, [w.O.id, `${w.O.id}/bill.pdf`])).id;
+  await as("authenticated", w.O.id);
   return { ...w, p, claim, care, cost, paper };
 }
 const pack = (claim, items, note = null) => db.query(`select horsegpt.cover_packet_set($1, $2, $3)`, [claim, JSON.stringify(items), note]);
@@ -101,9 +103,11 @@ await check("a private link opens only through the server, without the premium, 
 
 await check("an under-18 can print a packet but can't make a public link or ask for a quote", async () => {
   const w = await claimWorld(), page = await agentPage(w.X.id);
-  await pack(w.claim, []).catch(() => null);
   await flag("insurance_packet_links", true); await flag("insurance_quotes", true);
+  // Nobody can change a birthday by hand, so the test puts it in under the guard.
+  await db.query(`set local session_replication_role = replica`);
   await db.query(`update horsegpt.accounts set adult_on = current_date + 400 where user_id = $1`, [w.O.id]);
+  await db.query(`set local session_replication_role = origin`);
   await as("authenticated", w.O.id);
   await pack(w.claim, [{ kind: "cost", ref: w.cost }]);
   await mustFail(`select horsegpt.cover_link_make($1)`, [w.claim], /HG_ADULTS/);
@@ -121,7 +125,7 @@ await check("a quote request sends only the ticked facts to one agent, who answe
   eq((await one(`select facts from horsegpt.stablecover_quotes`)).facts, { breed: "Quarter Horse", foal_year: "2015" }, "no name, because it wasn't ticked");
   await mustFail(`select horsegpt.cover_quote_send($1)`, [JSON.stringify({ agent_page_id: page, kind_key: "mortality", reach: "555-0100" })], /HG_DONE/);
   await mustFail(`select horsegpt.cover_quote_send($1)`, [JSON.stringify({ agent_page_id: w.barn, kind_key: "mortality", reach: "555-0100" })], /HG_NO_AGENT/);
-  await mustFail(`select horsegpt.cover_quote_send($1)`, [JSON.stringify({ agent_page_id: page, animal_id: w.rio, kind_key: "theft", reach: "555-0100" })], /HG_NOT_FOUND/).catch(() => null);
+  await mustFail(`select horsegpt.cover_quote_send($1)`, [JSON.stringify({ agent_page_id: page, animal_id: w.rio, kind_key: "theft", reach: "555-0100" })], /HG_NOT_FOUND/);
   await mustFail(`select horsegpt.cover_quote_answer($1, true, 'x', 1)`, [id], /HG_NOT_FOUND/);
   await as("authenticated", w.S.id);
   eq(await cnt(`select count(*) n from horsegpt.stablecover_quotes`), 0, "other members see none");
