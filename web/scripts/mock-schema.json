@@ -6535,7 +6535,8 @@
    "status",
    "attempts",
    "next_retry_at",
-   "created_at"
+   "created_at",
+   "account"
   ],
   "wiki_dirty": [
    "sk",
@@ -25771,6 +25772,18 @@
     ]
    }
   ],
+  "svc_seller_account_known": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "svc_source_upsert": [
    {
     "args": [
@@ -26084,6 +26097,26 @@
      "p_what",
      "p_link",
      "p_who"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tell_staff": [
+   {
+    "args": [
+     "p_kind",
+     "p_key",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_kind",
+     "p_key",
+     "p_title",
+     "p_body",
+     "p_link"
     ],
     "returns": "void",
     "type": "void"

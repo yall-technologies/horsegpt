@@ -1,0 +1,10 @@
+# Payment follow-ups: how notices about a connected seller are read.
+# Not run live. Waits for the owner's go by name. Goes after the safety fixes (20261226150000), and before the app code that calls it.
+bundle: 20261226_seller_notices
+branch: claude/project-thread-jjgz1v
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226151000_horsegpt_seller_notices.sql
+    does: "One empty column on webhook_events for the seller's Stripe account, one index, one function that says if a seller account is ours, and one that alerts every admin once about one thing. Changes no saved row."
+    undo: undo/UNDO_20261226151000_horsegpt_seller_notices.sql
+undo_in_order: [20261226151000]

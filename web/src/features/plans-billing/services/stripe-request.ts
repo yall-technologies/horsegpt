@@ -12,6 +12,8 @@ export async function stripe<T = Record<string, unknown>>(
   path: string,
   params: Record<string, unknown> = {},
   idempotencyKey?: string,
+  /** A connected seller's Stripe account (acct_...). What belongs to a seller is only found when we ask as that seller. */
+  seller?: string,
 ): Promise<T> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!keyAllowed(key, process.env.STRIPE_MODE)) throw new StripeError("Stripe is not set up for test mode", 503);
@@ -23,6 +25,7 @@ export async function stripe<T = Record<string, unknown>>(
       Authorization: `Bearer ${key}`,
       ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      ...(seller ? { "Stripe-Account": seller } : {}),
     },
     body: method === "POST" ? body : undefined,
     cache: "no-store",

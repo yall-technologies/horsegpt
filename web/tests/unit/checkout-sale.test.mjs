@@ -35,6 +35,7 @@ function madeUpDb() {
   });
   const rpc = async (name, a) => {
     if (name === "lane4_webhook_fail") Object.assign(notices.get(a.p_id), { status: "failed" });
+    else if (name === "svc_seller_account_known") return { data: a.p_account === "acct_madeup01", error: null };
     else if (globalThis.madeUp.down) return { error: { message: "the database is down" } };
     else if (!line.has(a.p_dedupe)) line.set(a.p_dedupe, a.p_kind);
     return { error: null };
@@ -43,7 +44,7 @@ function madeUpDb() {
 }
 const event = (id, type, object) => ({ id, type, livemode: false, data: { object } });
 /** The same notice, from a connected seller's own Stripe account. */
-const seller = (e) => ({ ...e, account: "acct_made_up" });
+const seller = (e) => ({ ...e, account: "acct_madeup01" });
 const session = (payment_status, over = {}) => ({ id: "cs_test_1", payment_status, metadata: {}, ...over });
 
 /** Stripe's own copy is `real`; `sent` is what the notice claims (the same unless a test says otherwise). */

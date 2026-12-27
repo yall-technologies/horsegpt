@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { check, db, as, finish } from "./harness/rls-harness.mjs";
 import { admin, asOwner, evt, HASH, member, one, rid, setPrices, subObject } from "./harness/billing_admin-helpers.mjs";
-import { notice, sellerNotice, sendCommissions, stripeHas } from "./harness/stripe-doors.mjs";
+import { joinSeller, notice, sellerNotice, sendCommissions, stripeHas } from "./harness/stripe-doors.mjs";
 
 /** What the commission system was sent, as "kind payment_key cents". Money only: invites and sign-ups are left out. */
 const sent = async (reply) => (await sendCommissions(reply)).filter((m) => m.payment_key).map((m) => `${m.kind} ${m.payment_key} ${m.data.gross_cents ?? "?"}`);
@@ -148,6 +148,7 @@ for (const [what, metadata] of Object.entries(ONE_TIME)) {
 
 await check("a connected seller's payments, which only the second door hears about, are each told once", async () => {
   await settle();
+  await joinSeller();
   const session = { id: rid("cs_test_"), mode: "payment", payment_status: "paid", metadata: {} };
   await sellerNotice(evt("checkout.session.completed", session));
   await sellerNotice(evt("checkout.session.completed", { id: rid("cs_test_"), mode: "subscription", payment_status: "paid", metadata: {} }));
@@ -171,6 +172,7 @@ await check("a marketplace sale's two messages carry the same payment key", asyn
 
 await check("a commission system that is away or busy gets the message later; one that refuses is not asked again", async () => {
   await settle();
+  await joinSeller();
   const pay = async () => {
     const id = rid("cs_test_");
     await sellerNotice(evt("checkout.session.completed", { id, mode: "payment", payment_status: "paid", metadata: {} }));

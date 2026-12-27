@@ -1,8 +1,8 @@
 // Runs the real Stripe doors and the real commission sender against the test database, with made-up Stripe notices.
 // Nothing leaves this computer: Stripe is a list of made-up objects, and the commission system is a list of what it was sent.
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
-import { db } from "./rls-harness.mjs";
+import { asOwner, db } from "./rls-harness.mjs";
 import { asService } from "./billing_admin-helpers.mjs";
 
 const WEB = new URL("../../../", import.meta.url).href;
@@ -10,8 +10,8 @@ const SECRET = "whsec_made_up", CRON = "made_up_cron";
 Object.assign(process.env, { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_test_x" });
 
 const stripeObjects = new Map();
-/** What a question to Stripe about this address answers. */
-export const stripeHas = (path, answer) => stripeObjects.set(path, answer);
+/** What a question to Stripe about this address answers. A seller's things are found only by asking as that seller, as at Stripe. */
+export const stripeHas = (path, answer, seller = "us") => stripeObjects.set(`${seller} ${path}`, answer);
 
 /** Runs one database call as the server. A failed call is undone alone, so the rest of the check goes on. */
 async function ask(sql, params) {
@@ -49,9 +49,9 @@ const from = (table) => ({
 });
 globalThis.stripeDoors = {
   db: { rpc, from },
-  stripe: async (_method, path) => {
-    if (!stripeObjects.has(path)) throw new Error(`Stripe has no ${path}`);
-    return stripeObjects.get(path);
+  stripe: async (_method, path, _params, _once, seller = "us") => {
+    if (!stripeObjects.has(`${seller} ${path}`)) throw new Error(`Stripe has no ${path} for ${seller}`);
+    return stripeObjects.get(`${seller} ${path}`);
   },
 };
 
@@ -74,7 +74,10 @@ const { stripeWebhookRoute } = await import("../../../src/features/plans-billing
 const { stripeConnectWebhookRoute } = await import("../../../src/features/plans-billing/services/stripe-connect-webhook-route.ts");
 
 async function knock(door, event) {
-  stripeHas(`/events/${event.id}`, event);
+  stripeHas(`/events/${event.id}`, event, event.account);
+  return deliver(door, event);
+}
+async function deliver(door, event) {
   const body = JSON.stringify(event), t = Math.floor(Date.now() / 1000);
   const v1 = createHmac("sha256", SECRET).update(`${t}.${body}`).digest("hex");
   const res = await door(new Request("http://localhost/", { method: "POST", body, headers: { "stripe-signature": `t=${t},v1=${v1}` } }));
@@ -90,8 +93,16 @@ export async function notice(event) {
   }
   return said;
 }
+export const SELLER = "acct_madeup00000001";
+/** Puts a seller's Stripe account on our books, as joining as a seller will. */
+export async function joinSeller(account = SELLER) {
+  await asOwner();
+  await db.query("insert into horsegpt.pay_accounts (owner_id, kind, stripe_account_id) values ($1, 'seller', $2)", [randomUUID(), account]);
+}
 /** A connected seller's own Stripe account: only the second door is told. */
-export const sellerNotice = (event) => knock(stripeConnectWebhookRoute, { ...event, account: "acct_madeup00000001" });
+export const sellerNotice = (event, account = SELLER) => knock(stripeConnectWebhookRoute, { ...event, account });
+/** Staff run a failed notice again: the door gets the notice's name only, not whose it was. */
+export const runAgain = (id) => deliver(stripeConnectWebhookRoute, { id, livemode: false });
 
 const SETTINGS = {
   SUPABASE_URL: "https://database.test", SUPABASE_SERVICE_ROLE_KEY: "made_up", CRON_SECRET: CRON,
