@@ -107,7 +107,7 @@ end $$;
 -- One in-app notice about a race. A member who hides results is told there are results, never what they are.
 create or replace function horsegpt.race_tell(p_user uuid, p_kind text, p_card uuid, p_points integer default null, p_again boolean default false, p_horse text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare c record; pl record; v_name text; v_title text; v_body text;
+declare c record; pl record; v_name text; v_title text; v_body text; v_id uuid;
 begin
   if not horsegpt.flag_on('race_notices') then return; end if;
   select rc.* into c from horsegpt.race_cards rc where rc.id = p_card;
@@ -128,7 +128,9 @@ begin
     else
       v_title := v_name || ' is about to start'; v_body := 'Picks close soon.';
   end case;
-  perform horsegpt.notify(p_user, 'results_alerts', p_kind, v_title, v_body, '/race-picks/' || p_card, null, 'race_card', p_card);
+  -- In the app only, as the switch says: a member who asked for results by email doesn't get every race by email too.
+  v_id := horsegpt.notify(p_user, 'results_alerts', p_kind, v_title, v_body, '/race-picks/' || p_card, null, 'race_card', p_card);
+  update horsegpt.notifications n set email_state = 'none' where n.id = v_id and n.email_state = 'pending';
 end $$;
 
 -- Results typed by the member who added the race, or by an admin. Two horses may share a place. Saving again is a correction.
