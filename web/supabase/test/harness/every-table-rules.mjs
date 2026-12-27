@@ -9,6 +9,8 @@ export const MEMBERS_READ = [
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
   "visibility_defaults",
+  // CrewPay's public rule lists: overtime rules by state and the papers an employer keeps. No member's data.
+  "crew_paper_kinds", "crew_pay_rules",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
