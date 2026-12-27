@@ -71,6 +71,9 @@ export function AirMap({ center, shapes = [], spots = [], line = [], onTap, labe
         const el = document.createElement("span");
         el.textContent = text;
         el.dataset.noTranslate = "";
+        // Without these the map calls every name "Map marker" and says it is a button.
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", text);
         el.className = "pointer-events-none rounded-[6px] border border-line bg-card px-1.5 text-[13px] font-semibold";
         return new ml.Marker({ element: el, anchor: below ? "top" : "center", offset: below ? BELOW_DOT : [0, 0] }).setLngLat([spot.lng, spot.lat]).addTo(map);
       };

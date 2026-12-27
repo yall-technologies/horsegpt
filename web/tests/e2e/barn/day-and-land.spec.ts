@@ -54,6 +54,7 @@ test("a pasture drawn on the aerial picture keeps its shape and its acres", asyn
 });
 
 test("an announcement for one location skips staff who work at another", async ({ browser, owner: page, ranch }, info) => {
+  await sql("insert into horsegpt.barn_sites (barn_id, created_by, name) values ($1, $2, 'Home place')", [ranch.barn, ranch.owner]);
   const [far] = await sql<{ id: string }>("insert into horsegpt.barn_sites (barn_id, created_by, name) values ($1, $2, 'North place') returning id", [ranch.barn, ranch.owner]);
   await sql("insert into horsegpt.barn_member_cards (barn_id, user_id, created_by, site_ids) values ($1, $2, $3, array[$4::uuid]) on conflict (barn_id, user_id) do update set site_ids = excluded.site_ids", [ranch.barn, ranch.hand, ranch.owner, far!.id]);
   await page.goto(`/barn-announcements?barn=${ranch.barn}`);
@@ -122,9 +123,10 @@ test("somebody without money access can't make a priced chore repeat, and reads 
   const hand = await windowFor(browser, HAND, ranch.barn, info.project.use);
   await hand.goto("/barn/team?tab=chores");
   const card = hand.getByRole("listitem").filter({ hasText: "Body clip Clover" }).first();
-  await card.getByRole("button", { name: /change|edit/i }).first().click();
-  await hand.getByLabel("Repeats").first().selectOption({ label: "Every day" });
-  await hand.getByRole("button", { name: /^Save/ }).first().click();
+  await card.getByRole("button", { name: "Edit chore: Body clip Clover" }).click();
+  const form = card.getByRole("form", { name: "Edit Body clip Clover" });
+  await form.getByLabel("Repeats").selectOption({ label: "Every day" });
+  await form.getByRole("button", { name: /^Save/ }).click();
   await expect(hand.getByText("This chore has a price, so only somebody with money access can change how often it repeats.")).toBeVisible();
   expect((await sql<{ f: string }>("select repeat_freq f from horsegpt.calendar_events where id = $1", [chore!.id]))[0]!.f).toBe("none");
   await hand.context().close();
