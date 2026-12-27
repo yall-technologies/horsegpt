@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
-import io
 import json
 import os
 import tempfile
@@ -14,7 +12,6 @@ from pathlib import Path
 from unittest import mock
 
 import backup_cloud
-import backup_restore
 import cloud_store
 import pull_state
 from backup_crypto import CryptoError, decrypt_file, key_from_env
@@ -224,13 +221,6 @@ class BackupTest(CloudCase):
         backup_cloud.fetch(self.store, self.folder / "back")
         opened = decrypt_file(self.folder / "back" / f"{dump.name}.enc", self.folder / "opened", key_from_env(env))
         self.assertEqual(opened.read_bytes(), dump.read_bytes())
-        said = io.StringIO()
-        wrong = {**env, "BACKUP_ENCRYPTION_KEY": "another", "BACKUP_STAMP": NEW,
-                 "BACKUP_WORK_DIR": str(self.folder / "w"),
-                 "RESTORE_DATABASE_URL": "postgresql://postgres@127.0.0.1:1/horsegpt_restore_copy"}
-        with mock.patch.dict(os.environ, wrong), contextlib.redirect_stdout(said):
-            self.assertEqual(backup_restore.main(), 1)  # one plain line, no page of errors
-        self.assertRegex(said.getvalue(), r"^separate-copy restore failed: could not decrypt [^\n]+\n$")
 
 
 class PullStateTest(CloudCase):

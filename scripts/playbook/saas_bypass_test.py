@@ -16,7 +16,7 @@ from saas_test_base import BEFORE, INSPECTOR, ME, REG, SHOWN, Harness, look
 GUARD, PLAIN = "web/tests/unit/api-guard.test.mjs", "web/tests/unit/plain.test.mjs"
 TEST = "test('a', () => {\n  assert.equal(1, 1);\n  assert.ok(x);\n});\n"
 CODE_STEP = "Run the gate: code checks"
-BACKUP_JOB = "c4724ab7c7e0701e5a998751a312bdcecfe1841b2df0b367474d383bfdd55b4f"  # db-backup.yml, its backup job
+BACKUP_JOB = "f123d8695416664a4670dddd629b018a2d49de64c610fe4eab1b0cb7df81a09c"  # db-backup.yml, its backup job
 
 
 class Looks(Harness):
@@ -230,11 +230,10 @@ class Jobs(Harness):
         from common import ROOT, load_yaml
         jobs = load_yaml(ROOT / ".github/workflows/db-apply.yml")["jobs"]
         self.assertEqual(jobs["backup"], {"needs": "plan", "uses": "./.github/workflows/db-backup.yml",
-                                          "permissions": {"contents": "read", "id-token": "write"},
                                           "secrets": "inherit"})
         self.assertEqual({k: v for k, v in jobs["apply"].items() if k != "steps"},
                          {"name": "dry run, apply, record", "needs": ["plan", "backup"], "environment": "db-live",
-                          "runs-on": "ubuntu-latest"})
+                          "runs-on": ["self-hosted", "linux", "horsegpt"]})
         env = {"DB_URL": "${{ secrets.SUPABASE_DB_URL }}"}
         self.assertEqual(jobs["apply"]["steps"][-2:], [
             {"name": "Dry run (rolled back)", "env": env, "run": "python3 scripts/db_apply.py dry-run"},
