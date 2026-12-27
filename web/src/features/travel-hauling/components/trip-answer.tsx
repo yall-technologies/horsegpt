@@ -1,6 +1,6 @@
 "use client";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { answerTripAction } from "../actions/trip-people";
+import { answerTripAction } from "../actions/answer-trip";
 import type { FormResult } from "../domain/form";
 
 export function TripAnswer({ tripId }: { tripId: string }) {

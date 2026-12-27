@@ -1,6 +1,7 @@
 "use client";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { moveStopAction, reachStopAction } from "../actions/trip-stops";
+import { moveStopAction } from "../actions/move-stop";
+import { reachStopAction } from "../actions/reach-stop";
 import type { FormResult } from "../domain/form";
 
 type Props = { tripId: string; rowId: string; name: string };

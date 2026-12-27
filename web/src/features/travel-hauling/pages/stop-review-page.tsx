@@ -5,7 +5,7 @@ import { Card, EmptyState, PageHeader } from "@core/ui";
 import { getMe } from "@core/supabase/server";
 import { listStops } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
-import { decideStopFixAction } from "../actions/stops";
+import { decideStopFixAction } from "../actions/decide-stop-fix";
 import { PlanBackLink } from "../components/plan-back-link";
 import { StopReviewButtons } from "../components/stop-line";
 import { openStopFixes, type StopFix } from "../data/stop-extras";

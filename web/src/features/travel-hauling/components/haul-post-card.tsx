@@ -6,7 +6,7 @@ import { closeHaulAction } from "@/app/(app)/travel/actions";
 import { longDate } from "@/lib/care-dates";
 import type { HaulPost } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
-import { reopenHaulAction } from "../actions/haul";
+import { reopenHaulAction } from "../actions/reopen-haul";
 import type { HaulExtras } from "../data/haul-requests";
 import type { HaulRecord } from "../data/reviews";
 import type { haulerRecords } from "../server/hauler-records";

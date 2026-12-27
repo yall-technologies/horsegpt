@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, Icon, PageHeader } from "@core/ui";
 import { getTz } from "@core/config/tz";
 import { stateName } from "@/lib/travel/states";
-import { dropPersonAction } from "../actions/trip-people";
+import { dropPersonAction } from "../actions/drop-person";
 import { TripAnswer } from "../components/trip-answer";
 import { clockWords, daysWords } from "../components/trip-format";
 import { TripHorses, type HorseLine } from "../components/trip-horses";

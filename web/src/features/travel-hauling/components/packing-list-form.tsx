@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { savePackingListAction } from "../actions/packing";
+import { savePackingListAction } from "../actions/save-packing-list";
 import type { FormResult } from "../domain/form";
 import { PACKING_MAX } from "../domain/packing";
 

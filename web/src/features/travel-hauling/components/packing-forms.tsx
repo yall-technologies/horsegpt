@@ -1,7 +1,8 @@
 "use client";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addListToTripAction, keepTripListAction } from "../actions/packing";
+import { addListToTripAction } from "../actions/add-list-to-trip";
+import { keepTripListAction } from "../actions/keep-trip-list";
 import type { FormResult } from "../domain/form";
 import { PACKING_MAX } from "../domain/packing";
 

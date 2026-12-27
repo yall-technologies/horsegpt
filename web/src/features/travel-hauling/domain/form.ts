@@ -1,5 +1,6 @@
 // Reading a posted form. Every travel action uses these, so a field is cut, checked and turned into null the same way everywhere.
 export type FormResult = { ok: boolean; message: string; id?: string } | null;
+export const no = (message: string): FormResult => ({ ok: false, message });
 
 const TEXT_MAX = 300;
 export const text = (f: FormData, k: string, max = TEXT_MAX) => String(f.get(k) ?? "").trim().slice(0, max);

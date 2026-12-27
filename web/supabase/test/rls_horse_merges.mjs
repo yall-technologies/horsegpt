@@ -104,6 +104,21 @@ await check("someone else's horse, two different horses, and a horse in a sale a
   await as(me); assert((await refusal(MERGE, [a, b]))?.includes("HG_BUSY: horse_shares"), "a shared copy went in");
 });
 
+await check("the copy's trips go to the horse that is kept and come back; a trip that already has both horses is left alone", async () => {
+  const me = await member(); const kept = await horse(me); const copy = await horse(me);
+  await as(me);
+  const trip = async (ids) => (await one(`insert into horsegpt.trips (created_by, title, leave_on, animal_ids) values ($1, 'Sample haul', current_date + 3, $2) returning id`, [me, ids])).id;
+  const a = await trip([copy]); const both = await trip([kept, copy]);
+  for (const [t, h] of [[a, copy], [both, kept], [both, copy]]) await db.query(`insert into horsegpt.trip_horses (trip_id, animal_id, horse_name) values ($1, $2, 'Dusty')`, [t, h]);
+  const ids = async (t) => { await asOwner(); return (await one(`select animal_ids from horsegpt.trips where id = $1`, [t])).animal_ids.join(); };
+  const line = async (t) => { await asOwner(); return (await db.query(`select animal_id from horsegpt.trip_horses where trip_id = $1`, [t])).rows.map((r) => r.animal_id).sort().join(); };
+  const r = (await one(MERGE, [kept, copy])).r;
+  assert(await ids(a) === kept && await line(a) === kept, "the copy's trip didn't move");
+  assert(await ids(both) === [kept, copy].join() && await line(both) === [kept, copy].sort().join(), "a trip with both horses was changed");
+  await as(me); await db.query(`select horsegpt.horse_unmerge($1)`, [r.id]);
+  assert(await ids(a) === copy && await line(a) === copy, "the trip isn't back on the copy");
+});
+
 await check("one merge at a time, Admin can switch it off, and nobody writes the list by hand", async () => {
   const me = await member(); const other = await member(); const a = await horse(me); const b = await horse(me); const c = await horse(me);
   await as(me); const r = (await one(MERGE, [a, b])).r;

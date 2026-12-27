@@ -8,7 +8,7 @@ import { RigCheckForm } from "../components/rig-check-form";
 import { RigFactsForm } from "../components/rig-facts-form";
 import { RigUpkeep } from "../components/rig-upkeep";
 import { rigChecks, rigFacts, rigs } from "../data/rigs";
-import { rigTypeWord } from "../services/rig-words";
+import { rigTypeWord } from "../domain/rig-words";
 
 export async function RigPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

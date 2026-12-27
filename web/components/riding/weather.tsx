@@ -12,6 +12,7 @@ const t = (f: number | null, u: Units) => (f == null ? "–" : formatTemp(Math.r
 const deg = (f: number | null, u: Units) => (f == null ? "–" : `${Math.round(u.temp === "C" ? fToC(f) : f)}°`);
 const wind = (mph: number | null, u: Units) => (mph == null ? null : u.distance === "km" ? `${formatDistance(mph, "km").replace(" km", "")} km/h` : `${mph} mph`);
 
+const THREE = 3;
 const TONE: Record<Alert["level"], string> = {
   danger: "border-[#E7B8B1] bg-error-soft", caution: "border-gold-line bg-gold-soft", info: "border-line bg-side",
 };
@@ -35,8 +36,8 @@ export function AlertList({ alerts, compact }: { alerts: Alert[]; compact?: bool
   );
 }
 
-/** Weather at the barn: now, the next 3 days and horse-care warnings. compact = the card on Today. */
-export function WeatherView({ barn, result, units, compact }: { barn: BarnPlace | null; result: WeatherResult | null; units: Units; compact?: boolean }) {
+/** Weather at the barn (or another saved place): now, the days ahead and horse-care warnings. compact = the card on Today. */
+export function WeatherView({ barn, result, units, compact, title = "Weather at the barn" }: { barn: BarnPlace | null; result: WeatherResult | null; units: Units; compact?: boolean; title?: string }) {
   const head = (
     <div className="flex items-center gap-2">
       <h2 className={cx("flex-1", compact && "text-[18px]")}>{compact ? <Link href="/weather" className="text-ink no-underline hover:underline">Weather at the barn</Link> : "Now"}</h2>
@@ -45,7 +46,7 @@ export function WeatherView({ barn, result, units, compact }: { barn: BarnPlace 
   );
   if (!barn) {
     return (
-      <section aria-label="Weather at the barn" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
+      <section aria-label={title} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
         {head}
         <p className="text-muted">Save where your barn is to see the weather and heat or cold warnings with care tips. US barns only.</p>
         <ButtonLink href="/settings#barn" size="sm" icon="pin" className="justify-self-start">Set barn location</ButtonLink>
@@ -55,11 +56,11 @@ export function WeatherView({ barn, result, units, compact }: { barn: BarnPlace 
   if (!result || !result.ok) {
     const notUs = result && !result.ok && result.reason === "not_us";
     return (
-      <section aria-label="Weather at the barn" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
+      <section aria-label={title} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
         {head}
         <p role="alert" className="flex items-start gap-2"><Icon name="alert" className="mt-0.5 text-error" />
-          {notUs ? <span>Weather works for barns in the United States only, and {barn.label} looks to be outside it. <Link href="/settings#barn">Change the location</Link>.</span>
-            : <span>The weather service isn&apos;t answering right now. Your barn location is saved; check back in a few minutes.</span>}
+          {notUs ? <span>Weather works for places in the United States only, and {barn.label} looks to be outside it. <Link href="/settings#barn">Change your barn&apos;s location</Link>.</span>
+            : <span>The weather service isn&apos;t answering right now. This place is saved; check back in a few minutes.</span>}
         </p>
       </section>
     );
@@ -69,7 +70,7 @@ export function WeatherView({ barn, result, units, compact }: { barn: BarnPlace 
   const feels = f.now.tempF != null && f.now.humidity != null && f.now.tempF >= 80 ? heatIndex(f.now.tempF, f.now.humidity)
     : f.now.tempF != null && f.now.windMph != null ? windChill(f.now.tempF, f.now.windMph) : null;
   return (
-    <section aria-label="Weather at the barn" className={cx("grid content-start gap-3 rounded-[16px] border border-line bg-card", compact ? "p-4" : "p-4 md:p-6")}>
+    <section aria-label={title} className={cx("grid content-start gap-3 rounded-[16px] border border-line bg-card", compact ? "p-4" : "p-4 md:p-6")}>
       {head}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
         <p className={cx("num font-bold leading-none", compact ? "text-[30px]" : "text-[34px]")}>{t(f.now.tempF, units)}</p>
@@ -82,7 +83,7 @@ export function WeatherView({ barn, result, units, compact }: { barn: BarnPlace 
       {!compact && <p className="text-[14px] text-muted">{f.place ? `Near ${f.place}` : barn.label} · from the National Weather Service</p>}
       <AlertList alerts={compact ? alerts.slice(0, 1) : alerts} compact={compact} />
       {f.days.length > 0 && (
-        <ul aria-label="Next 3 days" className="grid grid-cols-3 gap-2">
+        <ul aria-label={`Next ${f.days.length} days`} className={cx("grid gap-2", f.days.length > THREE ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
           {f.days.map((d) => (
             <li key={d.date} className={cx("grid content-start gap-0.5 rounded-[12px] border border-line bg-side text-center", compact ? "p-2" : "p-2.5")}>
               <span className="font-semibold">{dayName(d.date)}</span>

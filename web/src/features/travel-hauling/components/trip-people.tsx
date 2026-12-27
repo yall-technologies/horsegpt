@@ -1,6 +1,6 @@
 import { Badge, Card } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
-import { dropPersonAction } from "../actions/trip-people";
+import { dropPersonAction } from "../actions/drop-person";
 import { PERSON_ROLES, PERSON_STATUS, wordFor } from "../domain/words";
 import { TripPersonForm } from "./trip-person-form";
 import { TripRemove } from "./trip-remove";

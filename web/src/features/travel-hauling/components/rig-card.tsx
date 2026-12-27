@@ -2,7 +2,7 @@ import Link from "next/link";
 import { longDate } from "@/lib/care-dates";
 import type { Rig, RigCheck, RigFacts } from "../data/rigs";
 import { current, dueState } from "../domain/upkeep";
-import { checkName, rigTypeWord } from "../services/rig-words";
+import { checkName, rigTypeWord } from "../domain/rig-words";
 import { DueBadge } from "./rig-due-badge";
 
 export function RigCard({ rig, facts, checks, today, soonDays }: { rig: Rig; facts?: RigFacts; checks: RigCheck[] | null; today: string; soonDays: number }) {

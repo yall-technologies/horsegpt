@@ -3,7 +3,7 @@ import { ActionButton } from "@/components/travel/action-button";
 import { Badge, Card } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
 import { stateName } from "@/lib/travel/states";
-import { answerHaulAction } from "../actions/haul";
+import { answerHaulAction } from "../actions/answer-haul";
 import type { HaulRequest } from "../data/haul-requests";
 import { money } from "../domain/form";
 import { HAUL_STATUS } from "../domain/words";

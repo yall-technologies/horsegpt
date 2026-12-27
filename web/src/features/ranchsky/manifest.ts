@@ -1,14 +1,16 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
+// Weather for the barn and other saved places, the weather service's own warnings, and a dated log of rain, ground and pasture.
+// Its numbers (days shown, most places) and the warnings switch are Travel's rows in Admin.
 export const manifest = {
   id: "ranchsky",
   name: "RanchSky",
   status: "rebuilt",
-  owns: ["ranchsky_notes"],
-  reads: ["animals", "homestead_places", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
+  owns: ["ranchsky_notes", "weather_places"],
+  reads: ["user_settings", "system_settings", "feature_flags"],
   routes: ["/weather"],
-  aiTools: [{ name: "graph_read", risk: "read" }],
+  aiTools: [],
   switches: [],
   emits: [],
   consumes: [],

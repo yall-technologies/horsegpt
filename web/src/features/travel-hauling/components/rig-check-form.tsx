@@ -1,10 +1,10 @@
 "use client";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addRigCheckAction } from "../actions/rigs";
+import { addRigCheckAction } from "../actions/add-rig-check";
 import type { FormResult } from "../domain/form";
 import { pairs, RIG_CHECKS } from "../domain/words";
-import type { RigKind } from "../services/rig-words";
+import type { RigKind } from "../domain/rig-words";
 
 export function RigCheckForm({ rigId, kind }: { rigId: string; kind: RigKind }) {
   const { state: s, run, onSubmit, pending } = useKeepForm<FormResult>(addRigCheckAction, null);

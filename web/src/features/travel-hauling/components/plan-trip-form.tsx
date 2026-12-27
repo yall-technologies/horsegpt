@@ -1,7 +1,8 @@
 "use client";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { editTripAction, planTripAction } from "../actions/plan-trip";
+import { editTripAction } from "../actions/edit-trip";
+import { planTripAction } from "../actions/plan-trip";
 import type { FormResult } from "../domain/form";
 import { PlanBasicsFields } from "./plan-basics-fields";
 import type { Choice, PlanInitial } from "./plan-initial";

@@ -1,6 +1,6 @@
 "use client";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { markHorseAction } from "../actions/trip-horses";
+import { markHorseAction } from "../actions/mark-horse";
 import type { FormResult } from "../domain/form";
 
 const MARKS = [["loaded", "Mark loaded"], ["delivered", "Mark delivered"], ["listed", "Not loaded"]] as const;

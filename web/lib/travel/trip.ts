@@ -3,7 +3,7 @@
 export type CheckItem = { key: string; label: string; done: boolean };
 
 // A standard packing and hauling list for a road trip with horses. General horse-care practice, kept short.
-export const STANDARD_CHECKLIST: readonly string[] = [
+const STANDARD_CHECKLIST: readonly string[] = [
   "Water from home (or a water jug) and buckets",
   "Hay and feed for the whole trip, plus one extra day",
   "Hay net or bag",
@@ -51,16 +51,3 @@ export function readChecklist(v: unknown): CheckItem[] {
 // state's requirements and contacts. URL given in the build brief; it could not be loaded from the build
 // machine (network blocked), so it is unverified there.
 export const APHIS_STATE_RULES_URL = "https://www.aphis.usda.gov/livestock-poultry-disease/animal-disease-traceability/interstate-livestock-movement";
-
-/** How many months a Coggins (EIA) test is commonly accepted for. Most states: 12; a few ask for 6. */
-export const COGGINS_MONTHS = 12;
-
-export type PaperState = "ok" | "old" | "missing";
-
-/** Is a test date within N months before the trip's leave date? */
-export function paperStatus(date: string | null, leaveOn: string, months = COGGINS_MONTHS): PaperState {
-  if (!date) return "missing";
-  const d = new Date(`${leaveOn}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - months);
-  return date >= d.toISOString().slice(0, 10) ? "ok" : "old";
-}

@@ -2,9 +2,10 @@
 import { useId } from "react";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { saveHorseAction } from "../actions/trip-horses";
+import { saveHorseAction } from "../actions/save-horse";
 import type { TripHorseEdit } from "../data/trip-horses";
 import type { FormResult } from "../domain/form";
+import { HORSE_MAX } from "../domain/horse-max";
 
 const HM = "00:00".length;
 
@@ -20,7 +21,7 @@ export function TripHorseForm({ tripId, rowId, horse }: { tripId: string; rowId?
     </Field>
   );
   const notes = (name: string, label: string, value: string | null | undefined) => (
-    <Field label={label} htmlFor={`${id}-${name}`}><TextArea id={`${id}-${name}`} name={name} maxLength={1000} defaultValue={value ?? ""} /></Field>
+    <Field label={label} htmlFor={`${id}-${name}`}><TextArea id={`${id}-${name}`} name={name} maxLength={HORSE_MAX.notes} defaultValue={value ?? ""} /></Field>
   );
   return (
     <form action={run} onSubmit={onSubmit} key={adding && s?.ok ? s.id : "horse"} className="grid gap-3 py-2">
@@ -29,8 +30,8 @@ export function TripHorseForm({ tripId, rowId, horse }: { tripId: string; rowId?
       {h.animal_id && <input type="hidden" name="animal" value={h.animal_id} />}
       {adding ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          {input("name", "Horse's name", "", 120)}
-          {input("owner", "Whose horse it is", "", 120)}
+          {input("name", "Horse's name", "", HORSE_MAX.name)}
+          {input("owner", "Whose horse it is", "", HORSE_MAX.name)}
         </div>
       ) : (
         <>
@@ -41,13 +42,13 @@ export function TripHorseForm({ tripId, rowId, horse }: { tripId: string; rowId?
       {notes("feed", "Feed notes", h.feed_notes)}
       {!adding && notes("care", "Care notes", h.care_notes)}
       <div className="grid gap-3 sm:grid-cols-3">
-        {input("pickupPlace", "Pick-up place", h.pickup_place, 200)}
+        {input("pickupPlace", "Pick-up place", h.pickup_place, HORSE_MAX.place)}
         {input("pickupOn", "Pick-up day", h.pickup_on, undefined, "date")}
         {input("pickupTime", "Pick-up time", h.pickup_time, undefined, "time")}
-        {input("dropoffPlace", "Drop-off place", h.dropoff_place, 200)}
+        {input("dropoffPlace", "Drop-off place", h.dropoff_place, HORSE_MAX.place)}
         {!adding && input("dropoffOn", "Drop-off day", h.dropoff_on, undefined, "date")}
         {!adding && input("dropoffTime", "Drop-off time", h.dropoff_time, undefined, "time")}
-        {!adding && input("stall", "Stall", h.stall, 40)}
+        {!adding && input("stall", "Stall", h.stall, HORSE_MAX.stall)}
       </div>
       <Note result={s} />
       <Submit pending={pending} busy="Saving…" variant="secondary" icon={adding ? "plus" : "check"} className="justify-self-start">

@@ -223,7 +223,10 @@ begin
   on conflict (trip_id, user_id) do update set role = excluded.role, share_until = excluded.share_until,
     status = case when x.status = 'accepted' and x.role = excluded.role then 'accepted' else 'invited' end
   returning id into v_id;
-  perform horsegpt.notify(p_user, 'reminders', 'trip_invite', horsegpt.display_name(v_me) || ' asked you along: ' || t.title, null, '/travel/trips/' || p_trip, v_me, 'trip', p_trip);
+  -- Asking the same person about the same trip over and over tells them once a day.
+  if not exists (select 1 from horsegpt.notifications n where n.user_id = p_user and n.kind = 'trip_invite' and n.ref_id = p_trip and n.created_at > now() - interval '1 day') then
+    perform horsegpt.notify(p_user, 'reminders', 'trip_invite', horsegpt.display_name(v_me) || ' asked you along: ' || t.title, null, '/travel/trips/' || p_trip, v_me, 'trip', p_trip);
+  end if;
   return v_id;
 end $$;
 

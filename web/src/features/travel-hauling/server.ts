@@ -5,6 +5,12 @@ export { haulerRecords } from "./server/hauler-records";
 export { recheckOldHaulers } from "./services/recheck-old-haulers";
 export { HaulerBadge } from "./components/hauler-badge";
 export { HaulerCard } from "./components/hauler-card";
+// Shared with the weather app: warnings, the two-tap remove button, and reading and saving a form.
+export { officialAlerts } from "./services/official-alerts";
+export { OfficialAlerts } from "./components/official-alerts-list";
+export { TripRemove } from "./components/trip-remove";
+export { readRows, save } from "./data/call";
+export { dayOrNull, numberIn, text, type FormResult } from "./domain/form";
 // Trips
 export { TravelHomePage } from "./pages/home-page";
 export { TripPage } from "./pages/trip-page";

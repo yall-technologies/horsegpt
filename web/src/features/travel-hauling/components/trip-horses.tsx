@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Card } from "@core/ui";
-import { removeHorseAction } from "../actions/trip-horses";
+import { removeHorseAction } from "../actions/remove-horse";
 import type { TripHorseEdit } from "../data/trip-horses";
 import { HORSE_STATUS, wordFor } from "../domain/words";
 import { whenWords } from "./trip-format";

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Note, Submit } from "@/components/travel/ui";
-import { keepStopAction } from "../actions/stops";
+import { keepStopAction } from "../actions/keep-stop";
 import type { FormResult } from "../domain/form";
 
 export function StopKeep({ stopId, kept }: { stopId: string; kept: boolean }) {

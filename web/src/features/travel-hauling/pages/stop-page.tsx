@@ -7,7 +7,7 @@ import { getMe } from "@core/supabase/server";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { listStops, listTrips, stopStats } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
-import { dropStopReviewAction } from "../actions/stops";
+import { dropStopReviewAction } from "../actions/drop-stop-review";
 import { PlanBackLink } from "../components/plan-back-link";
 import { ReviewList } from "../components/review-list";
 import { StopFixForm, StopReviewForm, StopToTripForm } from "../components/stop-forms";

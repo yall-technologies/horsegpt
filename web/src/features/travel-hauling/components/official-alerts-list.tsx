@@ -1,6 +1,7 @@
 import type { OfficialAlert } from "../domain/official-alerts";
 
-export function OfficialAlerts({ alerts }: { alerts: OfficialAlert[] }) {
+export function OfficialAlerts({ alerts }: { alerts: OfficialAlert[] | null }) {
+  if (!alerts) return <p role="alert" className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2">We couldn&rsquo;t check for official weather warnings just now. Look at <a href="https://www.weather.gov">weather.gov</a> before you go out or haul.</p>;
   if (!alerts.length) return null;
   return (
     <ul aria-label="Official weather warnings" className="grid gap-2">

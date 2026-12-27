@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addPersonAction } from "../actions/trip-people";
+import { addPersonAction } from "../actions/add-person";
 import type { FormResult } from "../domain/form";
 import { pairs, PERSON_ROLES } from "../domain/words";
 import { TripMemberPick } from "./trip-member-pick";

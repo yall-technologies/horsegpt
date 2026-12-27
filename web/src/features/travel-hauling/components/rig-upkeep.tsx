@@ -1,8 +1,8 @@
 import { longDate } from "@/lib/care-dates";
-import { dropRigCheckAction } from "../actions/rigs";
+import { dropRigCheckAction } from "../actions/drop-rig-check";
 import type { RigCheck } from "../data/rigs";
 import { current, dueState } from "../domain/upkeep";
-import { checkName } from "../services/rig-words";
+import { checkName } from "../domain/rig-words";
 import { DueBadge } from "./rig-due-badge";
 import { RemoveButton } from "./rig-remove-button";
 

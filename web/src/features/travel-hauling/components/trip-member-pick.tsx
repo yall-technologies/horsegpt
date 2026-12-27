@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from "react";
 import { TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui";
-import { findMembersAction, type MembersFound } from "../actions/trip-people";
+import { findMembersAction, type MembersFound } from "../actions/find-members";
 
 /** Search a member by name and pick one. The pick goes in the form as "user". */
 export function TripMemberPick() {

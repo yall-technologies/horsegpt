@@ -2446,7 +2446,49 @@
    "spaces",
    "notes",
    "status",
-   "created_at"
+   "created_at",
+   "price_cents",
+   "price_kind",
+   "trailer_type",
+   "updated_at"
+  ],
+  "haul_request_horses": [
+   "id",
+   "request_id",
+   "animal_id",
+   "horse_name",
+   "feed_notes",
+   "care_notes"
+  ],
+  "haul_requests": [
+   "id",
+   "post_id",
+   "hauler",
+   "rider",
+   "sent_by",
+   "horses",
+   "pickup_place",
+   "dropoff_place",
+   "message",
+   "quote_cents",
+   "quote_note",
+   "status",
+   "trip_id",
+   "hauler_done_at",
+   "rider_done_at",
+   "created_at",
+   "updated_at"
+  ],
+  "haul_reviews": [
+   "id",
+   "request_id",
+   "by_user",
+   "about_user",
+   "stars",
+   "body",
+   "hidden_at",
+   "created_at",
+   "updated_at"
   ],
   "haul_trip_shares": [
    "id",
@@ -2588,6 +2630,22 @@
    "is_shown",
    "created_by",
    "created_at",
+   "updated_at"
+  ],
+  "horse_entry_rules": [
+   "id",
+   "state",
+   "coggins_days",
+   "coggins_words",
+   "foal_words",
+   "certificate_days",
+   "certificate_words",
+   "permit_words",
+   "other_words",
+   "source_name",
+   "source_url",
+   "checked_on",
+   "updated_by",
    "updated_at"
   ],
   "horse_field_settings": [
@@ -4057,6 +4115,14 @@
    "created_at",
    "decided_at"
   ],
+  "packing_lists": [
+   "id",
+   "owner_id",
+   "name",
+   "items",
+   "created_at",
+   "updated_at"
+  ],
   "page_claims": [
    "id",
    "page_id",
@@ -4737,7 +4803,10 @@
    "barn_label",
    "note",
    "status",
-   "created_at"
+   "created_at",
+   "kind",
+   "noted_on",
+   "rain_in"
   ],
   "ranchwatch_alerts": [
    "id",
@@ -5177,6 +5246,32 @@
    "created_at",
    "updated_at"
   ],
+  "rig_checks": [
+   "id",
+   "equipment_id",
+   "added_by",
+   "kind",
+   "label",
+   "done_on",
+   "due_on",
+   "odometer",
+   "notes",
+   "created_at"
+  ],
+  "rig_facts": [
+   "id",
+   "equipment_id",
+   "rig_type",
+   "stalls",
+   "empty_lb",
+   "max_lb",
+   "tow_lb",
+   "length_ft",
+   "height_ft",
+   "plate",
+   "tire_size",
+   "updated_at"
+  ],
   "roadmap_change_requests": [
    "id",
    "change_type",
@@ -5212,6 +5307,16 @@
    "live_commit_sha",
    "created_by",
    "created_at",
+   "updated_at"
+  ],
+  "roadside_cards": [
+   "id",
+   "owner_id",
+   "plan_name",
+   "plan_phone",
+   "plan_number",
+   "rig_words",
+   "notes",
    "updated_at"
   ],
   "role_capabilities": [
@@ -5889,6 +5994,33 @@
    "notes",
    "created_at"
   ],
+  "stop_fixes": [
+   "id",
+   "stop_id",
+   "sent_by",
+   "field",
+   "value",
+   "status",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
+  "stop_reviews": [
+   "id",
+   "stop_id",
+   "user_id",
+   "stars",
+   "body",
+   "hidden_at",
+   "created_at",
+   "updated_at"
+  ],
+  "stop_saves": [
+   "id",
+   "stop_id",
+   "user_id",
+   "created_at"
+  ],
   "studio_channel_posts": [
    "id",
    "business_id",
@@ -6178,6 +6310,70 @@
    "stop_type",
    "map_url"
   ],
+  "trip_horses": [
+   "id",
+   "trip_id",
+   "animal_id",
+   "horse_name",
+   "owner_name",
+   "owner_user",
+   "feed_notes",
+   "care_notes",
+   "pickup_place",
+   "pickup_on",
+   "pickup_time",
+   "dropoff_place",
+   "dropoff_on",
+   "dropoff_time",
+   "stall",
+   "status",
+   "status_at",
+   "request_id",
+   "created_at",
+   "updated_at"
+  ],
+  "trip_people": [
+   "id",
+   "trip_id",
+   "user_id",
+   "person_name",
+   "role",
+   "status",
+   "share_until",
+   "added_by",
+   "created_at"
+  ],
+  "trip_stops": [
+   "id",
+   "trip_id",
+   "stop_id",
+   "name",
+   "place",
+   "lat",
+   "lng",
+   "reason",
+   "arrive_on",
+   "arrive_time",
+   "nights",
+   "booked",
+   "confirmation",
+   "phone",
+   "notes",
+   "sort",
+   "reached_at",
+   "created_at",
+   "updated_at"
+  ],
+  "trip_updates": [
+   "id",
+   "trip_id",
+   "user_id",
+   "kind",
+   "body",
+   "lat",
+   "lng",
+   "created_at"
+  ],
   "trips": [
    "id",
    "created_by",
@@ -6195,7 +6391,20 @@
    "event_ref",
    "notes",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "purpose",
+   "transport",
+   "leave_time",
+   "truck_id",
+   "from_place",
+   "from_lat",
+   "from_lng",
+   "to_lat",
+   "to_lng",
+   "miles",
+   "fuel_mpg",
+   "fuel_price_cents",
+   "road_status"
   ],
   "trust_levels": [
    "level",
@@ -6498,6 +6707,14 @@
    "channel",
    "created_at"
   ],
+  "weather_places": [
+   "id",
+   "owner_id",
+   "label",
+   "lat",
+   "lng",
+   "created_at"
+  ],
   "web_searches": [
    "id",
    "query_hash",
@@ -6762,6 +6979,18 @@
     "type": "integer"
    }
   ],
+  "_haul_taken": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "_horse_can": [
    {
     "args": [
@@ -6841,6 +7070,36 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_stop_open": [
+   {
+    "args": [
+     "p_stop"
+    ],
+    "required": [
+     "p_stop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_trip_tell": [
+   {
+    "args": [
+     "p_trip",
+     "p_kind",
+     "p_title",
+     "p_body"
+    ],
+    "required": [
+     "p_trip",
+     "p_kind",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "_wiki_mark_dirty": [
@@ -14648,6 +14907,14 @@
     "type": "trigger"
    }
   ],
+  "guard_packing_lists": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_payout_face_id": [
    {
     "args": [],
@@ -14720,6 +14987,14 @@
     "type": "trigger"
    }
   ],
+  "guard_trip_rows": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_venue_pins": [
    {
     "args": [],
@@ -14737,6 +15012,14 @@
    }
   ],
   "guard_wave5_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_weather_places": [
    {
     "args": [],
     "required": [],
@@ -14948,6 +15231,176 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "haul_request_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_what"
+    ],
+    "required": [
+     "p_id",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "haul_request_quote": [
+   {
+    "args": [
+     "p_id",
+     "p_cents",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "haul_request_send": [
+   {
+    "args": [
+     "p_post",
+     "p_horses",
+     "p_count",
+     "p_pickup",
+     "p_dropoff",
+     "p_message",
+     "p_quote_cents"
+    ],
+    "required": [
+     "p_post",
+     "p_horses",
+     "p_count",
+     "p_pickup",
+     "p_dropoff",
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "haul_request_to_trip": [
+   {
+    "args": [
+     "p_id",
+     "p_trip"
+    ],
+    "required": [
+     "p_id",
+     "p_trip"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "haul_requests_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "post_id",
+     "i_haul",
+     "i_sent",
+     "other_id",
+     "other_name",
+     "horses",
+     "horse_rows",
+     "pickup_place",
+     "dropoff_place",
+     "message",
+     "quote_cents",
+     "quote_note",
+     "status",
+     "trip_id",
+     "i_done",
+     "they_done",
+     "reviewed",
+     "from_city",
+     "from_state",
+     "to_city",
+     "to_state",
+     "leave_on",
+     "created_at"
+    ]
+   }
+  ],
+  "haul_review_save": [
+   {
+    "args": [
+     "p_request",
+     "p_stars",
+     "p_body"
+    ],
+    "required": [
+     "p_request",
+     "p_stars",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "haul_review_stats": [
+   {
+    "args": [
+     "p_users"
+    ],
+    "required": [
+     "p_users"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "stars",
+     "reviews",
+     "hauls"
+    ]
+   }
+  ],
+  "haul_reviews_of": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stars",
+     "body",
+     "by_name",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
+  "haul_spaces_left": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "spaces_left"
+    ]
    }
   ],
   "help_search": [
@@ -15186,6 +15639,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_entry_rule_save": [
+   {
+    "args": [
+     "p_state",
+     "p"
+    ],
+    "required": [
+     "p_state",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_field_allowed": [
@@ -22855,6 +23322,20 @@
     "type": "boolean"
    }
   ],
+  "rig_can": [
+   {
+    "args": [
+     "p_equipment",
+     "p_need"
+    ],
+    "required": [
+     "p_equipment",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "roadmap_items_done_live_gate": [
    {
     "args": [],
@@ -24554,6 +25035,101 @@
     "type": "void"
    }
   ],
+  "stop_fix_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_take"
+    ],
+    "required": [
+     "p_id",
+     "p_take"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stop_fix_send": [
+   {
+    "args": [
+     "p_stop",
+     "p_field",
+     "p_value"
+    ],
+    "required": [
+     "p_stop",
+     "p_field",
+     "p_value"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stop_review_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stop_review_save": [
+   {
+    "args": [
+     "p_stop",
+     "p_stars",
+     "p_body"
+    ],
+    "required": [
+     "p_stop",
+     "p_stars",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stop_review_stats": [
+   {
+    "args": [
+     "p_stops"
+    ],
+    "required": [
+     "p_stops"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "stop_id",
+     "stars",
+     "reviews"
+    ]
+   }
+  ],
+  "stop_reviews_list": [
+   {
+    "args": [
+     "p_stop"
+    ],
+    "required": [
+     "p_stop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stars",
+     "body",
+     "by_name",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
   "story_cards": [
    {
     "args": [
@@ -26124,6 +26700,193 @@
      "stays",
      "last_on",
      "mine"
+    ]
+   }
+  ],
+  "trip_hand": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "trip_horse_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_status"
+    ],
+    "required": [
+     "p_id",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "trip_people_list": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "user_id",
+     "name",
+     "role",
+     "status",
+     "share_until"
+    ]
+   }
+  ],
+  "trip_person_add": [
+   {
+    "args": [
+     "p_trip",
+     "p_user",
+     "p_name",
+     "p_role",
+     "p_until"
+    ],
+    "required": [
+     "p_trip",
+     "p_user",
+     "p_name",
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "trip_person_answer": [
+   {
+    "args": [
+     "p_trip",
+     "p_yes"
+    ],
+    "required": [
+     "p_trip",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "trip_person_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "trip_role": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "trip_shared": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "trip_stop_reached": [
+   {
+    "args": [
+     "p_id",
+     "p_yes"
+    ],
+    "required": [
+     "p_id",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "trip_update_add": [
+   {
+    "args": [
+     "p_trip",
+     "p_kind",
+     "p_body",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_trip",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "trip_updates_list": [
+   {
+    "args": [
+     "p_trip"
+    ],
+    "required": [
+     "p_trip"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "body",
+     "lat",
+     "lng",
+     "by_name",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
+  "trips_shared_with_me": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "trip_id",
+     "title",
+     "leave_on",
+     "return_on",
+     "destination",
+     "owner_name",
+     "role",
+     "status",
+     "road_status"
     ]
    }
   ],

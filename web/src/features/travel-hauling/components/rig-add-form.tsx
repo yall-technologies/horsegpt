@@ -1,7 +1,7 @@
 "use client";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addRigAction } from "../actions/rigs";
+import { addRigAction } from "../actions/add-rig";
 import type { FormResult } from "../domain/form";
 
 export function RigAddForm() {

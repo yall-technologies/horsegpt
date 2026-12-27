@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { editHaulAction } from "../actions/haul";
+import { editHaulAction } from "../actions/edit-haul";
 import type { FormResult } from "../domain/form";
 import { HaulFields, type HaulValues } from "./haul-fields";
 

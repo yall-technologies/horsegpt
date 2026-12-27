@@ -1,10 +1,10 @@
 "use client";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { saveRigFactsAction } from "../actions/rigs";
+import { saveRigFactsAction } from "../actions/save-rig-facts";
 import type { RigFacts } from "../data/rigs";
 import type { FormResult } from "../domain/form";
-import { rigTypesFor, type RigKind } from "../services/rig-words";
+import { rigTypesFor, type RigKind } from "../domain/rig-words";
 
 type NumberKey = "stalls" | "empty_lb" | "max_lb" | "tow_lb" | "length_ft" | "height_ft";
 const FIELDS: { key: NumberKey; label: string; only?: RigKind; decimal?: boolean; hint?: string }[] = [

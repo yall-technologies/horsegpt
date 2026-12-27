@@ -2,7 +2,8 @@
 import { useId } from "react";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addStopAction, editStopAction } from "../actions/trip-stops";
+import { addStopAction } from "../actions/add-stop";
+import { editStopAction } from "../actions/edit-stop";
 import type { TripStop } from "../data/trip-stops";
 import type { FormResult } from "../domain/form";
 import { pairs, STOP_REASONS } from "../domain/words";

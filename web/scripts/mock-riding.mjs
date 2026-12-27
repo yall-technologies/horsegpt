@@ -95,6 +95,10 @@ export function weatherRoute(url, base) {
     return [200, { properties: { forecast: `${base}/weather/gridpoints/FWD/60,80/forecast`, forecastHourly: `${base}/weather/gridpoints/FWD/60,80/forecast/hourly`,
       relativeLocation: { properties: { city: "Sample Town", state: "TX" } } } }];
   }
+  if (path === "/alerts/active") {
+    return [200, { features: weatherMode === "warning" ? [{ id: "sample-alert", properties: { event: "Severe Thunderstorm Warning", severity: "Severe", status: "Actual",
+      headline: "Severe Thunderstorm Warning for Sample County until 6 PM", instruction: "Move to a sturdy building. Stay away from windows." } }] : [] }];
+  }
   const p = PROFILES[weatherMode] ?? PROFILES.normal;
   if (path.endsWith("/forecast/hourly")) {
     const [temp, rh, wind, text] = p.now;

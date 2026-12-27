@@ -2,8 +2,9 @@
 import { useId, useState } from "react";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { addStopToTripAction } from "../actions/trip-stops";
-import { stopFixAction, stopReviewAction } from "../actions/stops";
+import { addStopToTripAction } from "../actions/add-stop-to-trip";
+import { stopFixAction } from "../actions/stop-fix";
+import { stopReviewAction } from "../actions/stop-review";
 import type { FormResult } from "../domain/form";
 import { FIX_FIELDS, pairs } from "../domain/words";
 import { REVIEW_MAX } from "./haul-limits";

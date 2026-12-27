@@ -1,5 +1,5 @@
 import { Card, EmptyState, PageHeader } from "@core/ui";
-import { dropPackingListAction } from "../actions/packing";
+import { dropPackingListAction } from "../actions/drop-packing-list";
 import { PackingListForm } from "../components/packing-list-form";
 import { PlanBackLink } from "../components/plan-back-link";
 import { TripRemove } from "../components/trip-remove";

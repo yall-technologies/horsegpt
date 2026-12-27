@@ -1,6 +1,6 @@
 "use client";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
-import { postHaulAction } from "../actions/haul";
+import { postHaulAction } from "../actions/post-haul";
 import type { FormResult } from "../domain/form";
 import { HaulFields } from "./haul-fields";
 

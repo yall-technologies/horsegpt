@@ -228,6 +228,8 @@ begin
     update horsegpt.haul_posts set status = 'closed' where id = h.id;
   elsif v_status = 'cancelled' then
     delete from horsegpt.trip_horses where request_id = p_id and status = 'listed';
+    delete from horsegpt.trip_people p where p.trip_id = r.trip_id and p.user_id = r.rider and p.role = 'horse_owner'
+       and not exists (select 1 from horsegpt.haul_requests o where o.trip_id = r.trip_id and o.rider = r.rider and o.id <> p_id and o.status in ('accepted', 'done'));
     if h.leave_on >= current_date then update horsegpt.haul_posts set status = 'open' where id = h.id and status = 'closed'; end if;
   end if;
   perform horsegpt.notify(v_other, 'reminders', 'haul_answer', horsegpt.display_name(v_me) || case p_what when 'accept' then ' agreed to the haul' when 'decline' then ' said no to the haul' when 'cancel' then ' called off the haul' else ' marked the haul done' end,
@@ -349,7 +351,7 @@ begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.flag_on('stop_reviews') then raise exception 'HG_OFF' using errcode = '22023'; end if;
   if not horsegpt._stop_open(p_stop) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-  if (p_field = 'stalls' and (v !~ '^[0-9]{1,4}$' or v::integer > 2000)) or (p_field = 'phone' and v !~ '^[0-9+() .-]{7,25}$') or (p_field = 'website' and v !~ '^https://[^ ]{3,300}$')
+  if (p_field = 'stalls' and (v !~ '^[0-9]{1,4}$' or v::integer > 2000)) or (p_field = 'phone' and v !~ '^[0-9+() .-]{7,25}$') or (p_field = 'website' and (v !~ '^https://[^ ]{3,}$' or char_length(v) > 300))
      or (p_field = 'name' and char_length(v) not between 2 and 120) or (p_field = 'city' and char_length(v) > 80) or (p_field = 'price_note' and char_length(v) > 120) then
     raise exception 'HG_BAD_VALUE' using errcode = '22023';
   end if;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Card } from "@core/ui";
-import { removeStopAction } from "../actions/trip-stops";
+import { removeStopAction } from "../actions/remove-stop";
 import type { SharedStop } from "../data/trip-plan";
 import type { TripStop } from "../data/trip-stops";
 import { STOP_REASONS, wordFor } from "../domain/words";
