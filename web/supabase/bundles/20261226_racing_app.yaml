@@ -2,7 +2,7 @@
 # Six change files, run in this order before the code of this branch. No saved data is removed or changed.
 # It goes after Horse Health, Messages and Directory are live (20261226190000), whose download function the last file starts from.
 bundle: 20261226_racing_app
-branch: claude/project-thread-aukhjx
+branch: claude/project-thread-hr1h4p
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226204000_horsegpt_race_rules.sql
