@@ -117,7 +117,7 @@ export function BarnMap({ places, horses, at, today, onNote }: MapProps) {
               <span className="sr-only">Drag, or use the arrow keys, to move it on the map.</span>
             </div>
             {who.length > 0 && (
-              <div role="group" aria-label={p.name} style={spot} className={cx("pointer-events-none absolute flex flex-wrap content-start gap-1 overflow-y-auto px-1", r.h > ROOMY ? "pt-[38px]" : "pt-[22px]")}>
+              <div role="group" aria-label={p.name} style={spot} className={cx("pointer-events-none absolute flex flex-wrap content-start gap-1 overflow-y-auto px-1", r.h > ROOMY ? "pt-[38px]" : "pt-[25px]")}>
                 {who.map(chip)}
               </div>
             )}
