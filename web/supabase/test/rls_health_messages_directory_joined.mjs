@@ -48,7 +48,7 @@ await check("no two kinds of row share a place in the merge list, and each one l
 const NAMED = {
   offer_bookings: async (me, b, id) => {
     const offer = await put("insert into horsegpt.booking_offers (owner_id, profile_id, kind, title, minutes, open_times, tz) values ($1, $2, 'lesson', 'Sample lesson', 60, '[]', 'America/Denver') returning id", [b.owner, b.id]);
-    return force("insert into horsegpt.offer_bookings (offer_id, client_id, animal_id, starts_at, ends_at) values ($1, $2, $3, now() + interval '3 days', now() + interval '73 hours') returning id", [offer, me, id]);
+    return force("insert into horsegpt.offer_bookings (offer_id, booker_id, animal_id, starts_at, ends_at) values ($1, $2, $3, now() + interval '3 days', now() + interval '73 hours') returning id", [offer, me, id]);
   },
   biz_workbooks: async (me, b, id) => {
     const client = await put("insert into horsegpt.biz_clients (profile_id, user_id, name) values ($1, $2, 'Sample client') returning id", [b.id, me]);
