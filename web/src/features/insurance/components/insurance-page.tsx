@@ -1,39 +1,52 @@
+import { getTz } from "@core/config/tz";
+import { liveNumbers } from "@core/policy/live";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
-import { readLiveFlag } from "@core/policy/live-flag";
-import { liveNumbers } from "@core/policy/live";
-import { getTz } from "@core/config/tz";
+import { BookSwitcher } from "@features/money";
+import { horseNames, pickBook } from "@features/money/server";
 import { todayIn } from "@/lib/care-dates";
-import { pickBook } from "../data/books";
+import { coverChoices } from "../data/choices";
+import { openClocks } from "../data/clocks";
+import { formChoices } from "../data/form-choices";
 import { policiesOfBook } from "../data/policies";
-import { horseChoices, horseNames } from "../data/horses";
 import { endingFirst } from "../domain/policy";
-import { MoneyFrame } from "./money-frame";
-import { PolicySheet } from "./insurance-forms";
+import { ClockList } from "./clock-list";
+import { CoverFrame } from "./cover-frame";
+import { CoverGate } from "./cover-gate";
 import { PolicyCard } from "./policy-card";
+import { PolicySheet } from "./policy-form";
 
-export async function InsurancePage({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
-  const [{ book, books }, on] = await Promise.all([pickBook((await searchParams).book), readLiveFlag("money_policies")]);
+type Search = Promise<{ book?: string }>;
+
+async function Policies({ searchParams }: { searchParams: Search }) {
+  const { book, books } = await pickBook((await searchParams).book);
   const frame = (action: React.ReactNode, children: React.ReactNode) => (
-    <MoneyFrame title="Insurance" sub="Your policies, who to call, and how claims went." section="more" path="/money/insurance" book={book} books={books} action={action}>{children}</MoneyFrame>
+    <CoverFrame title="Insurance" sub="Your policies, who to call, and how claims went." tab="policies" action={action}>
+      <BookSwitcher books={books} current={book.key} path="/insurance" />{children}
+    </CoverFrame>
   );
-  if (!on) return frame(null, <p>Insurance is switched off right now.</p>);
   if (!book.canChange) return frame(null, <p>Only the person who keeps these books can see insurance.</p>);
 
-  const today = todayIn(await getTz());
-  const [{ state, policies }, horses, names, { money_policy_remind_days: soonDays }] = await Promise.all([
-    policiesOfBook(book), horseChoices(book.barnId), horseNames(book), liveNumbers(["money_policy_remind_days"] as const),
+  const tz = await getTz(), today = todayIn(tz);
+  const [{ state, policies }, choices, names, { kinds }, { money_policy_remind_days: soonDays }] = await Promise.all([
+    policiesOfBook(book), formChoices(book), horseNames(book), coverChoices(), liveNumbers(["money_policy_remind_days"] as const),
   ]);
   if (state !== "ok") return frame(null, <ErrorState title="Insurance didn't load." body="It may be a weak signal. Reload the page to try again." />);
-  const add = <PolicySheet barnId={book.barnId} horses={horses} />;
+  const add = <PolicySheet barnId={book.barnId} choices={choices} />;
   if (policies.length === 0) {
     return frame(null, <EmptyState icon="shield" title="No policies yet" body="Put in a policy to keep the claim number handy and get a reminder before it ends.">{add}</EmptyState>);
   }
+  const { clocks, failed, now } = await openClocks(policies.map((p) => p.id));
   return frame(add, (
-    <ul className="grid gap-3" aria-label="Your policies">
-      {endingFirst(policies, today).map((p) => (
-        <PolicyCard key={p.id} policy={p} horse={p.horseId ? names.get(p.horseId) ?? null : null} horses={horses} barnId={book.barnId} today={today} soonDays={soonDays} />
-      ))}
-    </ul>
+    <>
+      <ClockList clocks={clocks} failed={failed} now={now} tz={tz} policies={policies} names={names} kinds={kinds} />
+      <ul className="grid gap-3" aria-label="Your policies">
+        {endingFirst(policies, today).map((p) => <PolicyCard key={p.id} policy={p} horse={p.horseId ? names.get(p.horseId) ?? null : null} kinds={kinds} today={today} soonDays={soonDays} />)}
+      </ul>
+    </>
   ));
+}
+
+export function InsurancePage({ searchParams }: { searchParams: Search }) {
+  return <CoverGate>{() => <Policies searchParams={searchParams} />}</CoverGate>;
 }
