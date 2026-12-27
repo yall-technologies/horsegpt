@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import { CARD } from "../config/limits";
 import type { CardView } from "../domain/card";
@@ -10,6 +11,6 @@ export const openCard = cache(async (token: string): Promise<{ view: CardView; p
   const view = await lookAtCard(token, true);
   if (!view || view === "down") return view;
   const svc = supabaseService();
-  const link = svc && view.photo ? await svc.storage.from("photos").createSignedUrl(view.photo, CARD.photoSeconds) : null;
+  const link = svc && view.photo && plainPath(view.photo) ? await svc.storage.from("photos").createSignedUrl(view.photo, CARD.photoSeconds) : null;
   return { view, photoUrl: link?.data?.signedUrl ?? null };
 });

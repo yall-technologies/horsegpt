@@ -102,3 +102,22 @@ test("a card gives a picture for a website, without counting a visit, and stops 
   await sql("update horsegpt.horse_cards set stopped_at = now() where token = $1", [token]);
   expect((await (await outside.request.get(`/card/${token}/picture`)).body()).equals(picture)).toBe(false);
 });
+
+test("a card's papers: the good Coggins and the health certificate, and nothing once the last answer isn't good", async ({ page, browser }) => {
+  const id = await newHorse(await userId(await signUpMember(page, "cardpap")));
+  const paper = (kind: string, ago: number, result: string | null) => sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_by) select id, 'travel', $2, current_date - $3::int, $4, owner_id from horsegpt.animals where id = $1", [id, kind, ago, JSON.stringify(result ? { result } : {})]);
+  await paper("coggins", 30, "Negative");
+  await paper("health_certificate", 10, null);
+  const [{ token }] = await sql<{ token: string }>("insert into horsegpt.horse_cards (animal_id, label, parts, ends_on, created_by) select id, 'Sample show', '{papers}', current_date + 5, owner_id from horsegpt.animals where id = $1 returning token", [id]);
+  const outside = await (await browser.newContext(test.info().project.use)).newPage();
+  await outside.goto(`/card/${token}`);
+  await expect(outside.getByText(/^Coggins: /)).toBeVisible();
+  await expect(outside.getByText(/^Health certificate: /)).toBeVisible();
+  await checkA11y(outside, "horse card papers");
+  await sql("delete from horsegpt.care_records where animal_id = $1 and kind = 'health_certificate'", [id]);
+  await paper("coggins", 1, "Positive");
+  await outside.reload();
+  await expect(outside.getByText("Nothing to show.")).toBeVisible();
+  await expect(outside.getByText(/^Coggins: /)).toHaveCount(0);
+  await outside.context().close();
+});

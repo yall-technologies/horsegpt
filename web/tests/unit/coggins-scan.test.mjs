@@ -43,8 +43,21 @@ test("save check: future test, expiry before test and missing date are refused",
 });
 
 test("gate check: none, expired, soon, ok", () => {
-  assert.equal(gateCoggins(null, "2026-12-16").state, "none");
-  assert.equal(gateCoggins({ testedOn: "2025-12-01", expiresOn: "2026-12-01" }, "2026-12-16").state, "expired");
-  assert.equal(gateCoggins({ testedOn: "2026-01-01", expiresOn: "2027-01-01" }, "2026-12-16").state, "soon");
-  assert.equal(gateCoggins({ testedOn: "2026-11-01", expiresOn: null }, "2026-12-16").words, "Coggins good until 2027-11-01");
+  const on = (c) => gateCoggins(c && { result: "negative", ...c }, "2026-12-16");
+  assert.equal(on(null).state, "none");
+  assert.equal(on({ testedOn: "2025-12-01", expiresOn: "2026-12-01" }).state, "expired");
+  assert.equal(on({ testedOn: "2026-01-01", expiresOn: "2027-01-01" }).state, "soon");
+  assert.equal(on({ testedOn: "2026-11-01", expiresOn: null }).words, "Coggins good until 2027-11-01");
+});
+
+test("gate check: the result decides before the date does", () => {
+  const says = (result) => gateCoggins({ testedOn: "2026-11-01", expiresOn: "2027-11-01", result }, "2026-12-16");
+  for (const r of ["negative", "Negative", "NEG", "Negative (AGID)", "Non-reactive", "Non reactive", "Nonreactive", "Unreactive"]) assert.deepEqual([says(r).state, says(r).good], ["ok", true], r);
+  for (const r of ["positive", "POSITIVE", "Reactive", "Pos", "+", "Positive, retest pending", "Positive - not cleared", "AGID: positive"]) assert.deepEqual([says(r).state, says(r).good], ["positive", false], r);
+  assert.match(says("Positive").note, /event vet/);
+  for (const r of [null, "", "Pending", "Waiting on the lab", "Suspect", "Inconclusive", "Rejected", "Not negative", "Suspect, not positive", "Negative ELISA, positive AGID", "Non negative", "Negative, retest", "Possibly negative", "Negative, reactive", "Non-reactive; pos"]) assert.deepEqual([says(r).state, says(r).good], ["unclear", false], String(r));
+  // The database hands over 20 letters at most, so the end may be missing.
+  for (const r of ["Negative ELISA; AGID positive", "Negative ELISA, positive AGID", "Negative; retest came back positive", "Negative ELISA; and then positive"]) assert.equal(says(r.slice(0, 20)).state, "unclear", r);
+  assert.equal(says("Positive on both tests".slice(0, 20)).state, "positive");
+  assert.equal(gateCoggins({ testedOn: "2025-01-01", expiresOn: "2026-01-01", result: "Positive" }, "2026-12-16").state, "positive");
 });
