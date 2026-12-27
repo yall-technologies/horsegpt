@@ -46,7 +46,7 @@ export function cleanDate(v: string | null | undefined): string | null {
 export type CogginsResult = "negative" | "positive" | "";
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
   const t = String(v ?? "").trim().toLowerCase();
-  if (/^neg|negative|^-$|non-?reactive/.test(t)) return "negative";
+  if (/^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(t)) return "negative";
   if (/^pos|positive|^\+$|reactive/.test(t)) return "positive";
   return "";
 };
@@ -74,13 +74,30 @@ export function checkCoggins(f: { testDate: string; expiresOn: string; result: s
   return { ok: true, testDate, expiresOn, result };
 }
 
-/** Coggins state for a gate or a horse page: good, expiring soon, expired, or none on file. */
-export type GateCoggins = { state: "ok" | "soon" | "expired" | "none"; words: string };
-export function gateCoggins(c: { testedOn: string | null; expiresOn: string | null } | null | undefined, onDay: string, soonDays = 30): GateCoggins {
-  if (!c?.testedOn) return { state: "none", words: "No Coggins on file" };
+/** Words that leave a result open, whatever else it says. */
+const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(possib|presum)|\bnon[\s-]?(neg|pos)|neg.*pos|pos.*neg/i;
+/** gate_coggins hands over this many letters of a result at most, so one this long may have lost its end. */
+const RESULT_CUT = 20;
+/** The gate's stricter reading: positive first, and negative only when nothing in it, or cut off it, could say otherwise. */
+function gateResult(v: string | null): CogginsResult {
+  const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive");
+  if (/^\s*(positive|pos\b|\+)/i.test(text)) return "positive";
+  const result = UNSETTLED.test(text) ? "" : cleanResult(text);
+  return result === "negative" && (v ?? "").length >= RESULT_CUT ? "" : result;
+}
+
+/** Coggins state for a gate or a horse page. Only a negative result still in date is good; note: what the gate staff do about anything else. */
+export type GateCoggins = { state: "ok" | "soon" | "expired" | "none" | "positive" | "unclear"; words: string; good: boolean; note: string };
+const LOOK = "check papers before they run", STOP = "keep this horse away from the others and get the event vet";
+const bad = (state: GateCoggins["state"], words: string, note = LOOK): GateCoggins => ({ state, words, good: false, note });
+export function gateCoggins(c: { testedOn: string | null; expiresOn: string | null; result: string | null } | null | undefined, onDay: string, soonDays = 30): GateCoggins {
+  if (!c?.testedOn) return bad("none", "No Coggins on file");
+  const result = gateResult(c.result);
+  if (result === "positive") return bad("positive", "Coggins came back positive", STOP);
   const exp = c.expiresOn ?? cogginsExpiry(c.testedOn);
   const days = Math.round((Date.parse(`${exp}T00:00:00Z`) - Date.parse(`${onDay}T00:00:00Z`)) / MS_PER_DAY);
-  if (days < 0) return { state: "expired", words: `Coggins expired ${exp}` };
-  if (days <= soonDays) return { state: "soon", words: `Coggins good until ${exp} (${days} day${days === 1 ? "" : "s"} left)` };
-  return { state: "ok", words: `Coggins good until ${exp}` };
+  if (days < 0) return bad("expired", `Coggins expired ${exp}`);
+  if (result !== "negative") return bad("unclear", "Coggins has no negative result on file");
+  if (days <= soonDays) return { state: "soon", words: `Coggins good until ${exp} (${days} day${days === 1 ? "" : "s"} left)`, good: true, note: "" };
+  return { state: "ok", words: `Coggins good until ${exp}`, good: true, note: "" };
 }

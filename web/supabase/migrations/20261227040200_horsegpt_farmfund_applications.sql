@@ -69,7 +69,7 @@ create table if not exists horsegpt.fund_loss_photos (
   id uuid primary key default gen_random_uuid(),
   loss_id uuid not null references horsegpt.fund_losses (id) on delete cascade,
   created_by uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  file_path text not null unique check (char_length(file_path) <= 300),
+  file_path text not null unique check (char_length(file_path) <= 300) constraint fund_loss_photos_plain_path check (horsegpt.plain_path(file_path)),
   file_name text not null check (char_length(file_name) between 1 and 200),
   created_at timestamptz not null default now()
 );
@@ -246,7 +246,7 @@ declare v_me uuid := (select auth.uid()); v_id uuid;
 begin
   perform 1 from horsegpt.fund_losses l where l.id = p_loss and horsegpt.money_can(l.created_by, l.barn_id, true) for update;
   if not found then raise exception 'HG_NOT_FOUND: that loss is gone' using errcode = '22023'; end if;
-  if p_path is null or p_path not like v_me::text || '/losses/%' or p_path like '%..%' or p_path ~ '%|\\|[[:cntrl:]]|/\./|/\.?$' then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
+  if p_path is null or p_path not like v_me::text || '/losses/%' or p_path like '%..%' or p_path like '%/' or not horsegpt.plain_path(p_path) then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
   if (select count(*) from horsegpt.fund_loss_photos h where h.loss_id = p_loss) >= horsegpt.setting_int('farmfund_photos_max') then raise exception 'HG_TOO_MANY: this loss has all the photos it can hold' using errcode = '22023'; end if;
   insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) values (p_loss, v_me, p_path, left(coalesce(nullif(btrim(p_name), ''), 'File'), 200)) returning id into v_id;
   return v_id;

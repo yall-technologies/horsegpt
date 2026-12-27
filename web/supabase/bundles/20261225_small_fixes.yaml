@@ -1,0 +1,30 @@
+# Eight small change files that go live together, after the first four apps. No saved row changes and nothing is deleted.
+bundle: 20261225_small_fixes
+branch: claude/small-fixes
+after_live_entry: "20261225139900"
+apply_in_order:
+  - file: migrations/20261225139902_horsegpt_one_age_rule.sql
+    does: "Six functions that show or find members ask is_minor_account. Changes no saved row, table or right."
+    undo: undo/UNDO_20261225139902_horsegpt_one_age_rule.sql
+  - file: migrations/20261225139903_horsegpt_ride_log_rules.sql
+    does: "A new comment on a ride video is refused while the writer and the rider have a block between them. A training log stays with its rider. Changes no saved row."
+    undo: undo/UNDO_20261225139903_horsegpt_ride_log_rules.sql
+  - file: migrations/20261225139904_horsegpt_calendar_dates.sql
+    does: "The calendar takes real dates only, and the reminder timer passes over any other. A date names a horse the member can see. Done adds a care record only for someone who may change the horse, or a helper still on the barn doing a date such a person gave them."
+    undo: undo/UNDO_20261225139904_horsegpt_calendar_dates.sql
+  - file: migrations/20261225139905_horsegpt_photo_follows_record.sql
+    does: "A photo opens for the people who can open what it is on. One stricter rule is added beside the photo store's own rule, which stays as it is. Pages, fundraisers, horses looking for a home, events and sponsors take a photo only from the folder of the member adding it; an event also takes one from another event they run. Eight indexes keep it quick."
+    undo: undo/UNDO_20261225139905_horsegpt_photo_follows_record.sql
+  - file: migrations/20261225139906_horsegpt_event_files_follow_event.sql
+    does: "Event maps, flyers, logos and sanction papers open for the people who can open the event row they are on, by one stricter rule beside the store's own. A ride log takes a video only from files the member can change."
+    undo: undo/UNDO_20261225139906_horsegpt_event_files_follow_event.sql
+  - file: migrations/20261225139907_horsegpt_horse_card_papers.sql
+    does: "Gives a horse card's papers line its own rule. It shows the last answered Coggins and the newest health certificate. Changes no saved row."
+    undo: undo/UNDO_20261225139907_horsegpt_horse_card_papers.sql
+  - file: migrations/20261225139908_horsegpt_kept_messages.sql
+    does: "One new private table for the copies, a trigger on each of the three message tables and on groups and pages, and the copies added to the parent's three lists and staff's two. Changes no saved row."
+    undo: undo/UNDO_20261225139908_horsegpt_kept_messages.sql
+  - file: migrations/20261225139909_horsegpt_plain_file_paths.sql
+    does: "Eighteen tables that name a stored file accept only a plain file address. Changes no saved row."
+    undo: undo/UNDO_20261225139909_horsegpt_plain_file_paths.sql
+undo_in_order: [20261225139909, 20261225139908, 20261225139907, 20261225139906, 20261225139905, 20261225139904, 20261225139903, 20261225139902]

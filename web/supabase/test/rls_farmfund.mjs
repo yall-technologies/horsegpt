@@ -93,6 +93,9 @@ await check("a loss sets its own last day, takes a horse the member may pick, an
   await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.X.id}/losses/x.jpg`], /HG_NOT_ALLOWED/);
   await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.O.id}/receipts/x.jpg`], /HG_NOT_ALLOWED/);
   for (const bad of ["../receipts/x.jpg", "%2e%2e/receipts/x.jpg", "%2E./receipts/x.jpg", "a%2fx.jpg", "./x.jpg", "a\\x.jpg", "a\nx.jpg", ""]) await mustFail(`select horsegpt.fund_photo_add($1, $2, 'x')`, [id, `${w.O.id}/losses/${bad}`], /HG_NOT_ALLOWED/);
+  await asOwner();
+  await mustFail(`insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) values ($1, $2, $3, 'x')`, [id, w.O.id, `${w.O.id}/losses/%2e%2e/x.jpg`], /fund_loss_photos_plain_path/);
+  await as("authenticated", w.O.id);
   await db.query(`select horsegpt.fund_photo_add($1, $2, '')`, [id, `${w.O.id}/losses/x.jpg`]);
   await set("system_settings", "farmfund_photos_max", 1);
   await as("authenticated", w.O.id);
