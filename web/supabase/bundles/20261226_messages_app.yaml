@@ -1,7 +1,7 @@
 # The Messages app: one way to read and write private, page, group and barn chats, with a parent's view and Admin settings.
 # Runs in this order, before the code of this branch.
 bundle: 20261226_messages_app
-branch: claude/project-thread-s6guc3
+branch: claude/project-thread-0goa5v
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226170000_horsegpt_messages_settings.sql
