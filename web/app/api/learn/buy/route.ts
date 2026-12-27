@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { stripe, stripeReady } from "@features/plans-billing/server";
+import { saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, problemCode, purchaseCheckoutParams, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   if ((kind !== "course" && kind !== "video") || !isId(id)) return problem("gone");
   const svc = supabaseService();
   if (!svc || !stripeReady()) return problem("off");
+  if (!(await saleTakesCards(kind, id))) return problem("nocards");
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("learn_purchase_start", { p_kind: kind, p_id: id });
   const row = (Array.isArray(data) ? data[0] : data) as { purchase_id: string; amount_cents: number; item_title: string; creator_name: string } | null;

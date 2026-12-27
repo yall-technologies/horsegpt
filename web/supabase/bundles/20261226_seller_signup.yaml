@@ -6,6 +6,6 @@ branch: claude/project-thread-b3dwhu
 after_live_entry: "20261226152000"
 apply_in_order:
   - file: migrations/20261226153000_horsegpt_seller_signup.sql
-    does: "One switch that starts off, four Admin settings, ten columns, one unique rule and one index on pay_accounts, and the sign-up's functions. svc_seller_account_known also knows accounts that were set aside. A shop order by card, and a parent's yes to one, now need a seller Stripe has cleared. Changes no saved row."
+    does: "One switch that starts off, four Admin settings, ten columns, one unique rule and one index on pay_accounts, and the sign-up's functions. svc_seller_account_known also knows accounts that were set aside. A shop order by card, and a parent's yes to one, now need a seller Stripe has cleared. One new question, sale_takes_cards, asks the same for event tickets and paid Learn. Changes no saved row."
     undo: undo/UNDO_20261226153000_horsegpt_seller_signup.sql
 undo_in_order: [20261226153000]

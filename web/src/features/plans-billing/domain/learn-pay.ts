@@ -196,6 +196,7 @@ const PROBLEMS: Record<string, string> = {
   own: "This is yours already.",
   rate: "Too many tries. Wait an hour and try again.",
   noplan: "This creator isn't taking members right now.",
+  nocards: "This creator can't take cards right now, so this can't be bought yet.",
   nomember: "We couldn't find a membership to cancel.",
 };
 export const learnProblemText = (code: string | undefined) => (code ? PROBLEMS[code] ?? "That didn't work." : null);

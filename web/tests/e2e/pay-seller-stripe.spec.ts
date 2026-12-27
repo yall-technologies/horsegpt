@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { flag, linkParent, makeTeen, other, unlinkParent, userId } from "./pay-seller-helpers";
+import { flag, linkParent, makeTeen, other, sellsTickets, unlinkParent, userId } from "./pay-seller-helpers";
 
 // A seller leaves for Stripe's sign-up, comes back, and sees where they stand; Stripe's signed notices change it later.
 // Stripe here is made up: this file answers in its place at MADE_UP_STRIPE. Start the app with STRIPE_API_BASE set to the
@@ -16,7 +16,7 @@ const SECRET = process.env.STRIPE_CONNECT_WEBHOOK_SECRET ?? "whsec_mock";
 type Account = { id: string; metadata: Record<string, string>; country: string | null; [more: string]: unknown };
 const accounts = new Map<string, Account>(), byKey = new Map<string, string>(), events = new Map<string, object>();
 const links: URLSearchParams[] = [];
-let down = false;
+let down = false, checkouts = 0;
 const YES = { charges_enabled: true, payouts_enabled: true, details_submitted: true, capabilities: { card_payments: "active", transfers: "active" }, requirements: { currently_due: [], disabled_reason: null } };
 
 const server = http.createServer(async (req, res) => {
@@ -39,6 +39,7 @@ const server = http.createServer(async (req, res) => {
     }
     return json(200, accounts.get(byKey.get(key)!)!);
   }
+  if (path === "/v1/checkout/sessions") { checkouts += 1; return json(200, { id: `cs_test_${checkouts}`, url: `${AT}/checkout` }); }
   if (path === "/v1/account_links") { links.push(sent); return json(200, { url: `${AT}/sign-up/${links.length - 1}` }); }
   const account = accounts.get(path.replace("/v1/accounts/", ""));
   if (account) return json(200, account);
@@ -170,4 +171,38 @@ test("a linked parent does the sign-up for a teen; a stranger who posts the teen
   await next.page.screenshot(picture("stripe-second-parent"));
   await next.ctx.close();
   await teen.ctx.close(); await stranger.ctx.close();
+});
+
+test("tickets and Learn: a page left open can't start a card sale once the seller isn't cleared", async ({ page, browser }) => {
+  const seller = await userId(await signUpMember(page, "ticketseller")), buyer = await other(browser, "ticketbuyer"), b = buyer.page;
+  const at = await sellsTickets(seller);
+  const pay = b.getByRole("button", { name: /^Pay by card/ }), buy = b.getByRole("button", { name: "Buy for $15.00" });
+  await flag("seller_signup", false);
+  await b.goto(at.event, { waitUntil: "networkidle" });
+  await expect(pay).toBeVisible();
+  await flag("seller_signup", true);
+  await pay.click();
+  await expect(b.getByText("The producer can't take cards right now. Buy at the gate, or ask them.")).toBeVisible();
+  await b.reload({ waitUntil: "networkidle" });
+  await expect(pay).toHaveCount(0);
+  await expect(b.getByText("The producer can’t take cards right now. Buy at the gate, or ask them.")).toBeVisible();
+  await b.screenshot(picture("ticket-not-cleared"));
+
+  await flag("seller_signup", false);
+  await b.goto(at.course, { waitUntil: "networkidle" });
+  await expect(buy).toBeVisible();
+  await flag("seller_signup", true);
+  const before = checkouts;
+  await buy.click();
+  await expect(b).toHaveURL(/problem=nocards/);
+  await expect(b.getByText("This creator can’t take cards right now, so this can’t be bought yet.")).toBeVisible();
+  expect(checkouts).toBe(before);
+
+  // Off again: the sale starts as it always did.
+  await flag("seller_signup", false);
+  await b.goto(at.course, { waitUntil: "networkidle" });
+  await buy.click();
+  await expect(b).toHaveURL(`${AT}/checkout`);
+  expect(checkouts).toBe(before + 1);
+  await buyer.ctx.close();
 });

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { pageAlert, signUpMember, sql } from "./helpers";
-import { bothLanguages, flag, linkParent, makeAdult, makeTeen, other, unlinkParent, userId } from "./pay-seller-helpers";
+import { bothLanguages, flag, linkParent, makeAdult, makeTeen, other, sellsTickets, unlinkParent, userId } from "./pay-seller-helpers";
 
 // The seller's card payments page in every state, in English and Spanish, and what a buyer sees at a shop Stripe has or
 // hasn't cleared. What Stripe said is made up and put straight in the database; the trip to Stripe and back is in
@@ -170,5 +170,23 @@ test("a buyer can pick a card only at a shop Stripe has cleared", async ({ page,
   await b.getByRole("button", { name: "Place the order" }).click();
   await expect(b.getByText("Order placed.")).toBeVisible();
   expect(await sql("select pay_how from horsegpt.shop_orders where shop_id = $1", [shop!.id])).toEqual([{ pay_how: "direct" }]);
+  await buyer.ctx.close();
+});
+
+test("a paid course can be bought only while its creator can take cards", async ({ page, browser }) => {
+  const creator = await userId(await signUpMember(page, "cardcreator")), buyer = await other(browser, "coursebuyer");
+  const { course } = await sellsTickets(creator), b = buyer.page;
+  const buy = b.getByRole("button", { name: "Buy for $15.00" }), no = b.getByText("This creator can’t take cards right now, so this can’t be bought yet.");
+  const see = async (open: boolean) => {
+    await b.goto(course, { waitUntil: "networkidle" });
+    await expect(open ? buy : no).toBeVisible();
+    await expect(open ? no : buy).toHaveCount(0);
+  };
+  await see(true); // sign-up is off: as before
+  await flag("seller_signup", true);
+  await see(false);
+  await b.screenshot({ path: test.info().outputPath("course-not-cleared.png"), fullPage: true });
+  await heard(creator, "ready");
+  await see(true);
   await buyer.ctx.close();
 });

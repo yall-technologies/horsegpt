@@ -50,7 +50,7 @@ begin
   return false;
 end $$;
 drop trigger if exists pay_accounts_kept on horsegpt.pay_accounts;
-drop function if exists horsegpt.guard_seller_account(), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(),
+drop function if exists horsegpt.guard_seller_account(), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.sale_takes_cards(text, uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(),
   horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text),
   horsegpt.svc_seller_save(uuid, text, uuid), horsegpt.seller_of(uuid), horsegpt.seller_cleared(uuid),
   horsegpt.seller_holder_ok(uuid, uuid), horsegpt.seller_row_of(text);

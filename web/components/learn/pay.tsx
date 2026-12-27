@@ -30,15 +30,15 @@ export function GateCard({ kind, id, title, pay, back, problem }:
     <Card className="grid gap-3 border-gold-line bg-gold-soft">
       <h2 className="flex items-center gap-2"><Icon name="lock" size={20} />{pay.access === "members" ? "For members of this creator" : "Buy to unlock"}</h2>
       <p className="long-text"><span className="font-semibold">{title}</span>{pay.creator_name ? ` by ${pay.creator_name}` : ""}</p>
-      {problemText && <p role="alert" className="error-box">{problemText}</p>}
-      {pay.access === "paid" && pay.price_cents != null && (
+      {problemText && !(problem === "nocards" && !pay.takes_cards) && <p role="alert" className="error-box">{problemText}</p>}
+      {pay.takes_cards && pay.access === "paid" && pay.price_cents != null && (
         <form action="/api/learn/buy" method="post" className="grid gap-2">
           <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} />{hidden}
           <p className="text-[22px] font-bold">{money(pay.price_cents)} <span className="text-[15px] font-normal text-muted">one time, yours to keep</span></p>
           <button type="submit" className={buttonClass("primary", "md", "w-full sm:w-auto sm:justify-self-start")}>Buy for {money(pay.price_cents)}</button>
         </form>
       )}
-      {pay.access === "members" && pay.creator_id && pay.membership_cents != null && (
+      {pay.takes_cards && pay.access === "members" && pay.creator_id && pay.membership_cents != null && (
         <form action="/api/learn/join" method="post" className="grid gap-2">
           <input type="hidden" name="creator" value={pay.creator_id} />{hidden}
           <p className="text-[15.5px]">This is included when you join {pay.creator_name ?? "the creator"}&rsquo;s membership. You can cancel any time.</p>
@@ -48,6 +48,7 @@ export function GateCard({ kind, id, title, pay, back, problem }:
         </form>
       )}
       {pay.access === "members" && pay.membership_cents == null && <p>This creator isn&rsquo;t taking new members right now.</p>}
+      {!pay.takes_cards && !(pay.access === "members" && pay.membership_cents == null) && <p>This creator can&rsquo;t take cards right now, so this can&rsquo;t be bought yet.</p>}
       <TestModeNote />
     </Card>
   );

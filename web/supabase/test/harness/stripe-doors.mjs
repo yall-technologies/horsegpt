@@ -26,11 +26,11 @@ async function ask(sql, params, who = asService) {
 }
 const holes = (list, start = 1) => list.map((_, i) => "$" + (i + start)).join(", ");
 
-async function rpc(name, args) {
+async function rpc(name, args, who = asService) {
   const keys = Object.keys(args);
   const { rows: [{ many }] } = await db.query("select bool_or(p.proretset) many from pg_proc p where p.pronamespace = 'horsegpt'::regnamespace and p.proname = $1", [name]);
   const call = `horsegpt.${name}(${keys.map((k, i) => k + " => $" + (i + 1)).join(", ")})`;
-  const got = await ask(many ? `select * from ${call}` : `select ${call} as r`, Object.values(args));
+  const got = await ask(many ? `select * from ${call}` : `select ${call} as r`, Object.values(args), who);
   return many || got.error ? got : { data: got.data[0].r, error: null };
 }
 const from = (table) => ({
@@ -56,10 +56,7 @@ globalThis.stripeDoors = {
     return typeof answer === "function" ? answer(params, once) : answer;
   },
   me: null,
-  asMember: { rpc: async (name, args = {}) => {
-    const got = await ask(`select horsegpt.${name}(${Object.keys(args).map((k, i) => k + " => $" + (i + 1)).join(", ")}) as r`, Object.values(args), () => as("authenticated", globalThis.stripeDoors.me));
-    return got.error ? got : { data: got.data[0].r, error: null };
-  } },
+  asMember: { rpc: (name, args = {}) => rpc(name, args, () => as("authenticated", globalThis.stripeDoors.me)) },
   setting: async (key) => (await ask("select value #>> '{}' v from horsegpt.system_settings where key = $1", [key], asOwner)).data[0].v,
 };
 
@@ -88,7 +85,7 @@ const { sellerView } = await import("../../../src/features/plans-billing/service
 export { StripeError } from "../../../src/features/plans-billing/domain/stripe-error.ts";
 
 /** Runs something as a signed-in member (null: signed out). */
-async function asMe(uid, what) {
+export async function asMe(uid, what) {
   globalThis.stripeDoors.me = uid;
   try { return await what(); } finally { globalThis.stripeDoors.me = null; await asOwner(); }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { stripe, stripeReady } from "@features/plans-billing/server";
+import { saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, membershipCheckoutParams, problemCode, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   if (!isId(creator)) return problem("gone");
   const svc = supabaseService();
   if (!svc || !stripeReady()) return problem("off");
+  if (!(await saleTakesCards("creator", creator))) return problem("nocards");
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("learn_membership_start", { p_creator: creator });
   const row = (Array.isArray(data) ? data[0] : data) as { membership_id: string; monthly_cents: number; creator_name: string } | null;

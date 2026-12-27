@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { LEARN_BUCKET } from "@/lib/learn-core";
+import { saleTakesCards } from "@features/plans-billing/server";
 
 // Learn: courses, lessons, progress, quizzes, glossary, patterns, videos and voice notes.
 // Backend: migration 20261217030000_horsegpt_wave5_learn.sql (schema horsegpt, private bucket learn-media).
@@ -58,6 +59,7 @@ export type ReviewItem = { kind: "course" | "pattern" | "video"; id: string; tit
 export type Paywall = {
   access: "free" | "paid" | "members"; price_cents: number | null; creator_id: string | null; creator_name: string | null;
   membership_cents: number | null; unlocked: boolean; bought: boolean; is_creator: boolean;
+  /** Can it be bought by card now? Only asked when there is something to buy. */ takes_cards?: boolean;
 };
 export type PriceTag = { item_kind: "course" | "video"; item_id: string; access: "paid" | "members"; price_cents: number | null };
 export type EarningsSummary = {
@@ -168,7 +170,9 @@ export async function fileLinks(paths: (string | null | undefined)[]): Promise<R
 // ---------- paid content ----------
 export async function paywall(kind: "course" | "video", id: string) {
   const sb = await supabaseServer();
-  return first(await loadRows<Paywall>(sb.rpc("learn_paywall", { p_kind: kind, p_id: id })));
+  const got = first(await loadRows<Paywall>(sb.rpc("learn_paywall", { p_kind: kind, p_id: id })));
+  if (got.row && got.row.access !== "free" && !got.row.unlocked) got.row.takes_cards = await saleTakesCards(kind, id);
+  return got;
 }
 // Every price on the site, as "course:<id>" / "video:<id>" -> tag (prices are visible to members), for the price chips on lists.
 export async function priceTags(): Promise<Map<string, PriceTag>> {

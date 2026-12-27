@@ -8,6 +8,7 @@ import { isPinKind, stripeTestReady, ticketProblems, videoLink, type TicketSale 
 import { parseTiming } from "@/lib/timing-import";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
+import { saleTakesCards } from "@features/plans-billing/server";
 import {
   addClass, addPin, addStream, addTicket, applyProducer, createEvent, deletePin, deleteStream, deleteTicket, discardUpload, getEvent, getTicket,
   publishTiming, removeStagedRow, saveVisitInfo, setEventStatus, setMapPath, setSaved, setStreamLive, stageTiming, updateEvent, uploadMedia,
@@ -100,6 +101,7 @@ export async function toggleSaveAction(eventId: string, on: boolean): Promise<{ 
 }
 
 // ---------- tickets and visit info ----------
+const NO_CARDS = "The producer can't take cards right now. Buy at the gate, or ask them.";
 
 export async function addTicketAction(_: ActResult, f: FormData): Promise<ActResult> {
   const id = uuid(str(f, "event"));
@@ -147,6 +149,7 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
   const qty = Math.min(10, Math.max(1, Number(str(f, "qty", 2)) || 1));
   const { userId } = await db();
   if (!userId) return { ok: false, message: "Sign in to buy a ticket." };
+  if (!(await saleTakesCards("ticket", t.id))) return { ok: false, message: NO_CARDS };
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const body = new URLSearchParams({

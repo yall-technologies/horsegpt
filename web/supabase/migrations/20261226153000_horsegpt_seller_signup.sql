@@ -86,6 +86,16 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select not horsegpt.flag_on('seller_signup') or exists (select 1 from horsegpt.profiles p where p.id = p_page and horsegpt.seller_cleared(p.owner_id));
 $$;
 
+-- For what is sold in Learn and at events, before a card checkout starts: a ticket, a paid course or video, or a creator's
+-- membership. While sign-up is switched off, they are paid the way they always were.
+create or replace function horsegpt.sale_takes_cards(p_kind text, p_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not horsegpt.flag_on('seller_signup') or coalesce(horsegpt.seller_cleared(case
+    when p_kind = 'ticket' then (select e.owner_id from horsegpt.event_ticket_types t join horsegpt.events e on e.id = t.event_id where t.id = p_id)
+    when p_kind in ('course', 'video') then (select p.creator_id from horsegpt.learn_prices p where p.item_kind = p_kind and p.item_id = p_id)
+    when p_kind = 'creator' then p_id end), false);
+$$;
+
 -- Whose sign-up this is: the member's own, or that of a child under 18 linked to them. Anyone else is refused.
 create or replace function horsegpt.seller_of(p_child uuid)
 returns uuid language plpgsql stable security definer set search_path = '' as $$
@@ -293,8 +303,8 @@ begin
   perform horsegpt.notify(o.buyer_id, 'account', 'market_parent', case when p_yes then 'Your parent said yes. Your order is in' else 'Your parent said no to your order' end, null, '/shop/orders', (select auth.uid()), 'shop_order', p_order);
 end $$;
 
-revoke all on function horsegpt.guard_seller_account(), horsegpt.seller_holder_ok(uuid, uuid), horsegpt.seller_row_of(text), horsegpt.seller_cleared(uuid), horsegpt.seller_of(uuid), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid),
+revoke all on function horsegpt.guard_seller_account(), horsegpt.seller_holder_ok(uuid, uuid), horsegpt.seller_row_of(text), horsegpt.seller_cleared(uuid), horsegpt.seller_of(uuid), horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.sale_takes_cards(text, uuid), horsegpt.seller_signup_view(uuid),
   horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean), horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_save(uuid, text, uuid),
   horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text) from public, anon, authenticated;
-grant execute on function horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean) to authenticated;
+grant execute on function horsegpt.shop_takes_cards(uuid), horsegpt.bill_takes_cards(uuid), horsegpt.sale_takes_cards(text, uuid), horsegpt.seller_signup_view(uuid), horsegpt.seller_signup_ask(), horsegpt.seller_signup_open(uuid, boolean) to authenticated;
 grant execute on function horsegpt.svc_seller_account(uuid, uuid), horsegpt.svc_seller_save(uuid, text, uuid), horsegpt.svc_seller_status(text, uuid, uuid, text, text[], timestamptz, timestamptz, text) to service_role;

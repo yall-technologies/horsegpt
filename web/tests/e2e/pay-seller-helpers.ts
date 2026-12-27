@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
@@ -56,4 +57,18 @@ export async function bothLanguages(page: Page, name: string, isDate = /^[A-Z][a
   await shot("es");
   await page.context().clearCookies({ name: "hg_lang" });
   await page.reload();
+}
+
+/** A card ticket at a member's event and a paid course by them. */
+export async function sellsTickets(owner: string) {
+  const mark = `sample-${Date.now()}`;
+  const event = randomUUID();
+  // Only an approved producer publishes an event, so the test puts it in with that guard off.
+  await sql(`set session_replication_role = replica;
+    insert into horsegpt.events (id, name, slug, starts_on, status, owner_id) values ('${event}', 'Sample Card Show', '${mark}', current_date + 3, 'published', '${owner}');
+    set session_replication_role = origin;`);
+  await sql("insert into horsegpt.event_ticket_types (event_id, name, price_cents, sale) values ($1, 'Day pass', 1500, 'stripe')", [event]);
+  const [course] = await sql<{ id: string }>("insert into horsegpt.learn_courses (title, slug, author_id, status) values ('Sample card course', $1, $2, 'published') returning id", [mark, owner]);
+  await sql("insert into horsegpt.learn_prices (item_kind, item_id, creator_id, access, price_cents) values ('course', $1, $2, 'paid', 1500)", [course!.id, owner]);
+  return { event: `/event/${event}?tab=visit`, course: `/learn/courses/${mark}` };
 }

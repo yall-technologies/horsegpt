@@ -24908,6 +24908,20 @@
     "type": "uuid"
    }
   ],
+  "sale_takes_cards": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [
