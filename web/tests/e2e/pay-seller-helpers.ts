@@ -5,7 +5,16 @@ import { join } from "node:path";
 import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
 
 const ES: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "src/core/i18n/es-ui.json"), "utf8"));
-export const flag = (key: string, on: boolean) => sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]);
+export async function flag(key: string, on: boolean) {
+  if (key === "seller_signup" && on) await answered();
+  await sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]);
+}
+/** The owner's two answers, and the parts a later file builds, so the switch can go on in a test. */
+async function answered() {
+  await sql("create or replace function horsegpt.seller_parts_missing() returns text[] language sql immutable set search_path = '' as $$ select '{}'::text[] $$");
+  await sql("update horsegpt.system_settings set value = '\"horsegpt\"' where key = 'seller_costs_paid_by' and value = 'null'");
+  await sql("update horsegpt.system_settings set value = '\"none\"' where key = 'seller_creator_wait' and value = 'null'");
+}
 export const userId = async (email: string) => (await sql<{ id: string }>("select id from auth.users where email = $1", [email]))[0]!.id;
 
 export async function other(browser: Browser, tag: string) {

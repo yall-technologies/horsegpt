@@ -31,7 +31,13 @@ export function says(id, about) {
   stripeHas(`/accounts/${id}`, { id, metadata: notes.get(id), ...about });
 }
 export const changed = (id) => sellerNotice(evt("account.updated", { id }), id);
-export async function on() { await flag("seller_signup", true); return madeUpStripe(); }
+/** The owner's two answers, and the parts a later file builds, so the switch can go on. Tests only: undone with the rest of the check. */
+export async function answered({ costs = "horsegpt", wait = "none" } = {}) {
+  await q("create or replace function horsegpt.seller_parts_missing() returns text[] language sql immutable set search_path = '' as $$ select '{}'::text[] $$");
+  await q("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'seller_costs_paid_by'", [costs]);
+  await q("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'seller_creator_wait'", [wait]);
+}
+export async function on(answers) { await answered(answers); await flag("seller_signup", true); return madeUpStripe(); }
 /** Refused even for the owner of the database. */
 export async function refusedForAll(pattern, sql, args) {
   await asOwner();
