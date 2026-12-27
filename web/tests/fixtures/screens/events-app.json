@@ -1,0 +1,8 @@
+{
+  "/events/drafts/[id]": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who), e as (insert into horsegpt.events (owner_id, name, slug, kind, disciplines, starts_on, city, state, status) select :member, 'Sample Spring Jackpot', 'sample-spring-jackpot', 'jackpot', '{Barrel racing}', current_date + 40, 'Stephenville', 'TX', 'draft' from me where who is not null on conflict do nothing returning id) insert into horsegpt.classes (event_id, name, kind, entry_fee_cents, status) select id, 'Sample Open 4D', '4d', 5000, 'open' from e"
+    ],
+    "address": "select '/events/drafts/' || id from horsegpt.events where slug = 'sample-spring-jackpot'"
+  }
+}
