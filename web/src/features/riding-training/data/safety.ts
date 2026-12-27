@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { SEARCH_CHARS } from "../config/limits";
+import { checkinEnd, type CheckinEnd } from "../domain/checkin-times";
 import { DAYS_PER_YEAR, HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
 
 const MAX_CARDS = 50;
@@ -94,11 +95,10 @@ export async function safetyPing(id: string, lat: number, lng: number): Promise<
   if (error) return { ok: false, error: safetyError(error) };
   return { ok: true, id };
 }
-export async function safetyDone(id: string): Promise<Saved> {
+export async function safetyDone(id: string): Promise<{ end: CheckinEnd; error: string }> {
   const { sb } = await db();
   const { error } = await sb.rpc("safety_done", { p_id: id });
-  if (error) return { ok: false, error: safetyError(error) };
-  return { ok: true, id };
+  return { end: checkinEnd(error ? error.message : null), error: error ? safetyError(error) : "" };
 }
 export async function safetyAlert(id: string, lat: number | null, lng: number | null): Promise<Saved<number>> {
   const { sb } = await db();

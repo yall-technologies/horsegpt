@@ -7,7 +7,7 @@ const { packTrack } = await import(`${D}pack-track.ts`);
 const { gpsQuality, withinWords } = await import(`${D}gps-quality.ts`);
 const { stepAt } = await import(`${D}session-clock.ts`);
 const { commandOf, spokenMark, updateWords } = await import(`${D}ride-voice.ts`);
-const { backChoices } = await import(`${D}checkin-times.ts`);
+const { backChoices, checkinEnd } = await import(`${D}checkin-times.ts`);
 const { cleanLegs } = await import(`${D}tracked-form.ts`);
 const { ridesToSave, toSend } = await import(`${D}send-ride.ts`);
 const { fallStep, newFallState } = await import(`${D}fall.ts`);
@@ -137,4 +137,10 @@ test("the fall watch uses Admin's time for lying still", () => {
   assert.equal(fallStep(s, 9.8, 1000, 10_000), false);
   assert.equal(fallStep(s, 9.8, 10_500, 10_000), false);
   assert.equal(fallStep(s, 9.8, 11_000, 10_000), true);
+});
+
+test("the phone forgets a check-in only once it is closed or gone, never on a failure that passes", () => {
+  assert.equal(checkinEnd(null), "closed");
+  assert.equal(checkinEnd("HG_NOT_FOUND: no open check-in"), "gone");
+  for (const e of ["fetch failed", "", "canceling statement due to statement timeout", "JWT expired"]) assert.equal(checkinEnd(e), "failed");
 });

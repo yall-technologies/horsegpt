@@ -1,5 +1,6 @@
 // The riding app: who can see and change rides, tracks, places, straps, heart rate, lists, choices and plans.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_riding_app_records.mjs
+import { readdirSync, readFileSync } from "node:fs";
 import { check, db, finish, mustFail, asOwner } from "./harness/rls-harness.mjs";
 import { admin, assert } from "./harness/profiles_social-helpers.mjs";
 import { LINE, addRow, cnt, horse, me, one, people, ride, setting } from "./harness/riding-helpers.mjs";
@@ -126,7 +127,35 @@ await check("a ride saved where nobody asked who sees it: Only me is kept, any o
   await db.query("update horsegpt.ride_prefs set visibility = 'private' where id = $1", [mine]);
   assert(await save() === "private", "Only me wasn't kept");
   assert(await save({ visibility: "team" }) === "team", "a choice made on the screen was changed");
-  assert(await save({ video_path: "user/x/coaching/a.mp4" }) === null, "a video was closed to its coach");
+  assert(await save({ video_path: `user/${rider}/coaching/a.mp4` }) === null, "a video was closed to its coach");
+});
+
+await check("download my data: every riding table is in it, with the member's own rows only, no live link key, and long lines kept short", async () => {
+  await asOwner();
+  const { prosrc } = await one("select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure");
+  const dir = new URL("../migrations/", import.meta.url);
+  const tables = readdirSync(dir).filter((f) => /_horsegpt_riding_/.test(f)).flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/^create table horsegpt\.(\w+)/gm)].map((m) => m[1]));
+  assert(tables.length >= 17, `only ${tables.length} tables looked at`);
+  const left = tables.filter((t) => !new RegExp(`horsegpt\\.${t} x`).test(prosrc));
+  assert(left.length === 0, `not in the download: ${left.join(", ")}`);
+  const { rider, stranger } = await people();
+  const long = { type: "LineString", coordinates: Array.from({ length: 6000 }, (_, i) => [-100, 40 + i / 1e5, 1000 * i]) };
+  const id = await ride(rider, "private", { what: "Pattern 4", route: long });
+  await addRow("ride_tracks", { started_at: new Date(), route: long });
+  await addRow("rider_goals", { kind: "custom", title: "Ride three times" });
+  await addRow("ride_prefs", { zone_lat: 40, zone_lng: -100, zone_m: 200 });
+  await db.query("select horsegpt.live_link_start()");
+  const mine = async () => (await one("select horsegpt.my_data_export() x")).x;
+  const x = await mine();
+  assert(x.rides.length === 1 && x.rides[0].id === id && x.rides[0].notes === "private words" && x.rides[0].has_line === true && !("route" in x.rides[0]), "the ride is wrong");
+  const line = x.day_tracks[0].route;
+  assert(line.points === 6000 && line.coordinates.length <= 201 && line.coordinates.at(-1)[2] === 5999000, "a long line wasn't shortened, or lost its end");
+  assert(x.riding_goals.length === 1 && x.ride_settings[0].zone_m === 200, "a goal or setting is missing");
+  assert(x.live_links.length === 1 && !("token" in x.live_links[0]), "the key of a live link is in the download");
+  assert("horses" in x && "posts" in x && "result_marks" in x, "what the download had before is gone");
+  await me(stranger);
+  const other = await mine();
+  for (const k of ["rides", "day_tracks", "riding_goals", "ride_settings", "live_links"]) assert(other[k].length === 0, `a stranger's download has ${k}`);
 });
 
 await finish();

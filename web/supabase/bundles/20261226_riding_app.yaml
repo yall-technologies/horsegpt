@@ -1,4 +1,4 @@
-# The Riding and Training app. Six change files, run in this order before the code of this branch.
+# The Riding and Training app. Seven change files, run in this order before the code of this branch.
 bundle: 20261226_riding_app
 branch: claude/project-thread-a4hc3t
 after_live_entry: "20261225139900"
@@ -21,4 +21,7 @@ apply_in_order:
   - file: migrations/20261226020500_horsegpt_riding_merges.sql
     does: Putting two copies of a horse together also moves its long tracks, straps, tags and live links. Changes no saved row.
     undo: undo/UNDO_20261226020500_horsegpt_riding_merges.sql
-undo_in_order: [20261226020500, 20261226020400, 20261226020300, 20261226020200, 20261226020100, 20261226020000]
+  - file: migrations/20261226020600_horsegpt_riding_my_data.sql
+    does: A member's "download my data" also holds their rides, goals, plans and everything else the riding app keeps about them. Replaces my_data_export, with every line it had. Changes no saved row.
+    undo: undo/UNDO_20261226020600_horsegpt_riding_my_data.sql
+undo_in_order: [20261226020600, 20261226020500, 20261226020400, 20261226020300, 20261226020200, 20261226020100, 20261226020000]

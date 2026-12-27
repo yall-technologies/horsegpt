@@ -70,3 +70,27 @@ test("someone else's comment on my ride can be reported", async ({ page, browser
   expect(await sql(`select 1 from horsegpt.reports where reporter = $1 and target_kind = 'member'`, [me])).toHaveLength(1);
   await other.context.close();
 });
+
+test("a check-in that couldn't be closed stays on this phone, and closes on the next tap", async ({ page, context }) => {
+  const me = await userId(await signUpMember(page, "extras"));
+  const [row] = await sql<{ id: string }>(`insert into horsegpt_lockbox.safety_checkins (user_id, expected_back_at, watcher_ids) values ($1, now() + interval '1 day', array[gen_random_uuid()]) returning id`, [me]);
+  const id = row!.id, busy = `e2e_busy_${id.replaceAll("-", "")}`;
+  const [day] = await sql<{ back: string }>(`select to_char(now() + interval '1 day', 'YYYY-MM-DD"T"HH24:MI:SSOF":00"') back`);
+  await context.addCookies([{ name: "hg_checkin", value: encodeURIComponent(`${id}|${day!.back}`), url: new URL(page.url()).origin }]);
+  const status = async () => (await sql<{ status: string }>(`select status from horsegpt_lockbox.safety_checkins where id = $1`, [id]))[0]!.status;
+  const done = page.getByRole("button", { name: "I'm back safe" });
+  await page.goto("/ride/safety");
+  await slow(done).toBeVisible();
+  // For a moment the database can't save this one check-in, and no other.
+  await sql(`alter table horsegpt_lockbox.safety_checkins add constraint ${busy} check (id <> '${id}' or status <> 'done') not valid`);
+  try {
+    await done.click();
+    await slow(page.getByText("Your check-in is still on.")).toBeVisible();
+    await page.reload();
+    await slow(done).toBeVisible();
+    expect(await status()).toBe("active");
+  } finally { await sql(`alter table horsegpt_lockbox.safety_checkins drop constraint ${busy}`); }
+  await done.click();
+  await slow(page.getByRole("heading", { name: "Start a check-in" })).toBeVisible();
+  expect(await status()).toBe("done");
+});

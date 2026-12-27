@@ -5,8 +5,8 @@ import { shareRide } from "../../actions/share-ride";
 import type { CoachState } from "../../actions/share-ride";
 import { Button, Icon } from "@core/ui";
 
-import { CoachPicker } from "./coach-picker";
-import { VIDEO_LIMIT_BYTES, VIDEO_LIMIT_WORDS, uploadVideo } from "./video-upload";
+import { CoachPicker } from "@/components/coaching/coach-picker";
+import { VIDEO_LIMIT_BYTES, VIDEO_LIMIT_WORDS, uploadVideo } from "@/components/coaching/video-upload";
 
 const TYPES = ["video/mp4", "video/quicktime"];
 

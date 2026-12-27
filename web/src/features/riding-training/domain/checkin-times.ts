@@ -16,3 +16,7 @@ export function backChoices(usualMin: number, maxHours: number): Choice[] {
   return [...mins.sort((a, b) => a - b).map(choice), { value: "", label: "At a time" }];
 }
 export const MORE_TIME: Choice[] = [{ value: "30", label: "30 more minutes" }, { value: "60", label: "1 more hour" }];
+
+export type CheckinEnd = "closed" | "gone" | "failed";
+/** What the database said when a check-in was closed. "failed" (weak signal, a busy server) means it is still open, so the phone must keep it. */
+export const checkinEnd = (error: string | null): CheckinEnd => (error === null ? "closed" : error.includes("HG_NOT_FOUND") ? "gone" : "failed");

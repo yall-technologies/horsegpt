@@ -1,13 +1,9 @@
 "use client";
 import { withoutLocation } from "@core/photos/strip-location";
-import { BYTES_PER_MIB } from "@core/config/units";
-
-const VIDEO_LIMIT_MIB = 500;
-const FIRST_NOT_OK = 300;
 
 // Ride videos go straight from the phone to the member's private folder in the "care-files" bucket (limit raised
 // to 500 MB by migration 20261217133000), with progress. The server never handles the file.
-export const VIDEO_LIMIT_BYTES = VIDEO_LIMIT_MIB * BYTES_PER_MIB;
+export const VIDEO_LIMIT_BYTES = 500 * 1024 * 1024;
 export const VIDEO_LIMIT_WORDS = "500 MB";
 
 export async function uploadVideo(sb: { auth: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> } }, path: string, file: File, say: (m: string) => void): Promise<void> {
@@ -26,7 +22,7 @@ export async function uploadVideo(sb: { auth: { getSession: () => Promise<{ data
     xhr.setRequestHeader("cache-control", "max-age=3600");
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) say(`Uploading the video… ${Math.round((e.loaded / e.total) * 100)}%`); };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < FIRST_NOT_OK) { resolve(); return; }
+      if (xhr.status >= 200 && xhr.status < 300) { resolve(); return; }
       reject(new Error(xhr.status === 413 ? `That video is too big to send (the limit is ${VIDEO_LIMIT_WORDS}). Trim it and try again.`
         : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet. Nothing was shared." : "The video didn't upload. Check your signal and try again."));
     };

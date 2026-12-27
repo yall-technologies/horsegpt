@@ -11,9 +11,11 @@ export async function safetyDoneAction(_: FormResult, _f: FormData): Promise<For
     const jar = await cookies();
     if (!c) { jar.delete(CHECKIN_COOKIE); return { ok: true, message: "No check-in was running." }; }
     const r = await safetyDone(c.id);
+    // Still open for the people watching, so this phone keeps it and the rider can tap again.
+    if (r.end === "failed") return { ok: false, message: `${r.error} Your check-in is still on.` };
     jar.delete(CHECKIN_COOKIE);
     revalidatePath("/ride/safety");
     revalidatePath("/ride/track");
-    return r.ok ? { ok: true, message: "Glad you're back safe. Your watchers can no longer see your location." } : { ok: true, message: `${r.error} We've cleared it from this phone.` };
+    return r.end === "closed" ? { ok: true, message: "Glad you're back safe. Your watchers can no longer see your location." } : { ok: true, message: `${r.error} We've cleared it from this phone.` };
   } catch { return { ok: false, message: NO_SIGNAL }; }
 }

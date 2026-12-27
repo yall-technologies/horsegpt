@@ -1,5 +1,5 @@
 "use client";
-import { CoachPicker } from "./coach-picker";
+import { CoachPicker } from "@/components/coaching/coach-picker";
 import { useActionState } from "react";
 import { shareWithCoach } from "../../actions/share-with-coach";
 import type { CoachState } from "../../actions/share-ride";

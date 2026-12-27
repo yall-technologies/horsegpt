@@ -6995,6 +6995,18 @@
     "type": "boolean"
    }
   ],
+  "_line_short": [
+   {
+    "args": [
+     "p_line"
+    ],
+    "required": [
+     "p_line"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "_occurrences": [
    {
     "args": [
