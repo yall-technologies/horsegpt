@@ -66,7 +66,8 @@ test("Coggins words are read the same way as on a scan: positive in Spanish too,
   assert.equal(cogginsStatus("2026-06-01", "2026-12-27", 45, { result: "Positivo" }).state, "positive");
 });
 // The newest test, then what each says about it with an older Negative beneath.
-const POSITIVE_AND_WAITING = ["Positive, confirmation pending", "Positivo, pending", "Positiva, pendiente", "Positivo, pendiente de confirmar", "Reactive, waiting on the state lab", "Pos, pending", "Posative, waiting", "PENDING: first test positive"];
+const POSITIVE_AND_WAITING = ["Positive, confirmation pending", "Positivo, pending", "Positiva, pendiente", "Positivo, pendiente de confirmar", "Reactive, waiting on the state lab", "Pos, pending", "Posative, waiting", "PENDING: first test positive", "Posítivo, pending"];
+const UNSURE_AND_WAITING = ["Negativo, positivo, pending", "Not positive, pending", "No reactivo, pending", "+, pending", "(+) pending", "Reactor, pending", "EIA detected, pending", "Suspect, pending", "Inconclusive, waiting on the lab", "Negative, pending", "Non-reactive, pending", "Confirmation pending"];
 test("a positive still waiting to be confirmed is never passed over for an older negative", () => {
   const good = paper("coggins", "2026-06-01"), line = (result) => checkPapers(newestPapers([paper("coggins", "2026-12-20", { result }), good]).get("h"), trip(), [], N)[0];
   for (const result of POSITIVE_AND_WAITING) {
@@ -74,8 +75,8 @@ test("a positive still waiting to be confirmed is never passed over for an older
     assert.equal(line(result).state, "positive", result);
     assert.match(line(result).words, /was positive\. This horse can't travel or show/, result);
   }
-  // Names both, or says what it isn't: nobody can call that an answer, so the older negative doesn't stand in for it.
-  for (const result of ["Negativo, positivo, pending", "Not positive, pending", "No reactivo, pending"]) assert.equal(line(result).state, "unclear", result);
-  for (const result of ["Waiting on the lab", "Pending", "Negative, pending", "Non-reactive, pending"]) assert.deepEqual([isWaiting(result), line(result).state], [true, "ok"], result);
+  // Says something, but not a clear answer: the older negative doesn't stand in for it.
+  for (const result of UNSURE_AND_WAITING) assert.deepEqual([isWaiting(result), line(result).state], [false, "unclear"], result);
+  for (const result of ["Waiting on the lab", "Pending", "PENDING.", "Still waiting on the state lab", "Results pending (sent to lab)", "Coggins pending"]) assert.deepEqual([isWaiting(result), line(result).state], [true, "ok"], result);
   for (const result of ["Pendiente", "En espera del laboratorio"]) assert.equal(line(result).state, "unclear", result);
 });

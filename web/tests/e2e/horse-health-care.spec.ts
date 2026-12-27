@@ -93,8 +93,16 @@ test("papers: a positive typed by hand and still waiting to be confirmed is show
   await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
   await page.goto(papers);
   await expect(page.getByText("Prueba positiva").first()).toBeVisible();
+  await expect(page.getByText(/^La prueba del .+ salió positiva\. Este caballo no puede viajar ni competir\. Llama a tu veterinario/).first()).toBeVisible();
+  await page.goto(`/health/papers/${id}`);
+  await expect(page.getByText(/^La prueba del .+ salió positiva\. Este caballo no puede viajar ni competir\./).first()).toBeVisible();
   await page.goto("/health/shots");
   await expect(page.getByText(/no puede viajar ni competir con esta prueba/).first()).toBeVisible();
+  // Not sure, and still waiting: no page calls the horse's papers good by the older negative.
+  await sql("update horsegpt.care_records set details = $2 where animal_id = $1 and occurred_on = $3", [id, { result: "Suspect, pending" }, ago(3)]);
+  await page.goto(papers);
+  await expect(page.getByText("Sin resultado claro").first()).toBeVisible();
+  await expect(page.getByText(/El resultado no es un negativo claro/).first()).toBeVisible();
 });
 
 test("health home: a report near the barn, watching a horse for a fever, and a high temperature", async ({ page }) => {

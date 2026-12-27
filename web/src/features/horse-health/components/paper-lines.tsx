@@ -11,6 +11,8 @@ export function PaperBadge({ state }: { state: PaperState }) {
   return <Badge tone={tone}><Icon name={icon} size={16} />{word}</Badge>;
 }
 
+/** A day as longDate writes it. The words around it are drawn on their own, so each piece can be swapped for its Spanish. */
+const DAY = /([A-Z][a-z]{2} \d{1,2}, \d{4})/;
 /** Each paper a horse needs, whether it holds, and until when. */
 export function PaperLines({ lines }: { lines: PaperLine[] }) {
   return (
@@ -18,7 +20,7 @@ export function PaperLines({ lines }: { lines: PaperLine[] }) {
       {lines.map((l) => (
         <li key={l.key} className="grid gap-1">
           <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{l.label}</span><PaperBadge state={l.state} /></p>
-          <p className="long-text">{l.words}</p>
+          <p className="long-text">{l.words.split(DAY)}</p>
         </li>
       ))}
     </ul>

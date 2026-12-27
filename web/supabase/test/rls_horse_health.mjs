@@ -102,12 +102,18 @@ await check("the badge is only for a good Coggins: a positive one or an old one 
   await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_at) values ($1, 'travel', 'coggins', current_date - 200, '{"result":"Negative"}', now() - interval '3 hours')`, [w.dash]);
   eq(await badge(), true, "seven months, 12 month rule");
   for (const result of [null, "Rejected", "Suspect", "Inconclusive", "Not negative", "Negative, reactive", "Negative, retest", "Possibly negative", "Presumed negative", "Reactive",
-    "Negative, positivo", "Positiva, neg", "Should be neg", "Awaiting negative", "Isn't negative", "Isn’t negative", "Negative?", "Tal vez negative", "Aún no: negative", "Never negative", "Seropositive, neg", "Positive, confirmation pending"]) {
+    "Negative, positivo", "Positiva, neg", "Should be neg", "Awaiting negative", "Isn't negative", "Isn’t negative", "Negative?", "Tal vez negative", "Aún no: negative", "Never negative", "Seropositive, neg", "Positive, confirmation pending",
+    "+, pending", "Reactor, pending", "EIA detected, pending", "Suspect, pending", "Posítivo, pending", "Neg, posítivo", "Not positive, pending", "Negative, pending"]) {
     await enter(w.O); const id = (await one(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 1, $2) returning id`, [w.dash, result ? { result } : {}])).id;
     eq(await badge(), false, `a newer test that says ${result ?? "nothing"}`);
     await enter(w.O); await db.query("delete from horsegpt.care_records where id = $1", [id]);
   }
   eq(await badge(), true, "the last answer again");
+  for (const result of ["Pending", "Still waiting on the state lab", "Results pending (sent to lab)"]) {
+    await enter(w.O); const id = (await one(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 1, $2) returning id`, [w.dash, { result }])).id;
+    eq(await badge(), true, `the last answer stands under ${result}`);
+    await enter(w.O); await db.query("delete from horsegpt.care_records where id = $1", [id]);
+  }
   for (const result of ["Non-reactive", "Non reactive", "Unreactive", "NEGATIVE (AGID)"]) {
     await enter(w.O); await db.query("update horsegpt.care_records set details = $2 where animal_id = $1", [w.dash, { result }]); eq(await badge(), true, result);
   }
