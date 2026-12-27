@@ -1507,7 +1507,9 @@
    "payout_id",
    "paid_out_at",
    "created_at",
-   "payee_id"
+   "payee_id",
+   "seller_charge_id",
+   "card_cost_cents"
   ],
   "crewpay_runs": [
    "id",
@@ -4323,7 +4325,9 @@
    "opened_at",
    "stripe_past",
    "opens_on",
-   "opens"
+   "opens",
+   "payout_wait_on",
+   "payout_wait_days"
   ],
   "pay_intents": [
    "id",
@@ -5588,6 +5592,28 @@
    "card_fingerprint",
    "household_key",
    "created_at"
+  ],
+  "seller_charges": [
+   "id",
+   "kind",
+   "item_id",
+   "sale_id",
+   "buyer_id",
+   "seller_id",
+   "stripe_account",
+   "costs_paid_by",
+   "qty",
+   "amount_cents",
+   "cut_cents",
+   "card_cost_cents",
+   "currency",
+   "state",
+   "session_id",
+   "payment_intent",
+   "subscription_id",
+   "expires_at",
+   "created_at",
+   "paid_at"
   ],
   "seller_reviews": [
    "id",
@@ -15285,7 +15311,23 @@
     "type": "trigger"
    }
   ],
+  "guard_seller_answers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_seller_review": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_seller_switch": [
    {
     "args": [],
     "required": [],
@@ -25037,6 +25079,42 @@
     "type": "boolean"
    }
   ],
+  "seller_answer": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "seller_charge_good": [
+   {
+    "args": [
+     "c"
+    ],
+    "required": [
+     "c"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "seller_charge_view": [
+   {
+    "args": [
+     "c"
+    ],
+    "required": [
+     "c"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "seller_cleared": [
    {
     "args": [
@@ -25073,6 +25151,28 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "seller_of_sale": [
+   {
+    "args": [
+     "p_kind",
+     "p_item"
+    ],
+    "required": [
+     "p_kind",
+     "p_item"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "seller_parts_missing": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "seller_row_of": [
@@ -25126,6 +25226,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "seller_switch_problem": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "service_affiliate_events_since": [
@@ -27795,6 +27903,85 @@
     "type": "boolean"
    }
   ],
+  "svc_seller_charge_closed": [
+   {
+    "args": [
+     "p_charge"
+    ],
+    "required": [
+     "p_charge"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_seller_charge_open": [
+   {
+    "args": [
+     "p_kind",
+     "p_sale",
+     "p_buyer",
+     "p_qty"
+    ],
+    "required": [
+     "p_kind",
+     "p_sale",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "svc_seller_charge_paid": [
+   {
+    "args": [
+     "p_charge",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_subscription"
+    ],
+    "required": [
+     "p_charge",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_subscription"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_seller_charge_saved": [
+   {
+    "args": [
+     "p_charge",
+     "p_session"
+    ],
+    "required": [
+     "p_charge",
+     "p_session"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_seller_charges_to_close": [
+   {
+    "args": [
+     "p_most"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "session_id"
+    ]
+   }
+  ],
   "svc_seller_opened": [
    {
     "args": [
@@ -27847,6 +28034,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "svc_seller_wait_set": [
+   {
+    "args": [
+     "p_account",
+     "p_days"
+    ],
+    "required": [
+     "p_account",
+     "p_days"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "svc_source_upsert": [

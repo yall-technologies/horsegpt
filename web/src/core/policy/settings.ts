@@ -289,4 +289,9 @@ export const SETTINGS = {
   seller_recheck_seconds: { table: S, kind: "integer", owner: "plans-billing", min: 5, max: 86_400 },
   seller_ask_parent_hours: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 720 },
   seller_country: { table: S, kind: "text", owner: "plans-billing", maxLength: 2 },
+  seller_costs_paid_by: { table: S, kind: "text", owner: "plans-billing", maxLength: 10 },
+  seller_creator_wait: { table: S, kind: "text", owner: "plans-billing", maxLength: 10 },
+  seller_card_fee_bps: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 1000 },
+  seller_card_fee_cents: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 500 },
+  seller_checkout_minutes: { table: S, kind: "integer", owner: "plans-billing", min: 31, max: 1440 },
 } as const satisfies Record<string, PolicySpec>;
