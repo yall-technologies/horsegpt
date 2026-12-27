@@ -22,7 +22,7 @@ export async function CommentsSection({ post, now, q }: { post: FeedPost; now: D
   const [list, { comment_length: max }] = await Promise.all([listComments(post.id, sort, limit), liveNumbers(["comment_length"])]);
   const at = (s: CommentSort, c = limit) => `/feed/${post.id}?sort=${s}&c=${c}#comments`;
   const asks = post.more.live?.questions === true, only = asks && q.only === "questions", rows = only ? list.rows.filter((c) => isQuestion(c.body)) : list.rows;
-  const setting = { postId: post.id, myPost: post.mine, canReply: post.can_comment, max, now };
+  const setting = { postId: post.id, myPost: post.mine, helps: post.more.live?.helps === true, canReply: post.can_comment, max, now };
   return (
     <section id="comments" aria-labelledby="comments-h" className="grid gap-3">
       <h2 id="comments-h">{post.more.live ? "Live chat" : "Comments"}{post.comment_count > 0 ? ` (${post.comment_count})` : ""}</h2>

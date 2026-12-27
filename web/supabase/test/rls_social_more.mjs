@@ -83,8 +83,9 @@ await check("a live: reminders go out when it starts, guests are asked, an adult
   same((await card(fan, id)).more.live.reminded, true, "asked for a reminder");
   await part(host, id, "ask_speaker", guest);
   await enter(host); await mustFail("select horsegpt.post_part($1, 'ask_speaker', $2)", [id, teen], /HG_GUEST_AGE/);
-  await enter(guest); await mustFail("select horsegpt.live_stream_set($1, 'a', 'https://example.com/a')", [id], /HG_NOT_YOURS/);
-  await part(guest, id, "yes"); await run(guest, "select horsegpt.live_stream_set($1, 'a', 'https://example.com/a')", [id]);
+  const stream = "select horsegpt.live_stream_set($1, $2, 'a', 'https://example.com/a')"; await flag("social_live_phone", true);
+  await asOwner(); await mustFail(stream, [guest, id], /HG_NOT_YOURS/);
+  await part(guest, id, "yes"); await asOwner(); await db.query(stream, [guest, id]);
   await enter(fan); await mustFail("select horsegpt.live_do($1, 'start')", [id], /HG_NOT_YOURS/);
   await run(host, "select horsegpt.live_do($1, 'start')", [id]);
   await asOwner(); same((await db.query("select user_id from horsegpt.notifications where kind = 'live_now' and ref_id = $1", [id])).rows, [{ user_id: fan }], "told");

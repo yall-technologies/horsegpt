@@ -19,7 +19,7 @@ async function SharedWith({ set }: { set: SetCard }) {
   const on = set.people ?? [], rest = (await myPeople()).rows.filter((p) => !on.some((w) => w.id === p.user_id));
   return (
     <section aria-labelledby="shared-h" className="grid gap-2"><h2 id="shared-h" className="text-[17px]">Who sees it</h2>
-      <ul className="grid gap-1">{on.map((p) => <li key={p.id} className="flex items-center gap-2"><span className="min-w-0 flex-1 long-text">{p.name}</span><QuickForm action={setPerson} hidden={{ set: set.id, person: p.id, on: "0" }}><button type="submit" className={buttonClass("ghost", "sm")}>Stop sharing<span className="sr-only"> with {p.name}</span></button></QuickForm></li>)}</ul>
+      <ul className="grid gap-1">{on.map((p) => <li key={p.id} className="flex items-center gap-2"><span className="min-w-0 flex-1 long-text">{p.name}{p.asked && <span className="text-muted"> · Asked, no answer yet</span>}</span><QuickForm action={setPerson} hidden={{ set: set.id, person: p.id, on: "0" }}><button type="submit" className={buttonClass("ghost", "sm")}>Stop sharing<span className="sr-only"> with {p.name}</span></button></QuickForm></li>)}</ul>
       {!on.length && <p className="text-muted">Only you, so far.</p>}
       {rest.length > 0 && <QuickForm action={setPerson} hidden={{ set: set.id, on: "1" }}><label htmlFor="set-person" className="font-semibold">Share it with</label>
         <div className="flex gap-2"><select id="set-person" name="person" className="input min-h-12 min-w-0 flex-1">{rest.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select><button type="submit" className={buttonClass("primary", "sm")}>Share</button></div></QuickForm>}
@@ -32,6 +32,12 @@ export async function SetPage({ params, searchParams }: { params: Promise<{ id: 
   const [{ id }, q, me] = await Promise.all([params, searchParams, getMe()]), set = isUuid(id) ? await setCard(id) : null, back = { href: `/feed/sets${set ? `?show=${set.kind}` : ""}`, label: set ? ALL[set.kind] : "Back" };
   if (!set || !me) return <FeedFrame back={back}><EmptyState icon="eyeOff" title="That isn't here any more" body="It was deleted, or isn't shared with you." /></FeedFrame>;
   const folder = set.kind === "folder";
+  if (set.asked) return (
+    <FeedFrame title={set.name} sub={`${SET_LABEL[set.kind]} from ${set.owner_name}`} back={back}>
+      <p>You left this folder. {set.owner_name} asks you back.</p>
+      <div className="flex gap-2">{[["1", "Yes", "primary"], ["0", "No thanks", "secondary"]].map(([on, label, look]) => <QuickForm key={on} action={setPerson} hidden={{ set: set.id, person: me.userId, on: on ?? "0" }}><button type="submit" className={buttonClass(look === "primary" ? "primary" : "secondary", "sm")}>{label}</button></QuickForm>)}</div>
+    </FeedFrame>
+  );
   return (
     <FeedFrame title={set.name} sub={set.mine ? SET_LABEL[set.kind] : `${SET_LABEL[set.kind]} from ${set.owner_name}`} back={back}>
       {set.about && <p className="whitespace-pre-line long-text">{set.about}</p>}

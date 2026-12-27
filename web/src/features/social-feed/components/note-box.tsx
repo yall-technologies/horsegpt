@@ -25,12 +25,12 @@ function NoteRow({ n }: { n: Note }) {
 /** Notes members add when a public post leaves something out. One shows on the post when enough of them, on both sides, say it helps. */
 export async function NoteBox({ post }: { post: FeedPost }) {
   const notes = await noteCards(post.id), mine = notes.rows.some((n) => n.mine);
-  if (post.mine && !notes.rows.length) return null;
+  if (!post.more.can_note && !notes.rows.length) return null;
   return (
     <details className="rounded-[14px] border border-line bg-card px-4">
       <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Something missing or wrong?{notes.rows.length > 0 && ` (${notes.rows.length})`}</summary>
       {notes.rows.length > 0 && <ul>{notes.rows.map((n) => <NoteRow key={n.id} n={n} />)}</ul>}
-      {!post.mine && !mine && (
+      {post.more.can_note && !mine && (
         <QuickForm action={writeNote} hidden={{ post: post.id }} className="gap-2 pb-4">
           <label htmlFor="note-body" className="font-semibold">Add what readers should know</label>
           <textarea id="note-body" name="body" rows={3} maxLength={NOTE_MAX} required className="input py-3" />

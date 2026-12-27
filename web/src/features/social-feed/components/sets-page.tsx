@@ -27,7 +27,7 @@ export async function SetsPage({ searchParams }: { searchParams: Promise<{ show?
       {list.state !== "ok" ? <LoadFailed what="the list" href={href(tab.key)} /> : list.rows.length === 0 ? <EmptyState icon={tab.key === "podcast" ? "mic" : "book"} title="Nothing here yet" body={tab.empty} /> : (
         <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">{list.rows.map((s) => (
           <li key={s.id}><Link href={`/feed/sets/${s.id}`} className="grid min-h-14 gap-0.5 px-4 py-3 text-ink no-underline hover:bg-soft hover:text-ink"><span className="long-text font-semibold">{s.name}</span>
-            <span className="text-[14.5px] text-muted">{s.mine ? "Mine" : s.owner_name} · <span className="num">{s.posts}</span> {s.posts === 1 ? "post" : "posts"}</span></Link></li>))}</ul>
+            <span className="text-[14.5px] text-muted">{s.asked ? <>{s.owner_name} asks you back.</> : <>{s.mine ? "Mine" : s.owner_name} · <span className="num">{s.posts}</span> {s.posts === 1 ? "post" : "posts"}</>}</span></Link></li>))}</ul>
       )}
     </FeedFrame>
   );
