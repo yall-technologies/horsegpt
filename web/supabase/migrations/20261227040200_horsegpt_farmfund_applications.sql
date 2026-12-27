@@ -170,7 +170,7 @@ declare v_id uuid;
 begin
   perform 1 from horsegpt.fund_applications a where a.id = p_application and horsegpt.money_can(a.created_by, a.barn_id, true) for update;
   if not found then raise exception 'HG_NOT_FOUND: that application is gone' using errcode = '22023'; end if;
-  if (select count(*) from horsegpt.fund_application_items i where i.application_id = p_application) >= 100 then raise exception 'HG_TOO_MANY: 100 papers at most' using errcode = '22023'; end if;
+  if (select count(*) from horsegpt.fund_application_items i where i.application_id = p_application) >= horsegpt.setting_int('farmfund_papers_max') then raise exception 'HG_TOO_MANY: this list has all the papers it can hold' using errcode = '22023'; end if;
   insert into horsegpt.fund_application_items (application_id, created_by, label, position)
   select p_application, (select auth.uid()), btrim(p_label), coalesce(max(i.position), 0) + 1 from horsegpt.fund_application_items i where i.application_id = p_application returning id into v_id;
   return v_id;
@@ -231,14 +231,14 @@ begin
   delete from horsegpt.calendar_events where source_table = 'fund_losses' and source_id = p_id and status = 'open';
 end $$;
 
--- Only a file the person asking put in their own private folder can be added.
+-- Only a file the person asking put in their own private folder for losses can be added, so taking a photo off never touches another record's file.
 create or replace function horsegpt.fund_photo_add(p_loss uuid, p_path text, p_name text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid;
 begin
   perform 1 from horsegpt.fund_losses l where l.id = p_loss and horsegpt.money_can(l.created_by, l.barn_id, true) for update;
   if not found then raise exception 'HG_NOT_FOUND: that loss is gone' using errcode = '22023'; end if;
-  if p_path is null or p_path not like v_me::text || '/%' or p_path like '%..%' then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
+  if p_path is null or p_path not like v_me::text || '/losses/%' or p_path like '%..%' then raise exception 'HG_NOT_ALLOWED: that file is not yours' using errcode = '42501'; end if;
   if (select count(*) from horsegpt.fund_loss_photos h where h.loss_id = p_loss) >= horsegpt.setting_int('farmfund_photos_max') then raise exception 'HG_TOO_MANY: this loss has all the photos it can hold' using errcode = '22023'; end if;
   insert into horsegpt.fund_loss_photos (loss_id, created_by, file_path, file_name) values (p_loss, v_me, p_path, left(coalesce(nullif(btrim(p_name), ''), 'File'), 200)) returning id into v_id;
   return v_id;

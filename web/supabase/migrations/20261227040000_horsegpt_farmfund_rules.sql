@@ -8,6 +8,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('farmfund_losses_max', '1000'::jsonb, false, false, 'How many losses one member can log.', 'integer', 10, 100000, null, false, 'Losses one member can log', 'FarmFund', 'losses'),
   ('farmfund_photos_max', '20'::jsonb, false, false, 'How many photos or papers one loss can hold.', 'integer', 1, 100, null, false, 'Photos on one loss', 'FarmFund', 'photos'),
   ('farmfund_applications_max', '200'::jsonb, false, false, 'How many applications one member can keep.', 'integer', 5, 5000, null, false, 'Applications one member can keep', 'FarmFund', 'applications'),
+  ('farmfund_papers_max', '100'::jsonb, false, false, 'How many papers one application''s list can hold.', 'integer', 10, 1000, null, false, 'Papers on one application', 'FarmFund', 'papers'),
+  ('farmfund_loans_max', '200'::jsonb, false, false, 'How many loans one member can keep.', 'integer', 5, 5000, null, false, 'Loans one member can keep', 'FarmFund', 'loans'),
   ('farmfund_stale_days', '365'::jsonb, false, false, 'A program not checked against its official page for this many days says so.', 'integer', 30, 1095, null, false, 'Days until a program needs a new check', 'FarmFund', 'days'),
   ('farmfund_advice_note', to_jsonb('HorseGPT keeps your papers in order. It does not lend money, decide who qualifies, or give legal, tax or financial advice, and it sends nothing to an agency for you. The agency decides. Check its own page before you count on anything here.'::text), false, false, 'The line shown on every FarmFund screen.', 'text', null, null, 600, false, 'Words on FarmFund screens', 'FarmFund', null)
 on conflict (key) do nothing;
@@ -15,7 +17,7 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'farm-funding', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('farmfund_remind_days', 'farmfund_loan_remind_days', 'farmfund_loss_kinds', 'farmfund_loss_causes', 'farmfund_losses_max', 'farmfund_photos_max', 'farmfund_applications_max', 'farmfund_stale_days', 'farmfund_advice_note')
+  from horsegpt.system_settings s where s.key in ('farmfund_remind_days', 'farmfund_loan_remind_days', 'farmfund_loss_kinds', 'farmfund_loss_causes', 'farmfund_losses_max', 'farmfund_photos_max', 'farmfund_applications_max', 'farmfund_papers_max', 'farmfund_loans_max', 'farmfund_stale_days', 'farmfund_advice_note')
 on conflict (key) do nothing;
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values

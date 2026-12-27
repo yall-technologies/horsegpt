@@ -71,22 +71,30 @@ declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_barn uuid := null
   v_every text := coalesce(p ->> 'every', 'month'); v_rate numeric; v_pay numeric; v_typed bigint := (p ->> 'payment_cents')::bigint; v_int bigint; v_prin bigint; v_done integer; v_asset uuid; v_app uuid := nullif(p ->> 'application_id', '')::uuid; i integer;
 begin
   if not horsegpt.flag_on('app_farmfund') then raise exception 'HG_OFF: FarmFund is switched off' using errcode = '22023'; end if;
+  -- A loan that is paid off keeps its payments; only its words can still change.
+  if v_id is not null and v_owed = 0 then
+    update horsegpt.fund_loans l set name = btrim(p ->> 'name'), lender = nullif(btrim(p ->> 'lender'), ''), notes = nullif(btrim(p ->> 'notes'), '') where l.id = v_id and l.owed_cents = 0 and horsegpt.money_can(l.created_by, l.barn_id, true);
+    if not found then raise exception 'HG_BAD_AMOUNT: type what is still owed' using errcode = '22023'; end if;
+    return v_id;
+  end if;
   if v_owed is null or v_owed <= 0 then raise exception 'HG_BAD_AMOUNT: type what is still owed' using errcode = '22023'; end if;
   if v_count is null or v_count not between 1 and 600 then raise exception 'HG_BAD_COUNT: payments left can be 1 to 600' using errcode = '22023'; end if;
   if v_first is null then raise exception 'HG_BAD_DATES: pick the day of the next payment' using errcode = '22023'; end if;
+  if v_first < current_date - 1830 or v_first > current_date + 3660 then raise exception 'HG_BAD_DATES: check the year of the next payment' using errcode = '22023'; end if;
   if horsegpt.fund_every_months(v_every) is null then raise exception 'HG_BAD_EVERY: pick how often you pay' using errcode = '22023'; end if;
   if v_id is not null then
     select * into o from horsegpt.fund_loans where id = v_id for update;
     if not found or not horsegpt.money_can(o.created_by, o.barn_id, true) then raise exception 'HG_NOT_FOUND: that loan is gone' using errcode = '22023'; end if;
     v_barn := o.barn_id;
   elsif v_me is null or not horsegpt.money_can(v_me, v_barn, true) then raise exception 'HG_NOT_ALLOWED: needs money access' using errcode = '42501';
-  elsif (select count(*) from horsegpt.fund_loans l where l.created_by = v_me) >= 200 then raise exception 'HG_TOO_MANY: remove an old loan first' using errcode = '22023'; end if;
+  elsif (select count(*) from horsegpt.fund_loans l where l.created_by = v_me) >= horsegpt.setting_int('farmfund_loans_max') then raise exception 'HG_TOO_MANY: remove an old loan first' using errcode = '22023'; end if;
   if v_app is not null and not exists (select 1 from horsegpt.fund_applications a where a.id = v_app and a.barn_id is not distinct from v_barn and horsegpt.money_can(a.created_by, a.barn_id, true)) then raise exception 'HG_NOT_FOUND: that application is gone' using errcode = '22023'; end if;
   v_rate := coalesce((p ->> 'rate_pct')::numeric, 0) / 100 * horsegpt.fund_every_months(v_every) / 12;
   v_pay := case when v_typed is not null then v_typed when v_rate = 0 then ceil(v_owed::numeric / v_count) else round(v_owed * v_rate / (1 - power(1 + v_rate, -v_count))) end;
   if v_count > 1 and v_pay <= round(v_owed * v_rate) then raise exception 'HG_SMALL_PAYMENT: that payment does not cover the interest' using errcode = '22023'; end if;
-  -- The debt in Money this loan is: one that is already listed, a new line, or none.
-  if p ->> 'asset' = 'new' then
+  -- The debt in Money this loan is: one that is already listed, a new line, or none. Left out, it stays as it was.
+  if not p ? 'asset' or (p ->> 'asset' = 'new' and o.asset_id is not null) then v_asset := o.asset_id;
+  elsif p ->> 'asset' = 'new' then
     insert into horsegpt.money_assets (created_by, barn_id, side, kind, name, value_cents) values (coalesce(o.created_by, v_me), v_barn, 'owe', 'loan', btrim(p ->> 'name'), v_owed) returning id into v_asset;
   elsif nullif(p ->> 'asset', '') is not null then
     select a.id into v_asset from horsegpt.money_assets a where a.id = (p ->> 'asset')::uuid and a.side = 'owe' and a.barn_id is not distinct from v_barn and horsegpt.money_can(a.created_by, a.barn_id, true);
