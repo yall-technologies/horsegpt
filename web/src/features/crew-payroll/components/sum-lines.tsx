@@ -8,7 +8,7 @@ const Line = ({ words, amount, why }: { words: ReactNode; amount: string; why?: 
 );
 /** How one person's pay adds up. The one who pays and the one who is paid see the same lines. */
 export function SumLines({ s }: { s: Sum }) {
-  const late = [Number(s.overtime) > 0 && `${Number(s.overtime)} overtime`, Number(s.double) > 0 && `${Number(s.double)} double`].filter(Boolean).join(", ");
+  const late = [Number(s.overtime) > 0 && `${Number(s.overtime)} at the overtime rate`, Number(s.double) > 0 && `${Number(s.double)} at double pay`].filter(Boolean).join(", ");
   return (
     <dl className="grid gap-1">
       <Line words={Number(s.hours) > 0 ? hoursWords(s.hours) : "Work"} amount={dollars(s.work_cents)} />

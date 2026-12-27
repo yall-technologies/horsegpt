@@ -26,8 +26,8 @@ export function MeetForm({ a, day, time }: { a: Applicant; day: string; time: st
   return (
     <ActionForm action={saveMeet} submit="Save" hidden={{ id: a.id }} className="gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Day" htmlFor="m-day" hint="Clear the day and time to cancel it."><TextInput id="m-day" type="date" name="meet_day" defaultValue={day} aria-describedby="m-day-hint" /></Field>
-        <Field label="Time" htmlFor="m-time"><TextInput id="m-time" type="time" name="meet_time" defaultValue={time} /></Field>
+        <Field label="Day" htmlFor="m-day" hint={a.meet_at ? "Clear the day and time to cancel it." : undefined}><TextInput id="m-day" type="date" name="meet_day" required={!a.meet_at} defaultValue={day} aria-describedby={a.meet_at ? "m-day-hint" : undefined} /></Field>
+        <Field label="Time" htmlFor="m-time"><TextInput id="m-time" type="time" name="meet_time" required={!a.meet_at} defaultValue={time} /></Field>
         <Field label="Where" htmlFor="m-where"><TextInput id="m-where" name="meet_where" maxLength={FIELD.line} defaultValue={box(a.meet_where)} /></Field>
       </div>
     </ActionForm>
