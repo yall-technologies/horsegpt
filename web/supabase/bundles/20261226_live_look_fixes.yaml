@@ -1,0 +1,9 @@
+# Fixes from the first signed-in look at the live site. One small change file: the wallet's notice without a company name.
+bundle: 20261226_live_look_fixes
+branch: claude/project-thread-w2kiha
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226160000_horsegpt_cash_notice_words.sql
+    does: "Changes the starting words of the wallet's notice (setting cash_notice) from a company name to \"This wallet\". Words an admin has written since are kept. No table or rule changes."
+    undo: undo/UNDO_20261226160000_horsegpt_cash_notice_words.sql
+undo_in_order: [20261226160000]

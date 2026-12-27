@@ -42,7 +42,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       ) : tot.sessions === 0 ? (
         <EmptyState icon="today" title="Nothing to chart yet" body="Log a few rides or sessions and your weekly progress shows up here." action={{ label: "Log a session", href: "/ride/log" }} />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="grid gap-3 sm:grid-cols-4">
             <Card><p className="text-[14px] font-semibold text-muted">Sessions</p><p className="num text-[26px] font-bold">{tot.sessions}</p></Card>
             <Card><p className="text-[14px] font-semibold text-muted">Time</p><p className="num text-[26px] font-bold">{minutesWords(tot.minutes)}</p></Card>
@@ -56,7 +56,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
           </div>
           <Card>
             <h2 className="mb-3">Week by week</h2>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Week by week">
               <table className="w-full min-w-[520px] text-left text-[15px]">
                 <caption className="sr-only">Sessions, minutes, distance, best run time and how it went, each week</caption>
                 <thead><tr className="border-b border-line">{["Week of", "Sessions", "Minutes", "Distance", "Best run", "How it went"].map((t) => <th key={t} scope="col" className="py-2 pr-3 font-semibold">{t}</th>)}</tr></thead>

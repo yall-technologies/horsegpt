@@ -234,7 +234,7 @@ export async function exportMyData() {
     loadRows(sb.from("data_requests").select("kind,details,status,created_at,done_at").eq("user_id", uid)),
   ]);
   return {
-    made_by: "HorseGPT (Yall Technologies LLC), support@horsegpt.com",
+    made_by: "HorseGPT, support@horsegpt.com",
     made_at: new Date().toISOString(),
     email: auth.user?.email ?? null,
     ...(all.rows[0] ?? {}),

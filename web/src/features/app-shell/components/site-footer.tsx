@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// Public footer: company and support address only (never a person's name).
+// Public footer: app name and support address only (never a person's name).
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-side">
@@ -13,7 +13,7 @@ export function SiteFooter() {
           <Link href="/legal/requests?type=do_not_sell" className="inline-flex min-h-11 items-center">Your privacy choices</Link>
           <a href="mailto:support@horsegpt.com" className="inline-flex min-h-11 items-center">support@horsegpt.com</a>
         </nav>
-        <p className="text-muted">© {new Date().getFullYear()} Yall Technologies LLC</p>
+        <p className="text-muted">© {new Date().getFullYear()} HorseGPT</p>
       </div>
     </footer>
   );

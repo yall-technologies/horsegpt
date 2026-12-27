@@ -8,7 +8,7 @@ export async function SitesPage() {
   const rows = (data ?? []) as { id: string; slug: string; title: string }[];
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title="Yallsify ranch sites" sub="Hosted ranch sites with an Ask This Stallion embed." />
+      <PageHeader title="Ranch sites" sub="Hosted ranch sites with an Ask This Stallion embed." />
       {rows.length === 0 ? <EmptyState title="No published sites" body="Published ranch sites show here." /> : (
         <ul className="grid gap-2">
           {rows.map((s) => (

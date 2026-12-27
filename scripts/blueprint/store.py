@@ -64,7 +64,7 @@ _VISIBLE = {
             "Cream ledger tab", TEAL, "13+", [], "/crm"),
     "business-studio": ("Owner Studio", "Codes, kits & schedulers", "Business",
                         "Gold clipboard", SLATE, "16+", [], "/business/studio"),
-    "yallsify": ("Yallsify", "Hosted ranch sites", "Business",
+    "yallsify": ("Ranch Sites", "Hosted ranch sites", "Business",
                  "Cream barn roof", TEAL, "9+", [], "/sites"),
     "clubs": ("ClubBarn", "Club pages for barns", "Community",
               "Cream club badge", TEAL, "13+", [], "/clubs"),

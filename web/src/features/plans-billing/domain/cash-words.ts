@@ -3,7 +3,7 @@ import type { CashLine } from "./cash-types";
 // What a member reads when the database says no. The database decides; this only words its answer.
 const TROUBLE = "That didn't go through. Nothing was sent. Check your signal and try again.";
 const WORDS: Readonly<Record<string, (detail: string) => string>> = {
-  HG_CASH_OFF: () => "Yalls Cash is turned off right now.",
+  HG_CASH_OFF: () => "Cash is turned off right now.",
   HG_MONEY_OFF: () => "Sending money isn't turned on yet. No money moved.",
   HG_NO_PEOPLE: () => "Pick at least one person.",
   HG_TOO_MANY_PEOPLE: (n) => `A split can have up to ${n} people.`,

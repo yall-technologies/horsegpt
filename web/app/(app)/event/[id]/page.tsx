@@ -21,7 +21,7 @@ import { recordTicketOrder } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
-import { STATUS_WORDS, eventDates, eventPlace, timeIn } from "../_parts";
+import { statusWords, eventDates, eventPlace, timeIn } from "../_parts";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -48,7 +48,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <SaveButton eventId={e.id} saved={r.saved} name={e.name} />
         </div>}>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone={e.status === "draft" ? "warn" : e.status === "cancelled" ? "danger" : "neutral"}>{STATUS_WORDS[e.status] ?? e.status}</Badge>
+          <Badge tone={e.status === "draft" ? "warn" : e.status === "cancelled" ? "danger" : "neutral"}>{statusWords(e)}</Badge>
           {e.status === "draft" && <span className="text-[15px] text-muted">Only you and your staff see a draft.</span>}
         </div>
       </PageHeader>
