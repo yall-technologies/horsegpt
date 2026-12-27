@@ -1,4 +1,4 @@
-# Business and club apps: Owner Studio, the contact list, ProDesk, ClubBarn and ranch websites. Five change files, run in this order
+# Business and club apps: Owner Studio, the contact list, ProDesk, ClubBarn and ranch websites. Six change files, run in this order
 # before the code. They need the social feed's files (follow_contacts, speaks_for_page) in place first. No existing row changes.
 bundle: 20261226_business_pages
 branch: claude/project-thread-09y3kj
@@ -18,3 +18,6 @@ apply_in_order:
   - file: migrations/20261226150400_horsegpt_sites.sql
     does: Public ranch websites, their contact form, news and visit counts. One added stricter rule on the older site table. The undo deletes messages, news and counts and leaves the older site rows.
     undo: undo/UNDO_20261226150400_horsegpt_sites.sql
+  - file: migrations/20261226150500_horsegpt_business_joined.sql
+    does: Putting two copies of a horse together takes along a professional's horse, a club record book and an owner's answer. The My data download holds what these apps keep. The undo puts both functions back.
+    undo: undo/UNDO_20261226150500_horsegpt_business_joined.sql
