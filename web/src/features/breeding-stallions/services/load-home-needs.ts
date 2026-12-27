@@ -6,7 +6,7 @@ import { appSettings } from "@/lib/breeding/settings";
 import { amMinor } from "./am-minor";
 import { loadOffspringDeadlines } from "./load-offspring-deadlines";
 import { linkedChildren } from "./linked-children";
-import { loadMyStallions } from "./load-my-stallions";
+import { loadMyStallions } from "@/lib/data/my-stallions";
 import { loadOrders } from "./load-orders";
 import { LIST_SHOWN } from "../domain/list-sizes";
 

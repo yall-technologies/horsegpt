@@ -5,7 +5,7 @@ import { getTz } from "@core/config/tz";
 import { breedingRules } from "@/lib/breeding/settings";
 import { averageCycle, checkPlan, dayDiff, dueFrom, isDay, lastBred, nextHeat, plusDays } from "@/lib/breeding/dates";
 import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMareLike, isMethod, isUuid, listBreedingRecords, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
-import { loadMyStallions } from "@features/breeding-stallions/server";
+import { loadMyStallions } from "@/lib/data/my-stallions";
 import { OFFLINE, isRedirect, mine, num, refresh, str, type BreedingResult } from "./actions-shared";
 
 // Every write from the breeding screens. Each returns a plain-words result the form shows (and reads out).

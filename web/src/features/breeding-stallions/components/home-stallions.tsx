@@ -1,7 +1,7 @@
 import "server-only";
 import { horseLabel } from "@/lib/data/breeding";
 import { ErrorState } from "@core/ui/error-state";
-import { loadMyStallions } from "../services/load-my-stallions";
+import { loadMyStallions } from "@/lib/data/my-stallions";
 import { HomeRow } from "./home-row";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

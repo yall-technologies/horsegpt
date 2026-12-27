@@ -33,7 +33,6 @@ export { canChange } from "./services/can-change";
 export { familyBookings } from "./services/family-bookings";
 export { linkedChildren } from "./services/linked-children";
 export { bookableStallion } from "./services/bookable-stallion";
-export { loadMyStallions } from "./services/load-my-stallions";
 export { ValueReport } from "./components/value-report";
 export { OffspringSection } from "./components/offspring-section";
 export { PublicDirectoryFilters } from "./components/public-directory-filters";

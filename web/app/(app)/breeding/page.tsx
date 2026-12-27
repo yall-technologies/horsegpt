@@ -9,7 +9,8 @@ import {
   boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, soonest, methodLabel,
   type BoardItem,
 } from "@/lib/data/breeding";
-import { HomeFamily, HomeNeeds, HomeRow, HomeStallions, HomeTools, familyBookings, loadMyStallions } from "@features/breeding-stallions/server";
+import { loadMyStallions } from "@/lib/data/my-stallions";
+import { HomeFamily, HomeNeeds, HomeRow, HomeStallions, HomeTools, familyBookings } from "@features/breeding-stallions/server";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
