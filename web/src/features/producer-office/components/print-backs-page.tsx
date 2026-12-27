@@ -7,11 +7,12 @@ import { PrintShell } from "./print-shell";
 
 export const printBacksMetadata: Metadata = { title: "Back numbers" };
 
-// Number (pixels at most) and name sizes for each paper, by how many go on a sheet.
-const SMALLEST: [number, string] = [56, "text-[11px]"];
-const SIZE: Record<PaperKey, Record<number, [number, string]>> = {
-  letter: { 1: [220, "text-[32px]"], 2: [170, "text-[26px]"], 4: [110, "text-[20px]"] },
-  label4x6: { 1: [130, "text-[20px]"] },
+// The number's height in pixels at most, and the name's size, for each paper by how many go on a sheet.
+type Sizes = { numberPx: number; name: string };
+const SMALLEST: Sizes = { numberPx: 56, name: "text-[11px]" };
+const SIZE: Record<PaperKey, Record<number, Sizes>> = {
+  letter: { 1: { numberPx: 220, name: "text-[32px]" }, 2: { numberPx: 170, name: "text-[26px]" }, 4: { numberPx: 110, name: "text-[20px]" } },
+  label4x6: { 1: { numberPx: 130, name: "text-[20px]" } },
   labelSmall: { 1: SMALLEST },
 };
 const SHEET: Record<PaperKey, string> = { letter: "print:h-[10in]", label4x6: "print:h-[5.6in]", labelSmall: "print:h-[1.1in]" };
@@ -24,7 +25,7 @@ export async function PrintBacksPage({ params, searchParams }: { params: Promise
   const paper = paperKey(sp.size);
   const per = perSheet(paper, sp.per);
   const list = backNumbers(entries.rows);
-  const [big, small] = SIZE[paper][per] ?? SMALLEST;
+  const { numberPx, name } = SIZE[paper][per] ?? SMALLEST;
   const pick = (size: PaperKey, n: number, text: string) => (
     <Link key={`${size}-${n}`} href={`/print/backs/${e.id}?size=${size}&per=${n}`} aria-current={size === paper && n === per ? "true" : undefined}
       className="inline-flex min-h-11 items-center underline aria-[current=true]:font-bold">{text}</Link>
@@ -43,8 +44,8 @@ export async function PrintBacksPage({ params, searchParams }: { params: Promise
           <section key={sheet[0]?.number} className={`grid ${COLS[per]} ${SHEET[paper]} overflow-hidden break-after-page last:break-after-auto`}>
             {sheet.map((n) => (
               <div key={n.number} className="@container grid content-center justify-items-center border border-black pb-1 text-center leading-none print:border-0">
-                <p data-testid="back-number" className="whitespace-nowrap font-bold" style={{ fontSize: backNumberSize(big, n.number) }}>{n.number}</p>
-                <p className={`max-w-full break-words ${small}`}>{n.rider}</p>
+                <p data-testid="back-number" className="whitespace-nowrap font-bold" style={{ fontSize: backNumberSize(numberPx, n.number) }}>{n.number}</p>
+                <p className={`max-w-full break-words ${name}`}>{n.rider}</p>
               </div>
             ))}
           </section>
