@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { check, db, as, finish } from "./harness/rls-harness.mjs";
 import { admin, asOwner, evt, HASH, member, one, rid, setPrices, subObject } from "./harness/billing_admin-helpers.mjs";
-import { joinSeller, notice, sellerNotice, sendCommissions, stripeHas } from "./harness/stripe-doors.mjs";
+import { joinSeller, notice, sellerNotice, sendCommissions, stripeHas, waitOver } from "./harness/stripe-doors.mjs";
 
 /** What the commission system was sent, as "kind payment_key cents". Money only: invites and sign-ups are left out. */
 const sent = async (reply) => (await sendCommissions(reply)).filter((m) => m.payment_key).map((m) => `${m.kind} ${m.payment_key} ${m.data.gross_cents ?? "?"}`);
@@ -180,11 +180,15 @@ await check("a commission system that is away or busy gets the message later; on
   };
   const first = await pay();
   assert.deepEqual(await sent("down"), []);
+  assert.deepEqual(await sent(), [], "it waits before the next try");
+  await waitOver();
   assert.deepEqual(await sent(503), first);
+  await waitOver();
   assert.deepEqual(await sent(), first);
   assert.deepEqual(await sent(), []);
   const second = await pay();
   assert.deepEqual(await sent(400), second);
+  await waitOver();
   assert.deepEqual(await sent(), []);
 });
 await finish();

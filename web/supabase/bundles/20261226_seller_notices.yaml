@@ -1,5 +1,6 @@
-# Payment follow-ups: how notices about a connected seller are read.
-# Not run live. Waits for the owner's go by name. Goes after the safety fixes (20261226150000), and before the app code that calls it.
+# Payment follow-ups: how notices about a connected seller are read, and a limit on how often a commission message is sent.
+# Not run live. Waits for the owner's go by name. Goes after the safety fixes (20261226150000), and before the app code
+# that calls it and the sender (commission-events).
 bundle: 20261226_seller_notices
 branch: claude/project-thread-jjgz1v
 after_live_entry: "20261226150000"
@@ -7,4 +8,7 @@ apply_in_order:
   - file: migrations/20261226151000_horsegpt_seller_notices.sql
     does: "One empty column on webhook_events for the seller's Stripe account, one index, one function that says if a seller account is ours, and one that alerts every admin once about one thing. Changes no saved row."
     undo: undo/UNDO_20261226151000_horsegpt_seller_notices.sql
-undo_in_order: [20261226151000]
+  - file: migrations/20261226152000_horsegpt_commission_tries.sql
+    does: "One Admin setting for the number of tries and three columns on lane4_outbox with a start value. Replaces the sender's four functions. After the last try a message is parked in Failed jobs and every admin is told, at most once a day. Run again puts it back in line. Deletes no message."
+    undo: undo/UNDO_20261226152000_horsegpt_commission_tries.sql
+undo_in_order: [20261226152000, 20261226151000]

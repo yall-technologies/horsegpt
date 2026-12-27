@@ -10,6 +10,7 @@ export const SETTINGS = {
   ...SOCIAL_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
+  commission_send_tries: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 50 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
   phone_alerts: { table: S, kind: "text", owner: "app-shell", maxLength: 3 },
   phone_alert_give_up_minutes: { table: S, kind: "integer", owner: "app-shell", min: 1, max: 1440 },

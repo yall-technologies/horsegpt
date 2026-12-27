@@ -111,6 +111,13 @@ const SETTINGS = {
 let run;
 globalThis.Deno = { env: { get: (k) => SETTINGS[k] }, serve: (handler) => { run = handler; } };
 
+/** Moves the clock past every wait, so each message still in line is due now. */
+export async function waitOver() {
+  await asOwner();
+  await db.query("update horsegpt.lane4_outbox set next_try_at = now()");
+  await db.query("update horsegpt.outbound_events set next_try_at = now()");
+}
+
 /** Runs the sender once and answers what the commission system was sent. `reply` is its status, or "down" for no reply. */
 export async function sendCommissions(reply = 200) {
   const got = [];
