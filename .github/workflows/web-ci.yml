@@ -22,6 +22,8 @@ jobs:
     name: lint, typecheck, build
     runs-on: ubuntu-latest
     steps:
+      - run: exit 1  # trial 1: the parts are skipped
+        working-directory: .
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
