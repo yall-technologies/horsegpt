@@ -48,6 +48,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
             "posttime",
             "rideout",
             "prodesk",
+            "feed-tack-store",
             "learn",
             "racing-fan",
             "crm",

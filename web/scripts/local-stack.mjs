@@ -28,6 +28,7 @@ import { storage } from "./local-stack/storage.mjs";
 import { callerOf } from "./local-stack/db-access.mjs";
 
 export function startServer(port = PORT) {
+  const LONGEST_ADDRESS = 8000;
   const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
@@ -38,6 +39,8 @@ export function startServer(port = PORT) {
     res.setHeader("access-control-allow-methods", "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS");
     res.setHeader("access-control-expose-headers", "content-range");
     if (req.method === "OPTIONS") return send(res, 204, null);
+    // The real front door (Kong) refuses a longer address, so a read that only works here fails here too.
+    if (req.url.length > LONGEST_ADDRESS) return send(res, 414, { message: "Request-URI Too Large" });
     try {
       if (url.pathname.startsWith("/rest/v1")) return await rest(req, res, url, body);
       if (url.pathname.startsWith("/auth/v1")) return await auth(req, res, url, body);

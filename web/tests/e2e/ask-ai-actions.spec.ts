@@ -190,6 +190,40 @@ test("the AI reads a horse's story and pedigree, and puts up the button to hand 
   await expect(page).toHaveURL(/\/people\/sell/, { timeout: 30_000 });
 });
 
+test("feed running low: over the most it may cost it stops, under it the order waits for Confirm", async () => {
+  test.setTimeout(120_000);
+  const storeTool = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'reorder_feed_from_store'", [on]);
+  const id = async (q: string, args: unknown[]) => (await sql<{ id: string }>(q, args))[0].id;
+  // The store's owner is a real second member: a store whose owner has no account isn't shown to anyone.
+  const seller = await page.context().browser()!.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
+  const owner = await id("select id from auth.users where email = $1", [await signUpMember(await seller.newPage(), "feedowner")]);
+  await seller.close();
+  const shop = await id("insert into horsegpt.shops (owner_id, name) values ($1, $2) returning id", [owner, `Sample Feed ${w.tag}`]);
+  await sql("insert into horsegpt.store_setup (shop_id, tax_percent) values ($1, 0)", [shop]);
+  const product = await id("insert into horsegpt.shop_products (shop_id, title, status) values ($1, 'Sample sweet feed', 'live') returning id", [shop]);
+  const size = await id("insert into horsegpt.shop_variants (product_id, price_cents, stock) values ($1, 2000, 50) returning id", [product]);
+  await sql("insert into horsegpt.store_members (user_id, shop_id) values ($1, $2)", [w.memberId, shop]);
+  const item = await id("insert into horsegpt.inventory_items (created_by, name, kind, on_hand, use_per_day, reorder_days) values ($1, 'Barn sweet feed', 'grain', 1, 1, 7) returning id", [w.memberId]);
+  await sql("insert into horsegpt.store_barn_links (item_id, user_id, variant_id, qty) values ($1, $2, $3, 3)", [item, w.memberId, size]);
+  const orders = () => sql<{ total_cents: number; buyer_id: string }>("select total_cents, buyer_id from horsegpt.shop_orders where shop_id = $1", [shop]);
+  await storeTool(true);
+  try {
+    // Asked with a most of $70, then the price goes up while the card waits: nothing is sent.
+    const { card: dear } = await askOn("/barn/stock", "Order more feed", "reorder_feed", { most_dollars: 70 }, "pending");
+    await sql("update horsegpt.shop_variants set price_cents = 9000 where id = $1", [size]);
+    await dear.getByRole("button", { name: "Confirm" }).click();
+    await expect.poll(async () => (await lastLog("reorder_feed"))?.status, { timeout: 15_000 }).toBe("failed");
+    expect(await orders()).toHaveLength(0);
+    await sql("update horsegpt.shop_variants set price_cents = 2000 where id = $1", [size]);
+    const { card, log } = await askOn("/barn/stock", "Order more feed", "reorder_feed", { most_dollars: 70 }, "pending");
+    expect(log.summary).toContain("for $60: 3 × Sample sweet feed");
+    expect(await orders(), "nothing sent before Confirm").toHaveLength(0);
+    await card.getByRole("button", { name: "Confirm" }).click();
+    await expect(card).toHaveAttribute("data-status", "done", { timeout: 15_000 });
+    expect(await orders()).toEqual([{ total_cents: 6000, buyer_id: w.memberId }]);
+  } finally { await storeTool(false); }
+});
+
 test("calendar actions: add, move, mark done, each with Undo", async () => {
   test.setTimeout(240_000);
   const title = `TEST farrier ${w.tag}`;

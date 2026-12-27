@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CounterTopPage } from "@features/marketplace/server";
+import { RegisterPage } from "@features/feed-tack-store/server";
 
-export const metadata: Metadata = { title: "CounterTop" };
-export default CounterTopPage;
+export const metadata: Metadata = { title: "Booth sales" };
+export default RegisterPage;

@@ -3,7 +3,7 @@
 
 export const MEMBERS_READ = [
   // Lists the screens are built from.
-  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers", "barnledger_categories",
+  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers",
   "care_record_kinds", "commerce_rules", "features", "glossary_terms", "helper_rules", "lane2_rules",
   "lane3_app_homes", "lane3_circles", "management_areas", "match_coverage_register", "open_ag_tools",
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
@@ -19,7 +19,7 @@ export const MEMBERS_READ = [
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "follows",
-  "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "race_cards", "race_entries",
+  "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "market_wants", "race_cards", "race_entries",
   "race_picks", "rehoming_listings", "seller_reviews", "sponsors",
 ];
 
@@ -50,6 +50,7 @@ export const OPENED_BY = {
   phone_countries: { enabled: [true] },
   posts: { audience: ["everyone"] },
   profiles: { visibility: ["members"] },
+  shops: { open: [true] },
   sport_result_uploads: { status: ["approved", "disputed"] },
   travel_stops: { status: ["listed"] },
   unclaimed_events: { status: ["unclaimed", "claimed"] },

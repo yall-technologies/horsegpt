@@ -1,0 +1,11 @@
+{
+  "/counter/accounts/[id]": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.store_setup (shop_id, tax_percent, terms_days, receipt_note) select id, 7.25, 30, 'Thank you. Sample note.' from horsegpt.shops where owner_id = :member on conflict do nothing",
+      "insert into horsegpt.store_accounts (shop_id, name, email, phone, address, limit_cents, terms_days) select id, 'Sample Creek Stables', 'sample.creek@example.test', '555-0100', '1 Sample Road, Stephenville, TX', 50000, 30 from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.store_accounts a where a.shop_id = s.id and a.name = 'Sample Creek Stables')",
+      "insert into horsegpt.store_entries (account_id, kind, cents, paid_how, what, on_day) select a.id, v.kind, v.cents, v.how, v.what, current_date - v.ago from horsegpt.store_accounts a join horsegpt.shops s on s.id = a.shop_id cross join (values ('charge', 8580, null, 'Sample sweet feed, 4 bags', 12), ('charge', 4500, null, 'Sample grass hay, 3 bales', 5), ('payment', 5000, 'check', 'Sample check', 2)) v (kind, cents, how, what, ago) where s.owner_id = :member and a.name = 'Sample Creek Stables' and not exists (select 1 from horsegpt.store_entries e where e.account_id = a.id)"
+    ],
+    "address": "select '/counter/accounts/' || a.id from horsegpt.store_accounts a join horsegpt.shops s on s.id = a.shop_id where s.owner_id = :member and a.name = 'Sample Creek Stables' limit 1"
+  }
+}

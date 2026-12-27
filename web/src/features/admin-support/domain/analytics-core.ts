@@ -4,6 +4,7 @@
 const SECRET_PATHS: [RegExp, string][] = [
   [/\/join\/[^/?#]+/g, "/join/[code]"],
   [/\/claim\/[^/?#]+/g, "/claim/[code]"],
+  [/\/invoice\/[^/?#]+/g, "/invoice/[code]"],
 ];
 const SECRET_PARAMS = ["code", "token", "token_hash", "access_token", "refresh_token", "key", "email", "next"];
 

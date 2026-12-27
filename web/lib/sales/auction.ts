@@ -2,6 +2,12 @@
 
 export const ANTI_SNIPE_MS = 2 * 60_000;
 export const ANTI_SNIPE_TEXT = "Bids in the last 2 minutes add 2 minutes.";
+/** The same line for the extra time Admin set (auction_overtime_seconds). Empty when late bids add none. */
+export function overtimeText(seconds: number): string {
+  if (seconds <= 0) return "";
+  const [n, unit] = seconds % 60 ? [seconds, "seconds"] : [seconds / 60, seconds === 60 ? "minute" : "minutes"];
+  return `Bids in the last ${n} ${unit} add ${n} ${unit}.`;
+}
 export const NO_PAYMENT_TEXT = "HorseGPT doesn't take payment; you pay the seller directly.";
 
 export type LotState = {
@@ -43,9 +49,9 @@ export function countdown(endsAt: string | null, now: number): string {
   return `${s}s`;
 }
 
-export const inSnipeWindow = (endsAt: string | null, now: number) => {
+export const inSnipeWindow = (endsAt: string | null, now: number, windowMs = ANTI_SNIPE_MS) => {
   const end = endsAt ? Date.parse(endsAt) : NaN;
-  return Number.isFinite(end) && end > now && end - now <= ANTI_SNIPE_MS;
+  return Number.isFinite(end) && end > now && end - now <= windowMs;
 };
 
 // Dollars typed by a member ("12,500", "$12500.00") to whole cents. Null when it isn't a positive amount.

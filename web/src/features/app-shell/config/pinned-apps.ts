@@ -85,6 +85,7 @@ const ICON_BY_APP: Readonly<Record<string, IconName>> = {
   ranchwatch: "eye",
   barnkit: "ruler",
   brandbook: "ribbon",
+  "feed-tack-store": "wallet",
 };
 
 export function iconForApp(id: string): IconName {

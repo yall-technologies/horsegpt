@@ -118,6 +118,8 @@ _VISIBLE = {
                 "Cream stirrup and route arc", TEAL, "4+", ["location"], "/trails"),
     "prodesk": ("ProDesk", "Vet, farrier, trainer desk", "Business",
                 "Teal map pin and horseshoe", TEAL, "16+", [], "/pro"),
+    "feed-tack-store": ("CounterTop", "Feed store till & my store", "Business",
+                        "Gold feed sack and till", SLATE, "13+", ["camera", "location"], "/my-store"),
 }
 # Built-in account and settings screens, and internal plumbing: never listed in the store.
 _HIDDEN = {

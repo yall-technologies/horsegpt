@@ -694,7 +694,8 @@
    "terms",
    "buyer_premium_pct",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "video_url"
   ],
   "audit_log": [
    "id",
@@ -828,7 +829,12 @@
    "category_key",
    "label",
    "kind",
-   "active"
+   "active",
+   "owner_id",
+   "barn_id",
+   "base_kind",
+   "tax_line",
+   "sort"
   ],
   "barnledger_entries": [
    "id",
@@ -840,7 +846,12 @@
    "occurred_on",
    "memo",
    "source_order_id",
-   "created_at"
+   "created_at",
+   "payer",
+   "paid_how",
+   "source_table",
+   "source_id",
+   "updated_at"
   ],
   "barnledger_invoices": [
    "id",
@@ -1409,7 +1420,12 @@
    "notes",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "client_id",
+   "kind",
+   "answer",
+   "answered_at",
+   "reminded_at"
   ],
   "club_barns": [
    "id",
@@ -1514,7 +1530,12 @@
    "worker_id",
    "amount_cents",
    "status",
-   "created_at"
+   "created_at",
+   "crew_id",
+   "barn_id",
+   "paid_on",
+   "paid_how",
+   "expense_id"
   ],
   "crm_audience_view": [
    "id",
@@ -1683,7 +1704,16 @@
    "renews_on",
    "signed_at",
    "order_id",
-   "created_at"
+   "created_at",
+   "title",
+   "body",
+   "terms",
+   "liens",
+   "visit_id",
+   "owner_signed",
+   "owner_signed_at",
+   "other_signed",
+   "other_signed_at"
   ],
   "delegates": [
    "owner_id",
@@ -2007,7 +2037,12 @@
    "receipt_path",
    "notes",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "category_id",
+   "business_pct",
+   "paid_how",
+   "source_table",
+   "source_id"
   ],
   "extraction_jobs": [
    "id",
@@ -2924,6 +2959,26 @@
    "care_record_id",
    "created_at"
   ],
+  "invoice_links": [
+   "id",
+   "invoice_id",
+   "created_by",
+   "code_hash",
+   "ends_at",
+   "opened_at",
+   "created_at"
+  ],
+  "invoice_payments": [
+   "id",
+   "invoice_id",
+   "amount_cents",
+   "paid_on",
+   "paid_how",
+   "note",
+   "card_ref",
+   "created_by",
+   "created_at"
+  ],
   "invoices": [
    "id",
    "account_id",
@@ -3667,7 +3722,9 @@
    "label",
    "filters",
    "created_at",
-   "last_matched_at"
+   "last_matched_at",
+   "how_often",
+   "last_sent_at"
   ],
   "listing_feature_orders": [
    "id",
@@ -3678,6 +3735,12 @@
    "status",
    "stripe_session_id",
    "paid_at",
+   "created_at"
+  ],
+  "listing_groups": [
+   "id",
+   "listing_id",
+   "group_id",
    "created_at"
   ],
   "listing_inquiries": [
@@ -3703,11 +3766,48 @@
    "review",
    "created_at"
   ],
+  "listing_price_changes": [
+   "id",
+   "listing_id",
+   "old_cents",
+   "new_cents",
+   "created_at"
+  ],
+  "listing_private": [
+   "id",
+   "listing_id",
+   "min_offer_cents",
+   "auto_reply",
+   "note",
+   "updated_at"
+  ],
+  "listing_questions": [
+   "id",
+   "listing_id",
+   "asked_by",
+   "body",
+   "answer",
+   "answered_at",
+   "hidden_at",
+   "created_at"
+  ],
+  "listing_reports": [
+   "id",
+   "listing_id",
+   "reporter",
+   "reason",
+   "note",
+   "status",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
   "listing_saves": [
    "user_id",
    "listing_id",
    "created_at",
-   "row_uuid"
+   "row_uuid",
+   "note"
   ],
   "listings": [
    "id",
@@ -3741,7 +3841,23 @@
    "created_at",
    "updated_at",
    "big_live_at",
-   "owner_page_slug"
+   "owner_page_slug",
+   "audience",
+   "live_at",
+   "bumped_at",
+   "nudged_at",
+   "checked_at",
+   "hidden_at",
+   "hidden_by",
+   "held_at",
+   "parent_ok",
+   "drop_from_cents",
+   "dropped_at",
+   "sold_cents",
+   "sold_at",
+   "hide_sold_price",
+   "lat",
+   "lng"
   ],
   "management_areas": [
    "code",
@@ -3754,6 +3870,85 @@
    "calendar_items",
    "active",
    "row_uuid"
+  ],
+  "market_case_notes": [
+   "id",
+   "order_id",
+   "by_user",
+   "staff",
+   "body",
+   "created_at"
+  ],
+  "market_notices": [
+   "id",
+   "user_id",
+   "kind",
+   "about",
+   "detail",
+   "created_at"
+  ],
+  "market_offers": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "seller_id",
+   "from_buyer",
+   "amount_cents",
+   "deposit_cents",
+   "note",
+   "status",
+   "answers",
+   "too_low",
+   "sent_at",
+   "expires_at",
+   "answered_at",
+   "created_at"
+  ],
+  "market_payments": [
+   "id",
+   "order_id",
+   "payer_id",
+   "amount_cents",
+   "currency",
+   "stripe_session_id",
+   "payment_intent",
+   "status",
+   "refunded_at",
+   "created_at"
+  ],
+  "market_saver_prices": [
+   "id",
+   "listing_id",
+   "amount_cents",
+   "expires_at",
+   "created_at"
+  ],
+  "market_visits": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "seller_id",
+   "kind",
+   "starts_at",
+   "ends_at",
+   "who",
+   "note",
+   "status",
+   "answer",
+   "created_at"
+  ],
+  "market_wants": [
+   "id",
+   "user_id",
+   "title",
+   "body",
+   "filters",
+   "state",
+   "status",
+   "closes_at",
+   "last_sent_at",
+   "created_at",
+   "updated_at"
   ],
   "match_candidates": [
    "id",
@@ -3863,6 +4058,178 @@
    "upload_id",
    "created_at",
    "updated_at"
+  ],
+  "money_assets": [
+   "id",
+   "created_by",
+   "barn_id",
+   "side",
+   "kind",
+   "name",
+   "animal_id",
+   "value_cents",
+   "cost_cents",
+   "bought_on",
+   "payment_cents",
+   "rate_pct",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "money_bill_horses": [
+   "id",
+   "bill_id",
+   "animal_id"
+  ],
+  "money_bills": [
+   "id",
+   "created_by",
+   "barn_id",
+   "series_id",
+   "payee",
+   "category_id",
+   "amount_cents",
+   "due_on",
+   "repeats",
+   "due_day",
+   "repeat_until",
+   "remind_days",
+   "autopay",
+   "notes",
+   "status",
+   "paid_on",
+   "expense_id",
+   "policy_id",
+   "old_key",
+   "created_at",
+   "updated_at"
+  ],
+  "money_budgets": [
+   "id",
+   "created_by",
+   "barn_id",
+   "animal_id",
+   "category_id",
+   "period",
+   "amount_cents",
+   "created_at",
+   "updated_at"
+  ],
+  "money_claims": [
+   "id",
+   "policy_id",
+   "created_by",
+   "happened_on",
+   "what",
+   "asked_cents",
+   "paid_cents",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
+  "money_clients": [
+   "id",
+   "barn_id",
+   "created_by",
+   "name",
+   "email",
+   "phone",
+   "address",
+   "notes",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_crew": [
+   "id",
+   "created_by",
+   "barn_id",
+   "user_id",
+   "name",
+   "worker_type",
+   "pay_by",
+   "rate_cents",
+   "phone",
+   "notes",
+   "form_on_file",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_goal_adds": [
+   "id",
+   "goal_id",
+   "created_by",
+   "amount_cents",
+   "added_on",
+   "created_at"
+  ],
+  "money_goals": [
+   "id",
+   "created_by",
+   "barn_id",
+   "animal_id",
+   "name",
+   "target_cents",
+   "by_on",
+   "done_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_locks": [
+   "id",
+   "created_by",
+   "barn_id",
+   "through_on",
+   "created_at",
+   "updated_at"
+  ],
+  "money_shares": [
+   "id",
+   "expense_id",
+   "animal_id",
+   "created_by",
+   "user_id",
+   "party_name",
+   "share_pct",
+   "amount_cents",
+   "status",
+   "settled_on",
+   "created_at",
+   "updated_at"
+  ],
+  "money_skips": [
+   "id",
+   "created_by",
+   "source_table",
+   "source_id",
+   "created_at"
+  ],
+  "money_viewers": [
+   "id",
+   "created_by",
+   "barn_id",
+   "viewer_id",
+   "role",
+   "label",
+   "code_hash",
+   "code_ends_at",
+   "accepted_at",
+   "ended_at",
+   "created_at"
+  ],
+  "money_work": [
+   "id",
+   "crew_id",
+   "created_by",
+   "worked_on",
+   "qty",
+   "rate_cents",
+   "amount_cents",
+   "what",
+   "time_entry_id",
+   "run_id",
+   "created_at"
   ],
   "mutes": [
    "muter",
@@ -5522,6 +5889,112 @@
    "created_at",
    "revoked_at"
   ],
+  "shop_codes": [
+   "id",
+   "shop_id",
+   "code",
+   "percent_off",
+   "cents_off",
+   "ends_at",
+   "uses_max",
+   "uses",
+   "off",
+   "created_at"
+  ],
+  "shop_order_lines": [
+   "id",
+   "order_id",
+   "product_id",
+   "variant_id",
+   "title",
+   "qty",
+   "taken",
+   "price_cents"
+  ],
+  "shop_orders": [
+   "id",
+   "shop_id",
+   "number",
+   "buyer_id",
+   "buyer_name",
+   "sold_by",
+   "kind",
+   "status",
+   "paid",
+   "pay_how",
+   "pickup",
+   "ship_to",
+   "carrier",
+   "tracking",
+   "note",
+   "items_cents",
+   "off_cents",
+   "ship_cents",
+   "total_cents",
+   "code_id",
+   "deal_id",
+   "offline_key",
+   "placed_at",
+   "sold_at",
+   "created_at",
+   "tax_cents",
+   "exempt_reason",
+   "deposit_cents",
+   "account_id",
+   "place_id",
+   "zone_id",
+   "deliver_on"
+  ],
+  "shop_products": [
+   "id",
+   "shop_id",
+   "title",
+   "body",
+   "category",
+   "photos",
+   "options_name",
+   "status",
+   "search",
+   "created_at",
+   "updated_at"
+  ],
+  "shop_reorders": [
+   "id",
+   "user_id",
+   "product_id",
+   "every_days",
+   "next_on",
+   "created_at"
+  ],
+  "shop_variants": [
+   "id",
+   "product_id",
+   "label",
+   "price_cents",
+   "stock",
+   "sku",
+   "place",
+   "gone",
+   "low_told_at"
+  ],
+  "shops": [
+   "id",
+   "owner_id",
+   "profile_id",
+   "name",
+   "about",
+   "logo_path",
+   "pickup_note",
+   "how_to_pay",
+   "returns_note",
+   "pickup",
+   "ships",
+   "ship_cents",
+   "free_ship_cents",
+   "open",
+   "next_no",
+   "created_at"
+  ],
   "show_day_plans": [
    "id",
    "owner_id",
@@ -5729,7 +6202,20 @@
    "owner_id",
    "horse_uuid",
    "status",
-   "created_at"
+   "created_at",
+   "barn_id",
+   "kind",
+   "company",
+   "policy_no",
+   "agent",
+   "claim_phone",
+   "covers_cents",
+   "deductible_cents",
+   "premium_cents",
+   "starts_on",
+   "ends_on",
+   "notes",
+   "updated_at"
   ],
   "stall_bookings": [
    "id",
@@ -5887,6 +6373,156 @@
    "runs",
    "what",
    "notes",
+   "created_at"
+  ],
+  "store_accounts": [
+   "id",
+   "shop_id",
+   "member_id",
+   "tied_to",
+   "client_id",
+   "name",
+   "email",
+   "phone",
+   "address",
+   "limit_cents",
+   "terms_days",
+   "exempt_reason",
+   "exempt_form",
+   "exempt_until",
+   "note",
+   "closed_at",
+   "statement_on",
+   "created_at"
+  ],
+  "store_barn_links": [
+   "id",
+   "item_id",
+   "user_id",
+   "variant_id",
+   "qty"
+  ],
+  "store_entries": [
+   "id",
+   "account_id",
+   "kind",
+   "cents",
+   "used_cents",
+   "order_id",
+   "invoice_id",
+   "paid_how",
+   "what",
+   "on_day",
+   "over_limit",
+   "voided",
+   "created_by",
+   "created_at"
+  ],
+  "store_items": [
+   "id",
+   "product_id",
+   "taxable",
+   "vendor",
+   "cost_cents",
+   "low_at"
+  ],
+  "store_members": [
+   "id",
+   "user_id",
+   "shop_id",
+   "shown",
+   "created_at"
+  ],
+  "store_place_stock": [
+   "id",
+   "place_id",
+   "variant_id",
+   "qty"
+  ],
+  "store_places": [
+   "id",
+   "shop_id",
+   "name",
+   "gone",
+   "created_at"
+  ],
+  "store_repeats": [
+   "id",
+   "user_id",
+   "shop_id",
+   "name",
+   "lines",
+   "every_days",
+   "next_on",
+   "auto",
+   "max_cents",
+   "zone_id",
+   "ship_to",
+   "on_account",
+   "paused",
+   "told_on",
+   "last_order_id",
+   "problem",
+   "created_at"
+  ],
+  "store_routes": [
+   "id",
+   "shop_id",
+   "on_day",
+   "created_at"
+  ],
+  "store_setup": [
+   "id",
+   "shop_id",
+   "tax_percent",
+   "terms_days",
+   "statement_day",
+   "receipt_note",
+   "told_on",
+   "created_at"
+  ],
+  "store_specials": [
+   "id",
+   "shop_id",
+   "account_id",
+   "buyer",
+   "phone",
+   "what",
+   "qty",
+   "price_cents",
+   "taxable",
+   "deposit_cents",
+   "deposit_how",
+   "deposit_back",
+   "vendor",
+   "due_on",
+   "note",
+   "status",
+   "order_id",
+   "created_by",
+   "created_at"
+  ],
+  "store_stops": [
+   "id",
+   "route_id",
+   "order_id",
+   "place",
+   "lat",
+   "lng",
+   "done_at",
+   "done_by",
+   "proof_path",
+   "note",
+   "missed"
+  ],
+  "store_zones": [
+   "id",
+   "shop_id",
+   "name",
+   "fee_cents",
+   "min_cents",
+   "days",
+   "gone",
    "created_at"
   ],
   "studio_channel_posts": [
@@ -6101,7 +6737,26 @@
    "released_by",
    "problem_at",
    "problem_by",
-   "problem_reason"
+   "problem_reason",
+   "done_at",
+   "cancelled_at",
+   "kind",
+   "offer_id",
+   "lot_id",
+   "deposit_cents",
+   "terms",
+   "deposit_at",
+   "sent_money_at",
+   "got_money_at",
+   "handed_at",
+   "got_item_at",
+   "cancelled_by",
+   "cancel_asked_at",
+   "cancel_asked_by",
+   "cancel_reason",
+   "staff_asked_at",
+   "refund_due_at",
+   "refund_reason"
   ],
   "training_logs": [
    "id",
@@ -6931,6 +7586,32 @@
     "type": "trigger"
    }
   ],
+  "ad_cleared": [
+   {
+    "args": [
+     "p_seller",
+     "p_ok"
+    ],
+    "required": [
+     "p_seller",
+     "p_ok"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ad_content": [
+   {
+    "args": [
+     "l"
+    ],
+    "required": [
+     "l"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "ad_photo_check_on": [
    {
     "args": [],
@@ -6996,6 +7677,14 @@
      "listing_id",
      "owner_id"
     ]
+   }
+  ],
+  "ad_up_days": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "add_business_days": [
@@ -10609,6 +11298,30 @@
     "type": "boolean"
    }
   ],
+  "can_see_shop": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "can_see_shop_order": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_see_upload": [
    {
     "args": [
@@ -10947,6 +11660,20 @@
      "assignees",
      "record_kind"
     ]
+   }
+  ],
+  "case_note_quiet": [
+   {
+    "args": [
+     "p_order",
+     "p_by"
+    ],
+    "required": [
+     "p_order",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "cash_account": [
@@ -12329,6 +13056,37 @@
     "type": "bigint"
    }
   ],
+  "deal_paper_sign": [
+   {
+    "args": [
+     "p_paper",
+     "p_name",
+     "p_words"
+    ],
+    "required": [
+     "p_paper",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "deal_paper_terms": [
+   {
+    "args": [
+     "p_paper",
+     "p_terms",
+     "p_liens"
+    ],
+    "required": [
+     "p_paper",
+     "p_terms",
+     "p_liens"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "directory_holder": [
    {
     "args": [],
@@ -12927,6 +13685,20 @@
     "required": [
      "p_place",
      "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "estimate_answer": [
+   {
+    "args": [
+     "p_invoice",
+     "p_yes"
+    ],
+    "required": [
+     "p_invoice",
+     "p_yes"
     ],
     "returns": "void",
     "type": "void"
@@ -14704,7 +15476,23 @@
     "type": "trigger"
    }
   ],
+  "guard_listing_minor": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_log_rider": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_lot_ad": [
    {
     "args": [],
     "required": [],
@@ -14753,6 +15541,30 @@
    }
   ],
   "guard_profile_fields": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_quiet_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_refund_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_sale_host": [
    {
     "args": [],
     "required": [],
@@ -14979,6 +15791,31 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "guardian_teen_market": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "title",
+     "link",
+     "sub",
+     "state",
+     "cents",
+     "who",
+     "wrote",
+     "note",
+     "answer"
+    ]
    }
   ],
   "guardian_update_child": [
@@ -15898,6 +16735,18 @@
     "type": "boolean"
    }
   ],
+  "in_market_deal": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ingest_tick": [
    {
     "args": [
@@ -15922,6 +16771,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "inquiry_quiet": [
+   {
+    "args": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "required": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "inventory_low": [
@@ -16145,6 +17008,88 @@
     "type": "text"
    }
   ],
+  "invoice_balance": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "invoice_by_link": [
+   {
+    "args": [
+     "p_code",
+     "p_visitor"
+    ],
+    "required": [
+     "p_code",
+     "p_visitor"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "invoice_card_paid": [
+   {
+    "args": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "required": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "invoice_copy": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "invoice_late_fee": [
+   {
+    "args": [
+     "p_invoice",
+     "p_cents"
+    ],
+    "required": [
+     "p_invoice",
+     "p_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_link_make": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "invoice_mark_paid": [
    {
     "args": [
@@ -16156,6 +17101,97 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "invoice_mine": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "row",
+    "type": "horsegpt.client_invoices"
+   }
+  ],
+  "invoice_paid_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "invoice_pay_add": [
+   {
+    "args": [
+     "p_invoice",
+     "p_amount_cents",
+     "p_paid_on",
+     "p_paid_how",
+     "p_note"
+    ],
+    "required": [
+     "p_invoice",
+     "p_amount_cents"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "invoice_pay_drop": [
+   {
+    "args": [
+     "p_payment"
+    ],
+    "required": [
+     "p_payment"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_pay_notes": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "note"
+    ]
+   }
+  ],
+  "invoice_remind": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "invoice_send": [
@@ -16276,6 +17312,18 @@
    }
   ],
   "is_minor_account": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_my_child": [
    {
     "args": [
      "p_user"
@@ -18465,6 +19513,32 @@
     "type": "uuid"
    }
   ],
+  "listing_first_reply": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "listing_groups_set": [
+   {
+    "args": [
+     "p_listing",
+     "p_groups"
+    ],
+    "required": [
+     "p_listing",
+     "p_groups"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "listing_has_chip": [
    {
     "args": [
@@ -18503,6 +19577,20 @@
     "type": "boolean"
    }
   ],
+  "listing_open_to": [
+   {
+    "args": [
+     "p_listing",
+     "p_user"
+    ],
+    "required": [
+     "p_listing",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "listing_owner_page_set": [
    {
     "args": [
@@ -18534,6 +19622,20 @@
     ]
    }
   ],
+  "listing_parent_answer": [
+   {
+    "args": [
+     "p_listing",
+     "p_yes"
+    ],
+    "required": [
+     "p_listing",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "listing_photo_visible": [
    {
     "args": [
@@ -18544,6 +19646,146 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "listing_private_save": [
+   {
+    "args": [
+     "p_listing",
+     "p"
+    ],
+    "required": [
+     "p_listing",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_question_answer": [
+   {
+    "args": [
+     "p_question",
+     "p_answer"
+    ],
+    "required": [
+     "p_question",
+     "p_answer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_question_ask": [
+   {
+    "args": [
+     "p_listing",
+     "p_body"
+    ],
+    "required": [
+     "p_listing",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "listing_question_drop": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_questions_list": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "answer",
+     "asked_name",
+     "mine",
+     "can_answer",
+     "can_drop",
+     "created_at"
+    ]
+   }
+  ],
+  "listing_report": [
+   {
+    "args": [
+     "p_listing",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_listing",
+     "p_reason",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_report_decide": [
+   {
+    "args": [
+     "p_listing",
+     "p_keep",
+     "p_reason"
+    ],
+    "required": [
+     "p_listing",
+     "p_keep",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_reports_open": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "listing_id",
+     "title",
+     "seller",
+     "hidden",
+     "reports",
+     "reasons",
+     "notes",
+     "first_at"
+    ]
+   }
+  ],
+  "listing_section": [
+   {
+    "args": [
+     "p_kind",
+     "p_details"
+    ],
+    "required": [
+     "p_kind",
+     "p_details"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "listing_shared_records": [
@@ -18563,6 +19805,20 @@
      "title",
      "on_date"
     ]
+   }
+  ],
+  "listing_touch": [
+   {
+    "args": [
+     "p_listing",
+     "p_what"
+    ],
+    "required": [
+     "p_listing",
+     "p_what"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "live_class_board": [
@@ -18608,6 +19864,18 @@
     "type": "trigger"
    }
   ],
+  "lot_ad_ok": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "luhn_ok": [
    {
     "args": [
@@ -18649,6 +19917,317 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "market_acts_for": [
+   {
+    "args": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "required": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_ad_fits": [
+   {
+    "args": [
+     "l",
+     "f",
+     "p_user"
+    ],
+    "required": [
+     "l",
+     "f",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_alerts_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_buy": [
+   {
+    "args": [
+     "p_listing",
+     "p_special",
+     "p_seen"
+    ],
+    "required": [
+     "p_listing",
+     "p_special"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_case_close": [
+   {
+    "args": [
+     "p_order",
+     "p_words"
+    ],
+    "required": [
+     "p_order",
+     "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_case_list": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "by_name",
+     "mine",
+     "staff",
+     "created_at"
+    ]
+   }
+  ],
+  "market_case_move": [
+   {
+    "args": [
+     "p_order",
+     "p_sorted"
+    ],
+    "required": [
+     "p_order",
+     "p_sorted"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_case_say": [
+   {
+    "args": [
+     "p_order",
+     "p_body",
+     "p_open"
+    ],
+    "required": [
+     "p_order",
+     "p_body",
+     "p_open"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_cancel": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_deal_open": [
+   {
+    "args": [
+     "p_listing",
+     "p_buyer",
+     "p_cents",
+     "p_kind",
+     "p_offer",
+     "p_lot",
+     "p_deposit",
+     "p_terms"
+    ],
+    "required": [
+     "p_listing",
+     "p_buyer",
+     "p_cents",
+     "p_kind",
+     "p_offer",
+     "p_lot",
+     "p_deposit",
+     "p_terms"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_deal_reopen": [
+   {
+    "args": [
+     "p_listing",
+     "p_status"
+    ],
+    "required": [
+     "p_listing",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_sold": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_deal_step": [
+   {
+    "args": [
+     "p_order",
+     "p_step"
+    ],
+    "required": [
+     "p_order",
+     "p_step"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_deals_list": [
+   {
+    "args": [
+     "p_order",
+     "p_cases"
+    ],
+    "required": [
+     "p_order",
+     "p_cases"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "listing_id",
+     "title",
+     "photo_path",
+     "horse_id",
+     "amount_cents",
+     "deposit_cents",
+     "terms",
+     "status",
+     "side",
+     "other_id",
+     "other_name",
+     "other_minor",
+     "created_at",
+     "deposit_at",
+     "sent_money_at",
+     "got_money_at",
+     "handed_at",
+     "got_item_at",
+     "done_at",
+     "cancelled_at",
+     "cancel_reason",
+     "cancel_asked_at",
+     "cancel_asked_mine",
+     "quiet",
+     "released_at",
+     "problem_at",
+     "problem_mine",
+     "problem_reason",
+     "staff_asked_at",
+     "refund_due_at",
+     "refund_reason",
+     "paper_id",
+     "paper_status",
+     "reviewed",
+     "handover"
+    ]
+   }
+  ],
+  "market_fee_bps": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "title",
+     "price_cents",
+     "price_mode",
+     "breed",
+     "sex",
+     "color",
+     "foal_year",
+     "city",
+     "state",
+     "photo_path",
+     "featured",
+     "saved",
+     "seller_label",
+     "created_at",
+     "category",
+     "was_cents",
+     "sold_at",
+     "has_video",
+     "shares_records",
+     "miles",
+     "total_count"
+    ]
+   }
+  ],
+  "market_hand_over": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "market_listing": [
@@ -18704,6 +20283,251 @@
     ]
    }
   ],
+  "market_may_buy": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "row",
+    "type": "horsegpt.listings"
+   }
+  ],
+  "market_miles": [
+   {
+    "args": [
+     "a_lat",
+     "a_lng",
+     "b_lat",
+     "b_lng"
+    ],
+    "required": [
+     "a_lat",
+     "a_lng",
+     "b_lat",
+     "b_lng"
+    ],
+    "returns": "value",
+    "type": "double precision"
+   }
+  ],
+  "market_minute_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_num": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "market_offer_answer": [
+   {
+    "args": [
+     "p_offer",
+     "p_answer",
+     "p_cents",
+     "p_note"
+    ],
+    "required": [
+     "p_offer",
+     "p_answer",
+     "p_cents",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_offer_make": [
+   {
+    "args": [
+     "p_listing",
+     "p_cents",
+     "p_note",
+     "p_deposit"
+    ],
+    "required": [
+     "p_listing",
+     "p_cents",
+     "p_note",
+     "p_deposit"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_offer_parent": [
+   {
+    "args": [
+     "p_offer",
+     "p_yes"
+    ],
+    "required": [
+     "p_offer",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_offer_tell": [
+   {
+    "args": [
+     "p_offer"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_offers_list": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "listing_id",
+     "title",
+     "photo_path",
+     "asking_cents",
+     "amount_cents",
+     "deposit_cents",
+     "note",
+     "status",
+     "mine",
+     "from_buyer",
+     "my_turn",
+     "other_label",
+     "expires_at",
+     "created_at",
+     "order_id"
+    ]
+   }
+  ],
+  "market_paper_fill": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "market_paper_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_paper_words": [
+   {
+    "args": [
+     "p_key",
+     "p"
+    ],
+    "required": [
+     "p_key",
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_parent_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "what",
+     "id",
+     "listing_id",
+     "title",
+     "cents",
+     "child",
+     "at"
+    ]
+   }
+  ],
+  "market_quiet": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_quiet_line": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_quiet_me": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_refund_done": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "market_search": [
    {
     "args": [
@@ -18745,12 +20569,126 @@
     ]
    }
   ],
+  "market_special_send": [
+   {
+    "args": [
+     "p_listing",
+     "p_cents"
+    ],
+    "required": [
+     "p_listing",
+     "p_cents"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "market_tell_parents": [
+   {
+    "args": [
+     "p_minor",
+     "p_title",
+     "p_link",
+     "p_ref",
+     "p_body"
+    ],
+    "required": [
+     "p_minor",
+     "p_title",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "market_tick": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "market_usual_price": [
+   {
+    "args": [
+     "p_kind",
+     "p_details",
+     "p_breed",
+     "p_sex",
+     "p_foal_year"
+    ],
+    "required": [
+     "p_kind",
+     "p_details",
+     "p_breed",
+     "p_sex",
+     "p_foal_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "low_cents",
+     "middle_cents",
+     "high_cents"
+    ]
+   }
+  ],
+  "market_visit_answer": [
+   {
+    "args": [
+     "p_visit",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_visit",
+     "p_answer",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_visit_ask": [
+   {
+    "args": [
+     "p_listing",
+     "p"
+    ],
+    "required": [
+     "p_listing",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "market_visits_list": [
+   {
+    "args": [
+     "p_kids"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "listing_id",
+     "title",
+     "kind",
+     "starts_at",
+     "ends_at",
+     "who",
+     "note",
+     "status",
+     "answer",
+     "mine",
+     "other_label",
+     "paper_id"
+    ]
    }
   ],
   "match_record_veto": [
@@ -19260,6 +21198,332 @@
     "type": "void"
    }
   ],
+  "money_all_lines": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ref_table",
+     "ref_id",
+     "on_day",
+     "direction",
+     "category_id",
+     "kind",
+     "animal_id",
+     "cents",
+     "business_cents"
+    ]
+   }
+  ],
+  "money_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_barn_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_bill_calendar": [
+   {
+    "args": [
+     "p_bill"
+    ],
+    "required": [
+     "p_bill"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_done": [
+   {
+    "args": [
+     "p_id",
+     "p_paid",
+     "p_paid_on",
+     "p_amount_cents",
+     "p_paid_how"
+    ],
+    "required": [
+     "p_id",
+     "p_paid"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "money_bill_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_reopen": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_can": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_write"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_category_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_category_room": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_close": [
+   {
+    "args": [
+     "p_barn",
+     "p_through"
+    ],
+    "required": [
+     "p_barn",
+     "p_through"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_crew_clock": [
+   {
+    "args": [
+     "p_crew",
+     "p_tz"
+    ],
+    "required": [
+     "p_crew"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "money_crew_cost_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_crew_pay": [
+   {
+    "args": [
+     "p_crew",
+     "p_through",
+     "p_paid_on",
+     "p_paid_how",
+     "p_flat_cents"
+    ],
+    "required": [
+     "p_crew",
+     "p_through"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "money_crew_unpay": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_estimate_never_late": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_found": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source_table",
+     "source_id",
+     "on_day",
+     "who",
+     "what",
+     "cents",
+     "animal_id",
+     "category_key"
+    ]
+   }
+  ],
+  "money_found_add": [
+   {
+    "args": [
+     "p_table",
+     "p_id",
+     "p_category"
+    ],
+    "required": [
+     "p_table",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_handover_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_horse_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_horse_names": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name"
+    ]
+   }
+  ],
+  "money_horse_ok": [
+   {
+    "args": [
+     "p_animal",
+     "p_barn"
+    ],
+    "required": [
+     "p_animal",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_invoice_line_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_invoice_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_keeper": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "money_lines": [
    {
     "args": [
@@ -19277,6 +21541,184 @@
      "amount_cents",
      "source"
     ]
+   },
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to",
+     "p_direction",
+     "p_category",
+     "p_animal",
+     "p_find",
+     "p_limit",
+     "p_skip"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ref_table",
+     "ref_id",
+     "on_day",
+     "direction",
+     "category_id",
+     "category",
+     "kind",
+     "who",
+     "notes",
+     "cents",
+     "business_pct",
+     "paid_how",
+     "parts",
+     "receipt_path",
+     "locked",
+     "source_table",
+     "total"
+    ]
+   }
+  ],
+  "money_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_locked": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_on"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_my_books": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner_id",
+     "barn_id",
+     "name",
+     "can_change",
+     "role",
+     "share_id",
+     "closed_through"
+    ]
+   }
+  ],
+  "money_next_due": [
+   {
+    "args": [
+     "p_due",
+     "p_repeats",
+     "p_day"
+    ],
+    "required": [
+     "p_due",
+     "p_repeats",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "money_notice_needs_person": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_on_team": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_paid_in_closed": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_payment_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_policy_calendar": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_policy_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_policy_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "money_report": [
@@ -19295,6 +21737,168 @@
      "kind",
      "expense_cents",
      "income_cents"
+    ]
+   }
+  ],
+  "money_share_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_status"
+    ],
+    "required": [
+     "p_id",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_share_out": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "money_share_runs": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_shares_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "expense_id",
+     "mine",
+     "other_id",
+     "other_name",
+     "animal_id",
+     "animal_name",
+     "kind",
+     "vendor",
+     "spent_on",
+     "bill_cents",
+     "share_pct",
+     "amount_cents",
+     "status",
+     "settled_on"
+    ]
+   }
+  ],
+  "money_split_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_totals": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "month",
+     "direction",
+     "category_id",
+     "category_key",
+     "category",
+     "tax_line",
+     "animal_id",
+     "cents",
+     "business_cents",
+     "n"
+    ]
+   }
+  ],
+  "money_viewer_accept": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_viewer_code": [
+   {
+    "args": [
+     "p_barn",
+     "p_role",
+     "p_label"
+    ],
+    "required": [
+     "p_barn",
+     "p_role",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "money_viewer_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "my_ad_numbers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "listing_id",
+     "saves",
+     "questions",
+     "offers",
+     "best_cents",
+     "waiting",
+     "can_top",
+     "still",
+     "parent_ok",
+     "held",
+     "taken"
     ]
    }
   ],
@@ -20074,6 +22678,14 @@
      "note",
      "updated_at"
     ]
+   }
+  ],
+  "note_price_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "note_set": [
@@ -21966,6 +24578,28 @@
     "type": "boolean"
    }
   ],
+  "record_market_payment": [
+   {
+    "args": [
+     "p_session",
+     "p_order",
+     "p_payer",
+     "p_cents",
+     "p_currency",
+     "p_intent"
+    ],
+    "required": [
+     "p_session",
+     "p_order",
+     "p_payer",
+     "p_cents",
+     "p_currency",
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -22210,6 +24844,18 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "refund_market_payment": [
+   {
+    "args": [
+     "p_intent"
+    ],
+    "required": [
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "refund_ticket_order": [
@@ -24132,6 +26778,384 @@
     ]
    }
   ],
+  "shop_add_lines": [
+   {
+    "args": [
+     "p_order",
+     "p_lines"
+    ],
+    "required": [
+     "p_order",
+     "p_lines"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_basket": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "code_id"
+    ]
+   }
+  ],
+  "shop_basket_sum": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p_code",
+     "p_ship"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "code_id"
+    ]
+   }
+  ],
+  "shop_booth_sale": [
+   {
+    "args": [
+     "p_shop",
+     "p_key",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_key",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_booth_undo": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_code_save": [
+   {
+    "args": [
+     "p_shop",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "shop_id",
+     "shop_name",
+     "title",
+     "category",
+     "photo_path",
+     "low_cents",
+     "high_cents",
+     "sold_out",
+     "ships",
+     "total"
+    ]
+   }
+  ],
+  "shop_follow_deal": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "shop_is_mine": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "shop_numbers": [
+   {
+    "args": [
+     "p_shop",
+     "p_days"
+    ],
+    "required": [
+     "p_shop",
+     "p_days"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "online_cents",
+     "booth_cents",
+     "orders",
+     "to_do",
+     "best"
+    ]
+   }
+  ],
+  "shop_order_move": [
+   {
+    "args": [
+     "p_order",
+     "p_to",
+     "p_carrier",
+     "p_tracking"
+    ],
+    "required": [
+     "p_order",
+     "p_to",
+     "p_carrier",
+     "p_tracking"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_order_parent": [
+   {
+    "args": [
+     "p_order",
+     "p_yes"
+    ],
+    "required": [
+     "p_order",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_order_place": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_order_place_for": [
+   {
+    "args": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_order_start": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_orders_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "number",
+     "shop_id",
+     "shop_name",
+     "kind",
+     "status",
+     "paid",
+     "pay_how",
+     "buyer",
+     "pickup",
+     "ship_to",
+     "carrier",
+     "tracking",
+     "note",
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "total_cents",
+     "deal_id",
+     "deal_problem",
+     "sold_at",
+     "lines"
+    ]
+   }
+  ],
+  "shop_product_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_product",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_product",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_put_back": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_reminders_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "shop_reorder_set": [
+   {
+    "args": [
+     "p_product",
+     "p_days"
+    ],
+    "required": [
+     "p_product",
+     "p_days"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_save": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shop_stock_set": [
+   {
+    "args": [
+     "p_variant",
+     "p_stock"
+    ],
+    "required": [
+     "p_variant",
+     "p_stock"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "shop_take_stock": [
+   {
+    "args": [
+     "p_order",
+     "p_strict"
+    ],
+    "required": [
+     "p_order",
+     "p_strict"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "show_day_steps": [
    {
     "args": [
@@ -24780,6 +27804,909 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "store_account_lines": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "cents",
+     "used_cents",
+     "what",
+     "on_day",
+     "paid_how",
+     "over_limit",
+     "voided",
+     "billed",
+     "items"
+    ]
+   }
+  ],
+  "store_account_mine": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "row",
+    "type": "horsegpt.store_accounts"
+   }
+  ],
+  "store_account_of": [
+   {
+    "args": [
+     "p_who",
+     "p_shop"
+    ],
+    "required": [
+     "p_who",
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_account_pay": [
+   {
+    "args": [
+     "p_account",
+     "p_kind",
+     "p_cents",
+     "p_how",
+     "p_what"
+    ],
+    "required": [
+     "p_account",
+     "p_kind",
+     "p_cents",
+     "p_how",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "store_account_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_account",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_account",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_accounts_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "member",
+     "phone",
+     "owed_cents",
+     "not_billed_cents",
+     "limit_cents",
+     "late",
+     "over",
+     "exempt",
+     "closed"
+    ]
+   }
+  ],
+  "store_apply": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_at_main": [
+   {
+    "args": [
+     "p_variant"
+    ],
+    "required": [
+     "p_variant"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_buyer_ok": [
+   {
+    "args": [
+     "p_who",
+     "p_shop"
+    ],
+    "required": [
+     "p_who",
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_can": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_charge": [
+   {
+    "args": [
+     "p_order",
+     "p_strict"
+    ],
+    "required": [
+     "p_order",
+     "p_strict"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_day": [
+   {
+    "args": [
+     "p_shop",
+     "p_day"
+    ],
+    "required": [
+     "p_shop",
+     "p_day"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "order_id",
+     "number",
+     "place",
+     "buyer",
+     "ship_to",
+     "lat",
+     "lng",
+     "items",
+     "order_note",
+     "status",
+     "on_account",
+     "paid",
+     "total_cents",
+     "done_at",
+     "proof_path",
+     "note",
+     "missed"
+    ]
+   }
+  ],
+  "store_day_go": [
+   {
+    "args": [
+     "p_shop",
+     "p_day"
+    ],
+    "required": [
+     "p_shop",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_entry_undo": [
+   {
+    "args": [
+     "p_entry"
+    ],
+    "required": [
+     "p_entry"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_exempt": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "store_item_save": [
+   {
+    "args": [
+     "p_product",
+     "p"
+    ],
+    "required": [
+     "p_product",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_link_save": [
+   {
+    "args": [
+     "p_item",
+     "p_variant",
+     "p_qty"
+    ],
+    "required": [
+     "p_item",
+     "p_variant",
+     "p_qty"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_members_list": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "account_id",
+     "since",
+     "total"
+    ]
+   }
+  ],
+  "store_money_must": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_must": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_my_account": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_my_owed": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "name",
+     "owed_cents",
+     "limit_cents",
+     "exempt",
+     "closed"
+    ]
+   }
+  ],
+  "store_my_specials": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "what",
+     "qty",
+     "status",
+     "due_on",
+     "price_cents",
+     "deposit_cents"
+    ]
+   }
+  ],
+  "store_numbers": [
+   {
+    "args": [
+     "p_shop",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_shop",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "taken_cents",
+     "account_cents",
+     "tax_cents",
+     "taxfree_cents",
+     "owed_cents",
+     "reasons"
+    ]
+   }
+  ],
+  "store_order_cancel": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_order_done": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_order_ended": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "store_owed": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "store_pick": [
+   {
+    "args": [
+     "p_shop",
+     "p_shown"
+    ],
+    "required": [
+     "p_shop",
+     "p_shown"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_place_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_place",
+     "p_name",
+     "p_gone"
+    ],
+    "required": [
+     "p_shop",
+     "p_place",
+     "p_name",
+     "p_gone"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_place_take": [
+   {
+    "args": [
+     "p_order",
+     "p_back"
+    ],
+    "required": [
+     "p_order",
+     "p_back"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_proof_visible": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "store_quote": [
+   {
+    "args": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "tax_cents",
+     "total_cents",
+     "code_id",
+     "exempt_reason"
+    ]
+   }
+  ],
+  "store_quote_for": [
+   {
+    "args": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "required": [
+     "p_who",
+     "p_shop",
+     "p_lines",
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "items_cents",
+     "off_cents",
+     "ship_cents",
+     "tax_cents",
+     "total_cents",
+     "code_id",
+     "exempt_reason"
+    ]
+   }
+  ],
+  "store_repeat_drop": [
+   {
+    "args": [
+     "p_repeat"
+    ],
+    "required": [
+     "p_repeat"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_repeat_price": [
+   {
+    "args": [
+     "p_repeat"
+    ],
+    "required": [
+     "p_repeat"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_repeat_save": [
+   {
+    "args": [
+     "p_repeat",
+     "p"
+    ],
+    "required": [
+     "p_repeat",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_repeat_send": [
+   {
+    "args": [
+     "p_repeat",
+     "p_seen"
+    ],
+    "required": [
+     "p_repeat",
+     "p_seen"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_repeat_sent": [
+   {
+    "args": [
+     "p_repeat",
+     "p_order"
+    ],
+    "required": [
+     "p_repeat",
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_setup_save": [
+   {
+    "args": [
+     "p_shop",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_size_lock": [
+   {
+    "args": [
+     "p_variant",
+     "p_place"
+    ],
+    "required": [
+     "p_variant",
+     "p_place"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_special_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_special",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_special",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_special_step": [
+   {
+    "args": [
+     "p_special",
+     "p_to",
+     "p"
+    ],
+    "required": [
+     "p_special",
+     "p_to",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_statement_make": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_statements": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "number",
+     "status",
+     "issued_on",
+     "due_on",
+     "total_cents",
+     "owed_cents",
+     "lines"
+    ]
+   }
+  ],
+  "store_stock_count": [
+   {
+    "args": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_stock_in": [
+   {
+    "args": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_place",
+     "p_qty"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_stock_move": [
+   {
+    "args": [
+     "p_variant",
+     "p_from",
+     "p_to",
+     "p_qty"
+    ],
+    "required": [
+     "p_variant",
+     "p_from",
+     "p_to",
+     "p_qty"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_add": [
+   {
+    "args": [
+     "p_shop",
+     "p_day",
+     "p_order",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_shop",
+     "p_day",
+     "p_order",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "store_stop_done": [
+   {
+    "args": [
+     "p_stop",
+     "p_proof",
+     "p_note"
+    ],
+    "required": [
+     "p_stop",
+     "p_proof",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_mine": [
+   {
+    "args": [
+     "p_stop"
+    ],
+    "required": [
+     "p_stop"
+    ],
+    "returns": "row",
+    "type": "horsegpt.store_stops"
+   }
+  ],
+  "store_stop_missed": [
+   {
+    "args": [
+     "p_stop",
+     "p_why"
+    ],
+    "required": [
+     "p_stop",
+     "p_why"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_stop_shift": [
+   {
+    "args": [
+     "p_stop",
+     "p_by"
+    ],
+    "required": [
+     "p_stop",
+     "p_by"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "store_tax": [
+   {
+    "args": [
+     "p_shop",
+     "p_items",
+     "p_taxed",
+     "p_off"
+    ],
+    "required": [
+     "p_shop",
+     "p_items",
+     "p_taxed",
+     "p_off"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "store_to_deliver": [
+   {
+    "args": [
+     "p_shop"
+    ],
+    "required": [
+     "p_shop"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "order_id",
+     "number",
+     "buyer",
+     "ship_to",
+     "deliver_on",
+     "zone",
+     "items",
+     "note"
+    ]
+   }
+  ],
+  "store_zone_save": [
+   {
+    "args": [
+     "p_shop",
+     "p_zone",
+     "p"
+    ],
+    "required": [
+     "p_shop",
+     "p_zone",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "story_cards": [
@@ -26297,6 +30224,20 @@
     "type": "void"
    }
   ],
+  "tradingpost_refund": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "tradingpost_release": [
    {
     "args": [
@@ -26752,6 +30693,76 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "want_answer": [
+   {
+    "args": [
+     "p_want",
+     "p_listing",
+     "p_body"
+    ],
+    "required": [
+     "p_want",
+     "p_listing",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "want_close": [
+   {
+    "args": [
+     "p_id",
+     "p_found"
+    ],
+    "required": [
+     "p_id",
+     "p_found"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "want_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "wants_find": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "body",
+     "filters",
+     "state",
+     "status",
+     "mine",
+     "by_label",
+     "created_at",
+     "closes_at",
+     "my_ads",
+     "ads"
+    ]
    }
   ],
   "watch_history_clear": [
