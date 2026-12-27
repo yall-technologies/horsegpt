@@ -184,8 +184,8 @@ test("follow the show live: up now, results, order of go, follow a rider", async
   await live.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(page).toHaveURL(/follow=Lee/);
   await expect(page.locator("#live li.bg-gold-soft").first()).toContainText("Lee QuickRED ROCKETFollowing");
-  await page.getByRole("button", { name: "Follow this show" }).click();
-  await expect(page.getByRole("button", { name: "Following this show" })).toBeVisible();
+  await page.getByRole("button", { name: "Follow this show", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Following this show", exact: true })).toBeVisible();
   const [watch] = await sql<{ n: string }>("select count(*) n from horsegpt.watches where owner_id = $1 and target_kind = 'event'", [w.memberId]);
   expect(watch.n).toBe("1");
 });
