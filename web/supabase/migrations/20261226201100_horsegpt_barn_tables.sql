@@ -723,24 +723,27 @@ create policy pinned_farms_remove on horsegpt.pinned_farms for delete to authent
 grant insert, delete on horsegpt.pinned_farms to authenticated;
 
 -- One check for every table above: the area, location, tool, stock item, horse and person a row names must belong to the same barn.
+-- An update is checked for what it changes. When an account, a page or a horse is taken away, the database empties a column on lines whose area, tool or group is gone
+-- already, in an order nobody picks; checking the whole line again stopped the removal. A new line, or one that moves, is checked in full.
 create or replace function horsegpt.check_barn_parts() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare r jsonb := to_jsonb(new); v_barn uuid := (r ->> 'barn_id')::uuid; k text;
+declare r jsonb := to_jsonb(new); was jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end; v_barn uuid := (r ->> 'barn_id')::uuid; v_all boolean; k text;
 begin
-  if tg_op = 'UPDATE' and v_barn is distinct from (to_jsonb(old) ->> 'barn_id')::uuid and coalesce(current_setting('horsegpt.barn_split', true), '') <> 'on' then
+  v_all := tg_op = 'INSERT' or v_barn is distinct from (was ->> 'barn_id')::uuid;
+  if tg_op = 'UPDATE' and v_all and coalesce(current_setting('horsegpt.barn_split', true), '') <> 'on' then
     raise exception 'HG_BARN: a record stays at its barn' using errcode = '22023';
   end if;
-  if r ->> 'site_id' is not null and not exists (select 1 from horsegpt.barn_sites s where s.id = (r ->> 'site_id')::uuid and s.barn_id is not distinct from v_barn) then
+  if r ->> 'site_id' is not null and (v_all or r ->> 'site_id' is distinct from was ->> 'site_id') and not exists (select 1 from horsegpt.barn_sites s where s.id = (r ->> 'site_id')::uuid and s.barn_id is not distinct from v_barn) then
     raise exception 'HG_SITE: that location is not at this barn' using errcode = '22023';
   end if;
-  if r ->> 'place_id' is not null and not exists (select 1 from horsegpt.barn_places p where p.id = (r ->> 'place_id')::uuid and p.barn_id is not distinct from v_barn) then
+  if r ->> 'place_id' is not null and (v_all or r ->> 'place_id' is distinct from was ->> 'place_id') and not exists (select 1 from horsegpt.barn_places p where p.id = (r ->> 'place_id')::uuid and p.barn_id is not distinct from v_barn) then
     raise exception 'HG_PLACE: that place is not at this barn' using errcode = '22023';
   end if;
-  if r ->> 'equipment_id' is not null and not exists (select 1 from horsegpt.equipment e where e.id = (r ->> 'equipment_id')::uuid and e.barn_id is not distinct from v_barn) then
+  if r ->> 'equipment_id' is not null and (v_all or r ->> 'equipment_id' is distinct from was ->> 'equipment_id') and not exists (select 1 from horsegpt.equipment e where e.id = (r ->> 'equipment_id')::uuid and e.barn_id is not distinct from v_barn) then
     raise exception 'HG_TOOL: that equipment is not at this barn' using errcode = '22023';
   end if;
   foreach k in array array['stock_item_id', 'item_id'] loop
-    if r ->> k is not null and not exists (select 1 from horsegpt.inventory_items i where i.id = (r ->> k)::uuid and i.barn_id is not distinct from v_barn) then
+    if r ->> k is not null and (v_all or r ->> k is distinct from was ->> k) and not exists (select 1 from horsegpt.inventory_items i where i.id = (r ->> k)::uuid and i.barn_id is not distinct from v_barn) then
       raise exception 'HG_STOCK: that item is not in this barn''s stock' using errcode = '22023';
     end if;
   end loop;
@@ -763,6 +766,9 @@ create or replace function horsegpt.check_barn_parent() returns trigger
 language plpgsql security definer set search_path to '' as $$
 declare v_barn uuid;
 begin
+  if tg_op = 'UPDATE' and new.barn_id is not distinct from old.barn_id
+     and coalesce(to_jsonb(new) -> 'job_id', to_jsonb(new) -> 'group_id', to_jsonb(new) -> 'order_id', to_jsonb(new) -> 'event_id')
+       = coalesce(to_jsonb(old) -> 'job_id', to_jsonb(old) -> 'group_id', to_jsonb(old) -> 'order_id', to_jsonb(old) -> 'event_id') then return new; end if;
   if tg_table_name = 'barn_job_ticks' then select j.barn_id into v_barn from horsegpt.barn_horse_jobs j where j.id = new.job_id;
   elsif tg_table_name = 'turnout_ticks' then select g.barn_id into v_barn from horsegpt.turnout_groups g where g.id = new.group_id;
   elsif tg_table_name = 'stock_order_lines' then select s.barn_id into v_barn from horsegpt.stock_orders s where s.id = new.order_id;

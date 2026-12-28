@@ -4,6 +4,7 @@
 --    and so do entries made elsewhere and changes of horse asked of an office (places 47 and 48). All come back if it is taken apart.
 -- 2) A copy with a barn charge, or waiting for a place in a class, stays as it is.
 -- 3) "Download my data" holds what each of the five keeps about a member. The lists themselves are in the apps' own files.
+-- 4) At the end, one older rule: "who made this" may be emptied by the database itself when that person's account is taken away (keep_created_by).
 -- The rest of each function is unchanged. The next app that rewrites one starts from this file, at place 49. Additive; changes no saved row.
 -- Undo: web/supabase/undo/UNDO_20261226209000_horsegpt_group4_joined.sql
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
@@ -276,3 +277,13 @@ begin
   -- What Race picks keeps about the member.
   || horsegpt.racing_my_data();
 end $function$;
+
+-- Who made a record can't be changed by anybody. But when that person's account is taken away, the database itself empties the column, and this rule put the name of
+-- the gone account straight back, which stopped the removal. The database's own follow-up (never a member's change, which comes in at depth 1) may empty it now.
+create or replace function horsegpt.keep_created_by() returns trigger
+language plpgsql set search_path to '' as $$
+begin
+  if new.created_by is not null or pg_trigger_depth() < 2 then new.created_by := old.created_by; end if;
+  new.created_at := old.created_at;
+  return new;
+end $$;

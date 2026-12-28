@@ -47,7 +47,8 @@ await check("Download my data: the barn's owner gets the barn's records, with na
   const job = await add(w.O, "barn_horse_jobs", { barn_id: w.barn, animal_id: w.dash, duty_key: "ride", user_id: w.S.id });
   await add(w.S, "barn_job_ticks", { barn_id: w.barn, job_id: job, on_date: "2026-12-26" });
   await add(w.O, "barn_charges", { barn_id: w.barn, client_user_id: w.C.id, animal_id: w.rio, description: "Extra hay", cents: 500 });
-  const x = await mine(w.O), text = JSON.stringify(x);
+  // Row ids and the fractions of a second go first: four digits of a code can turn up in one of them by chance.
+  const x = await mine(w.O), text = JSON.stringify(x).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "id").replace(/(:\d\d)\.\d+/g, "$1");
   eq([x.barn_locations.length, x.barn_map_pins.length, x.barn_repairs.length, x.barn_stock_orders[0].lines.length, x.barn_horse_jobs[0].ticks.length, x.barn_charges[0].cents, x.barn_screens[0].name],
     [2, 1, 1, 1, 1, 500, "Aisle"], "what is in it");
   ok(x.barn_repairs[0].given_to && !("user_id" in x.barn_repairs[0]), "a person shows by name");

@@ -10,6 +10,8 @@ const FIRST = "20261226160000", at = (dir) => new URL(`../${dir}/`, import.meta.
 const files = readdirSync(at("migrations")).filter((f) => f.endsWith(".sql") && f.slice(0, 14) >= FIRST).sort();
 const run = async (dir, name) => {
   await asOwner();
+  // The live tool runs a file with nobody signed in; asOwner() alone leaves the last member's name on the connection.
+  await db.query("select set_config('request.jwt.claims', '', true)");
   await db.query("set constraints all immediate");
   await db.query(readFileSync(new URL(name, at(dir)), "utf8").replace(/^\s*(begin|commit);\s*$/gim, "")).catch((e) => { throw new Error(`${name}: ${e.message}`); });
 };

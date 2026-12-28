@@ -1,4 +1,4 @@
--- Undo for 20261226209000_horsegpt_group4_joined.sql: the four functions as they were before Today, Barn Manager, Events, the Producer Office and Racing.
+-- Undo for 20261226209000_horsegpt_group4_joined.sql: the five functions as they were before Today, Barn Manager, Events, the Producer Office and Racing.
 -- Run it before the undo files of the five apps. No saved row changes.
 begin;
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
@@ -237,5 +237,15 @@ begin
         'notes', (select jsonb_agg(to_jsonb(n) - 'share_id') from horsegpt.health_share_notes n where n.share_id = x.id))) from horsegpt.health_shares x where x.maker_id = v_me), '[]'),
     'health_asks', coalesce((select jsonb_agg(to_jsonb(x) - 'asker_id' - 'decided_by' || jsonb_build_object('asked_by', horsegpt.display_name(x.asker_id))) from horsegpt.health_asks x where x.asker_id = v_me or exists (select 1 from horsegpt.animals an where an.id = x.animal_id and an.owner_id = v_me)), '[]'),
     'health_watches', coalesce((select jsonb_agg(to_jsonb(x) - 'created_by') from horsegpt.health_watches x where x.created_by = v_me or exists (select 1 from horsegpt.animals an where an.id = x.animal_id and an.owner_id = v_me)), '[]'));
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.keep_created_by()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.created_by := old.created_by;
+  new.created_at := old.created_at;
+  return new;
 end $function$;
 commit;
