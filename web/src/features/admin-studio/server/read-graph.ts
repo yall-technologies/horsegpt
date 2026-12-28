@@ -1,6 +1,7 @@
 import "server-only";
 import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
+import type { JobWatchRow } from "../domain/job-words";
 
 const PAGE = 50;
 const FIELD_LIMIT = 500;
@@ -16,6 +17,14 @@ export async function listDlq() {
   return loadRows<{ dlq_uuid: string; dedupe_key: string; error: string | null; status: string }>(
     sb.from("event_dlq").select("dlq_uuid, dedupe_key, error, status").eq("status", "open").limit(PAGE),
   );
+}
+
+export async function listJobs() {
+  const sb = await supabaseServer();
+  const read = await loadRows<JobWatchRow>(
+    sb.from("job_watch").select("id, job_name, label, state, waiting_since, checked_at").order("job_name").limit(FIELD_LIMIT),
+  );
+  return { ...read, readAt: Date.now() };
 }
 
 export async function listFieldDefinitions() {

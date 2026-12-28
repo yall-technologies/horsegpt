@@ -14,6 +14,7 @@ import {
   studioPathForHost,
   verticalPackForHost,
 } from "@core/hosts";
+import { schedulerCall } from "@core/jobs/schedule";
 import { movedTo } from "@core/config/moved-screens";
 import { NO_SEARCH, isSearchPage } from "@core/config/search-pages";
 import { readLiveFlag } from "@core/policy/live-flag";
@@ -26,12 +27,15 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 // API addresses that stay open without a member session. Each one checks its own secret, signature or token.
-const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/reminders$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
+// Every address in web/vercel.json must be here too (tests/unit/scheduled-routes.test.mjs).
+const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/(reminders|rulebook|papers|jobs)$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
-  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
+  // The scheduler may call on the build's own address. Its key lets it through; nobody else gets in there.
+  const scheduler = schedulerCall(request.nextUrl.pathname, request.headers.get("authorization"));
+  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host) && !scheduler) return new NextResponse("Not found", { status: 404 });
   const pack = verticalPackForHost(host);
   const path = pathForHost(host, request.nextUrl.pathname);
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);

@@ -1,0 +1,12 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/timed-jobs-live
+roadmap_item: S-1-01-09
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/139 No process changes here. This playbook applies because the dead ends ceiling goes down by one and proof files are added"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in the gate shows 0 problems"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "bab5bc7a17265362aa1f585eafbdf1e6802567a0"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSEQkmgudjXrVwfhAjVtnopZ", "by": "session_016NssW8bN9PMZkPSkoPR3pc", "verdict": "VERIFIED for commit bab5bc7a17265362aa1f585eafbdf1e6802567a0", "signs": ["scripts/backup_restore_test.py", "web/supabase/test/rls_my_data_export.mjs", "web/tests/unit/api-guard.test.mjs", "web/tests/unit/today-reminders.test.mjs", "web/supabase/migrations/20261225139910_horsegpt_site_jobs.sql"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSLpLKyrsmGe8BmegaAvZ5bw", "commit": "bab5bc7a17265362aa1f585eafbdf1e6802567a0"}]}
