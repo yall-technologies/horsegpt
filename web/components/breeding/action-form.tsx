@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useRef, useState, type ReactNode } from "react";
-import type { BreedingResult } from "@/app/(app)/breeding/actions";
+import type { BreedingResult } from "@/app/(app)/breeding/actions-shared";
 import { Button } from "@core/ui/button";
 import { Chip } from "@core/ui/chip";
 import { FormNote } from "@/components/care/fields";

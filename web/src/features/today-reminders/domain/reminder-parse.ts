@@ -32,14 +32,16 @@ export function parseDismiss(id: string): ParseOk<{ id: string }> | ParseFail {
   return { ok: true, value: { id: v } };
 }
 
-export function parseSetReminder(input: { event: string; when: string; channel: string }, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ event: string; minutes: number[]; channel: "app" | "email" }> | ParseFail {
+export function parseSetReminder(input: { event: string; when: string; channel: string }, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ event: string; minutes: number[]; channel: "app" | "email"; channels: ("app" | "email")[] }> | ParseFail {
   const event = clip(input.event, ID_MAX);
   if (!isUuid(event)) return { ok: false, message: "Pick a date to be reminded about." };
   const when = clip(input.when, WHEN_MAX);
   // "none" stops every reminder set for this date.
   const minutes = when === "none" ? [] : reminderLeadMinutes(when, rules);
   if (!minutes || (minutes.length === 0 && when !== "none")) return { ok: false, message: "Pick when to remind you." };
-  return { ok: true, value: { event, minutes, channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" } };
+  const by = clip(input.channel, CHANNEL_MAX);
+  const channel = by === "email" ? "email" : "app";
+  return { ok: true, value: { event, minutes, channel, channels: by === "both" ? ["app", "email"] : [channel] } };
 }
 
 export function parseMarkDone(input: {
@@ -79,24 +81,5 @@ export function parseSnooze(input: {
       category, eventId: eventId || null, horseId: horseId || null, occursAt: clip(input.occurs, ID_MAX) || null, startsAt: clip(input.starts, ID_MAX) || null,
       title: clip(input.title, TITLE_MAX) || "Care item", toYmd: snoozeTo(input.today, n, rules.snoozeMaxDays), allDay: input.allDay,
     },
-  };
-}
-
-export function parseOwnReminder(input: {
-  title: string; date: string; time: string; about: string; notes: string; when: string; channel: string; today: string;
-}, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ title: string; date: string; time: string; horseId: string | null; notes: string | null; minutes: number[]; channel: "app" | "email" }> | ParseFail {
-  const title = clip(input.title, TITLE_MAX);
-  if (!title) return { ok: false, message: "Type what to remind you about." };
-  const date = clip(input.date, DATE_MAX);
-  if (!isYmd(date) || date < input.today) return { ok: false, message: "Pick today or a day coming up." };
-  const time = clip(input.time, TIME_MAX);
-  if (time && !TIME.test(time)) return { ok: false, message: "That time doesn't look right." };
-  const about = clip(input.about, ID_MAX);
-  const horseId = about && about !== "me" ? about : null;
-  if (horseId && !isUuid(horseId)) return { ok: false, message: "Pick who the reminder is for." };
-  const minutes = reminderLeadMinutes(clip(input.when, WHEN_MAX), rules) ?? [];
-  return {
-    ok: true,
-    value: { title, date, time, horseId, notes: clip(input.notes, NOTES_MAX) || null, minutes: time ? minutes : minutes.filter((m) => m >= rules.reminderDayMinutes), channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" },
   };
 }

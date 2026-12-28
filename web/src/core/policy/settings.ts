@@ -6,6 +6,7 @@ import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
 import { SOCIAL_SETTINGS } from "./settings-social";
+import { TODAY_SETTINGS } from "./settings-today";
 import type { PolicySpec } from "./types";
 
 const S = "system_settings" as const;
@@ -18,6 +19,7 @@ export const SETTINGS = {
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,
   ...SOCIAL_SETTINGS,
+  ...TODAY_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
@@ -130,31 +132,10 @@ export const SETTINGS = {
   rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_bare_numbers: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_line_law: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
-  daysheet_due_week_days: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 31 },
-  daysheet_reminder_hour_min: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 1440 },
-  daysheet_reminder_day_min: { table: S, kind: "integer", owner: "today-reminders", min: 60, max: 10080 },
-  daysheet_reminder_week_min: { table: S, kind: "integer", owner: "today-reminders", min: 1440, max: 43200 },
-  daysheet_horses_shown: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 50 },
-  daysheet_due_horizon_days: { table: S, kind: "integer", owner: "today-reminders", min: 7, max: 365 },
-  daysheet_calendar_ahead_days: { table: S, kind: "integer", owner: "today-reminders", min: 7, max: 90 },
-  daysheet_upcoming_limit: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
-  member_emails: { table: S, kind: "text", owner: "today-reminders", maxLength: 3 },
-  notice_emails_start_on: { table: S, kind: "text", owner: "today-reminders", maxLength: 200 },
-  notice_email_wait_minutes: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 1440 },
-  email_give_up_hours: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 168 },
   upload_reader_wait_minutes: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1440 },
   upload_reader_give_up_hours: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 720 },
   job_late_minutes: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 1440 },
   job_tell_again_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
-  daysheet_cron_batch: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 500 },
-  daysheet_snooze_max_days: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 90 },
-  daysheet_farrier_weeks: { table: S, kind: "integer", owner: "today-reminders", min: 4, max: 16 },
-  daysheet_farrier_soft_weeks: { table: S, kind: "integer", owner: "today-reminders", min: 2, max: 12 },
-  daysheet_month_cell_cap: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 8 },
-  daysheet_today_horizon_days: { table: S, kind: "integer", owner: "today-reminders", min: 7, max: 90 },
-  daysheet_reminder_pick_limit: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
-  daysheet_due_list_cap: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
-  daysheet_coggins_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 24 },
   ai_monthly_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   ai_default_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   paper_line_sure_percent: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 100 },
@@ -176,7 +157,6 @@ export const SETTINGS = {
   fallback_model_tools: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
   fallback_model_deep: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
   fallback_model_vision: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
-  due_farrier_weeks: { table: S, kind: "integer", owner: "today-reminders", min: 2, max: 16 },
   health_ai_warn_pct: { table: S, kind: "integer", owner: "admin-support", min: 50, max: 99 },
   health_ai_crit_pct: { table: S, kind: "integer", owner: "admin-support", min: 80, max: 100 },
   match_score_cutoff: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
@@ -217,7 +197,6 @@ export const SETTINGS = {
   booking_requests_per_day: { table: S, kind: "integer", owner: "stablebook", min: 1, max: 1000 },
   business_enquiries_per_day: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 1000 },
   business_links_per_day: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 5000 },
-  calendar_feeds_max: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 200 },
   care_invites_per_day: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 1000 },
   private_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
   chat_documents_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },

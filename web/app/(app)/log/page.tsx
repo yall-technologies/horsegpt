@@ -22,7 +22,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       <div className="grid max-w-2xl gap-4">
         <QuickLogBox key={q} horseId={horse} defaultValue={q} autoFocus={!q} />
         {parsed && (parsed.result.ok ? (
-          <ConfirmCard key={q} q={q} horseId={horse} card={cardFor(parsed.result.draft, parsed.ctx.today)} notes={parsed.result.notes} />
+          <ConfirmCard key={`card:${q}`} q={q} horseId={horse} card={cardFor(parsed.result.draft, parsed.ctx.today)} notes={parsed.result.notes} />
         ) : (
           <section aria-label="Not understood" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
             <p role="alert" className="font-semibold">{parsed.result.message}</p>

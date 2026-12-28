@@ -9,7 +9,7 @@ test("VetVault's old address opens Horse Health, where the same records are show
   await expect(page).toHaveURL(/\/health$/);
   await checkA11y(page, "health");
 
-  await page.getByRole("main").getByRole("link", { name: SEED_MEMBER.barnName }).first().click();
+  await page.getByRole("region", { name: "Your horses" }).getByRole("link", { name: SEED_MEMBER.barnName }).first().click();
   await expect(page).toHaveURL(/\/care\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("listitem").filter({ hasText: SEED_MEMBER.careTitle }).first()).toBeVisible();
   const horse = new URL(page.url()).pathname;

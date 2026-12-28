@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STORE } from "../../src/features/catalog.ts";
-import { parseDismiss, parseSetReminder, parseMarkDone, parseSnooze, parseOwnReminder } from "../../src/features/today-reminders/domain/reminder-parse.ts";
+import { parseDismiss, parseSetReminder, parseMarkDone, parseSnooze } from "../../src/features/today-reminders/domain/reminder-parse.ts";
 import { splitTodayItems } from "../../src/features/today-reminders/domain/today-split.ts";
 import { parseCalendarView, parseCalendarDay, parseHorseFilter, calendarRange, calendarStep, calendarQuery } from "../../src/features/today-reminders/domain/calendar-params.ts";
 import { reminderLeadMinutes, mergeDaysheetRules } from "../../src/features/today-reminders/config/daysheet-defaults.ts";
@@ -52,7 +52,7 @@ test("reminder lead times follow defaults and overrides", () => {
   assert.deepEqual(reminderLeadMinutes("hour", rules), [30]);
 });
 
-test("reminder actions reject bad ids and accept a complete own reminder", () => {
+test("reminder actions reject bad ids and accept complete ones", () => {
   assert.equal(parseDismiss("nope").ok, false);
   assert.equal(parseSetReminder({ event: "not-a-uuid", when: "day", channel: "app" }).ok, false);
   assert.equal(parseSetReminder({ event: "11111111-1111-1111-1111-111111111111", when: "later", channel: "app" }).ok, false);
@@ -68,13 +68,6 @@ test("reminder actions reject bad ids and accept a complete own reminder", () =>
   const snooze = parseSnooze({ category: "dental", event: "", horse: "", occurs: "", starts: "", days: "3", title: "Float", allDay: true, today: "2026-12-16" });
   assert.equal(snooze.ok, true);
   if (snooze.ok) assert.equal(snooze.value.toYmd, "2026-12-19");
-  assert.equal(parseOwnReminder({ title: "", date: "2026-12-16", time: "", about: "me", notes: "", when: "day", channel: "app", today: "2026-12-16" }).ok, false);
-  const own = parseOwnReminder({ title: "Call the vet", date: "2026-12-18", time: "09:30", about: "me", notes: "", when: "hour", channel: "app", today: "2026-12-16" });
-  assert.equal(own.ok, true);
-  if (own.ok) { assert.equal(own.value.horseId, null); assert.deepEqual(own.value.minutes, [60]); }
-  const allDayHour = parseOwnReminder({ title: "Pack", date: "2026-12-18", time: "", about: "me", notes: "", when: "hour", channel: "app", today: "2026-12-16" });
-  assert.equal(allDayHour.ok, true);
-  if (allDayHour.ok) assert.deepEqual(allDayHour.value.minutes, []);
 });
 
 test("Today splits personal reminders from barn overdue, today and this week", () => {

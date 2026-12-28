@@ -3,7 +3,7 @@ import { KeyboardFit } from "@core/ui/keyboard-fit";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import "./globals.css";
-import { OfflineBanner } from "@features/app-shell";
+import { OfflineBanner, PHONE_BANNER_SCRIPT } from "@features/app-shell";
 import { ServiceWorkerRegister } from "@features/app-shell";
 import { Analytics } from "@features/admin-support";
 import { TrackClicks } from "@features/admin-support";
@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-look={look} className={inter.variable} suppressHydrationWarning>
       <head>
-        <script nonce={head.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+        <script nonce={head.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `${PREFS_SCRIPT};${PHONE_BANNER_SCRIPT}` }} />
       </head>
       <body className="min-h-dvh">
         <LangProvider lang={lang}>

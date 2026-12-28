@@ -1524,7 +1524,8 @@
    "marked_due_at",
    "sent_at",
    "error",
-   "created_at"
+   "created_at",
+   "rings"
   ],
   "care_record_history": [
    "id",
@@ -1985,6 +1986,19 @@
    "created_at",
    "updated_at"
   ],
+  "day_summaries": [
+   "id",
+   "user_id",
+   "day",
+   "lang",
+   "lines",
+   "tries",
+   "started_at",
+   "made_at",
+   "failed_at",
+   "created_at",
+   "updated_at"
+  ],
   "daysheet_action_cards": [
    "id",
    "owner_id",
@@ -2173,7 +2187,9 @@
    "user_id",
    "minutes_before",
    "channel",
-   "created_at"
+   "created_at",
+   "until_done",
+   "usual"
   ],
   "event_rsvps": [
    "event_id",
@@ -4269,6 +4285,19 @@
    "hidden_at",
    "hidden_by",
    "row_uuid"
+  ],
+  "member_alert_times": [
+   "id",
+   "user_id",
+   "quiet_on",
+   "quiet_from",
+   "quiet_to",
+   "morning_on",
+   "morning_at",
+   "morning_email",
+   "tz",
+   "created_at",
+   "updated_at"
   ],
   "member_match_suggestions": [
    "id",
@@ -7077,6 +7106,93 @@
     "type": "boolean"
    }
   ],
+  "_alert_bell": [
+   {
+    "args": [
+     "p_user",
+     "p_event",
+     "p_title",
+     "p_at"
+    ],
+    "required": [
+     "p_user",
+     "p_event",
+     "p_title",
+     "p_at"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_alert_open": [
+   {
+    "args": [
+     "p_user",
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_user",
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_alert_times": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "quiet_on",
+     "quiet_from",
+     "quiet_to",
+     "morning_on",
+     "morning_at",
+     "morning_email",
+     "tz"
+    ]
+   }
+  ],
+  "_alerts_queue": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "_alerts_ring": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "_alerts_stop": [
+   {
+    "args": [
+     "p_event",
+     "p_at",
+     "p_moved"
+    ],
+    "required": [
+     "p_event",
+     "p_at",
+     "p_moved"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "_animal_do_transfer": [
    {
     "args": [
@@ -7191,6 +7307,30 @@
     "type": "trigger"
    }
   ],
+  "_day_count": [
+   {
+    "args": [
+     "p_user",
+     "p_from",
+     "p_to",
+     "p_daily"
+    ],
+    "required": [
+     "p_user",
+     "p_from",
+     "p_to",
+     "p_daily"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "n",
+     "first_title",
+     "first_at",
+     "first_all_day"
+    ]
+   }
+  ],
   "_event_can": [
    {
     "args": [
@@ -7212,6 +7352,58 @@
      "p_assignees",
      "p_visibility",
      "p_write"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_event_copy": [
+   {
+    "args": [
+     "p_event",
+     "p_starts",
+     "p_horses"
+    ],
+    "required": [
+     "p_event",
+     "p_starts",
+     "p_horses"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "_event_horses": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "_event_still": [
+   {
+    "args": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "required": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
     ],
     "returns": "value",
     "type": "boolean"
@@ -7320,6 +7512,26 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "_known_tz": [
+   {
+    "args": [
+     "p_tz"
+    ],
+    "required": [
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_morning_summaries": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "_msg_alerts": [
@@ -7792,6 +8004,28 @@
     ]
    }
   ],
+  "_picked_alert_wins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_planned_date": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "_publish_upload": [
    {
     "args": [
@@ -7808,6 +8042,42 @@
     "type": "integer"
    }
   ],
+  "_quiet_until": [
+   {
+    "args": [
+     "p_user",
+     "p_at"
+    ],
+    "required": [
+     "p_user",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "_record_date_alert": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_record_kind_for": [
+   {
+    "args": [
+     "p_record_kind",
+     "p_kind"
+    ],
+    "required": [
+     "p_record_kind",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "_record_rights": [
    {
     "args": [
@@ -7818,6 +8088,36 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_ring_at": [
+   {
+    "args": [
+     "p_at",
+     "p_all_day",
+     "p_tz",
+     "p_minutes"
+    ],
+    "required": [
+     "p_at",
+     "p_all_day",
+     "p_tz",
+     "p_minutes"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "_setting_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "_still_assigned": [
@@ -7842,6 +8142,20 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "_usual_next": [
+   {
+    "args": [
+     "p_record_kind",
+     "p_done"
+    ],
+    "required": [
+     "p_record_kind",
+     "p_done"
+    ],
+    "returns": "value",
+    "type": "date"
    }
   ],
   "_wiki_mark_dirty": [
@@ -12488,6 +12802,38 @@
     "type": "uuid"
    }
   ],
+  "calendar_alerts_set": [
+   {
+    "args": [
+     "p_event",
+     "p_minutes",
+     "p_channels",
+     "p_until_done",
+     "p_people"
+    ],
+    "required": [
+     "p_event",
+     "p_minutes",
+     "p_channels"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "calendar_catch_up": [
+   {
+    "args": [
+     "p_event",
+     "p_before"
+    ],
+    "required": [
+     "p_event",
+     "p_before"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "calendar_complete": [
    {
     "args": [
@@ -12561,6 +12907,19 @@
     "type": "trigger"
    }
   ],
+  "calendar_item": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "calendar_range": [
    {
     "args": [
@@ -12598,6 +12957,24 @@
      "record_kind",
      "notes"
     ]
+   }
+  ],
+  "calendar_save": [
+   {
+    "args": [
+     "p_event",
+     "p_at",
+     "p_scope",
+     "p_new"
+    ],
+    "required": [
+     "p_event",
+     "p_at",
+     "p_scope",
+     "p_new"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "calendar_set_reminders": [
@@ -14611,6 +14988,38 @@
     "required": [],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "day_summary_finish": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_lines"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_lines"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "day_summary_start": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_lang"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_lang"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "directory_holder": [
@@ -22782,6 +23191,23 @@
     "type": "boolean"
    }
   ],
+  "my_alert_times": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "quiet_on",
+     "quiet_from",
+     "quiet_to",
+     "morning_on",
+     "morning_at",
+     "morning_email",
+     "tz"
+    ]
+   }
+  ],
   "my_announce_barns": [
    {
     "args": [],
@@ -26132,6 +26558,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "reminder_snooze": [
+   {
+    "args": [
+     "p_id",
+     "p_until"
+    ],
+    "required": [
+     "p_id",
+     "p_until"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
    }
   ],
   "reminders_email_batch": [

@@ -1,7 +1,8 @@
 import "server-only";
 import { addDays, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { callName, listCareRecords, listHelperAnswers, listHorses } from "@/lib/data/care";
+import { listCareRecords, listHelperAnswers, listHorses } from "@/lib/data/care";
+import { callNames } from "../domain/call-names";
 import { listCalendar } from "./calendar-read";
 
 const CARE_RECORD_LIMIT = 1000;
@@ -16,7 +17,7 @@ export async function careContext(opts: { days?: number; horseId?: string } = {}
     listCalendar(today, addDays(today, opts.days ?? DEFAULT_CONTEXT_DAYS), tz, opts.horseId ? { horseIds: [opts.horseId] } : {}, { includeOverdue: true }),
     listHelperAnswers(),
   ]);
-  const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
+  const names = callNames(horses.rows);
   return {
     tz, today, horses: horses.rows, names, records: records.rows, items: items.rows, answers: answers.rows,
     failed: horses.failed || records.failed || items.failed,
