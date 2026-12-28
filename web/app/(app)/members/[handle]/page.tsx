@@ -10,6 +10,7 @@ import { KIND_LABEL, type Kind } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { ButtonLink, DynamicFields, Icon } from "@core/ui";
+import { MemberApps } from "@features/app-store/server";
 import { MemberPosts } from "@features/social-feed/server";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
@@ -91,6 +92,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
           <ul className="grid gap-1">{pages.map((x) => <li key={x.slug}><Link href={`/profiles/${x.slug}`} className="inline-flex min-h-11 items-center underline">{x.name}</Link> <span className="tag">{KIND_LABEL[x.kind as Kind]}</span></li>)}</ul>
         )}
       </section>
+
+      {!blocked && <MemberApps userId={userId} />}
 
       {!blocked && <MemberPosts userId={userId} base={back} self={self} q={await searchParams} />}
 

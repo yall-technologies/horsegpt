@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { alwaysOn, findRules, groupRules, isMoneyStop, onByPressesOnly, parseRuleValue, readRuleId, ruleHref, ruleName, ruleRange, ruleValueWords } from "../../src/features/admin-support/domain/rule-desk.ts";
 import { plainRefusal } from "../../src/features/admin-support/domain/plain-refusal.ts";
-import { appOfPath, pathIsOff } from "../../src/core/switches/app-paths.ts";
+import { appsOfPath, pathIsOff } from "../../src/core/switches/app-paths.ts";
 import { SWITCHES } from "../../src/core/policy/switches.ts";
 import { NAV } from "../../src/features/app-shell/config/nav.ts";
 
@@ -40,7 +40,7 @@ test("values are said in plain words", () => {
 test("signing in, help and Admin can never be turned off", () => {
   assert.equal(alwaysOn(rule({ source: "switch", choices: ["true"] })), true);
   assert.equal(alwaysOn(rule({ source: "switch" })), false);
-  for (const path of ["/sign-in", "/admin/settings", "/support", "/help", "/safety", "/plans", "/account", "/legal/privacy", "/parent"]) assert.equal(appOfPath(path), null, path);
+  for (const path of ["/sign-in", "/admin/settings", "/support", "/help", "/safety", "/plans", "/account", "/legal/privacy", "/parent"]) assert.equal((appsOfPath(path)[0] ?? null), null, path);
 });
 test("a money switch that is off can't be planned or asked for; one that is on, and any other switch, can", () => {
   const sw = (more) => rule({ source: "switch", kind: "boolean", value: false, money: true, money_opens: true, ...more });
@@ -67,9 +67,9 @@ test("an app that is off closes its own pages and no others", () => {
   assert.equal(pathIsOff("/news", []), false);
 });
 test("every app switch named here exists, and every page of the menu but the shared ones has its app", () => {
-  const free = new Set(["/needs-you", "/notifications", "/claims", "/areas", "/account/card"]);
+  const free = new Set(["/needs-you", "/notifications", "/claims", "/areas", "/account/card", "/apps"]);
   for (const n of NAV) {
-    const app = appOfPath(n.href);
+    const app = appsOfPath(n.href)[0] ?? null;
     if (free.has(n.href)) assert.equal(app, null, n.href); else assert.ok(app && app in SWITCHES, `${n.href}: ${app}`);
   }
 });

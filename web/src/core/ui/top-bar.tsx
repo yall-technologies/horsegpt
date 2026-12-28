@@ -37,7 +37,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
   const initials = initialsOf(user?.firstName, user?.lastName);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-line bg-main px-2.5 md:h-16 md:gap-3 md:px-5">
+    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-main px-2.5 min-[420px]:gap-2 md:h-16 md:gap-3 md:px-5">
       <div className="flex shrink-0 items-center gap-1">
         {sidebarCollapsed && (
           <button
@@ -60,7 +60,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
         <Link
           href={profileHref}
           title="My profile"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full no-underline transition-transform active:scale-95 hover:bg-soft"
+          className="hidden h-10 w-10 shrink-0 place-items-center rounded-full no-underline transition-transform active:scale-95 hover:bg-soft min-[340px]:grid"
         >
           <Avatar initials={initials} size={AVATAR_SIZE} className="border-line-strong" />
           <span className="sr-only">My profile</span>
@@ -69,14 +69,14 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
           href="/settings"
           aria-label="Settings"
           title="Settings"
-          className="hidden h-10 w-10 shrink-0 place-items-center rounded-full text-muted no-underline hover:bg-soft hover:text-ink min-[340px]:grid"
+          className="hidden h-10 w-10 shrink-0 place-items-center rounded-full text-muted no-underline hover:bg-soft hover:text-ink min-[385px]:grid"
         >
           <Icon name="settings" size={ACTION_ICON_SIZE} />
         </Link>
       </div>
 
       <div className="flex min-w-0 flex-1 items-center justify-center gap-3">
-        <div className="hidden min-w-0 max-w-[200px] truncate text-[15px] font-semibold text-ink lg:block">
+        <div className="hidden min-w-0 max-w-[240px] truncate text-[15px] font-semibold text-ink lg:block">
           {phoneTitle ? (
             <>
               <span className="md:hidden">{phoneTitle}</span>
@@ -88,10 +88,11 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
         </div>
         <Link
           href="/search"
-          className="hidden h-10 min-w-0 flex-1 max-w-[440px] items-center gap-2 rounded-full border border-line bg-soft/80 px-3.5 text-[14px] text-muted no-underline transition-colors hover:border-control-line hover:bg-soft hover:text-ink min-[260px]:flex"
+          aria-label="Search horses, events, riders..."
+          className="hidden h-10 min-w-0 flex-1 max-w-[440px] items-center justify-center gap-2 rounded-full border border-line bg-soft/80 px-1 sm:justify-start sm:px-3.5 text-[14px] text-muted no-underline transition-colors hover:border-control-line hover:bg-soft hover:text-ink min-[260px]:flex"
         >
-          <Icon name="search" size={SEARCH_ICON_SIZE} className="text-muted" />
-          <span className="truncate">Search horses, events, riders...</span>
+          <Icon name="search" size={SEARCH_ICON_SIZE} className="shrink-0 text-muted" />
+          <span className="hidden truncate sm:inline">Search horses, events, riders...</span>
         </Link>
       </div>
 

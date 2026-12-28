@@ -56,7 +56,7 @@ const LOCAL_STUDIO = new Set([
   "starter", "roadmap", "asks", "proof", "builder", "registry", "switches", "rules", "rulebook",
   "locks", "pathways", "dlq", "fields", "specialists", "tools", "controls", "evening", "editor",
   "match", "moderation", "open-ag", "proactive", "slo", "view-as", "ai-chats",
-  "suggestions", "help", "staff", "legal", "second-looks", "words", "alerts", "sources", "support-sorting",
+  "suggestions", "help", "staff", "legal", "second-looks", "words", "alerts", "sources", "support-sorting", "apps",
 ]);
 
 function adminSegment(path: string): string | null {

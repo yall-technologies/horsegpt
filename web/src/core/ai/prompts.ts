@@ -8,7 +8,7 @@ export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
   | "chat.source_rule" | "chat.parents" | "chat.no_guess" | "chat.write_now" | "chat.check_note"
   | "chat.check_looked_up" | "chat.check_look_up" | "chat.check_review" | "chat.check_missing" | "chat.check_unproven" | "chat.care_facts" | "chat.app_help"
-  | "uploads.extract" | "uploads.flyer" | "uploads.coggins";
+  | "uploads.extract" | "uploads.flyer" | "uploads.coggins" | "apps.build";
 
 const CACHE_MS = 60_000;
 const cache = new Map<PromptKey, { at: number; body: string }>();
