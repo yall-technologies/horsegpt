@@ -13,17 +13,19 @@ const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
 const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
 // Barn Manager: gate codes and who looked at them, PIN fingerprints, wrong PIN tries, and the marks that keep late work from counting twice.
 const BARN_LEAVES = ["barn_pin_codes", "barn_code_looks", "barn_staff_pins", "barn_kiosk_misses", "barn_late_sends"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226201000", "20261226201900"]];
+// Events and Entries: notices sent, public lists of sources and arenas, staff decisions, what the AI read about, and video partners with their sales.
+const EVENTS_LEAVES = ["event_notices", "event_sources", "event_venues", "event_not_same", "event_finds", "event_find_turns", "video_partners", "video_partner_sales"];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226200000", "20261226209000"]];
 
-await check("every table the four apps, Horse Health, Messages, Directory and Barn Manager added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages, Directory, Barn Manager and Events added is in the download", async () => {
   await asOwner();
   // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.barn_my_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.barn_my_data()'::regprocedure, 'horsegpt.events_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
   assert(tables.length > 80, `only ${tables.length} tables looked at`);
-  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES, ...BARN_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
+  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES, ...BARN_LEAVES, ...EVENTS_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });
 

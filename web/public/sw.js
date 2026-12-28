@@ -16,7 +16,7 @@ const SHELL = [
   "/apple-touch-icon.png", "/favicon-32.png",
 ];
 const STATIC = /^\/(_next\/static\/|logo-[a-z0-9-]+\.png$|apple-touch-icon\.png$|favicon-32\.png$|manifest\.webmanifest$)/;
-const KEEP = /^\/(horses|records|chat|today|ride|tools|travel|health|care|barn(?!\/(billing|clients|charges|requests|orders|reports|waivers|settings|tablet|join)(\/|$)))(\/|$)/;
+const KEEP = /^\/(horses|records|chat|today|ride|tools|travel|health|care|events|barn(?!\/(billing|clients|charges|requests|orders|reports|waivers|settings|tablet|join)(\/|$)))(\/|$)/;
 const MAX_PAGES = 80;
 
 self.addEventListener("install", (event) => {

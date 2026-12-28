@@ -38,6 +38,8 @@ export async function EntriesSection({ a }: { a: EventAccess; tz: string }) {
                         <span>Code <span className="num font-semibold text-ink">{entryCode(e.id)}</span></span>
                         {e.back_number && <span>Back <span className="num font-semibold text-ink">{e.back_number}</span></span>}
                         <span>{money(e.fee_cents)}</span>
+                        {e.rider_age != null && <span>Rider&apos;s age <span className="num font-semibold text-ink">{e.rider_age}</span></span>}
+                        {e.horse_reg_number && <span className="long-text">Registration number <span className="num font-semibold text-ink">{e.horse_reg_number}</span></span>}
                         <Badge tone={e.status === "checked_in" ? "ok" : e.status === "scratched" ? "danger" : "neutral"}>{ENTRY_STATUS[e.status] ?? e.status}</Badge>
                       </p>
                     </div>
