@@ -34,13 +34,14 @@ function ClipCard({ clip, muted, onMuted, onEnd, loop }: { clip: Clip; muted: bo
     const start = () => { if (!on) { on = true; from = performance.now(); } };
     const look = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { if (!calm) void v.play().catch(() => undefined); } else v.pause(); }, { threshold: MOSTLY });
     v.playbackRate = clip.speed;
+    stayQuiet(v, clip.quiet);
     // Going round again starts where the poster set it, not at the very beginning.
     const stay = () => { if (v.currentTime < clip.start - EARLY) v.currentTime = clip.start; if (clip.end && v.currentTime >= clip.end) { v.currentTime = clip.start; if (loop) return; v.pause(); ended.current(); } };
     v.addEventListener("timeupdate", stay);
     v.addEventListener("play", start); v.addEventListener("pause", note);
     look.observe(v);
     return () => { look.disconnect(); note(); v.removeEventListener("timeupdate", stay); v.removeEventListener("play", start); v.removeEventListener("pause", note); };
-  }, [clip.post, clip.start, clip.end, clip.speed, loop, calm]);
+  }, [clip.post, clip.start, clip.end, clip.speed, clip.quiet, loop, calm]);
   // A phone may have refused the sound before the viewer turned it on.
   useEffect(() => { const v = video.current; if (!muted && v && !v.paused) followPicture(v, voice.current, clip.start, true); }, [muted, clip.start]);
   return (

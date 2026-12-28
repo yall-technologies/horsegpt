@@ -204,7 +204,8 @@ returns setof jsonb language sql stable security definer set search_path = '' as
       'group', case when g.id is not null then jsonb_build_object('id', g.id, 'name', g.name, 'slug', g.slug, 'admin', horsegpt.group_admin(g.id)) end,
       'poll', horsegpt.poll_card(p),
       'quote', case when p.quote_of is null then null when q.id is null then jsonb_build_object('gone', true) else jsonb_build_object('id', q.id, 'body', left(q.body, 400), 'created_at', q.created_at,
-        'author_name', horsegpt.post_by(q), 'media', to_jsonb(q.media)) end,
+        'author_name', horsegpt.post_by(q), 'media', to_jsonb(q.media)) || jsonb_strip_nulls(jsonb_build_object('clip', qx.clip,
+        'sound_path', coalesce(qx.sound_path, (select coalesce(sx.sound_path, case when sx.file_kind = 'sound' then sx.file_path end) from horsegpt.post_extras sx where sx.post_id = qx.sound_of and horsegpt.can_see_post(sx.post_id) and not horsegpt.post_nameless(sx.post_id))))) end,
       'saved', (select sv.folder from horsegpt.post_saves sv where sv.post_id = p.id and sv.user_id = me.id),
       'reposts', case when p.hide_counts and p.author <> me.id then 0 else (select count(*)::int from horsegpt.posts rp where rp.quote_of = p.id and rp.state = 'live' and horsegpt.account_active(rp.author)) end,
       'can_share', coalesce(p.circle, p.audience) = 'everyone' and p.kind = 'post',
@@ -222,6 +223,7 @@ returns setof jsonb language sql stable security definer set search_path = '' as
   left join horsegpt.profiles pg on pg.id = p.as_profile
   left join horsegpt.groups g on g.id = p.group_id
   left join horsegpt.posts q on q.id = p.quote_of and q.state = 'live' and horsegpt.post_open(q)
+  left join horsegpt.post_extras qx on qx.post_id = q.id
   where horsegpt.is_member() and horsegpt.post_open(p)
   order by x.n;
 $$;

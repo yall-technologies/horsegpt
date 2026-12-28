@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { sql } from "./helpers";
 import { another, card, good, post, signUp, tag } from "./social-seed";
 
 // A video whose writer turned its own sound off stays quiet wherever it plays, and the sound put on it is heard instead.
@@ -19,6 +20,24 @@ const silent = (l: Locator) => l.evaluate((v: HTMLMediaElement) => v.muted);
 const soundOn = (l: Locator) => l.evaluate((v: HTMLMediaElement) => { v.muted = false; });
 const at = (l: Locator) => l.evaluate((v: HTMLMediaElement) => v.currentTime);
 const ownSoundOff = async (page: Page) => { await page.getByText("Trim, speed, words and sound").click(); await page.getByLabel(/^Turn the video.s own sound off/).check(); };
+const startAtOne = async (page: Page) => {
+  const video = page.getByLabel("The video you're changing");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
+  await video.evaluate((v: HTMLVideoElement) => new Promise<void>((done) => { v.onseeked = () => done(); v.currentTime = 1; }));
+  await page.getByRole("button", { name: "Start here" }).click();
+};
+const sampleHum = (page: Page) => post(page, `Sample hum ${tag()}`, () => page.getByLabel("Add a file").setInputFiles({ name: "sample-hum.wav", mimeType: "audio/wav", buffer: wav() }));
+/** Plays as its writer set it: from the first second on, its own sound off for good, with the sound put on it. */
+async function asSet(box: Locator) {
+  const video = box.locator("video"), voice = box.locator("audio");
+  await expect(video).toHaveCount(1);
+  expect(await silent(video)).toBe(true);
+  await expect(video).toHaveAttribute("src", /#t=1(\.|$)/);
+  await soundOn(video);
+  await expect.poll(() => silent(video)).toBe(true);
+  await expect(voice).toHaveAttribute("src", /post-files/);
+  expect(await silent(voice)).toBe(false);
+}
 async function send(page: Page, words: string, more: () => Promise<void>) {
   await page.getByLabel("Your post").fill(words);
   await page.getByRole("radio", { name: /Everyone on HorseGPT/ }).check();
@@ -29,7 +48,7 @@ async function send(page: Page, words: string, more: () => Promise<void>) {
 
 test("in the list of videos, turning the sound on leaves a video alone whose own sound was turned off, and plays the sound put on it", async ({ page, browser }) => {
   await signUp(page, "quieter");
-  const hum = await post(page, `Sample hum ${tag()}`, async () => { await page.getByLabel("Add a file").setInputFiles({ name: "sample-hum.wav", mimeType: "audio/wav", buffer: wav() }); });
+  const hum = await sampleHum(page);
   const quiet = `Sample quiet run ${tag()}`, plain = `Sample loud run ${tag()}`;
   await page.goto(`/feed/new?sound=${hum}`);
   await send(page, quiet, async () => { await addVideo(page); await ownSoundOff(page); });
@@ -77,5 +96,42 @@ test("two runs one after the other: the one whose own sound was turned off stays
   await expect.poll(() => at(mine), { timeout: 15_000 }).toBeGreaterThan(0.2);
   expect(await at(theirs)).toBeLessThan(1.6);
   await good(other.page, "two runs one after the other");
+  await other.close();
+});
+
+test("a repost plays the video the way its first writer set it", async ({ page, browser }) => {
+  await signUp(page, "firstwriter");
+  const hum = await sampleHum(page), words = `Sample set run ${tag()}`, again = `Sample repost ${tag()}`;
+  await page.goto(`/feed/new?sound=${hum}`);
+  await send(page, words, async () => { await addVideo(page); await ownSoundOff(page); await startAtOne(page); });
+  const id = page.url().split("/").pop(), other = await another(browser, "reposter");
+  await other.page.goto(`/feed/${id}`);
+  await asSet(card(other.page, words));
+  await other.page.goto(`/feed/new?quote=${id}`);
+  await send(other.page, again, async () => undefined);
+  await asSet(card(other.page, again));
+  await good(other.page, "a repost of a video with sound put on it");
+  await other.close();
+});
+
+test("a run's own page plays the video the way its writer set it", async ({ page, browser }) => {
+  await sql(`delete from horsegpt.result_videos`);
+  await signUp(page, "runwriter");
+  const hum = await sampleHum(page);
+  await page.goto("/results/event/barrel/962");
+  await page.getByRole("link", { name: /^(About|Watch) this run$/ }).first().click();
+  await page.getByRole("link", { name: "Add a video" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add a video of this run" })).toBeVisible();
+  await page.goto(`${page.url()}&sound=${hum}`);
+  // This page was opened by its address: a file picked before it is ready is lost, and picking the same one again changes nothing, so empty it first.
+  await expect(async () => { await page.getByLabel("Add photos or video").setInputFiles([]); await addVideo(page); await expect(page.getByText("Trim, speed, words and sound")).toBeVisible({ timeout: 3_000 }); }).toPass();
+  await ownSoundOff(page); await startAtOne(page);
+  await page.getByRole("radio", { name: /Everyone on HorseGPT/ }).check();
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByTestId("run-videos").locator("video")).toHaveCount(1);
+  const other = await another(browser, "runwatcher");
+  await other.page.goto(page.url());
+  await asSet(other.page.getByTestId("run-videos"));
+  await good(other.page, "a run with a video that has sound put on it");
   await other.close();
 });

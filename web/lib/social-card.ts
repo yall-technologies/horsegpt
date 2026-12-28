@@ -1,9 +1,9 @@
 import type { Audience, MediaKind, Reaction } from "@/lib/social-core";
-import type { PostMore } from "@/lib/social-more";
+import type { Clip, PostMore } from "@/lib/social-more";
 
 // What a post's card carries beyond its words and pictures. The database sends the row; a screen reads the extras.
 export type Poll = { options: string[]; ends_at: string | null; closed: boolean; mine: number | null; total: number; counts: number[] | null };
-export type QuoteCard = { id: string; body: string | null; author_name: string; created_at: string; media: string[] | null } | { gone: true };
+export type QuoteCard = { id: string; body: string | null; author_name: string; created_at: string; media: string[] | null; clip?: Clip; sound_path?: string } | { gone: true };
 export type PostState = "live" | "draft" | "scheduled" | "waiting" | "archived" | "deleted";
 export type WhoComments = "everyone" | "followers" | "friends" | "nobody";
 
@@ -32,7 +32,7 @@ export type MediaItem = { path: string; kind: MediaKind; name: string; type?: st
 export type Tag = { kind: "animal" | "profile" | "member" | "event"; id: string; name: string; slug?: string | null; handle?: string | null };
 export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
 export type EventCard = { id: string; name: string; slug: string | null; starts_on: string | null };
-export type Quoted = { id: string; body: string; author_name: string; created_at: string; media: MediaItem[] } | { gone: true };
+export type Quoted = { id: string; body: string; author_name: string; created_at: string; media: MediaItem[]; clip?: Clip; sound_path?: string; sound_url?: string | null } | { gone: true };
 
 export type FeedPost = PostExtras & {
   id: string; author_id: string; author_name: string; author_handle: string | null; mine: boolean;

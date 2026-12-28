@@ -88,4 +88,35 @@ await check("a post beside another carries how that video was set to play, its o
   const { path, long, clip, sound_path } = (await card(b, second)).more.beside;
   same([path, long, clip.muted, clip.end, sound_path], [file(a, first, "run.mp4"), false, true, 2, file(a, hum, "hum.m4a")], "beside");
 });
+
+await check("a repost carries how the first video was set to play, and a sound its reader may not hear stays out", async () => {
+  const [a, b, c] = await people(3), [hum, shut, own, first, second, third, plain] = Array.from({ length: 7 }, () => randomUUID()), file = (u, id, n) => `${u}/${id}/${n}`;
+  const sound = (id) => ({ file: { path: file(a, id, "hum.m4a"), kind: "sound", name: "Hum", seconds: 3 } }), quoted = async (who, id) => (await card(who, id)).quote;
+  const repost = async (of) => { const id = randomUUID(); await run(b, WRITE, [{ id, body: "Look", audience: "everyone", quote: of, extras: {} }]); return id; };
+  await run(a, WRITE, [{ id: hum, body: "Hum", audience: "everyone", extras: sound(hum) }]); await run(a, WRITE, [{ id: shut, body: "Hum", audience: "everyone", extras: sound(shut) }]);
+  await run(a, WRITE, [{ id: first, body: "Run", audience: "everyone", media: [file(a, first, "run.mp4")], extras: { clip: { muted: true, start: 1 }, sound_of: hum } }]);
+  await run(a, WRITE, [{ id: second, body: "Run", audience: "everyone", media: [file(a, second, "run.mp4")], extras: { clip: { muted: true }, sound_path: file(a, second, "voice.m4a") } }]);
+  await run(a, WRITE, [{ id: third, body: "Run", audience: "everyone", media: [file(a, third, "run.mp4")], extras: { clip: { muted: true }, sound_of: shut } }]);
+  await run(a, WRITE, [{ id: plain, body: "Run", audience: "everyone", media: [file(a, plain, "run.mp4")], extras: {} }]);
+  const [r1, r2, r3, r4] = [await repost(first), await repost(second), await repost(third), await repost(plain)];
+  const one = await quoted(c, r1); same([one.clip, one.sound_path], [{ muted: true, start: 1 }, file(a, hum, "hum.m4a")], "a sound from another post");
+  same((await quoted(c, r2)).sound_path, file(a, second, "voice.m4a"), "a sound of its own");
+  same((await quoted(c, r3)).sound_path, file(a, shut, "hum.m4a"), "while that post is open");
+  await run(a, "select horsegpt.post_do($1, 'archive')", [shut]);
+  const three = await quoted(c, r3); same([three.clip, three.sound_path], [{ muted: true }, undefined], "its sound shut, still quiet");
+  const four = await quoted(c, r4); same(["clip" in four, "sound_path" in four], [false, false], "nothing set");
+  await run(a, "select horsegpt.post_do($1, 'archive')", [first]); same(await quoted(c, r1), { gone: true }, "gone with its post");
+});
+
+await check("a folder shared, deleted and made again tells the same person once in the days Admin sets", async () => {
+  const [a, pal, other, b] = await people(4); for (const x of [pal, other]) await befriend(a, x); await befriend(b, pal);
+  const share = async (who, to) => { const f = await run(who, "select horsegpt.set_save('folder', $1)", [`Trailers ${randomUUID().slice(0, 8)}`]); await run(who, "select horsegpt.set_person($1, $2, true)", [f, to]); return f; };
+  for (let i = 0; i < 4; i++) await run(a, "select horsegpt.set_drop($1)", [await share(a, pal)]);
+  same(await told(pal, "folder_shared"), 1, "one word for four folders");
+  const last = await share(a, pal); same(await run(pal, "select id from horsegpt.set_cards('folder', null, $1)", [last]), last, "it is in their list all the same");
+  await share(a, other); same(await told(other, "folder_shared"), 1, "somebody else hears");
+  await share(b, pal); same(await told(pal, "folder_shared"), 2, "and from somebody else");
+  await asOwner(); await db.query("update horsegpt.notifications set created_at = now() - interval '8 days' where user_id = $1", [pal]);
+  await share(a, pal); same(await told(pal, "folder_shared"), 3, "after the days are up");
+});
 await finish();

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from "react";
 import { followPicture, keepInStep, stayQuiet } from "@/components/social/clip-sound";
 import type { Clip } from "@/lib/social-more";
 import { Button } from "@core/ui/button";
@@ -12,6 +12,7 @@ const finished = (v: HTMLVideoElement | null, s: Side) => Boolean(v && (v.ended 
 /** One run, played the way its poster set it. Next to another it is quiet: two sounds at once help nobody. */
 function Run({ side: s, at, bare, onDone }: { side: Side; at: RefObject<HTMLVideoElement | null>; bare: boolean; onDone: () => void }) {
   const voice = useRef<HTMLAudioElement>(null), start = startOf(s), speed = s.clip?.speed ?? 1, sound = bare ? null : s.sound;
+  useEffect(() => { if (at.current) stayQuiet(at.current, s.clip?.muted); }, [at, s.clip?.muted]);
   const onPlay = (e: SyntheticEvent<HTMLVideoElement>) => { const v = e.currentTarget; v.playbackRate = speed; if (v.currentTime < start || finished(v, s)) v.currentTime = start; followPicture(v, voice.current, start, true); };
   const onTime = () => { const v = at.current; if (!v) return; keepInStep(v, voice.current, start); if (!v.paused && !v.ended && finished(v, s)) { v.pause(); onDone(); } };
   return (

@@ -193,6 +193,7 @@ test("an edit shows it changed and what it said before; a deleted post can be br
   await page.goto("/feed/mine?show=deleted");
   await good(page, "recently deleted");
   await page.getByRole("button", { name: "Bring it back" }).click();
+  await expect(page.getByRole("button", { name: "Bring it back" })).toHaveCount(0); // saved, so it left the list
   await other.page.reload();
   await expect(other.page.getByText(second)).toBeVisible();
   await other.close();

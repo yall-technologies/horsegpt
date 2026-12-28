@@ -287,7 +287,13 @@ begin
   else v_now := case v_was when 'yes' then 'out' when 'asked' then 'no' else v_was end; end if;
   if v_now is null or v_now is not distinct from v_was then return; end if;
   insert into horsegpt.post_set_people as w (set_id, user_id, said) values (p_set, p_user, v_now) on conflict (set_id, user_id) do update set said = excluded.said;
-  if v_was is null then perform horsegpt.notify(p_user, 'invites', 'folder_shared', coalesce(horsegpt.display_name(v_me), 'A member') || ' shared a folder with you', s.name, '/feed/sets/' || p_set, v_me, 'member', v_me);
+  if v_was is null then
+    -- One word about folders from the same member in that many days, however often a folder is made again.
+    perform pg_advisory_xact_lock(hashtextextended('folder_shared:' || v_me::text || p_user::text, 0));
+    if not exists (select 1 from horsegpt.notifications n where n.user_id = p_user and n.kind = 'folder_shared' and n.actor = v_me
+       and n.created_at > now() - interval '1 day' * horsegpt.setting_int('friend_ask_again_days', 7)) then
+      perform horsegpt.notify(p_user, 'invites', 'folder_shared', coalesce(horsegpt.display_name(v_me), 'A member') || ' shared a folder with you', s.name, '/feed/sets/' || p_set, v_me, 'member', v_me);
+    end if;
   elsif v_now = 'asked' then perform horsegpt.notify(p_user, 'invites', 'folder_asked', coalesce(horsegpt.display_name(v_me), 'A member') || ' asks you back to a shared folder', null, '/feed/sets/' || p_set, v_me, 'member', v_me); end if;
 end $$;
 
