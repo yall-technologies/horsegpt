@@ -42,8 +42,14 @@ alter table horsegpt.yallsify_sites
 create index if not exists yallsify_sites_page_idx on horsegpt.yallsify_sites (page_id);
 create unique index if not exists yallsify_sites_domain_idx on horsegpt.yallsify_sites (domain) where domain_ok_at is not null;
 create policy yallsify_sites_desk on horsegpt.yallsify_sites for select to authenticated using (page_id in (select horsegpt.my_page_ids()));
--- A site an admin hid, or one owned by somebody under 18, never shows to others, whatever its published mark says.
-create policy yallsify_sites_open on horsegpt.yallsify_sites as restrictive for select to anon, authenticated using (owner_id = (select auth.uid()) or page_id in (select horsegpt.my_page_ids()) or (hidden_at is null and horsegpt.public_owner_ok(owner_id)));
+create or replace function horsegpt.site_row_open(p_owner uuid, p_page uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select horsegpt.flag_on('public_sites') and horsegpt.public_owner_ok(p_owner) and (p_page is null or horsegpt.social_page_visible(p_page));
+$$;
+revoke all on function horsegpt.site_row_open(uuid, uuid) from public, anon, authenticated;
+grant execute on function horsegpt.site_row_open(uuid, uuid) to authenticated, service_role;
+-- A site an admin hid, one owned by somebody under 18, one whose page is private, or any site while websites are switched off never shows to others, whatever its published mark says.
+create policy yallsify_sites_open on horsegpt.yallsify_sites as restrictive for select to anon, authenticated using (owner_id = (select auth.uid()) or page_id in (select horsegpt.my_page_ids()) or (hidden_at is null and horsegpt.site_row_open(owner_id, page_id)));
 
 create table if not exists horsegpt.site_leads (
   id uuid primary key default gen_random_uuid(),
@@ -225,8 +231,8 @@ begin
   return jsonb_build_object('id', s.id, 'slug', s.slug, 'title', s.title, 'tagline', s.tagline, 'look', s.look, 'blocks', s.blocks, 'phone', s.phone, 'email', s.email, 'address', s.address, 'hours', s.hours, 'contact_form', s.contact_form, 'page_slug', pg.slug, 'page_name', pg.name,
     'horses', case when 'horses' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select a.name, a.breed, a.sex, a.color, a.foal_year, a.sire, a.dam from horsegpt.animals a where a.farm_id = s.page_id and a.audience = 'public' and a.hidden_at is null and horsegpt.public_owner_ok(a.owner_id) and (not horsegpt.is_test_account(a.owner_id) or horsegpt.is_test_account(s.owner_id)) order by a.name limit n) x) end,
     'sales', case when 'sales' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select l.id, l.title, l.kind, l.price_cents, l.price_mode, l.breed, l.sex, l.foal_year, l.city, l.state, left(l.description, 300) as words from horsegpt.listings l where l.profile_id = s.page_id and l.status = 'active' and l.expires_at > now() and horsegpt.public_owner_ok(l.seller_id) and (not horsegpt.is_test_account(l.seller_id) or horsegpt.is_test_account(s.owner_id)) order by l.created_at desc limit n) x) end,
-    'offers', case when 'offers' = any (s.shows) and horsegpt.flag_on('page_offers') then (select coalesce(jsonb_agg(x), '[]') from (select o.title, o.details, o.kind, o.percent_off, o.amount_cents, o.ends_on from horsegpt.page_offers o where o.page_id = s.page_id and o.status = 'live' and not o.followers_only and o.starts_on <= current_date and (o.ends_on is null or o.ends_on >= current_date) order by o.ends_on nulls last limit n) x) end,
-    'events', case when 'events' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select e.name, e.slug, e.kind, e.starts_on, e.ends_on, e.venue, e.city, e.state from horsegpt.events e where e.producer_profile_id = s.page_id and e.status in ('published', 'live') and e.hidden_at is null and coalesce(e.ends_on, e.starts_on) >= current_date order by e.starts_on limit n) x) end,
+    'offers', case when 'offers' = any (s.shows) and horsegpt.flag_on('page_offers') then (select coalesce(jsonb_agg(x), '[]') from (select o.title, o.details, o.kind, o.percent_off, o.amount_cents, o.ends_on from horsegpt.page_offers o where o.page_id = s.page_id and o.status = 'live' and not o.followers_only and o.starts_on <= horsegpt.day_first() and (o.ends_on is null or o.ends_on >= horsegpt.day_last()) and (o.max_uses is null or o.max_uses > (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id)) order by o.ends_on nulls last limit n) x) end,
+    'events', case when 'events' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select e.name, e.slug, e.kind, e.starts_on, e.ends_on, e.venue, e.city, e.state from horsegpt.events e where e.producer_profile_id = s.page_id and e.status in ('published', 'live') and e.hidden_at is null and coalesce(e.ends_on, e.starts_on) >= horsegpt.day_last() order by e.starts_on limit n) x) end,
     'news', case when 'news' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select w.id, w.title, w.body, w.created_at from horsegpt.site_news w where w.site_id = s.id and w.shown order by w.created_at desc limit n) x) end,
     'answers', case when 'answers' = any (s.shows) then (select coalesce(jsonb_agg(x), '[]') from (select q.question, q.answer from horsegpt.business_ai_questions q where q.business_id = s.page_id and q.show_public and q.answer is not null order by q.answered_at desc limit n) x) end);
 end $$;
@@ -267,7 +273,8 @@ begin
       if not l.may_contact then update horsegpt.crm_people k set do_not_contact = true, about = 'Wrote from the website. Answer their message only: they didn''t say yes to more.' where k.id = v_person; end if;
     end if;
     update horsegpt.crm_people k set hidden_at = null where k.id = v_person and k.hidden_at is not null;
-    perform horsegpt.crm_note_add(v_person, 'note', left('From the website: ' || l.message, 2000), null, null);
+    -- The follow-up already planned with somebody on the list stays as it is.
+    perform horsegpt.crm_note_add(v_person, 'note', left('From the website: ' || l.message, 2000), k.next_on, k.next_what) from horsegpt.crm_people k where k.id = v_person;
   end if;
   update horsegpt.site_leads x set status = p_status, person_id = coalesce(v_person, x.person_id) where x.id = l.id;
   return coalesce(v_person, l.person_id);
@@ -285,12 +292,13 @@ begin
   return coalesce(v_to, (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = v_page));
 end $$;
 
--- A member's question from the public website, now told to the people who run its page.
+-- A member's question from the public website, now told to the people who run its page. Under 18 is refused, the same as page_ask.
 create or replace function horsegpt.yallsify_ask(p_site uuid, p_question text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_id uuid; v_page uuid;
 begin
   if not horsegpt.is_member() then raise exception 'HG_SIGNED_OUT: sign in to ask' using errcode = '42501'; end if;
+  if horsegpt.is_minor_account((select auth.uid())) then raise exception 'HG_ASK_PARENT' using errcode = '42501'; end if;
   select s.page_id into v_page from horsegpt.yallsify_sites s where s.id = p_site and s.hidden_at is null and (s.published or s.owner_id = (select auth.uid())) and not horsegpt.blocked_either(s.owner_id);
   if not found then raise exception 'HG_NOT_FOUND: site' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.yallsify_questions q where q.asker_id = (select auth.uid()) and q.created_at > now() - interval '1 day') >= horsegpt.setting_int('page_questions_per_day', 20) then raise exception 'HG_DAY_LIMIT' using errcode = '54000'; end if;

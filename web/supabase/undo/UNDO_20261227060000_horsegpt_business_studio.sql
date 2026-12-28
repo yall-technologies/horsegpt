@@ -21,6 +21,8 @@ drop function if exists horsegpt.offer_save(uuid, uuid, jsonb);
 drop function if exists horsegpt.member_and_parents(uuid);
 drop function if exists horsegpt.page_team_tell(uuid, text, text, text, text, text, uuid);
 drop function if exists horsegpt.my_page_ids();
+drop function if exists horsegpt.day_first();
+drop function if exists horsegpt.day_last();
 alter table horsegpt.business_ai_questions drop column if exists answer;
 alter table horsegpt.business_ai_questions drop column if exists answered_by;
 alter table horsegpt.business_ai_questions drop column if exists answered_at;

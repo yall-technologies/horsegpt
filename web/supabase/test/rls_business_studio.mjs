@@ -77,4 +77,25 @@ await check("a printed kit has one code; only the server counts a scan, and othe
   await enter(owner); same(Number(await val("select scans from horsegpt.studio_promo_kits")), 1, "one scan");
 });
 
+const live = async (uid, pg) => { await enter(uid); return (await db.query("select my_pass, my_used, can_save from horsegpt.page_offers_live($1)", [pg])).rows[0]; };
+
+await check("somebody who may have two can save the second once the first is used, and no third", async () => {
+  const { owner, pg } = await shop(); await asOwner(); const a = await member(), id = await save(owner, pg, { per_person: 2 });
+  same((await live(a, pg)).can_save, true, "none yet"); const one = await take(a, id); same(await live(a, pg), { my_pass: one, my_used: false, can_save: false }, "one in hand");
+  await use(owner, pg, one); same(await live(a, pg), { my_pass: one, my_used: true, can_save: true }, "one used, one to go"); const two = await take(a, id);
+  same(await live(a, pg), { my_pass: two, my_used: false, can_save: false }, "the second"); await use(owner, pg, two); same((await live(a, pg)).can_save, false, "both used");
+});
+
+await check("the printed code typed at the counter says what to do instead", async () => {
+  const { owner, pg } = await shop(); await save(owner, pg); await enter(owner); await mustFail("select horsegpt.offer_use($1, $2)", [pg, "spring10"], /HG_PRINTED_CODE/); await enter(owner); await mustFail("select horsegpt.offer_use($1, 'NOPE99')", [pg], /HG_NO_PASS/);
+});
+
+await check("an offer runs until its last day is over everywhere in the United States", async () => {
+  const { owner, pg } = await shop(); await asOwner(); const a = await member(); const hawaii = await val("select (now() at time zone 'Pacific/Honolulu')::date::text");
+  const id = await save(owner, pg, { starts_on: hawaii, ends_on: hawaii }); same((await take(a, id)).length, 6, "still its last day in Hawaii");
+  await asOwner(); await db.query("update horsegpt.page_offers set starts_on = $1::date - 3, ends_on = $1::date - 1", [hawaii]); await enter(a); same(Number(await val("select count(*) from horsegpt.page_offers_live($1)", [pg])), 0, "over the day after");
+  same(await val("select horsegpt.day_last() <= horsegpt.day_first() and horsegpt.day_first() <= (now() at time zone 'UTC')::date"), true, "Hawaii, the east coast, then London");
+  const quick = await save(owner, pg, { code: "TODAY1", ends_on: hawaii }); same(Boolean(quick), true, "ending today with no first day typed");
+});
+
 await finish();

@@ -32,6 +32,13 @@ language sql stable security definer set search_path = '' as $$
   select m.profile_id from horsegpt.org_members m where m.user_id = (select auth.uid()) and m.status = 'active' and m.role = 'admin' and horsegpt.is_member();
 $$;
 
+-- A typed day has no clock. The first place in the United States to reach a day is the east coast and the last is Hawaii, so a thing starts
+-- once its first day has begun in the east, and ends only when its last day is over in Hawaii. The database's own day is London's, hours ahead.
+create or replace function horsegpt.day_first() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'America/New_York')::date $$;
+create or replace function horsegpt.day_last() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'Pacific/Honolulu')::date $$;
+revoke all on function horsegpt.day_first(), horsegpt.day_last() from public, anon, authenticated;
+grant execute on function horsegpt.day_first(), horsegpt.day_last() to authenticated, service_role;
+
 -- Who hears about a member's things: the member and, while they're under 18, each linked parent.
 create or replace function horsegpt.member_and_parents(p_user uuid) returns setof uuid
 language sql stable security definer set search_path = '' as $$
@@ -150,7 +157,7 @@ begin
     insert into horsegpt.page_offers (page_id, title, details, kind, percent_off, amount_cents, code, starts_on, ends_on, max_uses, per_person, followers_only, created_by)
     values (p_page, btrim(p ->> 'title'), nullif(btrim(coalesce(p ->> 'details', '')), ''), p ->> 'kind',
             case when p ->> 'kind' = 'percent' then (p ->> 'percent_off')::int end, case when p ->> 'kind' = 'amount' then (p ->> 'amount_cents')::bigint end,
-            upper(btrim(p ->> 'code')), coalesce((p ->> 'starts_on')::date, current_date), (p ->> 'ends_on')::date, (p ->> 'max_uses')::int,
+            upper(btrim(p ->> 'code')), coalesce((p ->> 'starts_on')::date, least(horsegpt.day_first(), (p ->> 'ends_on')::date)), (p ->> 'ends_on')::date, (p ->> 'max_uses')::int,
             coalesce((p ->> 'per_person')::int, 1), coalesce((p ->> 'followers_only')::boolean, false), (select auth.uid()))
     returning id into v_id;
   else
@@ -172,14 +179,16 @@ begin
 end $$;
 
 -- What a member sees on a page: offers running today that aren't used up, and whether they already saved one.
-create or replace function horsegpt.page_offers_live(p_page uuid) returns table (id uuid, title text, details text, kind text, percent_off integer, amount_cents bigint, ends_on date, followers_only boolean, left_over integer, my_pass text, my_used boolean)
+create or replace function horsegpt.page_offers_live(p_page uuid) returns table (id uuid, title text, details text, kind text, percent_off integer, amount_cents bigint, ends_on date, followers_only boolean, left_over integer, my_pass text, my_used boolean, can_save boolean)
 language sql stable security definer set search_path = '' as $$
   select o.id, o.title, o.details, o.kind, o.percent_off, o.amount_cents, o.ends_on, o.followers_only,
-         o.max_uses - (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id)::int, m.pass, m.used_at is not null
+         o.max_uses - (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id)::int, m.pass, m.used_at is not null,
+         (m.pass is null or m.used_at is not null) and (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id and u.user_id = (select auth.uid())) < o.per_person
+           and (o.max_uses is null or o.max_uses > (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id))
     from horsegpt.page_offers o
     left join lateral (select u.pass, u.used_at from horsegpt.page_offer_uses u where u.offer_id = o.id and u.user_id = (select auth.uid()) order by u.used_at nulls first, u.saved_at desc limit 1) m on true
    where o.page_id = p_page and horsegpt.flag_on('page_offers') and horsegpt.is_member() and horsegpt.social_page_visible(p_page) and o.status = 'live'
-     and o.starts_on <= current_date and (o.ends_on is null or o.ends_on >= current_date)
+     and o.starts_on <= horsegpt.day_first() and (o.ends_on is null or o.ends_on >= horsegpt.day_last())
      and (m.pass is not null or o.max_uses is null or o.max_uses > (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id))
    order by o.ends_on nulls last, o.created_at desc;
 $$;
@@ -194,7 +203,7 @@ begin
   if not found or not horsegpt.social_page_visible(o.page_id) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   select u.pass into v_pass from horsegpt.page_offer_uses u where u.offer_id = o.id and u.user_id = v_me and u.used_at is null limit 1;
   if v_pass is not null then return v_pass; end if;
-  if o.status <> 'live' or o.starts_on > current_date or o.ends_on < current_date then raise exception 'HG_OFFER_OVER' using errcode = '22023'; end if;
+  if o.status <> 'live' or o.starts_on > horsegpt.day_first() or o.ends_on < horsegpt.day_last() then raise exception 'HG_OFFER_OVER' using errcode = '22023'; end if;
   if o.followers_only and not exists (select 1 from horsegpt.follows f where f.follower = v_me and f.target_kind = 'profile' and f.target_id = o.page_id) then
     raise exception 'HG_FOLLOW_FIRST' using errcode = '42501';
   end if;
@@ -218,9 +227,10 @@ declare u horsegpt.page_offer_uses%rowtype;
 begin
   if not (horsegpt.speaks_for_page(p_page) or horsegpt.barn_can(p_page, 'team') or horsegpt.is_team_member(p_page)) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   select * into u from horsegpt.page_offer_uses x where x.page_id = p_page and x.pass = upper(btrim(p_pass)) for update;
-  if not found then raise exception 'HG_NO_PASS' using errcode = '22023'; end if;
+  if not found and exists (select 1 from horsegpt.page_offers o where o.page_id = p_page and o.code = upper(btrim(p_pass))) then raise exception 'HG_PRINTED_CODE' using errcode = '22023'; end if;
+  if u.id is null then raise exception 'HG_NO_PASS' using errcode = '22023'; end if;
   if u.used_at is not null then raise exception 'HG_OFFER_USED' using errcode = '22023'; end if;
-  if exists (select 1 from horsegpt.page_offers o where o.id = u.offer_id and (o.status = 'ended' or o.ends_on < current_date)) then raise exception 'HG_OFFER_OVER' using errcode = '22023'; end if;
+  if exists (select 1 from horsegpt.page_offers o where o.id = u.offer_id and (o.status = 'ended' or o.ends_on < horsegpt.day_last())) then raise exception 'HG_OFFER_OVER' using errcode = '22023'; end if;
   update horsegpt.page_offer_uses x set used_at = now(), marked_by = (select auth.uid()) where x.id = u.id;
   return query select o.title, horsegpt.safe_name(u.user_id), u.saved_at from horsegpt.page_offers o where o.id = u.offer_id;
 end $$;
@@ -324,13 +334,13 @@ begin
     'new_followers', (select count(*) from horsegpt.follows f where f.target_kind = 'profile' and f.target_id = p_page and f.created_at > v_since),
     'shared', (select count(*) from horsegpt.follow_contacts c where c.profile_id = p_page and horsegpt.contact_shared(c.user_id, p_page)),
     'open_questions', (select count(*) from horsegpt.business_ai_questions q where q.business_id = p_page and q.status = 'open'),
-    'offers_live', (select count(*) from horsegpt.page_offers o where o.page_id = p_page and o.status = 'live' and o.starts_on <= current_date and (o.ends_on is null or o.ends_on >= current_date)),
+    'offers_live', (select count(*) from horsegpt.page_offers o where o.page_id = p_page and o.status = 'live' and o.starts_on <= horsegpt.day_first() and (o.ends_on is null or o.ends_on >= horsegpt.day_last())),
     'offers_saved', (select count(*) from horsegpt.page_offer_uses u where u.page_id = p_page and u.saved_at > v_since),
     'offers_used', (select count(*) from horsegpt.page_offer_uses u where u.page_id = p_page and u.used_at > v_since),
     'scans', (select coalesce(sum(k.scans), 0) from horsegpt.studio_promo_kits k where k.business_id = p_page),
     'posts_waiting', (select count(*) from horsegpt.posts p where p.as_profile = p_page and p.state = 'scheduled'),
     'listings', (select count(*) from horsegpt.listings l where l.profile_id = p_page and l.status = 'active'),
-    'shows', (select count(*) from horsegpt.events e where e.producer_profile_id = p_page and e.starts_on >= current_date and e.status not in ('draft', 'cancelled')));
+    'shows', (select count(*) from horsegpt.events e where e.producer_profile_id = p_page and coalesce(e.ends_on, e.starts_on) >= horsegpt.day_last() and e.status not in ('draft', 'cancelled')));
 end $$;
 
 revoke all on function horsegpt.my_page_ids() from public, anon, authenticated;

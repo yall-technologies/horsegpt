@@ -86,4 +86,31 @@ await check("a record for an owner under 18 follows the message rule, and their 
   same(await val("select horsegpt.pro_consent_answer($1, true)", [c]), 1, "and can say yes");
 });
 
+await check("a recount that matches what is on hand is a line in the log, with its witness", async () => {
+  const { owner, pg } = await office(); const s = await val("select horsegpt.pro_stock_save($1, null, $2)", [pg, { name: "Sample drug", unit: "ml", controlled: true }]); await move(owner, s, "got", 10);
+  const id = randomUUID(); same([await move(owner, s, "counted", 10, { id, w: "Sample Witness" }), await move(owner, s, "counted", 10, { id, w: "Sample Witness" })], [10, 10], "still ten");
+  same((await db.query("select qty::float, left_after::float, witness from horsegpt.pro_stock_moves where why = 'counted'")).rows, [{ qty: 0, left_after: 10, witness: "Sample Witness" }], "one line");
+  await mustFail("select horsegpt.pro_stock_move($1, $2, 'counted', 10)", [s, randomUUID()], /HG_LOG_WITNESS/); await enter(owner); await mustFail("select horsegpt.pro_stock_move($1, $2, 'got', 0)", [s, randomUUID()], /HG_BAD_AMOUNT/);
+});
+
+const due = async () => (await db.query("select last_on::text, next_on::text from horsegpt.pro_horses order by name")).rows.map((r) => [r.last_on, r.next_on]);
+
+await check("days between visits in set-up work for every trade, and a visit without a due day leaves a later plan alone", async () => {
+  const { owner, pg } = await office("dentist"), h = await row(owner, pg, { next_on: "2026-09-01" });
+  same(await val("select cycle_days from horsegpt.pro_desks"), null, "a dentist has no set days until they type some"); await visit(owner, pg, h, { visited_on: "2026-03-01" }); same(await due(), [["2026-03-01", "2026-09-01"]], "the plan stays");
+  await enter(owner); await db.query("select horsegpt.pro_desk_save($1, 'dentist', null, null, null, 180)", [pg]); await visit(owner, pg, h, { visited_on: "2026-09-01" }); same(await due(), [["2026-09-01", "2027-02-28"]], "180 days on");
+  await enter(owner); await db.query("select horsegpt.pro_desk_save($1, 'dentist', null, null, null, null)", [pg]); await visit(owner, pg, h, { visited_on: "2027-02-28" }); same(await due(), [["2027-02-28", null]], "a day that has come is done with");
+});
+
+await check("correcting a finished visit moves the horse's day with it, and only when it should", async () => {
+  const { owner, pg } = await office("farrier"), h = await row(owner, pg, { cycle_days: 35 }), other = await row(owner, pg, { name: "Second Horse" }), id = await visit(owner, pg, h, { visited_on: "2026-01-01" });
+  const fix = (p, on = h) => visit(owner, pg, on, { id, finish: false, visited_on: "2026-01-01", next_on: "2026-02-05", ...p });
+  await fix({ next_on: "2026-03-01" }); same(await due(), [["2026-01-01", "2026-03-01"], [null, null]], "due back corrected");
+  await enter(owner); await row(owner, pg, { cycle_days: 35, last_on: "2026-01-01", next_on: "2026-04-01" }, h); await fix({ next_on: "2026-03-01", found: "Sound, again" }); same((await due())[0], ["2026-01-01", "2026-04-01"], "a word fixed leaves the day set by hand");
+  await fix({ visited_on: "2026-01-03", next_on: "2026-02-07" }); same((await due())[0], ["2026-01-03", "2026-02-07"], "the wrong day corrected");
+  await fix({ visited_on: "2026-01-03", next_on: "2026-02-07" }, other); same(await due(), [[null, null], ["2026-01-03", "2026-02-07"]], "it was another horse");
+  const older = await visit(owner, pg, other, { visited_on: "2025-11-01" }); await visit(owner, pg, other, { id: older, finish: false, visited_on: "2025-11-01", next_on: "2027-01-01" }); same((await due())[1], ["2026-01-03", "2026-02-07"], "an older visit moves nothing");
+  const draft = await visit(owner, pg, h, { finish: false, visited_on: "2026-05-01", next_on: "2026-06-01" }); same([Boolean(draft), (await due())[0]], [true, [null, null]], "a draft moves nothing");
+});
+
 await finish();

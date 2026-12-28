@@ -4,7 +4,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('owner_consent_reask_days', '365'::jsonb, false, false, 'How long an owner''s yes to a professional''s records lasts before the owner is asked again.', 'integer', 30, 3650, null, false, 'Days an owner''s yes lasts', 'Business', 'days'),
   ('pro_horses_max', '5000'::jsonb, false, false, 'How many client horses one professional''s office can hold.', 'integer', 10, 100000, null, false, 'Horses per office', 'Business', 'horses'),
   ('pro_stops_day_max', '60'::jsonb, false, false, 'How many stops one day can hold.', 'integer', 1, 500, null, false, 'Stops in a day', 'Business', 'stops'),
-  ('pro_cycle_days', '42'::jsonb, false, false, 'The shoeing cycle a new office starts with. Each horse can have its own.', 'integer', 7, 365, null, false, 'Days between shoeings', 'Business', 'days'),
+  ('pro_cycle_days', '42'::jsonb, false, false, 'The shoeing cycle a farrier''s office uses when none is typed. Each horse can have its own.', 'integer', 7, 365, null, false, 'Days between shoeings', 'Business', 'days'),
   ('pro_visit_minutes', '45'::jsonb, false, false, 'How long a stop is planned for in a new office.', 'integer', 5, 600, null, false, 'Minutes per stop', 'Business', 'minutes'),
   ('pro_due_ahead_days', '14'::jsonb, false, false, 'How many days ahead the Due soon list looks.', 'integer', 1, 120, null, false, 'Days ahead for Due soon', 'Business', 'days'),
   ('pro_trades', to_jsonb('vet: Veterinarian; farrier: Farrier; dentist: Equine dentist; chiropractor: Chiropractor; bodyworker: Bodyworker; saddle_fitter: Saddle fitter'::text), false, false, 'Who ProDesk is for, as code: name, split by semicolons. Trainers keep lessons in Riding.', 'text', null, null, 2000, false, 'Kinds of professional', 'Business', null),
@@ -32,7 +32,7 @@ create table if not exists horsegpt.pro_desks (
   license_no text check (license_no is null or char_length(license_no) <= 60),
   home_place text check (home_place is null or char_length(home_place) <= 200),
   visit_minutes integer not null check (visit_minutes between 5 and 600),
-  cycle_days integer not null check (cycle_days between 7 and 365),
+  cycle_days integer check (cycle_days between 7 and 365),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -133,7 +133,7 @@ create table if not exists horsegpt.pro_stock_moves (
   id uuid primary key default gen_random_uuid(),
   page_id uuid not null references horsegpt.profiles (id) on delete cascade,
   stock_id uuid not null references horsegpt.pro_stock (id) on delete no action,
-  qty numeric(12, 3) not null check (qty <> 0),
+  qty numeric(12, 3) not null,
   item text not null,
   why text not null check (why in ('got', 'used', 'sold', 'wasted', 'counted')),
   pro_horse_id uuid references horsegpt.pro_horses (id) on delete set null,
@@ -143,7 +143,9 @@ create table if not exists horsegpt.pro_stock_moves (
   note text check (note is null or char_length(note) <= 300),
   left_after numeric(12, 3) not null,
   by_user uuid references auth.users (id) on delete set null,
-  at timestamptz not null default clock_timestamp()
+  at timestamptz not null default clock_timestamp(),
+  -- A recount that matches what is on hand is a line too: it moves nothing and says who watched.
+  check (qty <> 0 or why = 'counted')
 );
 create index if not exists pro_stock_moves_stock_idx on horsegpt.pro_stock_moves (stock_id, at desc);
 create index if not exists pro_stock_moves_page_idx on horsegpt.pro_stock_moves (page_id, at desc);
@@ -247,7 +249,7 @@ begin
   perform horsegpt.pro_need(p_page);
   if position('; ' || p_trade || ':' in '; ' || coalesce((select s.value #>> '{}' from horsegpt.system_settings s where s.key = 'pro_trades'), '')) = 0 then raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
   insert into horsegpt.pro_desks (page_id, trade, license_no, home_place, visit_minutes, cycle_days)
-  values (p_page, p_trade, nullif(btrim(coalesce(p_license, '')), ''), nullif(btrim(coalesce(p_home, '')), ''), coalesce(p_minutes, horsegpt.setting_int('pro_visit_minutes', 45)), coalesce(p_cycle, horsegpt.setting_int('pro_cycle_days', 42)))
+  values (p_page, p_trade, nullif(btrim(coalesce(p_license, '')), ''), nullif(btrim(coalesce(p_home, '')), ''), coalesce(p_minutes, horsegpt.setting_int('pro_visit_minutes', 45)), coalesce(p_cycle, case when p_trade = 'farrier' then horsegpt.setting_int('pro_cycle_days', 42) end))
   on conflict (page_id) do update set trade = excluded.trade, license_no = excluded.license_no, home_place = excluded.home_place, visit_minutes = excluded.visit_minutes, cycle_days = excluded.cycle_days, updated_at = now();
 end $$;
 
@@ -316,14 +318,14 @@ end $$;
 -- Saving with the same id twice is one visit. A finished visit moves the horse's cycle on; its notes can still be corrected until it is sent.
 create or replace function horsegpt.pro_visit_save(p_page uuid, p_visit uuid, p jsonb, p_finish boolean default false) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_horse horsegpt.pro_horses%rowtype; v_id uuid := coalesce(p_visit, gen_random_uuid()); v_old horsegpt.pro_visits%rowtype; v_day date := coalesce((nullif(p ->> 'visited_on', ''))::date, current_date); v_next date := (nullif(p ->> 'next_on', ''))::date; v_stop uuid := (nullif(p ->> 'stop_id', ''))::uuid; v_work text[];
+declare v_horse horsegpt.pro_horses%rowtype; v_id uuid := coalesce(p_visit, gen_random_uuid()); v_old horsegpt.pro_visits%rowtype; v_day date := coalesce((nullif(p ->> 'visited_on', ''))::date, current_date); v_next date := (nullif(p ->> 'next_on', ''))::date; v_stop uuid := (nullif(p ->> 'stop_id', ''))::uuid; v_work text[]; v_newest boolean;
 begin
   perform horsegpt.pro_need(p_page);
   select * into v_horse from horsegpt.pro_horses h where h.id = (p ->> 'horse_id')::uuid and h.page_id = p_page;
   if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if v_stop is not null and not exists (select 1 from horsegpt.pro_stops s where s.id = v_stop and s.page_id = p_page) then v_stop := null; end if;
   select coalesce(array_agg(left(btrim(x), 80)), '{}') into v_work from (select x from jsonb_array_elements_text(coalesce(p -> 'work', '[]')) x where btrim(x) <> '' limit 30) y;
-  if v_next is null and p_finish then v_next := v_day + coalesce(v_horse.cycle_days, (select d.cycle_days from horsegpt.pro_desks d where d.page_id = p_page and d.trade = 'farrier')); end if;
+  if v_next is null and p_finish then v_next := v_day + coalesce(v_horse.cycle_days, (select d.cycle_days from horsegpt.pro_desks d where d.page_id = p_page)); end if;
   select * into v_old from horsegpt.pro_visits v where v.id = v_id for update;
   if found and v_old.page_id <> p_page then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if v_old.sent = 'yes' then raise exception 'HG_ALREADY_SENT' using errcode = '22023'; end if;
@@ -332,9 +334,23 @@ begin
           (nullif(p ->> 'charge_cents', ''))::bigint, v_next, case when p_finish then 'finished' else 'draft' end, case when p_finish then now() end, (select auth.uid()))
   on conflict (id) do update set stop_id = excluded.stop_id, pro_horse_id = excluded.pro_horse_id, visited_on = excluded.visited_on, owner_said = excluded.owner_said, found = excluded.found, means = excluded.means, plan = excluded.plan, work = excluded.work,
     charge_cents = excluded.charge_cents, next_on = excluded.next_on, status = case when p_finish then 'finished' else horsegpt.pro_visits.status end, finished_at = coalesce(horsegpt.pro_visits.finished_at, excluded.finished_at), updated_at = now();
-  if p_finish then
-    update horsegpt.pro_horses h set last_on = greatest(h.last_on, v_day), next_on = case when h.last_on is null or v_day >= h.last_on then v_next else h.next_on end, updated_at = now() where h.id = v_horse.id;
+  if not p_finish and v_old.status is distinct from 'finished' then return v_id; end if;
+  -- The day a finished visit gave the horse is taken back first when the visit turns out to be another horse's, or another day's.
+  if v_old.status = 'finished' and (v_old.pro_horse_id <> v_horse.id or v_old.visited_on <> v_day) then
+    update horsegpt.pro_horses h set last_on = b.visited_on, next_on = case when h.next_on is not distinct from v_old.next_on then b.next_on else h.next_on end, updated_at = now()
+      from (select 1) one left join lateral (select v.visited_on, v.next_on from horsegpt.pro_visits v where v.pro_horse_id = v_old.pro_horse_id and v.id <> v_id and v.status = 'finished' order by v.visited_on desc, v.finished_at desc limit 1) b on true
+     where h.id = v_old.pro_horse_id and h.last_on = v_old.visited_on;
+    select * into v_horse from horsegpt.pro_horses h where h.id = v_horse.id;
   end if;
+  -- Only the newest visit says when the horse is due. A visit with no due day leaves a later day already planned alone; a correction moves it only when its due day changed.
+  v_newest := v_horse.last_on is null or v_day >= v_horse.last_on;
+  update horsegpt.pro_horses h set last_on = greatest(h.last_on, v_day), updated_at = now(),
+    next_on = case when not v_newest then h.next_on
+      when v_old.status = 'finished' and v_old.pro_horse_id = v_horse.id and v_old.visited_on = v_day and v_next is not distinct from v_old.next_on then h.next_on
+      when v_next is not null then v_next
+      when v_old.status = 'finished' and v_old.pro_horse_id = v_horse.id and h.next_on is not distinct from v_old.next_on then null
+      when h.next_on > v_day then h.next_on end
+   where h.id = v_horse.id;
   return v_id;
 end $$;
 
@@ -478,7 +494,6 @@ begin
   if s.controlled and p_why in ('wasted', 'counted') and v_wit is null then raise exception 'HG_LOG_WITNESS' using errcode = '22023'; end if;
   select coalesce(sum(m.qty), 0) into v_left from horsegpt.pro_stock_moves m where m.stock_id = s.id;
   v_add := case p_why when 'got' then p_qty when 'counted' then p_qty - v_left else -p_qty end;
-  if v_add = 0 then return v_left; end if;
   if v_left + v_add < 0 then raise exception 'HG_NOT_ENOUGH' using errcode = '22023'; end if;
   insert into horsegpt.pro_stock_moves (id, page_id, stock_id, item, qty, why, pro_horse_id, horse_name, visit_id, witness, note, left_after, by_user)
   values (coalesce(p_id, gen_random_uuid()), s.page_id, s.id, s.name || coalesce(', lot ' || s.lot, ''), v_add, p_why, p_horse, v_horse, (select v.id from horsegpt.pro_visits v where v.id = p_visit and v.page_id = s.page_id), v_wit, nullif(btrim(coalesce(p_note, '')), ''), v_left + v_add, (select auth.uid()));

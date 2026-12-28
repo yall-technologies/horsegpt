@@ -121,7 +121,7 @@ begin
       left join lateral (select k.tcpa_ok, k.canspam_ok from horsegpt_lockbox.crm_contact_consents k where k.member_id = s.user_id and k.business_id = p_page order by k.logged_at desc limit 1) y on true)
   select l.id, l.member_id, l.name, l.phone, l.email, l.stage, l.tags, l.source, l.do_not_contact, l.next_on, l.next_what, l.shares, l.texts, l.emails, l.follows, l.at, count(*) over ()
     from full_list l
-   where (p_stage is null or p_stage = 'off' or l.stage = p_stage) and (p_tag is null or p_tag = any (l.tags)) and (not coalesce(p_due, false) or l.next_on <= current_date)
+   where (p_stage is null or p_stage = 'off' or l.stage = p_stage) and (p_tag is null or p_tag = any (l.tags)) and (not coalesce(p_due, false) or l.next_on <= horsegpt.day_first())
      and (nullif(btrim(coalesce(p_q, '')), '') is null or position(lower(btrim(p_q)) in lower(coalesce(l.name, '') || ' ' || coalesce(l.email, ''))) > 0
           or (length(regexp_replace(p_q, '[^0-9]', '', 'g')) >= 3 and position(regexp_replace(p_q, '[^0-9]', '', 'g') in coalesce(l.phone, '')) > 0))
    order by case when coalesce(p_due, false) then l.next_on end nulls last, l.at desc nulls last, l.name
@@ -283,7 +283,7 @@ create or replace function horsegpt.crm_board(p_page uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.speaks_for_page(p_page) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
-  return (select jsonb_build_object('kept', count(*), 'due', count(*) filter (where k.next_on <= current_date), 'new', count(*) filter (where k.stage = 'new'), 'talking', count(*) filter (where k.stage = 'talking'),
+  return (select jsonb_build_object('kept', count(*), 'due', count(*) filter (where k.next_on <= horsegpt.day_first()), 'new', count(*) filter (where k.stage = 'new'), 'talking', count(*) filter (where k.stage = 'talking'),
     'customer', count(*) filter (where k.stage = 'customer'), 'past', count(*) filter (where k.stage = 'past'),
     'tags', (select coalesce(jsonb_agg(t order by t), '[]') from (select distinct unnest(x.tags) as t from horsegpt.crm_people x where x.page_id = p_page and x.hidden_at is null limit 60) y),
     'off', (select count(*) from horsegpt.crm_people x where x.page_id = p_page and x.hidden_at is not null)) from horsegpt.crm_people k where k.page_id = p_page and k.hidden_at is null);

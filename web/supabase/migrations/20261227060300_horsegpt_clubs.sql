@@ -422,11 +422,11 @@ begin
     select c.first_name, c.last_name into k from horsegpt.my_children() c where c.child_id = p_child and c.moved_at is null;
     if k.first_name is null then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
     insert into horsegpt.club_riders (group_id, child_id, guardian_id, first_name, last_initial, school, grade, status) values (p_group, p_child, v_me, k.first_name, upper(left(k.last_name, 1)), nullif(btrim(coalesce(p_school, '')), ''), nullif(btrim(coalesce(p_grade, '')), ''), v_status)
-    on conflict (group_id, child_id) do update set status = case when horsegpt.club_riders.status = 'left' then excluded.status else horsegpt.club_riders.status end, school = excluded.school, grade = excluded.grade returning id into v_id;
+    on conflict (group_id, child_id) do update set status = case when horsegpt.club_riders.status = 'left' then excluded.status else horsegpt.club_riders.status end, school = coalesce(excluded.school, horsegpt.club_riders.school), grade = coalesce(excluded.grade, horsegpt.club_riders.grade) returning id into v_id;
   else
     select a.first_name, a.last_name into k from horsegpt.accounts a where a.user_id = v_me;
     insert into horsegpt.club_riders (group_id, member_id, first_name, last_initial, school, grade, status) values (p_group, v_me, k.first_name, upper(left(k.last_name, 1)), nullif(btrim(coalesce(p_school, '')), ''), nullif(btrim(coalesce(p_grade, '')), ''), v_status)
-    on conflict (group_id, member_id) do update set status = case when horsegpt.club_riders.status = 'left' then excluded.status else horsegpt.club_riders.status end, school = excluded.school, grade = excluded.grade returning id into v_id;
+    on conflict (group_id, member_id) do update set status = case when horsegpt.club_riders.status = 'left' then excluded.status else horsegpt.club_riders.status end, school = coalesce(excluded.school, horsegpt.club_riders.school), grade = coalesce(excluded.grade, horsegpt.club_riders.grade) returning id into v_id;
   end if;
   if v_status = 'asked' and coalesce(v_was, 'left') = 'left' then
     perform horsegpt.club_leaders_tell(p_group, 'club_rider', k.first_name || ' would like to join the club', null, '/clubs/' || p_group || '/riders', v_id);
@@ -445,7 +445,7 @@ declare v_camp uuid;
 begin
   update horsegpt.club_riders set status = 'left' where id = p_rider;
   delete from horsegpt.club_officers where rider_id = p_rider;
-  for v_camp in update horsegpt.club_camp_riders k set status = 'out' from horsegpt.club_camps c where c.id = k.camp_id and c.to_on >= current_date and k.rider_id = p_rider and k.status <> 'out' returning k.camp_id loop
+  for v_camp in update horsegpt.club_camp_riders k set status = 'out' from horsegpt.club_camps c where c.id = k.camp_id and c.to_on >= horsegpt.day_last() and k.rider_id = p_rider and k.status <> 'out' returning k.camp_id loop
     perform horsegpt.club_camp_fill(v_camp);
   end loop;
 end $$;
@@ -608,7 +608,7 @@ begin
     if exists (select 1 from horsegpt.club_projects x where x.id = p_project and x.status = 'signed') then raise exception 'HG_SIGNED' using errcode = '22023'; end if;
   end if;
   if (select count(*) from horsegpt.club_entries e where e.rider_id = p_rider and e.project_id is not distinct from p_project) >= v_max then raise exception 'HG_RATE_LIMIT: % at most', v_max using errcode = '54000'; end if;
-  if (p ->> 'day')::date > current_date then raise exception 'HG_BAD_TIME' using errcode = '22023'; end if;
+  if (p ->> 'day')::date > horsegpt.day_first() then raise exception 'HG_BAD_TIME' using errcode = '22023'; end if;
   insert into horsegpt.club_entries (group_id, rider_id, project_id, kind, day, what, minutes, cents, place, created_by)
   values (v_group, p_rider, p_project, p ->> 'kind', (p ->> 'day')::date, btrim(p ->> 'what'), (nullif(p ->> 'minutes', ''))::int, (nullif(p ->> 'cents', ''))::bigint, nullif(btrim(coalesce(p ->> 'place', '')), ''), (select auth.uid())) returning id into v_id;
   return v_id;
@@ -666,6 +666,7 @@ begin
   select * into r from horsegpt.club_riders k where k.id = x.rider_id;
   if p_step = 'hand_in' then
     perform horsegpt.club_rider_ok(x.rider_id, false);
+    if r.status <> 'in' then raise exception 'HG_NOT_IN_YET' using errcode = '22023'; end if;
     if x.status = 'signed' then raise exception 'HG_SIGNED' using errcode = '22023'; end if;
     update horsegpt.club_projects set status = 'handed_in', handed_at = now(), updated_at = now() where id = x.id;
     perform horsegpt.club_leaders_tell(x.group_id, 'club_book', 'A record book is ready to sign', r.first_name || ': ' || x.title, '/clubs/' || x.group_id || '/books/' || x.id, x.id);
@@ -727,7 +728,7 @@ end $$;
 create or replace function horsegpt.club_camp_place_gone() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select 1 from horsegpt.club_camps c join horsegpt.groups g on g.id = c.group_id where c.id = old.camp_id and c.to_on >= current_date) then perform horsegpt.club_camp_fill(old.camp_id); end if;
+  if exists (select 1 from horsegpt.club_camps c join horsegpt.groups g on g.id = c.group_id where c.id = old.camp_id and c.to_on >= horsegpt.day_last()) then perform horsegpt.club_camp_fill(old.camp_id); end if;
   return null;
 end $$;
 create trigger club_camp_place_gone after delete on horsegpt.club_camp_riders for each row when (old.status = 'in') execute function horsegpt.club_camp_place_gone();
@@ -747,7 +748,7 @@ begin
   end if;
   perform horsegpt.club_family_ok(p_rider);
   select * into r from horsegpt.club_riders x where x.id = p_rider;
-  if c.status <> 'open' or c.to_on < current_date or r.status <> 'in' then raise exception 'HG_CLOSED' using errcode = '22023'; end if;
+  if c.status <> 'open' or c.to_on < horsegpt.day_last() or r.status <> 'in' then raise exception 'HG_CLOSED' using errcode = '22023'; end if;
   if (r.child_id is not null or horsegpt.is_minor_account(r.member_id)) and not exists (select 1 from horsegpt.club_health h where h.rider_id = p_rider) then raise exception 'HG_HEALTH_FIRST' using errcode = '22023'; end if;
   select k.status into v_state from horsegpt.club_camp_riders k where k.camp_id = p_camp and k.rider_id = p_rider;
   if v_state in ('in', 'waiting') then return v_state; end if;

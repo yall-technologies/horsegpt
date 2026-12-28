@@ -184,4 +184,13 @@ await check("a teen who asks to join a club has their linked parent told then, b
   await enter(teen); await db.query("select horsegpt.club_rider_join($1)", [g]); same([await told(dad), await told(teen)], [1, 0], "the parent"); await enter(teen); await db.query("select horsegpt.club_rider_join($1)", [g]); same(await told(dad), 1, "once");
 });
 
+await check("a rider still waiting for a yes, or who left, can't hand in a book; adding a rider again keeps their school and grade", async () => {
+  const { mom, lead, g, rider, child } = await family(); await enter(mom); await db.query("select horsegpt.club_rider_join($1, $2, 'Sample School', '4')", [g, child]); await db.query("select horsegpt.club_rider_join($1, $2)", [g, child]);
+  same(await rows("select school, grade, status from horsegpt.club_riders"), [{ school: "Sample School", grade: "4", status: "in" }], "kept");
+  const kind = String(await val("select value #>> '{}' from horsegpt.system_settings where key = 'club_project_kinds'") ?? "").split(":")[0] || "horse"; await enter(mom);
+  const book = await val("select horsegpt.club_project_save($1, null, $2)", [rider, { kind, title: "Sample book" }]);
+  for (const status of ["asked", "left"]) { await asOwner(); await db.query("update horsegpt.club_riders set status = $1", [status]); await enter(mom); await mustFail("select horsegpt.club_project_step($1, 'hand_in')", [book], /HG_NOT_IN_YET/); }
+  await asOwner(); await db.query("update horsegpt.club_riders set status = 'in'"); await enter(mom); await db.query("select horsegpt.club_project_step($1, 'hand_in')", [book]); same(Boolean(lead), true, "in again, handed in");
+});
+
 await finish();

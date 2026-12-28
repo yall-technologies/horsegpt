@@ -3,6 +3,7 @@ drop trigger if exists site_page_moved on horsegpt.profiles;
 drop function if exists horsegpt.site_page_moved();
 drop policy if exists yallsify_sites_desk on horsegpt.yallsify_sites;
 drop policy if exists yallsify_sites_open on horsegpt.yallsify_sites;
+drop function if exists horsegpt.site_row_open(uuid, uuid);
 delete from core.node_sources where home_table in ('site_leads', 'site_news', 'site_visits');
 drop table if exists horsegpt.site_visits cascade;
 drop table if exists horsegpt.site_news cascade;

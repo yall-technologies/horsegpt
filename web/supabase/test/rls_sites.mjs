@@ -86,4 +86,31 @@ await check("a page that changes hands takes its website along, and the last own
   await service(); same(await val("select horsegpt.site_for_domain('ranch.example')"), null, "the own address has to be proven again");
 });
 
+await check("keeping a website message leaves the follow-up already planned with somebody on the list", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]);
+  const known = await val("select horsegpt.crm_save($1, null, $2)", [pg, { name: "Sample Visitor", phone: "5550100100" }]);
+  await db.query("select horsegpt.crm_note_add($1, 'call', 'Rang', '2030-05-01', 'Send the prices')", [known]);
+  const l = await lead(); await enter(owner); same(await val("select horsegpt.site_lead_set($1, 'kept')", [l]), known, "the same person");
+  same((await db.query("select next_on::text, next_what from horsegpt.crm_people")).rows, [{ next_on: "2030-05-01", next_what: "Send the prices" }], "still planned");
+});
+
+await check("under 18 can't ask from a website either", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]);
+  await asOwner(); const teen = await member({ is_18_plus: false, birth_date: birthDate(15) }); await enter(teen); await mustFail("select horsegpt.yallsify_ask($1, 'What is the stud fee?')", [id], /HG_ASK_PARENT/);
+  await enter(owner); same((await db.query("select * from horsegpt.site_questions($1)", [pg])).rows.length, 0, "nothing reached the business");
+});
+
+await check("a member reads no website row of a private page, or while websites are switched off", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]); await asOwner(); const x = await member();
+  const seen = async (uid) => { await enter(uid); return Number(await val("select count(*) from horsegpt.yallsify_sites")); };
+  same(await seen(x), 1, "open"); await asOwner(); await db.query("update horsegpt.profiles set visibility = 'private' where id = $1", [pg]); same([await seen(x), await seen(owner)], [0, 1], "private page");
+  await asOwner(); await db.query("update horsegpt.profiles set visibility = 'members' where id = $1", [pg]); await db.query("update horsegpt.feature_flags set enabled = false where key = 'public_sites'"); same([await seen(x), await seen(owner)], [0, 1], "switched off");
+});
+
+await check("an offer everybody has taken leaves the website", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); await db.query("select horsegpt.site_publish($1, true)", [id]);
+  const o = await val("select horsegpt.offer_save($1, null, $2)", [pg, { title: "Just one", kind: "free", code: "ONE1", max_uses: 1 }]); same((await open()).offers.length, 1, "there");
+  await asOwner(); const a = await member(); await enter(a); await db.query("select horsegpt.offer_take($1)", [o]); same((await open()).offers.length, 0, "gone");
+});
+
 await finish();
