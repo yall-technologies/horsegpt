@@ -10,6 +10,7 @@ import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getTrip, latestPapers, listTrailers, tripCalendarEvent, type Paper } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
+import { COGGINS_WHY } from "@features/uploads-documents";
 import { APHIS_STATE_RULES_URL, COGGINS_MONTHS, paperStatus } from "@/lib/travel/trip";
 import { deleteTripAction, tripCalendarAction } from "../../actions";
 
@@ -17,6 +18,17 @@ export const metadata: Metadata = { title: "Trip" };
 
 function PaperLine({ label, paper, leaveOn, months }: { label: string; paper?: Paper; leaveOn: string; months: number | null }) {
   const st = months === null ? (paper ? "ok" : "missing") : paperStatus(paper?.date ?? null, leaveOn, months);
+  const not = paper?.answer === "positive" ? "positive" : paper?.answer === "none" && st === "ok" ? "none" : null;
+  if (not) {
+    return (
+      <li className="grid gap-1">
+        <span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{label}:</span>
+          <Badge tone={not === "positive" ? "danger" : "warn"}><Icon name="alert" size={14} />{not === "positive" ? "Positive" : "No negative result"} ({longDate(paper!.date)})</Badge></span>
+        <span>{COGGINS_WHY[not]}</span>
+        {not === "none" && <Link href={`/health/coggins?horse=${paper!.animalId}`} className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Add the Coggins result</Link>}
+      </li>
+    );
+  }
   return (
     <li className="flex flex-wrap items-center gap-2">
       <span className="font-semibold">{label}:</span>
