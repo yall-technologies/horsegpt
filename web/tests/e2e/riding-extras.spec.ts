@@ -257,10 +257,10 @@ test("Admin: change, add and check riding list entries; members can't open it", 
     await page.getByRole("button", { name: "Show list" }).click();
     await slow(page.getByRole("heading", { name: "Trail report words" })).toBeVisible();
     const add = page.getByRole("region", { name: "Add an entry" });
-    await slow(add.getByRole("button", { name: "Add entry" })).toBeEnabled(); // the form is ready
+    await slow(add.getByRole("button", { name: "Add an entry" })).toBeEnabled(); // the form is ready
     await add.getByLabel("Name").fill(name);
     await add.getByLabel("This is a warning").check();
-    await add.getByRole("button", { name: "Add entry" }).click();
+    await add.getByRole("button", { name: "Add an entry" }).click();
     await slow(add.getByText(`${name} is added.`)).toBeVisible();
     const row = () => sql<{ key: string; detail: unknown; active: boolean }>(`select key, detail, active from horsegpt.ride_lists where user_id is null and list = 'trail_word' and label = $1`, [name]);
     expect(await row()).toMatchObject([{ detail: { warn: true }, active: true }]);
@@ -280,10 +280,10 @@ test("Admin: change, add and check riding list entries; members can't open it", 
     await page.getByLabel("List", { exact: true }).selectOption("drill");
     await page.getByRole("button", { name: "Show list" }).click();
     await slow(page.getByRole("heading", { name: "Drills" })).toBeVisible();
-    await slow(add.getByRole("button", { name: "Add entry" })).toBeEnabled(); // the form is ready
+    await slow(add.getByRole("button", { name: "Add an entry" })).toBeEnabled(); // the form is ready
     await add.getByLabel("Name").fill(`${name} drill`);
     await add.getByLabel("Details (JSON)").fill('{"mach": "circle"}');
-    await add.getByRole("button", { name: "Add entry" }).click();
+    await add.getByRole("button", { name: "Add an entry" }).click();
     await slow(add.getByText('"mach" isn\'t a field', { exact: false })).toBeVisible();
     await expect(add.getByLabel("Details (JSON)")).toHaveValue('{"mach": "circle"}');
     expect(await sql(`select 1 from horsegpt.ride_lists where label = $1`, [`${name} drill`])).toHaveLength(0);
