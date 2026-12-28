@@ -1,7 +1,7 @@
 # The video app: runs filmed on a phone, timed, kept, compared, shared and talked about; and what staff needs to run it.
 # Six change files, run in this order before the code of this branch, and after the Riding app. Not run live. Waits for its turn and the owner's go.
 bundle: 20261226_video_ai
-branch: claude/project-thread-87l33s
+branch: claude/project-thread-ocvuxd
 after_live_entry: "20261226215900"
 apply_in_order:
   - file: migrations/20261226235000_horsegpt_video_rules.sql
