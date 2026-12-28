@@ -10,13 +10,8 @@ import { SIGN_IN, write } from "./barn-deep-shared";
 export async function claimChore(eventId: string, claim: boolean): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const got = await sb.from("calendar_events").select("assignees").eq("id", eventId).limit(1);
-  const cur = ((got.data?.[0] as { assignees?: string[] } | undefined)?.assignees ?? []) as string[];
-  const next = claim ? [...new Set([...cur, userId])] : cur.filter((x) => x !== userId);
-  const u = await sb.from("calendar_events").update({ assignees: next.slice(0, 20) }).eq("id", eventId).select("id");
-  if (u.error) return { ok: false, error: friendly(u.error.message) };
-  if (!u.data?.length) return { ok: false, error: "You can't take this one. Ask a manager to assign it to you." };
-  return { ok: true, id: eventId };
+  const { error } = await sb.rpc("barn_take", { p_event: eventId, p_take: claim });
+  return error ? { ok: false, error: friendly(error.message, "You can't take this one. Ask a manager to assign it to you.") } : { ok: true, id: eventId };
 }
 export type SeriesEdit = { title: string; time: string | null; notes: string | null; assignees: string[]; repeat: "none" | "daily" | "weekly"; byday: number[] };
 export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate: string): Promise<Saved> {
@@ -25,7 +20,12 @@ export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate:
   const tz = await getTz();
   const patch: Record<string, unknown> = { title: v.title.slice(0, 200), notes: v.notes, assignees: v.assignees.slice(0, 20), repeat_freq: v.repeat, repeat_byday: v.repeat === "weekly" && v.byday.length ? v.byday : null, all_day: !v.time };
   if (v.time) patch.starts_at = zonedToUtc(firstDate, v.time, tz);
-  return write(sb.from("calendar_events").update(patch).eq("id", eventId).select("id"), "editChoreSeries");
+  const { data, error } = await sb.from("calendar_events").update(patch).eq("id", eventId).select("id");
+  if (error && /HG_/.test(error.message)) {
+    const said = friendly(error.message);
+    return { ok: false, error: `${said.charAt(0).toUpperCase()}${said.slice(1)}.` };
+  }
+  return write(Promise.resolve({ data, error }), "editChoreSeries");
 }
 /** Change one date only: that date is skipped and a one-time chore with the new details is added. */
 export async function editChoreOnce(eventId: string, at: string, v: SeriesEdit, date: string, barn: string): Promise<Saved> {

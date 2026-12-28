@@ -1,32 +1,25 @@
 import type { Metadata } from "next";
-import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
+import { GearPage } from "@features/barn-manager/server";
 import { loadHome } from "../services/load-home";
-import { RecordForm } from "./record-form";
 
-export const homeMetadata: Metadata = { title: "BarnKit" };
+export const homeMetadata: Metadata = { title: "Gear" };
 
-export async function HomePage() {
-  const data = await loadHome();
+/** Notes saved before the gear lists existed. They are still here to read. */
+async function OlderNotes() {
+  const { rows, error } = await loadHome();
+  if (!error && rows.length === 0) return null;
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="BarnKit" sub="Trucks, trailers, tractors, and tack maintenance logs." />
-      {data.animalUuid ? (
-        <EntityShell entityType="equipment_vehicle" entityUuid={data.animalUuid} title={data.title} role="Producer"
-          claimed={data.claimed} claimToken={data.claimToken} />
-      ) : null}
-      {data.error ? (
-        <ErrorState title="Could not load BarnKit" body={data.error} />
-      ) : data.rows.length === 0 ? (
-        <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
-      ) : (
-        <ul className="grid gap-3">
-          {data.rows.map((row) => (
-            <li key={row.id}><Card>{row.label}</Card></li>
-          ))}
+    <section aria-labelledby="older-gear-notes" className="mt-6 grid gap-3 md:pb-14">
+      <h2 id="older-gear-notes">Older gear notes</h2>
+      {error ? <p className="text-muted">Your older gear notes didn&apos;t load. Reload the page to try again.</p> : (
+        <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
+          {rows.map((row) => <li key={row.id} className="long-text px-4 py-3">{row.label}</li>)}
         </ul>
       )}
-      
-      <RecordForm />
-    </div>
+    </section>
   );
+}
+
+export function HomePage({ searchParams }: Pick<Parameters<typeof GearPage>[0], "searchParams">) {
+  return <GearPage searchParams={searchParams}><OlderNotes /></GearPage>;
 }

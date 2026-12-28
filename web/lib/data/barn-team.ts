@@ -6,6 +6,8 @@ import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { calendarRangeCached } from "./calendar";
 
+export { myBarns, type MyBarn } from "./my-barns";
+
 // Barn team, assigned chores, reminders and calendar links. Backend: 20261216130000_horsegpt_barn_care.sql.
 //   my_barns(), barn_team(p_barn), care_invite_create / care_invite_peek / care_invite_accept,
 //   barn_member_update, barn_member_remove  (team)
@@ -14,10 +16,6 @@ import { calendarRangeCached } from "./calendar";
 //     (kind chore, source_table checklists, source_id the checklist) with the assignees.
 //   my_reminders(), reminder_dismiss(); calendar_feed_create / calendar_feed_revoke, table calendar_feeds.
 
-export type MyBarn = {
-  barn_id: string; name: string; slug: string | null; my_role: string; acts_for_owner: boolean;
-  can_see_health: boolean; can_see_money: boolean; can_edit: boolean;
-};
 export type TeamMember = {
   member_id: string | null; user_id: string; display_name: string; role: string; can_see_health: boolean; can_see_money: boolean;
   can_edit: boolean; all_horses: boolean; horse_ids: string[]; acts_for_owner: boolean; accepted_at: string | null; health_areas?: string[] | null;
@@ -42,12 +40,6 @@ export function friendly(message: string | undefined, fallback = "That didn't sa
 }
 
 export async function me() { return (await db()).userId; }
-
-export async function myBarns(): Promise<Loaded<MyBarn>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  return loadRows<MyBarn>(sb.rpc("my_barns"));
-}
 
 export async function barnTeam(barn: string): Promise<Loaded<TeamMember>> {
   const { sb } = await db();

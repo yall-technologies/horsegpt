@@ -1,5 +1,6 @@
 // Feed board extras (pure, no database): when each feeding is due, "what changed" notes, printable charts and the
 // gradual feed change plan. The database keeps the rows; this file only works out words and dates.
+import { unitWord } from "./unit-words.ts";
 import { addDays, weekday } from "./care-dates.ts";
 
 /** Where every number below comes from. Opened and read 2026-12-16 unless it says otherwise. */
@@ -56,13 +57,13 @@ export function feedChanges(items: ItemHistory[], today: string): FeedChange[] {
       let text: string;
       if (i.was && i.was.product.toLowerCase() === i.product.toLowerCase() && i.was.amount != null && i.amount != null && i.was.amount !== i.amount) {
         const d = i.amount - i.was.amount;
-        text = `NEW: ${qty(Math.abs(d))}${i.unit ? ` ${i.unit}` : ""} ${d < 0 ? "less" : "more"} ${what(i)} since ${since}`;
+        text = `NEW: ${qty(Math.abs(d))}${i.unit ? ` ${unitWord(d, i.unit)}` : ""} ${d < 0 ? "less" : "more"} ${what(i)} since ${since}`;
       } else if (i.was && i.was.product.toLowerCase() !== i.product.toLowerCase()) {
         text = `NEW: ${i.product} instead of ${i.was.product} since ${since}`;
       } else if (i.was && i.was.soaked !== i.soaked) {
         text = `NEW: ${i.product} is ${i.soaked ? "now soaked" : "no longer soaked"} since ${since}`;
       } else {
-        text = `NEW: ${i.product}${i.amount != null ? ` (${qty(i.amount)}${i.unit ? ` ${i.unit}` : ""})` : ""} added since ${since}`;
+        text = `NEW: ${i.product}${i.amount != null ? ` (${qty(i.amount)}${i.unit ? ` ${unitWord(i.amount, i.unit)}` : ""})` : ""} added since ${since}`;
       }
       out.push({ planId: i.planId, tone: "new", since: eff, by: i.createdBy, text });
     }
@@ -110,5 +111,6 @@ export function gradualPlan(o: {
 
 // ---- printable chart -----------------------------------------------------------------------
 export type ChartLine = { time: string; items: string; soaked: boolean };
-export const feedLineWords = (i: { amount: number | null; unit: string | null; product: string; soaked: boolean }) =>
-  `${i.amount != null ? `${qty(i.amount)}${i.unit ? ` ${i.unit}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;
+/** One feed line in words: "2 to 3 flakes Coastal hay (soaked)", with the mixing step in front when it has one. */
+export const feedLineWords = (i: { amount: number | null; to?: number | null; unit: string | null; product: string; soaked: boolean; step?: number | null }) =>
+  `${i.step ? `${i.step}. ` : ""}${i.amount != null ? `${qty(i.amount)}${i.to ? ` to ${qty(i.to)}` : ""}${i.unit ? ` ${unitWord(i.to ?? i.amount, i.unit)}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;

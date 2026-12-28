@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useOptimistic, useState, useTransition } from "react";
 import { allDoneAction, deleteChecklistAction, tickAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { saveRoundAction, tickHorseAction } from "@/app/(app)/barn/checklists/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { Bar } from "@/components/riding/dialog";
+import { sendOrKeep, useOldPage, useTick } from "@features/barnboss";
 import { DAY_NAMES, TIME_LABEL } from "@/lib/barn-shared";
 import { ROUND_DEFAULT_DUE, TEMPLATES, dueOf, horseCode, itemState, runsOn, toLines, type RoundList, type RoundTick } from "@/lib/rounds";
 import { FormDialog, Note } from "./kit";
@@ -26,10 +27,15 @@ function useLeaveGuard(busy: boolean) {
   }, [busy]);
 }
 
-export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
-  const todays = ticks.filter((t) => t.onDate === today);
+export function ChecklistBoard({ lists, ticks, horses, horsesOf = {}, today, barn, slots = {}, kinds = [] }: { /** For each list, the horses it is ticked for, when that isn't all of them. */ horsesOf?: Record<string, string[]>; slots?: Record<string, ReactNode>; kinds?: readonly { value: string; label: string; lists: string[] }[]; lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
+  // A page saved on another day carries that day's ticks, for the lists and for each horse. None of them are today's.
+  const old = useOldPage();
+  const todays = old ? [] : ticks.filter((t) => t.onDate === today);
   const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
-  const [shown, change] = useOptimistic(new Set(plain), (cur: Set<string>, c: Change) => {
+  const tickOf = useTick();
+  const base = new Set(plain);
+  const kept = new Set(lists.flatMap((l) => l.items.map((i) => `${l.id}:${i.key}`)).filter((k) => tickOf(`check:${k}`, base.has(k))));
+  const [shown, change] = useOptimistic(kept, (cur: Set<string>, c: Change) => {
     const next = new Set(cur);
     if ("all" in c) { for (const l of lists) if (l.id === c.all) for (const i of l.items) next.add(`${l.id}:${i.key}`); }
     else if (c.on) next.add(c.key); else next.delete(c.key);
@@ -44,26 +50,33 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
   const [editing, setEditing] = useState<RoundList | "new" | null>(null);
   const [different, setDifferent] = useState<Record<string, boolean>>({});
   const [text, setText] = useState<Record<string, string>>({});
-  const ids = horses.map((h) => h.id);
 
   const toggle = (l: RoundList, key: string, on: boolean) => start(async () => {
     change({ key: `${l.id}:${key}`, on });
     setSaved(false);
-    const r = await tickAction(l.id, key, on, !!different[l.id]);
+    const label = `${l.name}: ${l.items.find((i) => i.key === key)?.label ?? ""}`, args = { list: l.id, key, on, different: !!different[l.id] };
+    const r = await sendOrKeep({ kind: "check", target: `check:${l.id}:${key}`, label, args, on }, () => tickAction(l.id, key, on, !!different[l.id]));
     setNote(r.ok ? null : r);
     setSaved(r.ok);
   });
   const finish = (l: RoundList) => start(async () => {
     change({ all: l.id });
     setSaved(false);
-    const r = await allDoneAction(l.id, !!different[l.id], text[l.id] ?? "");
+    const args = { list: l.id, different: !!different[l.id], note: text[l.id] ?? "" };
+    const r = await sendOrKeep({ kind: "checkAll", target: `checkAll:${l.id}`, label: `${l.name}: all done`, args }, () => allDoneAction(args.list, args.different, args.note));
     setNote(r);
     setSaved(r.ok);
   });
-  const scheduled = lists.filter((l) => runsOn(l, today));
-  const later = lists.filter((l) => !runsOn(l, today));
+  const [kind, setKind] = useState("");
+  const picked = kinds.find((k) => k.value === kind);
+  const mine = picked ? lists.filter((l) => picked.lists.includes(l.id)) : lists;
+  const scheduled = mine.filter((l) => runsOn(l, today));
+  const later = mine.filter((l) => !runsOn(l, today));
 
   const card = (l: RoundList, off = false) => {
+    const only = horsesOf[l.id];
+    const herd = only ? horses.filter((h) => only.includes(h.id)) : horses;
+    const ids = herd.map((h) => h.id);
     const day = todays.filter((t) => t.checklistId === l.id);
     const st = l.items.map((i) => (i.perHorse && ids.length ? itemState(i, day, ids) : { done: shown.has(`${l.id}:${i.key}`), ticked: 0, of: 1, problems: [], notes: [] }));
     const done = st.filter((s) => s.done).length, total = l.items.length, all = total > 0 && done === total;
@@ -78,17 +91,19 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
           {all && <Badge tone="ok"><Icon name="check" size={14} />All done</Badge>}
           <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(l)} aria-label={`Edit ${l.name}`}>Edit</Button>
         </div>
+        {slots[l.id]}
         <p className="num text-[15px]" data-testid="progress">{done} of {total} done</p>
         <Bar pct={total ? (done / total) * 100 : 0} label={`${l.name}: ${done} of ${total} done`} tone={all ? "ok" : "teal"} />
         <ul className="grid gap-2">
           {l.items.map((i, n) => {
             const s = need(st[n], "st[n]");
             if (i.perHorse && ids.length) {
-              return <PerHorse key={i.key} list={l} item={i} state={s} horses={horses} dayTicks={day} barn={barn} onNote={setNote} />;
+              return <PerHorse key={i.key} list={l} item={i} state={s} horses={herd} dayTicks={day} barn={barn} onNote={setNote} />;
             }
+            const waits = Boolean(l.inOrder) && !s.done && st.slice(0, n).some((x) => !x.done);
             return (
               <li key={i.key}>
-                <button type="button" role="checkbox" aria-checked={s.done} onClick={() => toggle(l, i.key, !s.done)}
+                <button type="button" role="checkbox" aria-checked={s.done} disabled={waits} onClick={() => toggle(l, i.key, !s.done)}
                   className={cx("flex min-h-14 w-full items-center gap-3 rounded-[12px] border-[1.5px] px-3.5 text-left text-[16.5px] font-semibold transition-colors", s.done ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
                   <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", s.done ? "border-ok bg-ok text-white" : "border-line bg-white")}>{s.done && <Icon name="check" size={18} />}</span>
                   <span className={cx("min-w-0 flex-1 long-text", s.done && "text-muted line-through")}>{i.label}</span>
@@ -115,6 +130,7 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" icon="plus" onClick={() => setEditing("new")} className="max-md:w-full">Make a checklist</Button>
+        {kinds.length > 0 && <div className="max-md:w-full"><label htmlFor="cl-kind" className="sr-only">Show which kind</label><Select id="cl-kind" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Every kind</option>{kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</Select></div>}
       </div>
       <Note r={note} />
       <p role="status" aria-live="polite" data-testid="tick-status" className="min-h-6 text-[15px] text-muted">{saving ? "Saving…" : saved ? "Saved." : ""}</p>
@@ -153,7 +169,8 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
   useLeaveGuard(pending);
   const tickOf = (h: Horse) => dayTicks.find((t) => t.itemKey === `${item.key}_h${horseCode(h.id)}`);
   const send = (h: Horse, on: boolean, problem: boolean) => start(async () => {
-    const r = await tickHorseAction(list.id, item.key, h.id, on, problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined);
+    const more = problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined;
+    const r = await sendOrKeep({ kind: "checkHorse", target: `checkHorse:${list.id}:${item.key}:${h.id}`, label: `${h.name}: ${item.label}`, args: { list: list.id, key: item.key, horse: h.id, on, ...more }, on }, () => tickHorseAction(list.id, item.key, h.id, on, more));
     onNote(r);
     if (r.ok) { setWrong(null); setWords(""); setPhoto(false); }
   });
