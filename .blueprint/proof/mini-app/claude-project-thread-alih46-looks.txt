@@ -1,4 +1,4 @@
-What was seen for branch claude/project-thread-alih46, on code 78dd59a3. None of it is Verified.
+What was seen for branch claude/project-thread-alih46, on code cade9344. None of it is Verified.
 Lines whose place is a tracker row rest on that row's own latest result, from the copy of the tab taken on 2026-12-28. The item itself was not tested again here.
 SAAS-009: open | where: tracker:SaaS Dept Audit row 31 | saw: the latest result of row 31 is "not proven". The changed files have no page cache or address setting | no worse: nothing of that kind is in this change, so the open work on "Main pages answer in under 200ms" stays as the row describes it
 SAAS-014: open | where: tracker:SaaS Dept Audit row 36 | saw: the latest result of row 36 is "still fails live". The changed files have no font, picture or bundle size setting | no worse: nothing of that kind is in this change, so the open work on "Page speed on 4G" stays as the row describes it
@@ -125,7 +125,7 @@ SAAS-216: open | where: tracker:SaaS Dept Audit row 238 | saw: the latest result
 STEP-01: holds | where: tracker:Kinnon corrections | saw: the whole tab was read on 2026-12-28 at 21:43 UTC and again at 22:52 UTC, with the owner's message of 2026-12-27 10:01 UTC and the newest Handoffs rows.
 STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: on 2026-12-28 main was fba01e1a, which is inside this branch. 274 also changes fields-from-read.ts, in other lines. A trial join with 302, 298, 295 and 274 had no clash in this change's files. This goes live after 307. It takes over from 303, same commit.
 STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/308 | saw: the text says what changes for members, what is not covered, and that there is no database step or screen change.
-STEP-04: holds | where: tracker:Handoffs | saw: the 2026-12-28 rows stamped 21:47, 22:05 and 22:55 UTC hold this work.
+STEP-04: holds | where: tracker:Handoffs | saw: first round built by session_016NssW8uAy3aP7z5vdgqt3e, the rest by this one; the 2026-12-28 rows stamped 21:47, 22:05, 22:55, 23:24 (first round ready), 23:33 (the first review, four must fixes) and 23:40 UTC hold this work.
 STEP-05: holds | where: https://github.com/yall-technologies/horsegpt/pull/308 | saw: the departments are answered line by line above.
 STEP-08: holds | where: tracker:Handoffs | saw: one new rule file, the function that calls it, one unit test file, one new click test and the pretend AI the click test uses.
 STEP-10: holds | where: https://github.com/yall-technologies/horsegpt/pull/308 | saw: the gate and process proof wait for this record, the review, the owner's yes and the roadmap item.
