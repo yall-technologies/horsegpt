@@ -130,9 +130,22 @@ await check("a ride saved where nobody asked who sees it: Only me is kept, any o
   assert(await save({ video_path: `user/${rider}/coaching/a.mp4` }) === null, "a video was closed to its coach");
 });
 
+await check("two copies of a horse put together: its long tracks, straps and live links go along, and come back when it is taken apart", async () => {
+  const { rider } = await people();
+  const [kept, copy] = [await horse(rider), await horse(rider)];
+  await addRow("ride_tracks", { started_at: new Date(), route: LINE, animal_id: copy });
+  await addRow("ride_devices", { kind: "tag", label: "Halter tag", device_ref: "tag-9", animal_id: copy });
+  await db.query("select horsegpt.live_link_start($1)", [copy]);
+  const homes = ["ride_tracks", "ride_devices", "ride_live_links"];
+  const { r } = await one("select horsegpt.horse_merge($1, $2) r", [kept, copy]);
+  for (const t of homes) assert(await cnt(t, "animal_id = $1", [kept]) === 1, `${t} stayed behind`);
+  await db.query("select horsegpt.horse_unmerge($1)", [r.id]);
+  for (const t of homes) assert(await cnt(t, "animal_id = $1", [copy]) === 1, `${t} didn't come back`);
+});
+
 await check("download my data: every riding table is in it, with the member's own rows only, no live link key, and long lines kept short", async () => {
   await asOwner();
-  const { prosrc } = await one("select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure");
+  const { prosrc } = await one("select prosrc from pg_proc where oid = 'horsegpt.riding_my_data()'::regprocedure");
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => /_horsegpt_riding_/.test(f)).flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/^create table horsegpt\.(\w+)/gm)].map((m) => m[1]));
   assert(tables.length >= 17, `only ${tables.length} tables looked at`);
@@ -156,6 +169,24 @@ await check("download my data: every riding table is in it, with the member's ow
   await me(stranger);
   const other = await mine();
   for (const k of ["rides", "day_tracks", "riding_goals", "ride_settings", "live_links"]) assert(other[k].length === 0, `a stranger's download has ${k}`);
+});
+
+await check("download my data: a run saved in Tools and the member's units are in it, for them alone, and nobody can ask for the riding part by itself", async () => {
+  const { rider, stranger } = await people();
+  await me(rider);
+  const before = (await one("select horsegpt.my_data_export() x")).x;
+  assert(before.units_choice === null && before.measures_and_home_barn === null, "units before any were picked");
+  const run = await addRow("training_logs", { kind: "run", source: "timer", run_time_ms: 17456 });
+  await db.query(`select horsegpt.settings_set('{"units":"metric"}'::jsonb)`);
+  await db.query("insert into horsegpt.member_settings (weight_unit, barn_label, barn_lat, barn_lon) values ('kg', 'Home barn', 40, -100)");
+  const x = (await one("select horsegpt.my_data_export() x")).x;
+  assert(x.rides.length === 1 && x.rides[0].id === run && x.rides[0].kind === "run" && x.rides[0].run_time_ms === 17456, "the saved run is missing");
+  assert(x.units_choice === "metric" && x.measures_and_home_barn.weight_unit === "kg" && x.measures_and_home_barn.barn_label === "Home barn", "the units are missing");
+  assert("stall_cards" in x && "horses" in x && "posts" in x, "another app's part is gone");
+  await mustFail("select horsegpt.riding_my_data()", [], DENIED);
+  await me(stranger);
+  const other = (await one("select horsegpt.my_data_export() x")).x;
+  assert(other.rides.length === 0 && other.units_choice === null && other.measures_and_home_barn === null, "a stranger's download has the member's run or units");
 });
 
 await check("download my data: many long rides still fit in the 8 seconds a member's question gets", async () => {

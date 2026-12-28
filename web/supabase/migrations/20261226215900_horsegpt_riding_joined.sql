@@ -152,7 +152,8 @@ begin
     'ride_challenges_started', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.ride_challenges x where x.user_id = v_me), '[]'),
     'ride_challenges_joined', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.ride_challenge_people x where x.user_id = v_me), '[]'),
     'live_links', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id' - 'token') from horsegpt.ride_live_links x where x.user_id = v_me), '[]'),
-    'units_and_home_barn', (select jsonb_build_object('weight_unit', x.weight_unit, 'height_unit', x.height_unit, 'distance_unit', x.distance_unit, 'temp_unit', x.temp_unit, 'barn_label', x.barn_label, 'barn_lat', x.barn_lat, 'barn_lon', x.barn_lon) from horsegpt.member_settings x where x.user_id = v_me),
+    'units_choice', horsegpt.units_saved(),
+    'measures_and_home_barn', (select jsonb_build_object('weight_unit', x.weight_unit, 'height_unit', x.height_unit, 'distance_unit', x.distance_unit, 'temp_unit', x.temp_unit, 'barn_label', x.barn_label, 'barn_lat', x.barn_lat, 'barn_lon', x.barn_lon) from horsegpt.member_settings x where x.user_id = v_me),
     'rides_note', 'The full line and heart rate of a ride are in its own file: open the ride and tap Download. Long tracks and saved routes have a shortened line here.');
 end $$;
 revoke all on function horsegpt.riding_my_data() from public, anon, authenticated;

@@ -29,4 +29,5 @@ export const RIDING_SETTINGS = {
   ride_lists_per_member: { table: S, kind: "integer", owner: "riding-training", min: 10, max: 5000 },
   ride_challenge_people_max: { table: S, kind: "integer", owner: "riding-training", min: 2, max: 5000 },
   ride_default_visibility: { table: S, kind: "text", owner: "riding-training", maxLength: 7 },
+  goals_max: { table: S, kind: "integer", owner: "riding-training", min: 1, max: 5000 },
 } as const satisfies Record<string, PolicySpec>;
