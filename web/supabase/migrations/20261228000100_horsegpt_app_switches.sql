@@ -109,7 +109,7 @@ create trigger ingest_runs_import_stop before insert on horsegpt.ingest_runs for
 
 insert into horsegpt.rule_facts (source, rule_key, label, about) values
   ('switch', 'maintenance_mode', 'Closed for repairs', 'On: members who are signed in see the closed note instead of the site. Staff keep the whole site. Pages open to everybody, such as the front page, help and legal pages, stay open.'),
-  ('switch', 'payout_freeze', 'Stop all payouts', 'On: no invite money is let go or paid, and no Learn sale is marked paid, until this is off again.'),
+  ('switch', 'payout_freeze', 'Stop all payouts', 'On: no invite money is let go or paid, and no Learn sale is marked paid, until this is off again. Anybody on staff can turn it on. Only the Owner turns it off, with two presses.'),
   ('switch', 'scraper_kill', 'Stop all imports', 'On: no import job starts.'),
   ('switch', 'stop_ai', 'Stop all AI', 'On: every AI answer stops with a plain note. The rest of the app works.'),
   ('switch', 'pause_paid_signups', 'Stop new paid plans', 'On: nobody can buy a plan. Plans already paid keep working.')

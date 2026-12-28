@@ -88,11 +88,14 @@ begin
   return n;
 end $$;
 
+-- Other words people type for the same thing. The Help search and the AI chat both find an article by its title and these.
+alter table horsegpt.help_articles add column if not exists search_words text not null default '' check (char_length(search_words) <= 300);
+
 -- Help for anybody, signed in or not: published articles only.
 create or replace function horsegpt.help_list()
-returns table (slug text, title text, body text, area text, screen_path text, sort integer, updated_at timestamptz)
+returns table (slug text, title text, body text, area text, screen_path text, sort integer, updated_at timestamptz, search_words text)
 language sql stable security definer set search_path = '' as $$
-  select h.slug, h.title, h.body, h.area, h.screen_path, h.sort, h.updated_at from horsegpt.help_articles h where h.published order by h.sort, h.title limit 500;
+  select h.slug, h.title, h.body, h.area, h.screen_path, h.sort, h.updated_at, h.search_words from horsegpt.help_articles h where h.published order by h.sort, h.title limit 500;
 $$;
 
 create or replace function horsegpt.admin_help_save(p_id uuid, p_article jsonb, p_reason text)
@@ -103,11 +106,11 @@ begin
   if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
   select to_jsonb(h) - 'tsv' into v_was from horsegpt.help_articles h where h.id = v_id for update;
   if p_id is not null and v_was is null then raise exception 'HG_NOT_FOUND: article' using errcode = '22023'; end if;
-  insert into horsegpt.help_articles (id, slug, title, body, area, screen_path, sort, published, updated_by)
+  insert into horsegpt.help_articles (id, slug, title, body, area, screen_path, sort, published, search_words, updated_by)
   values (v_id, p_article ->> 'slug', btrim(p_article ->> 'title'), btrim(p_article ->> 'body'), p_article ->> 'area', nullif(btrim(coalesce(p_article ->> 'screen_path', '')), ''),
-          coalesce((p_article ->> 'sort')::integer, 100), coalesce((p_article ->> 'published')::boolean, false), (select auth.uid()))
+          coalesce((p_article ->> 'sort')::integer, 100), coalesce((p_article ->> 'published')::boolean, false), left(btrim(coalesce(p_article ->> 'search_words', '')), 300), (select auth.uid()))
   on conflict (id) do update set slug = excluded.slug, title = excluded.title, body = excluded.body, area = excluded.area, screen_path = excluded.screen_path,
-    sort = excluded.sort, published = excluded.published, updated_by = excluded.updated_by, updated_at = now();
+    sort = excluded.sort, published = excluded.published, search_words = excluded.search_words, updated_by = excluded.updated_by, updated_at = now();
   perform horsegpt.audit_write('help.save', 'help_article', p_article ->> 'slug', v_was, p_article, p_reason);
   return v_id;
 end $$;
@@ -123,40 +126,43 @@ values ('suggestion_answers', 'suggestion_id', '{suggestion_id}', 'document_arti
 on conflict (home_table) do nothing;
 create trigger suggestion_answers_node after delete on horsegpt.suggestion_answers for each row execute function core.sync_node_trigger();
 
-insert into horsegpt.help_articles (slug, area, sort, published, screen_path, title, body) values
-  ('join', 'getting_started', 10, true, null, 'How to join', 'HorseGPT is invite only. A member makes a personal invite link for your email address and sends it to you by text or email.
+insert into horsegpt.help_articles (slug, area, sort, published, screen_path, title, search_words, body) values
+  ('join', 'getting_started', 10, true, null, 'How to join', 'invite link sign up account email password new', 'HorseGPT is invite only. A member makes a personal invite link for your email address and sends it to you by text or email.
 
 Open the link and fill in your name, email and a password. Each link works once, only for the email it was made for, and expires after 30 days.
 
 No invite yet? Ask someone you know who is a member to send you one.'),
-  ('invite-broken', 'getting_started', 20, true, null, 'My invite link doesn''t work', 'A link stops working when it was already used, after 30 days, or when the person who made it turned it off. It also only works for the email address it was made for.
+  ('invite-broken', 'getting_started', 20, true, null, 'My invite link doesn''t work', 'expired used wrong email broken link invite', 'A link stops working when it was already used, after 30 days, or when the person who made it turned it off. It also only works for the email address it was made for.
 
 Ask the person who invited you for a new link for your email address. If you think it should still work, email [support@horsegpt.com](mailto:support@horsegpt.com) with the address you used.'),
-  ('sign-in', 'getting_started', 30, true, null, 'Sign in, or forgot your password', 'Go to the [sign-in page](/sign-in) and use the email and password you joined with. Forgot your password? Open [Reset your password](/forgot-password), type the email on your account, and we''ll send a link to set a new one. We never ask for your old password.'),
-  ('setup', 'getting_started', 40, true, '/account', 'Set up your profile', 'After you join, HorseGPT asks a few short questions: what you do with horses, your events and associations, and your horses. Tap an answer or type your own. Every question can be skipped and changed later from **Your profile**.'),
-  ('ask', 'getting_started', 50, true, '/chat', 'Ask a question', 'Open **Chat**, type your question and tap **Send**. Ask about a horse by its registered name for the best answer.
+  ('sign-in', 'getting_started', 30, true, null, 'Sign in, or forgot your password', 'login password forgot reset email', 'Go to the [sign-in page](/sign-in) and use the email and password you joined with. Forgot your password? Open [Reset your password](/forgot-password), type the email on your account, and we''ll send a link to set a new one. We never ask for your old password.'),
+  ('setup', 'getting_started', 40, true, '/account', 'Set up your profile', 'setup questions profile roles rider trainer breeder farm', 'After you join, HorseGPT asks a few short questions: what you do with horses, your events and associations, and your horses. Tap an answer or type your own. Every question can be skipped and changed later from **Your profile**.'),
+  ('ask', 'getting_started', 50, true, '/chat', 'Ask a question', 'chat question answer source cite number limit', 'Open **Chat**, type your question and tap **Send**. Ask about a horse by its registered name for the best answer.
 
 Facts from our records come with a small number. Tap it to see where the fact came from. If HorseGPT doesn''t know, it says so. For health questions, your vet or farrier has the final word.'),
-  ('invite', 'getting_started', 60, true, '/invite', 'Invite someone', 'Open **Invite**, type the email address of the person you want to invite and tap **Make invite link**. Send them the link by text or email. You can see when it was opened and when they joined.'),
-  ('horse', 'horses', 70, true, '/horses', 'Look up a horse and its pedigree', 'Open **Horses**, type the registered name (or the first few words of it) and search. Tap a horse to see its pedigree. Blank spots mean that ancestor isn''t in our records yet.'),
-  ('add-horse', 'horses', 80, true, '/horses', 'Add your horse', 'Open **Horses** and add a horse, or open your farm page and tap **Add horse**. Type the registered or show name and anything you know: barn name, breed, sex, color, year foaled, sire and dam.'),
-  ('uploads', 'horses', 90, true, '/uploads', 'Add papers, reports and photos', 'In chat, tap **+** and pick papers, a PDF, photos or a video. HorseGPT reads them and asks you one question at a time before saving anything.
+  ('invite', 'getting_started', 60, true, '/invite', 'Invite someone', 'invite friend link share text email', 'Open **Invite**, type the email address of the person you want to invite and tap **Make invite link**. Send them the link by text or email. You can see when it was opened and when they joined.'),
+  ('horse', 'horses', 70, true, '/horses', 'Look up a horse and its pedigree', 'horse pedigree sire dam search registered name', 'Open **Horses**, type the registered name (or the first few words of it) and search. Tap a horse to see its pedigree. Blank spots mean that ancestor isn''t in our records yet.'),
+  ('add-horse', 'horses', 80, true, '/horses', 'Add your horse', 'add horse barn name breed farm page', 'Open **Horses** and add a horse, or open your farm page and tap **Add horse**. Type the registered or show name and anything you know: barn name, breed, sex, color, year foaled, sire and dam.'),
+  ('make-page', 'horses', 85, true, '/profiles/new', 'Make a page for your farm, riding or event', 'make create new page farm ranch business barn rider trainer event profile', 'Open [Make a page](/profiles/new) and pick what kind of page it is. Type the name, and the town, state, disciplines, website and a few words about it if you like.
+
+Choose who can see it, all HorseGPT members or only you, then tap **Make page**.'),
+  ('uploads', 'horses', 90, true, '/uploads', 'Add papers, reports and photos', 'upload paper pdf photo video equistat results registration', 'In chat, tap **+** and pick papers, a PDF, photos or a video. HorseGPT reads them and asks you one question at a time before saving anything.
 
 Nothing is saved until you answer. Addresses and phone numbers on papers are hidden. Your uploads are private to you.'),
-  ('pedigree-wrong', 'horses', 100, true, '/horses', 'Something about a horse is wrong', 'Tell us from the horse''s page with **Report**, or [contact support](/support/new?topic=horses) with the registered name and what looks wrong. A photo of the papers helps. Until we check, the official breed registry has the final word.'),
-  ('plans', 'plans', 110, true, '/plans', 'Plans and billing', 'Everyone starts on Free. When paid plans open, you''ll manage your card and receipts from **Plans**, and you can cancel there at any time. Nothing is charged before you choose a plan.'),
-  ('data', 'plans', 120, true, '/support/data', 'Download or delete your data', 'Signed in, open **Help and support**, then **Your data**. You can download your data right away, ask for a full copy, fix something, hide a name, or ask us to delete your account.
+  ('pedigree-wrong', 'horses', 100, true, '/horses', 'Something about a horse is wrong', 'wrong pedigree mistake fix correct result', 'Tell us from the horse''s page with **Report**, or [contact support](/support/new?topic=horses) with the registered name and what looks wrong. A photo of the papers helps. Until we check, the official breed registry has the final word.'),
+  ('plans', 'plans', 110, true, '/plans', 'Plans and billing', 'plan price pay card cancel receipt billing free', 'Everyone starts on Free. When paid plans open, you''ll manage your card and receipts from **Plans**, and you can cancel there at any time. Nothing is charged before you choose a plan.'),
+  ('data', 'plans', 120, true, '/support/data', 'Download or delete your data', 'delete account data export download privacy remove', 'Signed in, open **Help and support**, then **Your data**. You can download your data right away, ask for a full copy, fix something, hide a name, or ask us to delete your account.
 
 We finish every request within 30 days. You can also email [support@horsegpt.com](mailto:support@horsegpt.com). See the [privacy page](/legal/privacy).'),
-  ('report', 'safety', 130, true, '/safety', 'Report something', 'Open the page, horse or member and tap **Report**. Pick a reason, add a note if you like, and send. A person reviews every report.
+  ('report', 'safety', 130, true, '/safety', 'Report something', 'report fake spam harassment abuse welfare wrong', 'Open the page, horse or member and tap **Report**. Pick a reason, add a note if you like, and send. A person reviews every report.
 
 See what happened to your reports in **Help and support**, then **Reports and blocks**. If anyone is in danger, call 911 first.'),
-  ('block', 'safety', 140, true, '/safety', 'Block someone', 'Open their member page and tap **Block**. You won''t see their pages or horses, and they aren''t told. Unblock any time from **Reports and blocks**.'),
-  ('young-riders', 'safety', 150, true, '/parent', 'Young riders', 'Riders of every age use HorseGPT. Rider pages for young riders show initials only, never a full name. Parents can [contact support](/support/new?topic=account) about their child''s account at any time.'),
-  ('install', 'phone', 160, true, null, 'Put HorseGPT on your phone', '**iPhone (Safari):** open HorseGPT, tap the Share button, then tap **Add to Home Screen**.
+  ('block', 'safety', 140, true, '/safety', 'Block someone', 'block unblock hide member', 'Open their member page and tap **Block**. You won''t see their pages or horses, and they aren''t told. Unblock any time from **Reports and blocks**.'),
+  ('young-riders', 'safety', 150, true, '/parent', 'Young riders', 'kid kids child children son daughter young rider page parent minor youth', 'Riders of every age use HorseGPT. Rider pages for young riders show initials only, never a full name. Parents can [contact support](/support/new?topic=account) about their child''s account at any time.'),
+  ('install', 'phone', 160, true, null, 'Put HorseGPT on your phone', 'install app home screen iphone android', '**iPhone (Safari):** open HorseGPT, tap the Share button, then tap **Add to Home Screen**.
 
 **Android (Chrome):** open HorseGPT, tap the menu (three dots), then tap **Install app** or **Add to Home screen**.
 
 [Step-by-step install guide](/help/install)'),
-  ('offline', 'phone', 170, true, null, 'No signal', 'With no signal, pages you opened recently still open: your horses and their records, Today, recent chats, the tools and roadside help. Other pages show a plain "No signal" page until you''re back online. A message you were writing to support is kept on your phone until it sends.')
+  ('offline', 'phone', 170, true, null, 'No signal', 'offline signal internet barn', 'With no signal, pages you opened recently still open: your horses and their records, Today, recent chats, the tools and roadside help. Other pages show a plain "No signal" page until you''re back online. A message you were writing to support is kept on your phone until it sends.')
 on conflict (slug) do nothing;

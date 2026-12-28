@@ -45,10 +45,48 @@ revoke all on horsegpt.rule_plans from public, anon, authenticated;
 comment on table horsegpt.rule_plans is 'Rule changes that wait for the Owner or for a time. Written only by the rule functions.';
 create index if not exists idx_audit_log_target on horsegpt.audit_log (target_kind, target_id, id desc);
 
+-- Most money switches let money move when they are on. A stop is the other way round: money moves when it is OFF. Any member of
+-- staff can put a stop on with one press; only the Owner lifts it, with two, and no plan, batch or put-back lifts it.
+alter table horsegpt.feature_flags add column if not exists money_when_off boolean not null default false;
+comment on column horsegpt.feature_flags.money_when_off is 'True for a stop on money: turning it off is what lets money move, so that takes the Owner and two presses.';
+update horsegpt.feature_flags set money_when_off = true where key = 'payout_freeze';
+
+-- The same function as before; only which way round needs the Owner now follows money_when_off.
+create or replace function horsegpt.admin_set_flag(p_key text, p_enabled boolean, p_note text default null)
+returns text language plpgsql security definer set search_path = '' as $$
+declare f horsegpt.feature_flags%rowtype; v_me uuid := (select auth.uid()); v_opens boolean;
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can flip switches' using errcode = '42501'; end if;
+  select * into f from horsegpt.feature_flags where key = p_key for update;
+  if not found then raise exception 'HG_NOT_FOUND: no such switch' using errcode = '22023'; end if;
+  if p_enabled is null then raise exception 'HG_BAD_VALUE: on or off' using errcode = '22023'; end if;
+  if f.enabled = p_enabled then return 'unchanged'; end if;
+  v_opens := f.touches_money and p_enabled is distinct from f.money_when_off;
+  if v_opens then
+    if not horsegpt.is_owner() then raise exception 'Only the Owner can let money move' using errcode = '42501'; end if;
+  end if;
+  if char_length(btrim(coalesce(p_note, ''))) < horsegpt.audit_reason_min() then
+    raise exception 'HG_BAD_VALUE: reason' using errcode = '22023';
+  end if;
+  if v_opens then
+    if f.pending_on_by is distinct from v_me or f.pending_on_at < now() - interval '10 minutes' then
+      update horsegpt.feature_flags set pending_on_by = v_me, pending_on_at = now() where key = p_key;
+      perform horsegpt.audit_write('switch.confirm_requested', 'switch', p_key, null, null, p_note);
+      return 'confirm_needed';
+    end if;
+  end if;
+  update horsegpt.feature_flags
+     set enabled = p_enabled, changed_by = v_me, changed_at = now(), note = left(p_note, 500), pending_on_by = null, pending_on_at = null
+   where key = p_key;
+  perform horsegpt.audit_write('switch.' || case when p_enabled then 'on' else 'off' end, 'switch', p_key,
+                               jsonb_build_object('enabled', f.enabled), jsonb_build_object('enabled', p_enabled), p_note);
+  return case when p_enabled then 'on' else 'off' end;
+end $$;
+
 -- Every rule as one list. The value is always JSON; the kind says how to show and check it.
 create or replace function horsegpt.rule_rows()
 returns table (source text, rule_key text, label text, about text, category text, kind text, value jsonb, min_value numeric, max_value numeric,
-               max_length integer, nullable boolean, unit text, choices text[], owner_only boolean, money boolean, changed_at timestamptz, changed_by uuid)
+               max_length integer, nullable boolean, unit text, choices text[], owner_only boolean, money boolean, changed_at timestamptz, changed_by uuid, money_opens boolean)
 language sql stable security definer set search_path = '' as $$
   with raw as (
     select 'setting'::text as source, s.key as rule_key, s.label, s.description as about, s.category, s.value_kind as kind, s.value, s.min_value, s.max_value,
@@ -88,32 +126,33 @@ language sql stable security definer set search_path = '' as $$
     select 'visibility', d.key, d.label, null, 'Who sees new records', 'text', to_jsonb(d.default_audience), null, null, 20, false, null, false, false, d.updated_at, d.updated_by
       from horsegpt.visibility_defaults d
     union all
-    select 'prompt', p.key, null, p.notes, 'AI instructions', 'longtext', to_jsonb(p.body), null, null, 60000, false, null, false, false, p.created_at, p.created_by
+    select 'prompt', p.key, null, (select o.notes from horsegpt.prompts o where o.key = p.key order by o.version limit 1), 'AI instructions', 'longtext', to_jsonb(p.body), null, null, 60000, false, null, false, false, p.created_at, p.created_by
       from horsegpt.prompts p where p.active
   )
   select r.source, r.rule_key, coalesce(x.label, r.label), coalesce(x.about, r.about), r.category, r.kind, coalesce(r.value, 'null'::jsonb),
          coalesce(x.min_value, r.min_value), coalesce(x.max_value, r.max_value), r.max_length, r.nullable, r.unit, coalesce(x.choices, '{}'),
-         r.owner_only or coalesce(x.owner_only, false), r.money, r.changed_at, r.changed_by
+         r.owner_only or coalesce(x.owner_only, false), r.money, r.changed_at, r.changed_by,
+         case when r.source = 'switch' and r.money then (select not f.money_when_off from horsegpt.feature_flags f where f.key = r.rule_key) end
     from raw r left join horsegpt.rule_facts x on x.source = r.source and x.rule_key = r.rule_key;
 $$;
 
 create or replace function horsegpt.admin_rules()
 returns table (source text, rule_key text, label text, about text, category text, kind text, value jsonb, min_value numeric, max_value numeric,
-               max_length integer, nullable boolean, unit text, choices text[], owner_only boolean, money boolean, changed_at timestamptz, changed_by_name text)
+               max_length integer, nullable boolean, unit text, choices text[], owner_only boolean, money boolean, changed_at timestamptz, changed_by_name text, money_opens boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   return query
     select r.source, r.rule_key, r.label, r.about, r.category, r.kind, r.value, r.min_value, r.max_value, r.max_length, r.nullable, r.unit,
            r.choices, r.owner_only, r.money, r.changed_at,
-           (select a.first_name || ' ' || a.last_name from horsegpt.accounts a where a.user_id = r.changed_by)
+           (select a.first_name || ' ' || a.last_name from horsegpt.accounts a where a.user_id = r.changed_by), r.money_opens
       from horsegpt.rule_rows() r order by r.source, r.rule_key;
 end $$;
 
 -- Why a value can't be saved, in plain words; empty when it can.
 create or replace function horsegpt.rule_problem(p_source text, p_key text, p_value jsonb)
 returns text language plpgsql stable security definer set search_path = '' as $$
-declare r record; v_text text := p_value #>> '{}'; v_why text;
+declare r record; v_text text := p_value #>> '{}'; v_why text; v_places text;
 begin
   select * into r from horsegpt.rule_rows() x where x.source = p_source and x.rule_key = p_key;
   if not found then return 'that rule is gone'; end if;
@@ -121,6 +160,15 @@ begin
   if v_why is not null then return v_why; end if;
   if cardinality(r.choices) > 0 and v_text is not null and not v_text = any (r.choices) then return 'one of: ' || array_to_string(r.choices, ', '); end if;
   if r.kind = 'longtext' and char_length(btrim(v_text)) < 20 then return 'at least 20 letters'; end if;
+  -- The app fills in every {{place}} of an instruction and stops on one it doesn't know, so none may go and none may come.
+  if p_source = 'prompt' then
+    select string_agg('{{' || p.name || '}}', ', ' order by p.name) into v_places from (
+      select m[1] as name from regexp_matches(r.value #>> '{}', '\{\{(\w+)\}\}', 'g') m except select m[1] from regexp_matches(v_text, '\{\{(\w+)\}\}', 'g') m) p;
+    if v_places is not null then return 'keep ' || v_places || ' in the text, the app fills it in'; end if;
+    select string_agg('{{' || p.name || '}}', ', ' order by p.name) into v_places from (
+      select m[1] as name from regexp_matches(v_text, '\{\{(\w+)\}\}', 'g') m except select m[1] from regexp_matches(r.value #>> '{}', '\{\{(\w+)\}\}', 'g') m) p;
+    if v_places is not null then return 'take out ' || v_places || ', the app has nothing to put there'; end if;
+  end if;
   return null;
 end $$;
 
@@ -132,10 +180,10 @@ begin
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtext('horsegpt.rule:' || p_source || ':' || p_key));
   select x.value into v_was from horsegpt.rule_rows() x where x.source = p_source and x.rule_key = p_key;
-  -- A money switch is turned on only by the Owner's two presses (admin_set_flag), so no plan, ask or batch can do it here.
-  if p_source = 'switch' and p_value = 'true'::jsonb and v_was is distinct from 'true'::jsonb
-     and exists (select 1 from horsegpt.feature_flags f where f.key = p_key and f.touches_money) then
-    raise exception 'HG_MONEY_ON: only the Owner turns on a money switch, with two presses' using errcode = '42501';
+  -- Money is let go only by the Owner's two presses (admin_set_flag), so no plan, ask or batch can do it here.
+  if p_source = 'switch' and v_was is distinct from p_value
+     and exists (select 1 from horsegpt.feature_flags f where f.key = p_key and f.touches_money and p_value = to_jsonb(not f.money_when_off)) then
+    raise exception 'HG_MONEY_ON: only the Owner lets money move, with two presses' using errcode = '42501';
   end if;
   v_name := regexp_replace(p_key, '\.(tries|seconds|on|limit)$', '');
   v_part := substring(p_key from '\.(tries|seconds|on|limit)$');
@@ -159,7 +207,7 @@ begin
       select coalesce(max(p.version), 0) + 1 into v_version from horsegpt.prompts p where p.key = p_key;
       update horsegpt.prompts p set active = false where p.key = p_key and p.active;
       insert into horsegpt.prompts (key, version, body, active, notes, created_by)
-      select p_key, v_version, v_text, true, (select o.notes from horsegpt.prompts o where o.key = p_key order by o.version desc limit 1), p_actor;
+      values (p_key, v_version, v_text, true, left(btrim(p_reason), 500), p_actor);
     else raise exception 'HG_NOT_FOUND: rule' using errcode = '22023';
   end case;
   insert into horsegpt.audit_log (actor, action, target_kind, target_id, before, after, reason)
@@ -183,7 +231,7 @@ begin
   if r.value = p_value then return 'unchanged'; end if;
   v_why := horsegpt.rule_problem(p_source, p_key, p_value);
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
-  -- Turning a money switch off stays open to every admin, for an emergency; admin_set_flag keeps turning one on for the Owner.
+  -- Stopping money stays open to every admin, for an emergency; admin_set_flag keeps letting it move for the Owner.
   if (r.owner_only or (r.money and p_source <> 'switch')) and not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
   if p_source = 'switch' then return horsegpt.admin_set_flag(p_key, (p_value #>> '{}')::boolean, p_reason); end if;
   if p_source = 'setting' then perform horsegpt.admin_set_setting(p_key, p_value, p_reason); return 'saved'; end if;
@@ -215,6 +263,9 @@ begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   select * into h from horsegpt.admin_rule_history(p_source, p_key, 200) x where x.id = p_change;
   if not found or h.was is null then raise exception 'HG_NOT_FOUND: no older value' using errcode = '22023'; end if;
+  if p_source = 'switch' and h.was = 'false'::jsonb and exists (select 1 from horsegpt.feature_flags f where f.key = p_key and f.touches_money and f.money_when_off) then
+    raise exception 'HG_MONEY_STOP: a stop on money is lifted by the switch itself, not by putting an older value back' using errcode = '42501';
+  end if;
   return horsegpt.admin_rule_set(p_source, p_key, h.was, p_reason);
 end $$;
 
@@ -244,8 +295,8 @@ begin
   if not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
   for r in select * from horsegpt.admin_rules_since(p_at) loop
-    -- A switch that lets money move is turned on by itself, with its second press, never in a batch.
-    continue when r.source = 'switch' and r.then_value = 'true'::jsonb and exists (select 1 from horsegpt.feature_flags f where f.key = r.rule_key and f.touches_money);
+    -- Letting money move is done by itself, with its second press, never in a batch.
+    continue when r.source = 'switch' and exists (select 1 from horsegpt.feature_flags f where f.key = r.rule_key and f.touches_money and r.then_value = to_jsonb(not f.money_when_off));
     perform horsegpt.rule_write(r.source, r.rule_key, r.then_value, p_reason, (select auth.uid()));
     n := n + 1;
   end loop;
@@ -264,8 +315,8 @@ begin
   v_why := horsegpt.rule_problem(p_source, p_key, p_value);
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
   if p_run_at is not null and p_run_at < now() + interval '1 minute' then raise exception 'HG_TIME: pick a time that is still ahead' using errcode = '22023'; end if;
-  if p_source = 'switch' and r.money and p_value = 'true'::jsonb then
-    raise exception 'HG_MONEY_ON: only the Owner turns on a money switch, with two presses' using errcode = '42501';
+  if p_source = 'switch' and r.money and p_value = to_jsonb(r.money_opens) then
+    raise exception 'HG_MONEY_ON: only the Owner lets money move, with two presses' using errcode = '42501';
   end if;
   v_needs_owner := (r.owner_only or r.money) and not horsegpt.is_owner();
   if not v_needs_owner and p_run_at is null then raise exception 'HG_TIME: pick a time, or save it now' using errcode = '22023'; end if;

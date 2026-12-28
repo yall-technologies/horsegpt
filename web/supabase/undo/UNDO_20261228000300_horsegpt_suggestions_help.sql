@@ -6,6 +6,7 @@ drop function if exists horsegpt.help_list();
 drop function if exists horsegpt.admin_suggestion_answer(uuid, text, text, text, uuid, text);
 drop function if exists horsegpt.suggestion_board(text, text, boolean, integer);
 drop function if exists horsegpt.suggestion_limit();
+alter table horsegpt.help_articles drop column if exists search_words;
 delete from core.node_sources where home_table = 'suggestion_answers';
 drop table if exists horsegpt.suggestion_answers;
 delete from horsegpt.setting_definitions where key = 'suggestions_per_day';

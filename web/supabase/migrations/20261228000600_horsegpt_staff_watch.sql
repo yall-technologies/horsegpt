@@ -35,7 +35,7 @@ language sql stable security definer set search_path = '' as $$
                            where horsegpt.ticket_late(t.status, t.due_at, d.solve_by)), '/admin/support'
   union all select 'reports_waiting', (select count(*)::integer from horsegpt.reports r where r.status = 'open'), '/admin/reports'
   union all select 'legal_late', (select count(*)::integer from horsegpt.legal_requests l where l.status in ('new', 'confirmed') and l.created_at < now() - make_interval(hours => horsegpt.setting_int('legal_answer_hours'))), '/admin/legal'
-  union all select 'looks_waiting', (select count(*)::integer from horsegpt.second_looks s where s.status = 'open'), '/admin/second-looks'
+  union all select 'looks_waiting', (select count(*)::integer from horsegpt.hidden_items h where h.status = 'asked'), '/admin/second-looks'
   union all select 'dlq_open', (select count(*)::integer from core.event_dlq q where q.status = 'open'), '/admin/dlq'
   union all select 'api_error', (select count(*)::integer from horsegpt.ai_usage u where u.outcome = 'failed' and u.created_at > now() - interval '1 day'), '/admin/ai'
   union all select 'health_ai', floor(horsegpt.svc_ai_month_cost() / greatest((select (s.value #>> '{}')::numeric from horsegpt.system_settings s where s.key = 'ai_monthly_cap_usd'), 0.01))::integer, '/admin/ai';
