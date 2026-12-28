@@ -1,6 +1,5 @@
 import "server-only";
 import type { readStructured } from "@core/ai";
-import { liveNumbers } from "@core/policy/live";
 import { hasWords } from "./has-words";
 import { heicAsJpeg } from "./heic-as-jpeg";
 import { pdfWords } from "./pdf-words";
@@ -15,7 +14,7 @@ export async function cogginsContent({ bytes, isPdf, mediaType }: Paper): Promis
     const data = heic ? await heicAsJpeg(bytes) : bytes;
     return data ? [{ type: "text", text: "Read this Coggins test." }, { type: "file", data, mediaType: heic || !mediaType ? "image/jpeg" : mediaType }] : null;
   }
-  const limits = await liveNumbers(["coggins_pdf_pages", "coggins_pdf_letters", "coggins_pdf_enough"]);
+  const limits = { coggins_pdf_pages: 4, coggins_pdf_letters: 20_000, coggins_pdf_enough: 120 };
   const { text } = await pdfWords(bytes, { maxPages: limits.coggins_pdf_pages, maxChars: limits.coggins_pdf_letters, enough: limits.coggins_pdf_enough });
   return hasWords(text) ? [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }] : null;
 }

@@ -13,6 +13,7 @@ export type UsageCtx = { userId?: string | null; conversationId?: string | null 
 export type Usage = { label: string; route: string; job: string; inputTokens?: number; outputTokens?: number; ms: number; outcome?: "ok" | "backup" | "failed" | "stopped"; costUsd?: number; inChars?: number; outChars?: number; billing?: BillingSource; account?: string };
 
 export async function recordUsage(u: Usage, ctx: UsageCtx = {}) {
+  if (process.env.VERCEL_ENV !== "production") return; // test branch only: writes nothing to any database
   // Every try also feeds its account's circuit breaker (a stop by the member counts neither way).
   if (u.account && u.outcome !== "stopped") await reportAccount(u.account, u.outcome !== "failed");
   const sb = supabaseService();

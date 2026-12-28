@@ -2,16 +2,21 @@ import { stripe } from "@features/plans-billing/server";
 import { PROD_HOSTS } from "@core/hosts";
 import { supabaseService } from "@core/supabase/service";
 import { checkPlatformKeys, webSearch } from "@core/ai";
+import { runPaper } from "@features/uploads-documents/real-ai-test/run";
 import { keysResponse, type WebhookRow } from "@/lib/health-keys";
 
 // GET /api/health/keys: do the Stripe test key, the Supabase secret key, the Resend key and the AI keys work,
 // and does Stripe send plan payments to the live site? Answers in true/false and short words, never a key or a value. 404 in production. No sign-in needed elsewhere (proxy.ts).
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const WEBHOOK_PAGE = 100;
 
-export async function GET() {
+export async function GET(req: Request) {
+  // Test branch only, never merged: reads one made-up Coggins paper with the real AI. Saves nothing.
+  const paper = new URL(req.url).searchParams.get("paper");
+  if (paper !== null) return process.env.VERCEL_ENV === "production" ? new Response(null, { status: 404 }) : Response.json(await runPaper(Number(paper)));
+
   return keysResponse({ VERCEL_ENV: process.env.VERCEL_ENV }, {
     stripePrice: async () => {
       const id = process.env.STRIPE_PRICE_FREE_MONTHLY;
