@@ -19,6 +19,8 @@ export function cogginsLines(reading: CogginsReading | null): ReadField[] {
     const value = form[key] || null;
     // Worked out, not read: the label says so, and no quote is made up for the paper.
     const workedOut = field === "care.expires_on" && value && !printedEnd;
-    return { grp, field, label: workedOut ? `${label} (${WORKED_OUT})` : label, value, unknown: !value, confidence: null };
+    // A result that isn't plain stays open, and the member sees the paper's own words.
+    const quote = field === "care.result" && !value ? reading?.result.trim() : "";
+    return { grp, field, label: workedOut ? `${label} (${WORKED_OUT})` : label, value, unknown: !value, confidence: null, ...(quote ? { quote } : {}) };
   });
 }
