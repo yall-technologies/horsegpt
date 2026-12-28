@@ -3,7 +3,7 @@ import { constants, inflateRawSync, inflateSync } from "node:zlib";
 import { Damaged } from "./pdf-damaged";
 
 const ZLIB_HEAD_BYTES = 2;
-const A85 = { first: 33, base: 85, group: 5, bytes: 4 } as const;
+const A85 = { first: 33, base: 85, group: 5, bytes: 4, top: 0xffffffff } as const;
 
 function inflate(data: Buffer): Buffer {
   try { return inflateSync(data); } catch (e) {
@@ -25,7 +25,7 @@ function ascii85(data: Buffer): Buffer {
   for (let i = 0, at = 0; i < body.length; i += A85.group, at += A85.bytes) {
     let n = 0;
     for (let k = 0; k < A85.group; k++) n = n * A85.base + ((body.charCodeAt(i + k) || A85.first + A85.base - 1) - A85.first);
-    if (n > 0xffffffff) throw new Damaged();
+    if (n > A85.top) throw new Damaged();
     out.writeUInt32BE(n, at);
   }
   return out.subarray(0, body.length - Math.ceil(body.length / A85.group));
