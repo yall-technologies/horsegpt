@@ -2,7 +2,7 @@
 # 26 change files, after Horse Health, Messages and Directory are live (20261226190000); run in this order before the code of this branch. Undo in the reverse order.
 # What starts off: card payment, reading receipts, private invoice links, and asking an adult to connect as a parent. The nightly job that deletes closed accounts stays off.
 bundle: 20261226_group5_together
-branch: claude/project-thread-pyqkar
+branch: claude/project-thread-v1g68e
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226210000_horsegpt_market_rules.sql

@@ -45,6 +45,31 @@ await check("what a manager typed in the barn's books, and who they let look at 
   ok(await one("select horsegpt.money_can($1, $2) x", [w.O.id, w.barn]).then((r) => r.x), "the accountant can still look");
 });
 
+await check("what a client was billed and paid stays in the barn's books when the client's account is deleted, also in a closed month", async () => {
+  const w = await world();
+  const paid = await invoice(w, w.O, { client_user_id: w.C.id }), open = await invoice(w, w.O, { client_user_id: w.C.id });
+  for (const id of [paid, open]) await db.query("select horsegpt.invoice_send($1)", [id]);
+  await db.query("select horsegpt.invoice_mark_paid($1)", [paid]);
+  const books = async () => {
+    await me(w.O);
+    const month = await rows("select direction, sum(cents)::int cents from horsegpt.money_totals($1, $2, current_date - 1, current_date + 1) group by 1", [w.O.id, w.barn]);
+    await asOwner(); // invoice_balance isn't open to members
+    return { month, bills: await rows("select id, status, horsegpt.invoice_balance(id)::int owed from horsegpt.client_invoices where barn_id = $1 order by id", [w.barn]) };
+  };
+  const before = await books();
+  eq(before.month, [{ direction: "in", cents: 50000 }], "the month before");
+  await me(w.O);
+  const seen = (await one("select horsegpt.display_name($1) x", [w.C.id])).x;
+  await asOwner();
+  await db.query("insert into horsegpt.money_locks (created_by, barn_id, through_on) values ($1, $2, current_date)", [w.O.id, w.barn]);
+  await gone(w.C);
+  eq(await books(), before, "the books after");
+  eq(await rows(`select c.name, c.email, c.phone, c.address, c.notes, c.created_by, c.archived_at is not null away, count(*)::int bills from horsegpt.client_invoices i join horsegpt.money_clients c on c.id = i.client_id
+    where i.barn_id = $1 and i.client_user_id is null group by c.id`, [w.barn]), [{ name: seen, email: null, phone: null, address: null, notes: null, created_by: w.O.id, away: true, bills: 2 }], "one client, only the name the barn saw");
+  await me(w.O);
+  await db.query("select horsegpt.invoice_mark_paid($1)", [open]).then(() => ok(false, "a closed month took a payment"), (e) => ok(/HG_BOOKS_CLOSED/.test(e.message), e.message));
+});
+
 await check("a barn owner with a team, clients, a closed month, a shop and an ad can be deleted, and nobody else goes with them", async () => {
   const w = await world();
   const people = [w.M, w.C, w.X].map((p) => p.id);
