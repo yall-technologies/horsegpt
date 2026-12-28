@@ -1,7 +1,7 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { supabaseBrowser } from "@core/supabase/client";
-import { readCogginsAction, saveCogginsAction } from "@/app/(app)/health/coggins/actions";
+import { readCogginsAction } from "@/app/(app)/health/coggins/actions";
 import type { CogginsForm } from "@features/uploads-documents";
 import { Button } from "@core/ui";
 import { cx } from "@core/ui/cx";
@@ -10,6 +10,7 @@ import { Icon } from "@core/ui/icons";
 import { need } from "@core/data/need";
 import { withoutLocation } from "@core/photos/strip-location";
 import { HorseOptions } from "@/components/horses/horse-options";
+import { CogginsCheck } from "./coggins-check";
 // Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
@@ -35,7 +36,9 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState<CogginsForm | null>(null);
   const [filePath, setFilePath] = useState("");
-  const [saved, save, saving] = useActionState(saveCogginsAction, null);
+  // Every new paper gets its own number, so nothing saved from the one before shows on it.
+  const [paper, setPaper] = useState(0);
+  const [savedPaper, setSavedPaper] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   async function picked(f: File | undefined) {
@@ -60,11 +63,11 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
     setBusy(null);
     if (!r) { setNote({ ok: false, text: "No signal, or the server didn't answer. Try again." }); return; }
     if (!r.ok) { setNote({ ok: false, text: r.message }); return; }
-    setFilePath(r.filePath ?? path); setForm(r.form); setNote({ ok: r.read, text: r.message });
+    setFilePath(r.filePath ?? path); setForm(r.form); setPaper((n) => n + 1); setNote({ ok: r.read, text: r.message });
   }
 
-  const set = (k: keyof CogginsForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((x) => (x ? { ...x, [k]: e.target.value } : x));
-  const typeIt = () => { setForm({ testDate: "", expiresOn: "", result: "", lab: "", accessionNo: "", vetName: "", horseName: "" }); setNote(null); };
+  const saved = savedPaper === paper;
+  const typeIt = () => { setForm({ testDate: "", expiresOn: "", result: "", lab: "", accessionNo: "", vetName: "", horseName: "" }); setPaper((n) => n + 1); setNote(null); };
 
   return (
     <div className="grid gap-4" data-testid="coggins-scan">
@@ -81,31 +84,11 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
         onChange={(e) => { void picked(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" icon="camera" disabled={Boolean(busy)} aria-busy={Boolean(busy)} onClick={() => input.current?.click()}>{busy ?? "Scan Coggins (photo or PDF)"}</Button>
-        {!form && <Button variant="secondary" onClick={typeIt}>Type it instead</Button>}
+        {(!form || saved) && <Button variant="secondary" disabled={Boolean(busy)} onClick={typeIt}>{form ? "Type another paper" : "Type it instead"}</Button>}
       </div>
       {note && <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[16px] font-semibold", note.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-gold-line bg-gold-soft")}>
         <Icon name={note.ok ? "check" : "alert"} className="mt-0.5 shrink-0" />{note.text}</p>}
-      {form && (
-        <form action={save} className="grid gap-3 rounded-[16px] border border-line bg-card p-4" aria-label="Check the Coggins and save">
-          <input type="hidden" name="horse" value={horse} />
-          <input type="hidden" name="filePath" value={filePath} />
-          {form.horseName && <p className="text-[15px] text-muted">Name on the paper: <b>{form.horseName}</b></p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="field"><label htmlFor="cg-test">Test date (blood drawn)</label><input id="cg-test" name="testDate" type="date" className="input min-h-12" value={form.testDate} onChange={set("testDate")} required /></div>
-            <div className="field"><label htmlFor="cg-exp">Good until</label><input id="cg-exp" name="expiresOn" type="date" className="input min-h-12" value={form.expiresOn} onChange={set("expiresOn")} />
-              <p className="hint">Left empty, it is 12 months after the test.</p></div>
-            <div className="field"><label htmlFor="cg-res">Result</label>
-              <select id="cg-res" name="result" className="input min-h-12" value={form.result} onChange={set("result")}>
-                <option value="">Not shown</option><option value="negative">Negative</option><option value="positive">Positive</option>
-              </select></div>
-            <div className="field"><label htmlFor="cg-acc">Accession or form number</label><input id="cg-acc" name="accessionNo" className="input min-h-12" value={form.accessionNo} onChange={set("accessionNo")} /></div>
-            <div className="field"><label htmlFor="cg-vet">Vet</label><input id="cg-vet" name="vetName" className="input min-h-12" value={form.vetName} onChange={set("vetName")} /></div>
-            <div className="field"><label htmlFor="cg-lab">Lab</label><input id="cg-lab" name="lab" className="input min-h-12" value={form.lab} onChange={set("lab")} /></div>
-          </div>
-          <Button type="submit" variant="primary" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : "Save Coggins"}</Button>
-          {saved && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", saved.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft")}>{saved.message}</p>}
-        </form>
-      )}
+      {form && <CogginsCheck key={paper} horse={horse} filePath={filePath} form={form} onChange={setForm} onSaved={() => setSavedPaper(paper)} />}
     </div>
   );
 }
