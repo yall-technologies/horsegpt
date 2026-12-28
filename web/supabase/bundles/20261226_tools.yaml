@@ -1,7 +1,7 @@
 # Tools: calculators whose numbers Admin can change, and stall cards saved to the account. Three change files, run in this order before the code of
 # this branch, and after the Producer Office app. Not run live. Waits for its turn and the owner's go.
 bundle: 20261226_tools
-branch: claude/project-thread-0r9dwh
+branch: claude/project-thread-4854ul
 after_live_entry: "20261226203900"
 apply_in_order:
   - file: migrations/20261226214000_horsegpt_tools_settings.sql
