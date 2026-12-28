@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { deflateSync } from "node:zlib";
+import { flate, headed, pdf, show, stream } from "./pdf-maker.mjs";
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -15,43 +15,6 @@ registerHooks({
 const { pdfText } = await import("../../src/features/uploads-documents/services/pdf-text.ts");
 const { pdfWords } = await import("../../src/features/uploads-documents/services/pdf-words.ts");
 
-const stream = (body, extra = "") => {
-  const data = Buffer.isBuffer(body) ? body : Buffer.from(body, "latin1");
-  return Buffer.concat([Buffer.from(`<< /Length ${data.length} ${extra}>>\nstream\n`), data, Buffer.from("\nendstream")]);
-};
-const flate = (text) => stream(deflateSync(Buffer.from(text, "latin1")), "/Filter /FlateDecode ");
-const show = (...ops) => `BT /F1 12 Tf 72 720 Td ${ops.join(" 0 -16 Td ")} ET`;
-
-/** A small, well-formed PDF: one page per content stream. `before` are extra objects written ahead of the pages. */
-function pdf(contents, { before = [], font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>" } = {}) {
-  const objects = [];
-  const add = (body) => objects.push(Buffer.isBuffer(body) ? body : Buffer.from(body, "latin1"));
-  add("<< /Type /Catalog /Pages 2 0 R >>");
-  add("");
-  add(font);
-  before.forEach(add);
-  const kids = [];
-  for (const c of contents) {
-    add(Buffer.isBuffer(c) ? c : stream(c));
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length} 0 R >>`);
-    kids.push(`${objects.length} 0 R`);
-  }
-  objects[1] = Buffer.from(`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${kids.length} >>`);
-  let out = Buffer.from("%PDF-1.7\n", "latin1");
-  const at = objects.map((body, i) => {
-    const here = out.length;
-    out = Buffer.concat([out, Buffer.from(`${i + 1} 0 obj\n`), body, Buffer.from("\nendobj\n")]);
-    return here;
-  });
-  const xref = out.length;
-  const table = at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("");
-  return new Uint8Array(Buffer.concat([out, Buffer.from(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${table}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)]));
-}
-
-// A real paper has plenty of other words on it, so the reader doesn't go looking for a second opinion just
-// because one line went missing. Every case here sits under a heading long enough for that.
-const HEADING = Array.from({ length: 8 }, (_, i) => `Sample heading line ${i + 1} of a made up laboratory paper`);
-const headed = (content) => [`BT /F1 8 Tf 72 780 Td ${HEADING.map((h) => `(${h}) Tj`).join(" 0 -9 Td ")} ET\n${content}`];
 const oneLine = (t) => t.replace(/\s+/g, " ").trim();
 const below = async (bytes) => oneLine((await pdfWords(bytes)).text).split("laboratory paper").pop().trim();
 const quick = (bytes) => pdfText(bytes).text.replace(/\s+/g, " ").trim();
@@ -109,9 +72,11 @@ test("says it couldn't read it when one page can't be unpacked", async () => {
   assert.equal(got.incomplete, true);
 });
 
-test("a long file is cut between lines, never inside one", async () => {
+test("a paper with more text than was asked for is said to be unread, not handed on in part", async () => {
   const bytes = pdf([show("(Result: Negative) Tj", "(Pending a second test) Tj")]);
-  assert.equal((await pdfWords(bytes, { enough: 1, maxChars: 30 })).text, "Result: Negative");
+  const got = await pdfWords(bytes, { enough: 1, maxChars: 30 });
+  assert.equal(got.text, "");
+  assert.equal(got.incomplete, true);
 });
 
 test("a page with no words is empty, not unreadable", async () => {

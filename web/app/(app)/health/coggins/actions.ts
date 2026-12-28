@@ -47,7 +47,7 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   let content: Parameters<typeof readStructured>[0]["messages"][number]["content"];
   if (isPdf) {
-    const { text } = await pdfWords(bytes, { maxPages: 4, maxChars: 20_000, enough: 120 });
+    const { text } = await pdfWords(bytes, { maxChars: 20_000, enough: 120 });
     if (!hasWords(text)) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
     content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }];
   } else {

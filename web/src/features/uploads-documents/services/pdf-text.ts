@@ -1,6 +1,6 @@
 import "server-only";
-import { inflateSync } from "node:zlib";
-import { wholeLines } from "./whole-lines";
+import { Damaged } from "./pdf-damaged";
+import { unpack } from "./pdf-unpack";
 
 /** A text move this far left in the PDF means a space between words. */
 const WORD_GAP = 200;
@@ -11,18 +11,22 @@ const WORD_GAP = 200;
 //
 // It never hands over part of a line as if it were the line. `trust` says how far the text can be relied on:
 // "whole"  every piece of text in the streams was read;
-// "check"  something here needs a full PDF reader (hex text, special fonts, encryption, other packing);
+// "check"  something here needs a full PDF reader (hex text, special fonts, encryption, other packing, a form,
+//          typed-on notes, more text than was asked for);
 // "broken" the file's text is damaged, so no reader can be sure it has all of it. The text is empty then.
 export type PdfText = { text: string; pages: number; trust: "whole" | "check" | "broken" };
 
-class Damaged extends Error {}
+// Fonts whose bytes aren't plain letters, and words kept outside the page's own text.
+const NEEDS_FULL_READER = /\/Differences\b|\/Type0\b|\/Identity-[HV]\b|\/AcroForm\b|\/FreeText\b|\/Contents\s*(\(|<(?!<))/;
+// Fonts, pictures and color profiles (/N 3; a font that is named N has "0 R" after its number).
+const NOT_WORDS = /\/Subtype\s*\/(Image|Type1C|CIDFontType0C|OpenType|XML)|\/Type\s*\/(XRef|Metadata|EmbeddedFile)|\/Length1\b|\/N\s+\d+\b(?!\s+\d+\s+R)/;
 
 export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
   const buf = Buffer.from(bytes);
   const raw = buf.toString("latin1");
   const pages = (raw.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
   if (/\/Encrypt\b/.test(raw)) return { text: "", pages, trust: "check" };
-  let check = /\/Differences\b|\/Type0\b|\/Identity-[HV]\b/.test(raw); // fonts whose bytes aren't plain letters
+  let check = NEEDS_FULL_READER.test(raw);
   const objects = [...raw.matchAll(/\d\s+obj\b/g)].map((o) => o.index);
   const out: string[] = [];
   const re = />>\s*stream(?:\r\n|\n|\r)/g;
@@ -30,7 +34,7 @@ export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
   let total = 0;
   let nth = 0;
   try {
-    while ((m = re.exec(raw)) && total < maxChars) {
+    while ((m = re.exec(raw)) && total <= maxChars) {
       const start = m.index + m[0].length;
       // This stream's own dictionary: from the start of its object, not from whatever came before it.
       while (nth + 1 < objects.length && objects[nth + 1]! < m.index) nth++;
@@ -42,12 +46,11 @@ export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
       const end = Number.isFinite(counted) && after.test(raw) ? counted : raw.indexOf("endstream", start);
       if (end < 0) throw new Damaged();
       re.lastIndex = end;
-      if (/\/Subtype\s*\/(Image|Type1C|CIDFontType0C|OpenType|XML)|\/Type\s*\/(XRef|ObjStm|Metadata|EmbeddedFile)|\/Length1\b|\/N\s+\d/.test(dict)) continue; // fonts, pictures, color profiles
-      let data = buf.subarray(start, end);
-      if (/\/Filter\b/.test(dict)) {
-        if (!/\/Filter\s*(\/FlateDecode|\[\s*\/FlateDecode\s*\])(?![\w])/.test(dict) || /\/DecodeParms\b/.test(dict)) { check = true; continue; }
-        try { data = inflateSync(data); } catch { throw new Damaged(); }
-      }
+      const packedObjects = /\/Type\s*\/ObjStm\b/.test(dict);
+      if (!packedObjects && NOT_WORDS.test(dict)) continue;
+      const data = unpack(buf.subarray(start, end), dict);
+      if (!data) { check = true; continue; }
+      if (packedObjects) { check ||= NEEDS_FULL_READER.test(data.toString("latin1")); continue; }
       const shown = showText(data.toString("latin1"));
       check ||= shown.check;
       if (shown.text.trim()) { out.push(shown.text); total += shown.text.length; }
@@ -56,7 +59,10 @@ export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
     if (e instanceof Damaged) return { text: "", pages, trust: "broken" };
     throw e;
   }
-  return { text: wholeLines(out.join("\n"), maxChars), pages, trust: check ? "check" : "whole" };
+  const text = out.join("\n");
+  // Too long to hand over in one go: a cut text is never "whole".
+  if (text.length > maxChars) return { text: "", pages, trust: "check" };
+  return { text, pages, trust: check ? "check" : "whole" };
 }
 
 const ESCAPES: Record<string, string> = { n: " ", r: " ", t: "\t", b: "", f: "" };
@@ -126,14 +132,14 @@ function tokens(src: string): { list: Token[]; inlineImage: boolean } {
 
 function showText(content: string): { text: string; check: boolean } {
   // Only page content draws text; fonts, color profiles and the like are left alone.
-  if (!/(^|[\s>\])])BT(?=[\s/<[(%]|$)/.test(content) && !/[)\]>]\s*(Tj|TJ)(?=\s|$)/.test(content)) return { text: "", check: false };
+  if (!/(^|[\s>\])])BT(?=[\s/<[(%]|$)/.test(content) && !/[)\]>]\s*(Tj|TJ|'|")(?=\s|$)/.test(content)) return { text: "", check: false };
   const read = tokens(content);
   let check = read.inlineImage;
   let line = "";
   const lines: string[] = [];
   const stack: Token[] = [];
   const show = (t: Token | undefined) => {
-    if (!t) return;
+    if (!t) { check = true; return; } // its words sit in another stream
     if ("str" in t) { if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(t.str)) check = true; line += t.str; }
     else if ("hex" in t) check = true;
   };
@@ -146,6 +152,7 @@ function showText(content: string): { text: string; check: boolean } {
       show(stack.at(-1));
     } else if (op === "TJ") {
       const arr = stack.at(-1);
+      if (!arr) check = true;
       for (const part of arr && "list" in arr ? arr.list : []) {
         if ("word" in part) { if (Number(part.word) < -WORD_GAP) line += " "; }
         else show(part);
@@ -158,5 +165,7 @@ function showText(content: string): { text: string; check: boolean } {
     stack.length = 0;
   }
   end();
+  // Words left over with nothing to show them: the rest of the line is in another stream.
+  if (stack.some((t) => !("word" in t))) check = true;
   return { text: lines.join("\n"), check };
 }
