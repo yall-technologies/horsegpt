@@ -163,15 +163,17 @@ await check("a member's download holds what the video app keeps about them, with
 
 await check("the join only adds: every line the apps before it had in the shared functions is still there, and the undo puts their text back", async () => {
   const read = (dir, start) => { const at = new URL(`../${dir}/`, import.meta.url); return readFileSync(new URL(readdirSync(at).find((f) => f.startsWith(start)), at), "utf8"); };
-  const [before, sharing] = [read("migrations", "20261226215900"), read("migrations", "20261226215300")];
-  const [now, undo] = [read("migrations", "20261226235900"), read("undo", "UNDO_20261226235900")];
+  const [before, sharing] = [read("migrations", "20261226209000"), read("migrations", "20261226215300")];
+  const [now, undo] = [read("migrations", "20261226239000"), read("undo", "UNDO_20261226239000") + read("undo", "UNDO_20261226235900")];
   const body = (text, name) => { const i = text.toLowerCase().indexOf(`create or replace function horsegpt.${name}(`); assert(i >= 0, `${name} isn't there`); const mark = /as (\$\w*\$)/i.exec(text.slice(i))[1]; const a = text.indexOf(mark, i) + mark.length; return text.slice(a, text.indexOf(mark, a)); };
-  for (const [name, from] of [["horse_merge_lines", before], ["horse_merge_move", before], ["my_data_export", before], ["ride_open", sharing], ["ride_feed", sharing], ["ride_challenge_board", sharing], ["ride_route_board", sharing]]) {
+  for (const [name, from] of [["horse_merge_lines", before], ["horse_merge_move", before], ["horse_merge_busy", before], ["my_data_export", before], ["ride_open", sharing], ["ride_feed", sharing], ["ride_challenge_board", sharing], ["ride_route_board", sharing]]) {
     assert(body(undo, name) === body(from, name), `the undo changes ${name}`);
   }
-  for (const name of ["horse_merge_lines", "horse_merge_move", "my_data_export"]) {
-    const kept = new Set(body(now, name).split("\n").map((l) => l.replace(/;$/, "")));
-    const lost = body(before, name).split("\n").filter((l) => !kept.has(l.replace(/;$/, "")));
+  for (const name of ["horse_merge_lines", "horse_merge_move", "horse_merge_busy", "my_data_export"]) {
+    // The last line of a list ends it; with more lines after it, only that ending moves on.
+    const line = (l) => l.replace(/\) b\(home\) limit 1;$/, "").replace(/;$/, "");
+    const kept = new Set(body(now, name).split("\n").map(line));
+    const lost = body(before, name).split("\n").filter((l) => !kept.has(line(l)));
     assert(lost.length === 0, `${name} lost: ${lost[0]}`);
   }
   await asOwner();

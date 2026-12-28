@@ -1,6 +1,6 @@
 -- Tools: the numbers behind the calculators and the arena checks become Admin settings, each from a named published source.
 -- Also one small reader, so a member who never saved their units gets the Admin default. Additive: changes no saved row.
--- Undo: supabase/undo/UNDO_20261226214000_horsegpt_tools_settings.sql
+-- Undo: supabase/undo/UNDO_20261226214050_horsegpt_tools_settings.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('tools_hay_min_pct', '1.5'::jsonb, false, true, 'The hay calculator warns not to feed less forage than this. University of Minnesota Extension and NRC 2007.', 'number', 0.5, 4, null, false, 'Hay: least a day', 'Tools', '% body weight'),
   ('tools_hay_usual_pct', '2'::jsonb, false, true, 'The hay calculator starts here.', 'number', 0.5, 4, null, false, 'Hay: usual a day', 'Tools', '% body weight'),

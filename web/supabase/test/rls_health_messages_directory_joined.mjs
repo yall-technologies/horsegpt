@@ -40,7 +40,9 @@ await check("no two kinds of row share a place in the merge list, and each one l
   await asOwner();
   const src = async (name) => val("select prosrc from pg_proc where proname = $1 and pronamespace = 'horsegpt'::regnamespace", [name]);
   const listed = [...(await src("horse_merge_lines")).matchAll(/select (\d+), '([\w.]+)'/g)].map((m) => [Number(m[1]), m[2]]);
-  same(listed.map(([place]) => place), listed.map((_, i) => i), "places");
+  // Places left empty on purpose: 49 to 56 are the Marketplace's and Accounts' (20261226214000, not on this branch), and 63 and 64 were never given out.
+  const empty = [49, 50, 51, 52, 53, 54, 55, 56, 63, 64];
+  same(listed.map(([place]) => place), Array.from({ length: listed.length + empty.length }, (_, i) => i).filter((i) => !empty.includes(i)), "places");
   const moves = [...(await src("horse_merge_move")).matchAll(/when '([\w.]+)' then/g)].map((m) => m[1]);
   // A pair kept apart names two horses, so it is listed once for each side and moved by one line.
   const twice = listed.findIndex(([, home]) => home === "barn_keep_apart");

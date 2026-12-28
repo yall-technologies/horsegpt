@@ -9,6 +9,7 @@ async function open(page: Page, words: string) {
   if ((await box.getAttribute("open")) === null) await box.locator("summary").first().click();
 }
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+const tomorrow = () => { const d = new Date(`${today()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 
 async function bringIn(page: Page, tag: string) {
   await signUpMember(page, tag);
@@ -81,6 +82,28 @@ test("care for a whole herd holds the sale, and one press takes it back", async 
   await expect(page.getByText(/taken back/i)).toBeVisible();
 });
 
+test("on Today, stock care and a stock job say Livestock, not the whole barn", async ({ page }, info) => {
+  await bringIn(page, `today-${info.project.name}`);
+  await makeHerd(page, "Sample pen");
+  await page.goto("/stock/log?what=care");
+  await page.getByLabel("Who", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Kind of care").first().selectOption("Vaccine");
+  await page.getByLabel("Next due").first().fill(tomorrow());
+  await page.getByRole("button", { name: "Save care" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "3 animals" })).toBeVisible();
+  await page.goto("/stock/jobs");
+  await page.getByLabel("Who it's for").fill("Sample spring roping");
+  await page.getByLabel("First day").fill(today());
+  await page.getByRole("button", { name: "Plan this job" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample spring roping" })).toBeVisible();
+  await page.goto("/today");
+  const due = page.getByRole("main").getByRole("listitem");
+  await expect(due.filter({ hasText: "Haul stock: Sample spring roping" })).toContainText("Livestock");
+  await expect(due.filter({ hasText: "Vaccine" }).first()).toContainText("Livestock");
+  await expect(due.filter({ hasText: "Whole barn" })).toHaveCount(0);
+  await checkA11y(page, "today-stock");
+});
+
 test("a job: planned, loaded, runs logged and the price added up", async ({ page }, info) => {
   await bringIn(page, `job-${info.project.name}`);
   await page.goto("/stock/jobs");
@@ -129,6 +152,7 @@ test("a herd becomes one draft ad, and never goes live by itself", async ({ page
   await bringIn(page, `sell-${info.project.name}`);
   await makeHerd(page, "Sample pen");
   await page.getByRole("link", { name: "Sell this herd" }).click();
+  await expect(page).toHaveTitle(/./); // the title can arrive after the words
   await checkA11y(page, "stock-sell");
   await page.getByLabel("Price for all (optional)").fill("2500");
   await page.getByRole("button", { name: "Make the ad" }).click();

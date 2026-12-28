@@ -1,4 +1,4 @@
-// horsegpt.system_settings keys of Tools: calculators and arena checks (change file 20261226214000). Bounds match each row's min/max; the row wins live.
+// horsegpt.system_settings keys of Tools: calculators and arena checks (change file 20261226214050). Bounds match each row's min/max; the row wins live.
 import type { PolicySpec } from "./types";
 
 const S = "system_settings" as const;

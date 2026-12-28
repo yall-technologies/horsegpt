@@ -9,14 +9,15 @@ import { dateLocale } from "@features/today-reminders/domain/date-locale";
 import { DAYSHEET_DEFAULTS } from "../config/daysheet-defaults";
 import { AreaTag } from "@/components/care/area-icon";
 import { itemHref } from "../domain/item-href";
+import { NOT_A_HORSE } from "../domain/not-a-horse";
 import { foldList, isFolded } from "../domain/missed";
 import { ClearMissedButton, DoneButton } from "./item-buttons";
 
 export type HorseNames = Map<string, string>;
 
 export function whoFor(o: Occurrence, names: HorseNames) {
-  if (o.kind === "stock_care") return "Livestock";
-  if (o.kind === "brand_renewal") return "Brand";
+  const other = o.animalIds.length ? undefined : NOT_A_HORSE[o.kind];
+  if (other) return other === "stock" ? "Livestock" : "Brand";
   if (!o.animalIds.length) return o.kind === "personal" ? "Just you" : "Whole barn";
   const nm = o.animalIds.map((id) => names.get(id) ?? "A horse no longer on your list");
   const WHO_SHORT = 3;

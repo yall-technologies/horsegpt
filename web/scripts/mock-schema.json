@@ -1556,6 +1556,30 @@
    "calendar_event_id",
    "created_at"
   ],
+  "brand_inspection_animals": [
+   "id",
+   "inspection_id",
+   "stock_id",
+   "animal_id",
+   "created_at"
+  ],
+  "brand_inspections": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "brand_id",
+   "inspected_on",
+   "reason",
+   "inspector",
+   "certificate",
+   "state",
+   "going_to",
+   "good_until",
+   "head",
+   "notes",
+   "logged_by",
+   "created_at"
+  ],
   "brandbook_marks": [
    "id",
    "owner_id",
@@ -1563,6 +1587,66 @@
    "brand_label",
    "inspected_on",
    "status",
+   "created_at",
+   "barn_id",
+   "reads_as",
+   "sits_on",
+   "species",
+   "state",
+   "reg_number",
+   "registered_to",
+   "renews_on",
+   "drawing",
+   "notes",
+   "calendar_event_id",
+   "updated_at"
+  ],
+  "breeding_certificates": [
+   "id",
+   "breeding_id",
+   "facts",
+   "typed_name",
+   "signed_by",
+   "signed_at"
+  ],
+  "breeding_contract_signatures": [
+   "id",
+   "contract_id",
+   "side",
+   "typed_name",
+   "signer",
+   "for_minor",
+   "words_mark",
+   "signed_at"
+  ],
+  "breeding_contract_templates": [
+   "id",
+   "stallion_animal_id",
+   "body",
+   "saved_by",
+   "updated_at"
+  ],
+  "breeding_contracts": [
+   "id",
+   "breeding_id",
+   "terms",
+   "body",
+   "state",
+   "on_paper",
+   "sent_by",
+   "sent_at",
+   "done_at",
+   "done_note"
+  ],
+  "breeding_rights": [
+   "id",
+   "stallion_animal_id",
+   "holder_name",
+   "a_year",
+   "from_year",
+   "to_year",
+   "note",
+   "created_by",
    "created_at"
   ],
   "breedings": [
@@ -1591,7 +1675,15 @@
    "recipient_animal_id",
    "contract_id",
    "fee_cents",
-   "fee_paid_cents"
+   "fee_paid_cents",
+   "asked_at",
+   "booking_state",
+   "booking_answer",
+   "answered_at",
+   "answered_by",
+   "mare_reg_number",
+   "rebreed_of",
+   "breeding_right_id"
   ],
   "builder_runs": [
    "id",
@@ -3303,6 +3395,26 @@
    "source_doc_uuid",
    "updated_at"
   ],
+  "foal_alarms": [
+   "id",
+   "breeding_id",
+   "source",
+   "raised_by",
+   "raised_at",
+   "note",
+   "taken_by",
+   "taken_at",
+   "ended_by",
+   "ended_at",
+   "ended_as"
+  ],
+  "foal_watch_people": [
+   "id",
+   "breeding_id",
+   "user_id",
+   "added_by",
+   "created_at"
+  ],
   "follow_contacts": [
    "id",
    "user_id",
@@ -3398,7 +3510,11 @@
    "is_public",
    "about",
    "copied_from",
-   "copied_from_name"
+   "copied_from_name",
+   "owner_app",
+   "subject",
+   "goal_type",
+   "done_at"
   ],
   "graph_edges": [
    "edge_uuid",
@@ -3654,6 +3770,18 @@
    "version",
    "active",
    "updated_at"
+  ],
+  "herd_moves": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "herd_id",
+   "from_place",
+   "to_place",
+   "head",
+   "moved_on",
+   "moved_by",
+   "created_at"
   ],
   "herdbook_animals": [
    "id",
@@ -5149,6 +5277,15 @@
    "recorded_by",
    "recorded_at"
   ],
+  "offspring_choices": [
+   "id",
+   "parent_animal_id",
+   "foal_animal_id",
+   "post_id",
+   "choice",
+   "decided_by",
+   "decided_at"
+  ],
   "open_ag_circles": [
    "id",
    "owner_user_id",
@@ -5486,6 +5623,18 @@
    "starts_on",
    "ends_on",
    "created_by",
+   "created_at"
+  ],
+  "plan_checkins": [
+   "id",
+   "user_id",
+   "plan_id",
+   "week",
+   "item",
+   "status",
+   "log_id",
+   "note",
+   "on_date",
    "created_at"
   ],
   "plan_features": [
@@ -6499,6 +6648,177 @@
    "updated_at",
    "prize_rank"
   ],
+  "ride_awards": [
+   "id",
+   "user_id",
+   "badge",
+   "earned_at"
+  ],
+  "ride_challenge_people": [
+   "id",
+   "user_id",
+   "challenge_id",
+   "joined_at"
+  ],
+  "ride_challenges": [
+   "id",
+   "user_id",
+   "title",
+   "about",
+   "measure",
+   "target",
+   "starts_on",
+   "ends_on",
+   "visibility",
+   "created_at"
+  ],
+  "ride_comments": [
+   "id",
+   "user_id",
+   "log_id",
+   "at_ms",
+   "body",
+   "created_at"
+  ],
+  "ride_devices": [
+   "id",
+   "user_id",
+   "animal_id",
+   "kind",
+   "label",
+   "device_ref",
+   "last_seen_at",
+   "last_lat",
+   "last_lng",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_heart": [
+   "id",
+   "user_id",
+   "log_id",
+   "source",
+   "avg_bpm",
+   "max_bpm",
+   "samples",
+   "created_at"
+  ],
+  "ride_kudos": [
+   "id",
+   "user_id",
+   "log_id",
+   "created_at"
+  ],
+  "ride_lists": [
+   "id",
+   "user_id",
+   "list",
+   "key",
+   "label",
+   "detail",
+   "position",
+   "active",
+   "is_public",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_live_links": [
+   "id",
+   "user_id",
+   "animal_id",
+   "token",
+   "started_at",
+   "expires_at",
+   "stopped_at",
+   "lat",
+   "lng",
+   "seen_at",
+   "battery"
+  ],
+  "ride_markers": [
+   "id",
+   "user_id",
+   "place_id",
+   "seq",
+   "name",
+   "lat",
+   "lng",
+   "accuracy_m",
+   "samples",
+   "created_at"
+  ],
+  "ride_places": [
+   "id",
+   "user_id",
+   "name",
+   "kind",
+   "lat",
+   "lng",
+   "radius_m",
+   "pattern",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_prefs": [
+   "id",
+   "user_id",
+   "rest_days",
+   "visibility",
+   "spoken",
+   "spoken_every_m",
+   "battery_saver",
+   "zone_lat",
+   "zone_lng",
+   "zone_m",
+   "pins",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_routes": [
+   "id",
+   "user_id",
+   "name",
+   "about",
+   "line",
+   "distance_m",
+   "climb_m",
+   "visibility",
+   "start_lat",
+   "start_lng",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_runs": [
+   "id",
+   "user_id",
+   "log_id",
+   "place_id",
+   "pattern",
+   "from_ms",
+   "to_ms",
+   "seconds",
+   "path",
+   "marks",
+   "drill",
+   "confirmed",
+   "created_at"
+  ],
+  "ride_tracks": [
+   "id",
+   "user_id",
+   "animal_id",
+   "tracker",
+   "label",
+   "started_at",
+   "ended_at",
+   "route",
+   "breaks",
+   "accuracy_m",
+   "client_ref",
+   "done",
+   "created_at",
+   "updated_at"
+  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -6523,7 +6843,10 @@
    "ends_on",
    "done_at",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "owner_app",
+   "subject",
+   "goal_type"
   ],
   "roadmap_change_requests": [
    "id",
@@ -6813,6 +7136,28 @@
    "reply",
    "replied_at",
    "created_at"
+  ],
+  "semen_orders": [
+   "id",
+   "breeding_id",
+   "kind",
+   "doses",
+   "needed_on",
+   "ship_name",
+   "ship_address",
+   "ship_phone",
+   "note",
+   "state",
+   "answer",
+   "courier",
+   "tracking",
+   "shipped_on",
+   "arrived_on",
+   "container_due_on",
+   "container_back_on",
+   "asked_by",
+   "created_at",
+   "updated_at"
   ],
   "service_requests": [
    "id",
@@ -7200,6 +7545,19 @@
    "note",
    "created_at"
   ],
+  "stall_cards": [
+   "id",
+   "user_id",
+   "animal_id",
+   "contact_ids",
+   "provider_id",
+   "notes",
+   "show_feeding",
+   "show_medications",
+   "qr",
+   "created_at",
+   "updated_at"
+  ],
   "stallion_details": [
    "animal_id",
    "fee_cents",
@@ -7213,7 +7571,30 @@
    "incentives",
    "accepting_bookings",
    "updated_at",
-   "row_uuid"
+   "row_uuid",
+   "about",
+   "mare_needs",
+   "shipping_note",
+   "collection_days",
+   "order_cutoff_hour",
+   "instant_booking",
+   "needs_contract",
+   "offspring_tag_rule"
+  ],
+  "stallion_seasons": [
+   "id",
+   "animal_id",
+   "season_year",
+   "fee_cents",
+   "booking_fee_cents",
+   "chute_fee_cents",
+   "live_foal",
+   "places",
+   "is_open",
+   "note",
+   "created_by",
+   "created_at",
+   "updated_at"
   ],
   "stallion_semen_log": [
    "id",
@@ -7306,6 +7687,16 @@
    "feature_id",
    "message_ref"
   ],
+  "stock_ads": [
+   "id",
+   "listing_id",
+   "stock_id",
+   "owner_id",
+   "was_status",
+   "was_label",
+   "was_on",
+   "created_at"
+  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -7323,7 +7714,93 @@
    "for_sale",
    "created_at",
    "updated_at",
-   "kind_other"
+   "kind_other",
+   "barn_id",
+   "name",
+   "official_id",
+   "breed",
+   "use_other",
+   "sex_other",
+   "status_label",
+   "status_note",
+   "sire_id",
+   "dam_id",
+   "sire_name",
+   "dam_name",
+   "brand_id",
+   "bought_on",
+   "bought_from",
+   "import_ref"
+  ],
+  "stock_breeding": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "step",
+   "on_date",
+   "sire_id",
+   "sire_name",
+   "carrying",
+   "due_on",
+   "ease",
+   "calf_id",
+   "notes",
+   "logged_by",
+   "created_at"
+  ],
+  "stock_care": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "kind",
+   "product",
+   "dose",
+   "lot_number",
+   "given_by",
+   "given_on",
+   "next_due_on",
+   "hold_until",
+   "notes",
+   "closed_at",
+   "settled_at",
+   "calendar_event_id",
+   "logged_by",
+   "batch_id",
+   "created_at"
+  ],
+  "stock_care_lists": [
+   "id",
+   "owner_id",
+   "name",
+   "steps",
+   "created_at"
+  ],
+  "stock_checks": [
+   "id",
+   "owner_id",
+   "herd_id",
+   "checked_on",
+   "seen",
+   "missing",
+   "problems",
+   "notes",
+   "checked_by",
+   "created_at"
+  ],
+  "stock_costs": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "expense_id",
+   "listing_id",
+   "money_in",
+   "kind",
+   "cents",
+   "on_date",
+   "notes",
+   "logged_by",
+   "batch_id",
+   "created_at"
   ],
   "stock_health_notes": [
    "id",
@@ -7331,7 +7808,64 @@
    "owner_id",
    "noted_on",
    "note",
-   "created_at"
+   "created_at",
+   "logged_by",
+   "batch_id"
+  ],
+  "stock_herd_animals": [
+   "id",
+   "herd_id",
+   "stock_id",
+   "added_at"
+  ],
+  "stock_herds": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "name",
+   "used_for",
+   "place",
+   "head_only",
+   "target_weight_lb",
+   "notes",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "stock_job_animals": [
+   "id",
+   "job_id",
+   "stock_id",
+   "loaded_at",
+   "back_at",
+   "added_at"
+  ],
+  "stock_job_bills": [
+   "id",
+   "job_id",
+   "per_head_cents",
+   "per_run_cents",
+   "flat_cents",
+   "paid_on",
+   "updated_at"
+  ],
+  "stock_jobs": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "event_id",
+   "name",
+   "place",
+   "starts_on",
+   "ends_on",
+   "used_for",
+   "head_wanted",
+   "contact",
+   "notes",
+   "status",
+   "calendar_event_id",
+   "created_at",
+   "updated_at"
   ],
   "stock_moves": [
    "id",
@@ -7371,6 +7905,11 @@
    "created_at",
    "updated_at"
   ],
+  "stock_sheet_reads": [
+   "id",
+   "owner_id",
+   "read_at"
+  ],
   "stock_use_log": [
    "id",
    "stock_id",
@@ -7379,6 +7918,32 @@
    "runs",
    "what",
    "notes",
+   "created_at",
+   "herd_id",
+   "event_id",
+   "event_name",
+   "logged_by",
+   "batch_id",
+   "job_id"
+  ],
+  "stock_weights": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "weighed_on",
+   "weight_lb",
+   "body_score",
+   "was_lb",
+   "logged_by",
+   "batch_id",
+   "created_at"
+  ],
+  "stock_words": [
+   "id",
+   "owner_id",
+   "list",
+   "word",
+   "acts_as",
    "created_at"
   ],
   "studio_channel_posts": [
@@ -7611,6 +8176,18 @@
    "problem_by",
    "problem_reason"
   ],
+  "trail_reports": [
+   "id",
+   "user_id",
+   "route_id",
+   "place",
+   "lat",
+   "lng",
+   "words",
+   "note",
+   "seen_on",
+   "created_at"
+  ],
   "training_logs": [
    "id",
    "animal_id",
@@ -7640,7 +8217,16 @@
    "riding_for",
    "rate_cents",
    "rate_per",
-   "billable"
+   "billable",
+   "day_type",
+   "visibility",
+   "started_at",
+   "climb_m",
+   "weather",
+   "track_id",
+   "plan_id",
+   "gait_edit",
+   "route_id"
   ],
   "training_plans": [
    "id",
@@ -7653,7 +8239,11 @@
    "items",
    "active",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "subject",
+   "is_public",
+   "about",
+   "copied_from"
   ],
   "travel_stop_stays": [
    "id",
@@ -7938,6 +8528,20 @@
    "status",
    "created_at"
   ],
+  "video_clips": [
+   "id",
+   "source_id",
+   "draw_no",
+   "horse_name",
+   "rider_name",
+   "start_s",
+   "end_s",
+   "claimed_by",
+   "claim_state",
+   "animal_id",
+   "claimed_at",
+   "created_at"
+  ],
   "video_comments": [
    "id",
    "training_log_id",
@@ -7945,7 +8549,47 @@
    "at_ms",
    "body",
    "drawing",
+   "created_at",
+   "parent_id",
+   "voice_path",
+   "voice_ms"
+  ],
+  "video_event_sources": [
+   "id",
+   "event_name",
+   "event_id",
+   "stream_url",
+   "association",
+   "filming_rule",
+   "permission_proof",
+   "claim_fee_cents",
+   "ad_fee_percent",
+   "ad_member_percent",
+   "enabled",
+   "created_by",
    "created_at"
+  ],
+  "video_mark_edits": [
+   "id",
+   "run_id",
+   "part",
+   "spot",
+   "old_ms",
+   "new_ms",
+   "by_user",
+   "created_at"
+  ],
+  "video_models": [
+   "id",
+   "key",
+   "name",
+   "used_for",
+   "licence",
+   "licence_url",
+   "proof",
+   "cleared",
+   "enabled",
+   "updated_at"
   ],
   "video_partner_sales": [
    "id",
@@ -7964,6 +8608,87 @@
    "share_percent",
    "is_on",
    "created_at"
+  ],
+  "video_patterns": [
+   "id",
+   "key",
+   "name",
+   "turn_word",
+   "sizes",
+   "sort",
+   "active",
+   "created_at"
+  ],
+  "video_run_marks": [
+   "id",
+   "run_id",
+   "part",
+   "spot",
+   "at_ms",
+   "plus_minus_ms",
+   "x",
+   "y",
+   "how",
+   "edited_by",
+   "updated_at"
+  ],
+  "video_run_notes": [
+   "id",
+   "run_id",
+   "asked_by",
+   "kind",
+   "at_ms",
+   "question",
+   "answer",
+   "model",
+   "created_at"
+  ],
+  "video_run_reports": [
+   "id",
+   "run_id",
+   "reporter",
+   "reason",
+   "note",
+   "status",
+   "closed_by",
+   "closed_at",
+   "created_at"
+  ],
+  "video_runs": [
+   "id",
+   "log_id",
+   "owner_id",
+   "animal_id",
+   "audience",
+   "audience_by",
+   "run_on",
+   "arena",
+   "arena_key",
+   "place",
+   "event_name",
+   "ground",
+   "pattern",
+   "size",
+   "tags",
+   "fps",
+   "with_mount",
+   "start_ms",
+   "finish_ms",
+   "video_ms",
+   "plus_minus_ms",
+   "splits_ms",
+   "official_ms",
+   "official_from",
+   "official_note",
+   "official_run_id",
+   "best_ms",
+   "numbers",
+   "angle_of",
+   "poster_path",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
   ],
   "video_shares": [
    "id",
@@ -8682,6 +9407,18 @@
     "type": "text"
    }
   ],
+  "_line_short": [
+   {
+    "args": [
+     "p_line"
+    ],
+    "required": [
+     "p_line"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "_morning_summaries": [
    {
     "args": [],
@@ -9160,6 +9897,18 @@
     ]
    }
   ],
+  "_parents_of": [
+   {
+    "args": [
+     "p_minor"
+    ],
+    "required": [
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "_picked_alert_wins": [
    {
     "args": [],
@@ -9258,6 +10007,62 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "_ride_horse_open": [
+   {
+    "args": [
+     "p_animal",
+     "p_rider"
+    ],
+    "required": [
+     "p_animal",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_ride_line": [
+   {
+    "args": [
+     "p_route",
+     "p_lat",
+     "p_lng",
+     "p_m"
+    ],
+    "required": [
+     "p_route",
+     "p_lat",
+     "p_lng",
+     "p_m"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "_ride_measures": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "have"
+    ]
+   }
+  ],
+  "_ride_unasked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_ring_at": [
@@ -11186,6 +11991,97 @@
     ]
    }
   ],
+  "admin_video_claim_answer": [
+   {
+    "args": [
+     "p_clip",
+     "p_yes",
+     "p_reason"
+    ],
+    "required": [
+     "p_clip",
+     "p_yes",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_claims": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "draw_no",
+     "horse_name",
+     "rider_name",
+     "claimer",
+     "claimed_horse",
+     "claimed_at"
+    ]
+   }
+  ],
+  "admin_video_clips_cut": [
+   {
+    "args": [
+     "p_source",
+     "p_rows",
+     "p_reason"
+    ],
+    "required": [
+     "p_source",
+     "p_rows",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "admin_video_model_set": [
+   {
+    "args": [
+     "p_id",
+     "p_licence",
+     "p_proof",
+     "p_cleared",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_licence",
+     "p_proof",
+     "p_cleared",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_models": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "key",
+     "name",
+     "used_for",
+     "licence",
+     "licence_url",
+     "proof",
+     "cleared",
+     "enabled"
+    ]
+   }
+  ],
   "admin_video_partner_save": [
    {
     "args": [
@@ -11206,6 +12102,111 @@
     "type": "uuid"
    }
   ],
+  "admin_video_pattern_save": [
+   {
+    "args": [
+     "p_key",
+     "p_name",
+     "p_turn_word",
+     "p_sizes",
+     "p_active",
+     "p_sort",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_name",
+     "p_turn_word",
+     "p_sizes",
+     "p_active",
+     "p_sort",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_patterns": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "name",
+     "turn_word",
+     "sizes",
+     "active",
+     "sort"
+    ]
+   }
+  ],
+  "admin_video_report_close": [
+   {
+    "args": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "required": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_reports": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "log_id",
+     "reason",
+     "note",
+     "reporter_name",
+     "owner_name",
+     "horse_name",
+     "hidden",
+     "created_at",
+     "same_run"
+    ]
+   }
+  ],
+  "admin_video_run_unhide": [
+   {
+    "args": [
+     "p_log",
+     "p_reason"
+    ],
+    "required": [
+     "p_log",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_runs_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "log_id",
+     "owner_name",
+     "horse_name",
+     "run_on",
+     "hidden_at"
+    ]
+   }
+  ],
   "admin_video_sales_save": [
    {
     "args": [
@@ -11220,6 +12221,45 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "admin_video_source_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_video_sources": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "stream_url",
+     "association",
+     "filming_rule",
+     "permission_proof",
+     "claim_fee_cents",
+     "ad_fee_percent",
+     "ad_member_percent",
+     "enabled",
+     "clips",
+     "waiting",
+     "created_at"
+    ]
    }
   ],
   "admin_wiki_queue": [
@@ -14241,6 +15281,20 @@
     "type": "boolean"
    }
   ],
+  "blocks_between": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "bloodline_watchers": [
    {
     "args": [
@@ -14538,6 +15592,70 @@
     "type": "text"
    }
   ],
+  "brand_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "brand_inspection_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "brand_inspection_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_stock",
+     "p_horses"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_stock",
+     "p_horses"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "brand_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "brand_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "breeding_board": [
    {
     "args": [
@@ -14573,6 +15691,131 @@
     ]
    }
   ],
+  "breeding_booking_answer": [
+   {
+    "args": [
+     "p_breeding",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_answer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_booking_withdraw": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_bookings": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "season_year",
+     "stallion_animal_id",
+     "stallion_name",
+     "mare_animal_id",
+     "mare_name",
+     "mare_registry_id",
+     "method",
+     "note",
+     "state",
+     "answer",
+     "asked_at",
+     "answered_at",
+     "asker_id",
+     "asker",
+     "asker_minor",
+     "status",
+     "fee_cents",
+     "fee_paid_cents",
+     "rebreed",
+     "places_left",
+     "late"
+    ]
+   }
+  ],
+  "breeding_certificate_sign": [
+   {
+    "args": [
+     "p_breeding",
+     "p_name"
+    ],
+    "required": [
+     "p_breeding",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_close": [
+   {
+    "args": [
+     "p_contract",
+     "p_note"
+    ],
+    "required": [
+     "p_contract"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_contract_done": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "breeding_contract_list": [
+   {
+    "args": [
+     "p_breeding",
+     "p_limit"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "terms",
+     "body",
+     "state",
+     "on_paper",
+     "sent_at",
+     "done_at",
+     "done_note",
+     "words_hidden",
+     "signatures"
+    ]
+   }
+  ],
   "breeding_contract_ok": [
    {
     "args": [
@@ -14583,6 +15826,158 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "breeding_contract_paper": [
+   {
+    "args": [
+     "p_breeding",
+     "p_name"
+    ],
+    "required": [
+     "p_breeding",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_send": [
+   {
+    "args": [
+     "p_breeding",
+     "p_body",
+     "p_name",
+     "p_keep"
+    ],
+    "required": [
+     "p_breeding",
+     "p_body",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_sign": [
+   {
+    "args": [
+     "p_contract",
+     "p_name"
+    ],
+    "required": [
+     "p_contract",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_contract_words": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [
+     "p_stallion"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_due_days": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "breeding_facts": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "breeding_horse_ok": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "breeding_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "breeding_note_ok": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "breeding_party": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_rebreed": [
+   {
+    "args": [
+     "p_breeding",
+     "p_year"
+    ],
+    "required": [
+     "p_breeding",
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_reg_numbers": [
+   {
+    "args": [
+     "p_breedings"
+    ],
+    "required": [
+     "p_breedings"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mare",
+     "stallion"
+    ]
    }
   ],
   "breeding_report": [
@@ -14605,6 +16000,54 @@
      "station",
      "details"
     ]
+   }
+  ],
+  "breeding_sign_block": [
+   {
+    "args": [
+     "p_breeding",
+     "p_words"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_sign_check": [
+   {
+    "args": [
+     "p_breeding",
+     "p_words"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_words_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "breeding_words_mark": [
+   {
+    "args": [
+     "p_terms",
+     "p_body"
+    ],
+    "required": [
+     "p_terms",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "builder_claim_next": [
@@ -20009,6 +21452,187 @@
     ]
    }
   ],
+  "foal_alarm_end": [
+   {
+    "args": [
+     "p_alarm",
+     "p_as"
+    ],
+    "required": [
+     "p_alarm",
+     "p_as"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_alarm_raise": [
+   {
+    "args": [
+     "p_breeding",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "foal_alarm_start": [
+   {
+    "args": [
+     "p_breeding",
+     "p_source",
+     "p_by",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_source",
+     "p_by",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "foal_alarm_take": [
+   {
+    "args": [
+     "p_alarm"
+    ],
+    "required": [
+     "p_alarm"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_device": [
+   {
+    "args": [
+     "p_breeding",
+     "p_new",
+     "p_on"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "token",
+     "is_on",
+     "heard_at"
+    ]
+   }
+  ],
+  "foal_device_call": [
+   {
+    "args": [
+     "p_token",
+     "p_alarm"
+    ],
+    "required": [
+     "p_token",
+     "p_alarm"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "foal_watch_add": [
+   {
+    "args": [
+     "p_breeding",
+     "p_user"
+    ],
+    "required": [
+     "p_breeding",
+     "p_user"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_all": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "who",
+     "level",
+     "told"
+    ]
+   }
+  ],
+  "foal_watch_level": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "foal_watch_remove": [
+   {
+    "args": [
+     "p_breeding",
+     "p_user"
+    ],
+    "required": [
+     "p_breeding",
+     "p_user"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_tell": [
+   {
+    "args": [
+     "p_breeding",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_actor"
+    ],
+    "required": [
+     "p_breeding",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_actor"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_who": [
+   {
+    "args": [
+     "p_breeding",
+     "p_actor"
+    ],
+    "required": [
+     "p_breeding",
+     "p_actor"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "follow_contact_set": [
    {
     "args": [
@@ -20915,6 +22539,22 @@
     "type": "trigger"
    }
   ],
+  "guard_breeding_answer": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_breeding_delete": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_breeding_links": [
    {
     "args": [],
@@ -21131,6 +22771,22 @@
     "type": "trigger"
    }
   ],
+  "guard_run_horse": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_run_log": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_saved_alerts": [
    {
     "args": [],
@@ -21163,6 +22819,14 @@
     "type": "trigger"
    }
   ],
+  "guard_training_video": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_travel_stop_limit": [
    {
     "args": [],
@@ -21172,6 +22836,14 @@
    }
   ],
   "guard_venue_pins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_video_comment": [
    {
     "args": [],
     "required": [],
@@ -22695,6 +24367,22 @@
     "type": "horsegpt.horsepages_listings"
    }
   ],
+  "horses_by_reg_number": [
+   {
+    "args": [
+     "p_numbers"
+    ],
+    "required": [
+     "p_numbers"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "number",
+     "name"
+    ]
+   }
+  ],
   "horses_placed_at": [
    {
     "args": [
@@ -22748,6 +24436,18 @@
     ],
     "required": [
      "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "in_ride_challenge": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
     ],
     "returns": "value",
     "type": "boolean"
@@ -25523,6 +27223,81 @@
     ]
    }
   ],
+  "live_link_ping": [
+   {
+    "args": [
+     "p_lat",
+     "p_lng",
+     "p_battery"
+    ],
+    "required": [
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "live_link_read": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rider_name",
+     "horse_name",
+     "lat",
+     "lng",
+     "seen_at",
+     "battery",
+     "started_at",
+     "expires_at"
+    ]
+   }
+  ],
+  "live_link_start": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "token",
+     "expires_at"
+    ]
+   }
+  ],
+  "live_link_stop": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "live_links_watching": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_name",
+     "token",
+     "started_at",
+     "expires_at"
+    ]
+   }
+  ],
   "log_email_change": [
    {
     "args": [],
@@ -27079,6 +28854,14 @@
     ]
    }
   ],
+  "my_children_horses": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "my_client_horses": [
    {
     "args": [],
@@ -27278,6 +29061,38 @@
     ]
    }
   ],
+  "my_foal_watches": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "breeding_id",
+     "level",
+     "mare_animal_id",
+     "mare_name",
+     "stallion_name",
+     "status",
+     "last_bred",
+     "due_on",
+     "foaled_on",
+     "alarm_id",
+     "alarm_at",
+     "alarm_source",
+     "alarm_note",
+     "alarm_by",
+     "taken_by",
+     "taken_at",
+     "device_on",
+     "device_heard",
+     "device_quiet",
+     "team"
+    ]
+   }
+  ],
   "my_groups": [
    {
     "args": [],
@@ -27411,6 +29226,14 @@
      "expires_at",
      "status"
     ]
+   }
+  ],
+  "my_linked_children": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
    }
   ],
   "my_listing_alert_count": [
@@ -27617,6 +29440,41 @@
     ]
    }
   ],
+  "my_semen_orders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "breeding_id",
+     "side",
+     "stallion_animal_id",
+     "stallion_name",
+     "mare_name",
+     "kind",
+     "doses",
+     "needed_on",
+     "ship_name",
+     "ship_address",
+     "ship_phone",
+     "note",
+     "state",
+     "answer",
+     "courier",
+     "tracking",
+     "shipped_on",
+     "arrived_on",
+     "container_due_on",
+     "container_back_on",
+     "asker",
+     "created_at",
+     "stock",
+     "note_ok"
+    ]
+   }
+  ],
   "my_service_requests": [
    {
     "args": [],
@@ -27641,6 +29499,23 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "my_stallions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "barn_name",
+     "is_mine",
+     "can_edit",
+     "waiting",
+     "booked"
+    ]
    }
   ],
   "my_team_invites": [
@@ -27964,6 +29839,138 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "offspring_choose": [
+   {
+    "args": [
+     "p_parent",
+     "p_foal",
+     "p_post",
+     "p_choice"
+    ],
+    "required": [
+     "p_parent",
+     "p_foal",
+     "p_post",
+     "p_choice"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "offspring_deadlines": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "stallion_id",
+     "stallion",
+     "program_id",
+     "program",
+     "label",
+     "due_on",
+     "fee_cents",
+     "applies_year",
+     "foals"
+    ]
+   }
+  ],
+  "offspring_events": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "slug",
+     "name",
+     "starts_on",
+     "city",
+     "state",
+     "foals",
+     "miles"
+    ]
+   }
+  ],
+  "offspring_keeper": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "offspring_list": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "unnamed",
+     "sex",
+     "color",
+     "foal_year",
+     "dam",
+     "sire",
+     "photo",
+     "for_sale",
+     "how",
+     "state",
+     "programs"
+    ]
+   }
+  ],
+  "offspring_of": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "foal_id",
+     "how",
+     "choice"
+    ]
+   }
+  ],
+  "offspring_wall": [
+   {
+    "args": [
+     "p_parent",
+     "p_before",
+     "p_limit",
+     "p_held"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
    }
   ],
   "on_deck_tell": [
@@ -28984,6 +30991,19 @@
     "type": "boolean"
    }
   ],
+  "plan_copy": [
+   {
+    "args": [
+     "p_plan",
+     "p_animal"
+    ],
+    "required": [
+     "p_plan"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "plan_daily_cap": [
    {
     "args": [
@@ -29850,6 +31870,29 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "public_plan_list": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "about",
+     "subject",
+     "weeks",
+     "sessions",
+     "author_name",
+     "copies",
+     "mine",
+     "i_copied",
+     "items"
+    ]
    }
   ],
   "public_settings": [
@@ -31088,6 +33131,18 @@
     "type": "integer"
    }
   ],
+  "reg_number": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "registry_decide_claim": [
    {
     "args": [
@@ -31912,6 +33967,23 @@
     "type": "integer"
    }
   ],
+  "ride_badge_board": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "badge",
+     "label",
+     "how",
+     "at",
+     "have",
+     "earned_at",
+     "is_new"
+    ]
+   }
+  ],
   "ride_card": [
    {
     "args": [
@@ -31922,6 +33994,177 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "ride_challenge_board": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "rider_name",
+     "have",
+     "rides",
+     "check_it",
+     "me"
+    ]
+   }
+  ],
+  "ride_challenge_join": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ride_feed": [
+   {
+    "args": [
+     "p_following",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_name",
+     "horse_name",
+     "kind",
+     "day_type",
+     "on_date",
+     "minutes",
+     "distance_m",
+     "kudos",
+     "i_gave",
+     "comments",
+     "mine"
+    ]
+   }
+  ],
+  "ride_list_save": [
+   {
+    "args": [
+     "p_list",
+     "p_key",
+     "p_label",
+     "p_detail",
+     "p_position",
+     "p_active"
+    ],
+    "required": [
+     "p_list",
+     "p_key",
+     "p_label",
+     "p_detail",
+     "p_position",
+     "p_active"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ride_lists_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ride_open": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ride_open_card": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_id",
+     "rider_name",
+     "horse_name",
+     "animal_id",
+     "kind",
+     "day_type",
+     "what",
+     "on_date",
+     "started_at",
+     "minutes",
+     "distance_m",
+     "avg_speed_mps",
+     "max_speed_mps",
+     "climb_m",
+     "gaits",
+     "weather",
+     "how_it_went",
+     "visibility",
+     "route",
+     "mine",
+     "kudos",
+     "i_gave",
+     "comments"
+    ]
+   }
+  ],
+  "ride_route_board": [
+   {
+    "args": [
+     "p_route"
+    ],
+    "required": [
+     "p_route"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "rider_name",
+     "rides",
+     "best_minutes",
+     "check_it",
+     "me"
+    ]
+   }
+  ],
+  "ride_route_open": [
+   {
+    "args": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "required": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "ride_share": [
@@ -31986,6 +34229,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "riding_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "roadmap_items_done_live_gate": [
@@ -32270,6 +34521,20 @@
     "type": "void"
    }
   ],
+  "safety_extend": [
+   {
+    "args": [
+     "p_id",
+     "p_expected_back"
+    ],
+    "required": [
+     "p_id",
+     "p_expected_back"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "safety_ping": [
    {
     "args": [
@@ -32549,6 +34814,57 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "semen_order_ask": [
+   {
+    "args": [
+     "p_breeding",
+     "p_kind",
+     "p_doses",
+     "p_needed",
+     "p_name",
+     "p_address",
+     "p_phone",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_kind",
+     "p_doses",
+     "p_needed",
+     "p_name",
+     "p_address"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "semen_order_move": [
+   {
+    "args": [
+     "p_order",
+     "p_to",
+     "p_facts"
+    ],
+    "required": [
+     "p_order",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "semen_stock": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [
+     "p_stallion"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "series_drop": [
@@ -34039,6 +36355,22 @@
     "type": "uuid"
    }
   ],
+  "stallion_booked": [
+   {
+    "args": [
+     "p_stallion",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_stallion",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -34085,6 +36417,63 @@
     ]
    }
   ],
+  "stallion_finder": [
+   {
+    "args": [
+     "p_q",
+     "p_method",
+     "p_state",
+     "p_breed",
+     "p_max_fee_cents",
+     "p_program",
+     "p_year",
+     "p_open",
+     "p_sort",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "breed",
+     "color",
+     "foal_year",
+     "sire",
+     "dam",
+     "registry_ref",
+     "photo",
+     "fee_cents",
+     "fee_year",
+     "methods",
+     "incentives",
+     "station_name",
+     "state",
+     "standing_profile_slug",
+     "season_open",
+     "places_left",
+     "live_foal",
+     "accepting",
+     "foals",
+     "day_pick"
+    ]
+   }
+  ],
+  "stallion_places_left": [
+   {
+    "args": [
+     "p_stallion",
+     "p_year"
+    ],
+    "required": [
+     "p_stallion",
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "stallion_search": [
    {
     "args": [
@@ -34113,6 +36502,40 @@
      "methods",
      "accepting_bookings"
     ]
+   }
+  ],
+  "stallion_side": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stallion_side_tell": [
+   {
+    "args": [
+     "p_stallion",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "required": [
+     "p_stallion",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "stamp_updated_by": [
@@ -34184,6 +36607,184 @@
     "type": "void"
    }
   ],
+  "stock_ad_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_ad_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_ad_make": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_animals_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_breeding_add": [
+   {
+    "args": [
+     "p_stock",
+     "p"
+    ],
+    "required": [
+     "p_stock",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_can": [
+   {
+    "args": [
+     "p_stock",
+     "p_need"
+    ],
+    "required": [
+     "p_stock",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_care_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_care_due": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [
+     "p_days"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stock_id",
+     "tag",
+     "kind",
+     "product",
+     "next_due_on"
+    ]
+   }
+  ],
+  "stock_care_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_care_label": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_list_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_list_save": [
+   {
+    "args": [
+     "p_name",
+     "p_steps"
+    ],
+    "required": [
+     "p_name",
+     "p_steps"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_care_rehome": [
+   {
+    "args": [
+     "p_stock"
+    ],
+    "required": [
+     "p_stock"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_settle": [
+   {
+    "args": [
+     "p_stock",
+     "p_events"
+    ],
+    "required": [
+     "p_stock",
+     "p_events"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "stock_change": [
    {
     "args": [
@@ -34226,12 +36827,280 @@
     "type": "numeric"
    }
   ],
+  "stock_check_add": [
+   {
+    "args": [
+     "p_herd",
+     "p_seen",
+     "p_problems",
+     "p_on",
+     "p_notes",
+     "p_ref"
+    ],
+    "required": [
+     "p_herd",
+     "p_seen",
+     "p_problems",
+     "p_on",
+     "p_notes",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_cost_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_delete": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_due_date": [
+   {
+    "args": [
+     "p_kind",
+     "p_on"
+    ],
+    "required": [
+     "p_kind",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "stock_herd_move": [
+   {
+    "args": [
+     "p_herd",
+     "p_place",
+     "p_on"
+    ],
+    "required": [
+     "p_herd",
+     "p_place",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_herd_put": [
+   {
+    "args": [
+     "p_herd",
+     "p_ids",
+     "p_in"
+    ],
+    "required": [
+     "p_herd",
+     "p_ids",
+     "p_in"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_herd_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_import": [
+   {
+    "args": [
+     "p_rows",
+     "p_barn",
+     "p_herd",
+     "p_ref"
+    ],
+    "required": [
+     "p_rows",
+     "p_barn",
+     "p_herd",
+     "p_ref"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "added",
+     "skipped"
+    ]
+   }
+  ],
+  "stock_job_can": [
+   {
+    "args": [
+     "p_job",
+     "p_need"
+    ],
+    "required": [
+     "p_job",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_job_put": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p_herd",
+     "p_in"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p_herd",
+     "p_in"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_job_remove": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_job_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_job_tick": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p_what",
+     "p_on"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p_what",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_job_use": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_line_remove": [
+   {
+    "args": [
+     "p_table",
+     "p_id"
+    ],
+    "required": [
+     "p_table",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "stock_move_note": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "stock_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "stock_note_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_on",
+     "p_note",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_on",
+     "p_note",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "stock_order_receive": [
@@ -34244,6 +37113,198 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "stock_picked": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p_need"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "stock_right": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_need"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_sheet_read_take": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_sold": [
+   {
+    "args": [
+     "p_ids",
+     "p_on",
+     "p_cents",
+     "p_to",
+     "p_ref",
+     "p_label",
+     "p_note",
+     "p_anyway"
+    ],
+    "required": [
+     "p_ids",
+     "p_on",
+     "p_cents",
+     "p_to",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_status_set": [
+   {
+    "args": [
+     "p_ids",
+     "p_status",
+     "p_label",
+     "p_on",
+     "p_note",
+     "p_anyway"
+    ],
+    "required": [
+     "p_ids",
+     "p_status",
+     "p_label",
+     "p_on",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_undo": [
+   {
+    "args": [
+     "p_ref"
+    ],
+    "required": [
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_unsold": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_use_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_weight_add": [
+   {
+    "args": [
+     "p_rows",
+     "p_on",
+     "p_ref"
+    ],
+    "required": [
+     "p_rows",
+     "p_on",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_weight_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_word_add": [
+   {
+    "args": [
+     "p_list",
+     "p_word",
+     "p_acts_as"
+    ],
+    "required": [
+     "p_list",
+     "p_word",
+     "p_acts_as"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_word_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "story_cards": [
@@ -35971,6 +39032,14 @@
     "type": "text"
    }
   ],
+  "tools_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "topics_trending": [
    {
     "args": [],
@@ -36090,6 +39159,14 @@
      "last_on",
      "mine"
     ]
+   }
+  ],
+  "units_saved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "upload_create": [
@@ -36383,6 +39460,174 @@
     "type": "uuid"
    }
   ],
+  "video_admin_need": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_arenas": [
+   {
+    "args": [
+     "p_words",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "arena_key",
+     "arena",
+     "place",
+     "runs",
+     "horses",
+     "last_on",
+     "patterns"
+    ]
+   }
+  ],
+  "video_audience_rank": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "video_board": [
+   {
+    "args": [
+     "p_arena",
+     "p_pattern",
+     "p_size"
+    ],
+    "required": [
+     "p_arena",
+     "p_pattern"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_can_comment": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_can_voice": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_clean_tags": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "video_clip_claim": [
+   {
+    "args": [
+     "p_clip",
+     "p_animal"
+    ],
+    "required": [
+     "p_clip",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_clip_list": [
+   {
+    "args": [
+     "p_words",
+     "p_mine"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "draw_no",
+     "horse_name",
+     "rider_name",
+     "start_s",
+     "end_s",
+     "stream_url",
+     "claim_state",
+     "mine",
+     "fee_cents",
+     "animal_id"
+    ]
+   }
+  ],
+  "video_comment_list": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "parent_id",
+     "at_ms",
+     "body",
+     "drawing",
+     "voice_path",
+     "voice_ms",
+     "created_at",
+     "author_name",
+     "mine",
+     "by_rider",
+     "by_coach"
+    ]
+   }
+  ],
+  "video_comment_ok": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "video_comment_unblocked": [
    {
     "args": [
@@ -36390,6 +39635,189 @@
     ],
     "required": [
      "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_is_run": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_locked": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_open": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_private": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_logs_filmed": [
+   {
+    "args": [
+     "p_logs"
+    ],
+    "required": [
+     "p_logs"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_mark_set": [
+   {
+    "args": [
+     "p_log",
+     "p_part",
+     "p_spot",
+     "p_at_ms",
+     "p_x",
+     "p_y"
+    ],
+    "required": [
+     "p_log",
+     "p_part",
+     "p_spot",
+     "p_at_ms"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_me_ok": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_model_ok": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "video_note_save": [
+   {
+    "args": [
+     "p_log",
+     "p_kind",
+     "p_at_ms",
+     "p_question",
+     "p_answer",
+     "p_model"
+    ],
+    "required": [
+     "p_log",
+     "p_kind",
+     "p_at_ms",
+     "p_question",
+     "p_answer",
+     "p_model"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "video_official_matches": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "from_kind",
+     "result_id",
+     "official_ms",
+     "run_on",
+     "event_name",
+     "class_name",
+     "place"
+    ]
+   }
+  ],
+  "video_on_this_day": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_owner_ok": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
     ],
     "returns": "value",
     "type": "boolean"
@@ -36405,6 +39833,197 @@
      "id",
      "name"
     ]
+   }
+  ],
+  "video_recap": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "horse_name",
+     "pattern",
+     "runs",
+     "arenas",
+     "best_ms",
+     "best_log",
+     "first_ms",
+     "last_ms",
+     "logs"
+    ]
+   }
+  ],
+  "video_run_audience": [
+   {
+    "args": [
+     "p_log",
+     "p_audience"
+    ],
+    "required": [
+     "p_log",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_run_cards": [
+   {
+    "args": [
+     "p_runs"
+    ],
+    "required": [
+     "p_runs"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "log_id",
+     "mine",
+     "owner_name",
+     "owner_no",
+     "animal_id",
+     "horse_name",
+     "run_on",
+     "arena",
+     "arena_key",
+     "place",
+     "event_name",
+     "ground",
+     "pattern",
+     "size",
+     "tags",
+     "best_ms",
+     "video_ms",
+     "official_ms",
+     "splits_ms",
+     "audience",
+     "poster_path",
+     "video_path",
+     "is_best",
+     "created_at"
+    ]
+   }
+  ],
+  "video_run_edit": [
+   {
+    "args": [
+     "p_log",
+     "p"
+    ],
+    "required": [
+     "p_log",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_run_get": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "video_run_list": [
+   {
+    "args": [
+     "p_scope",
+     "p_want",
+     "p_limit",
+     "p_skip"
+    ],
+    "required": [
+     "p_scope"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_run_official": [
+   {
+    "args": [
+     "p_log",
+     "p_from",
+     "p_result",
+     "p_ms"
+    ],
+    "required": [
+     "p_log",
+     "p_from"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "video_run_open": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_run_report": [
+   {
+    "args": [
+     "p_log",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_log",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_run_save": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "video_start_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_streak": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "visibility_default_audience": [

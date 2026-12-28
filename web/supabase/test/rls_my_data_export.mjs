@@ -20,7 +20,7 @@ const EVENTS_LEAVES = ["event_notices", "event_sources", "event_venues", "event_
 const PRODUCER_LEAVES = ["payout_rules", "event_templates", "class_payees", "class_draws", "sponsor_slots", "sponsor_offers"];
 // Video: run patterns, picture readers and event film sources, kept for everybody.
 const VIDEO_LEAVES = ["video_patterns", "video_models", "video_event_sources"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226200000", "20261226209000"], ["20261226214000", "20261226239999"]];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226200000", "20261226209000"], ["20261226214050", "20261226239999"]];
 
 await check("every table the four apps, Horse Health, Messages, Directory, Barn Manager, Events, the Producer Office, Racing, Tools, Riding, Breeding, Cattle and Video added is in the download", async () => {
   await asOwner();

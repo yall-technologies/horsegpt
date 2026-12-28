@@ -29,6 +29,9 @@ test("the list: late first, a repeating miss once, nothing past the week, one li
   assert.match(facts[2].text, /^Today \(.+8:00/);
   assert.match(facts[3].text, /^Tomorrow .+just me$/);
   assert.equal(factList(facts).split("\n").length, 5);
+  const stock = [item({ kind: "stock_care" }), item({ kind: "stock_job" }), item({ kind: "brand_renewal" })];
+  const who = (lang) => summaryFacts({ items: stock, names, today, until: today, tz: "UTC", lang, max: 5 }).map((f) => f.text.split(" | ").at(-1));
+  assert.deepEqual([who("en"), who("es")], [["livestock", "livestock", "brand"], ["ganado", "ganado", "fierro"]]);
   assert.equal(summaryFacts({ items, names, today, until: "2026-12-30", tz: "UTC", lang: "en", max: 2 }).length, 2);
 });
 

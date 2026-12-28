@@ -1,0 +1,97 @@
+# Tools, Riding and Training, Breeding and Stallions, Cattle and Stock, and Video and Photo AI, in one release: they share the last file, so they go live and come back together.
+# 29 change files, after group 4's apps are live (20261226209100); run in this order before the code of this branch. Undo in the reverse order.
+# Accounts and plans (group 5) goes live before or together with this one, or an owner loses the costs a helper wrote on their stock when that helper's account is deleted.
+# What starts off, each with its own switch in Admin: reading a photo of a tally sheet (stock_sheet_reader), filming inside the app (video_record), AI notes on a run (video_ai_notes),
+# asking the AI about one picture (video_ask_frame) and clips from an event's video (video_event_clips).
+bundle: 20261226_group6_together
+branch: claude/project-thread-b2mhtk
+after_live_entry: "20261226209100"
+apply_in_order:
+  - file: migrations/20261226214050_horsegpt_tools_settings.sql
+    does: Adds 39 Admin settings for the calculators and one small function that reads a member's own saved units. Changes no saved row.
+    undo: undo/UNDO_20261226214050_horsegpt_tools_settings.sql
+  - file: migrations/20261226214100_horsegpt_stall_cards.sql
+    does: Adds a table of what each member puts on a horse's stall card. Changes no saved row.
+    undo: undo/UNDO_20261226214100_horsegpt_stall_cards.sql
+  - file: migrations/20261226214900_horsegpt_tools_joined.sql
+    does: "Adds the list of what Tools keeps about a member (stall cards, arena layouts, emergency contacts), for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226214900_horsegpt_tools_joined.sql
+  - file: migrations/20261226215000_horsegpt_riding_lists.sql
+    does: 24 number settings, 1 text setting, 14 switches, the riding lists with their first entries, and each member's own choices. Changes no saved row.
+    undo: undo/UNDO_20261226215000_horsegpt_riding_lists.sql
+  - file: migrations/20261226215100_horsegpt_riding_tracks.sql
+    does: Rides get who-sees-it, day type, climb and weather (all empty on saved rides), plus tables for long tracks, places, markers, runs, devices and heart rate. Only me now hides a ride from the horse's other people, and is kept when another screen saves a ride without asking.
+    undo: undo/UNDO_20261226215100_horsegpt_riding_tracks.sql
+  - file: migrations/20261226215200_horsegpt_riding_goals_plans.sql
+    does: Goals get the app and who they are for, plans can be for a rider and shared, check-ins and badges get tables. Saved goals count as riding, for the horse.
+    undo: undo/UNDO_20261226215200_horsegpt_riding_goals_plans.sql
+  - file: migrations/20261226215300_horsegpt_riding_sharing.sql
+    does: Rides, routes, trail reports, kudos, comments and challenges members can share. Changes no saved row.
+    undo: undo/UNDO_20261226215300_horsegpt_riding_sharing.sql
+  - file: migrations/20261226215400_horsegpt_riding_safety.sql
+    does: Check-in limits come from Admin, parents are always told for riders under 18, and live links. Replaces safety_start, safety_tick (tells people again when a rider is late again) and safety_watching (keeps every open check-in). Changes no saved row.
+    undo: undo/UNDO_20261226215400_horsegpt_riding_safety.sql
+  - file: migrations/20261226215900_horsegpt_riding_joined.sql
+    does: "Adds the list of what Riding keeps about a member (rides, the runs saved in Tools, goals, plans and their units), for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226215900_horsegpt_riding_joined.sql
+  - file: migrations/20261226220000_horsegpt_breeding_rules.sql
+    does: Day counts, limits and switches of the Breeding app as Admin settings at their starting values. The board's due date reads the Admin number instead of a fixed 340.
+    undo: undo/UNDO_20261226220000_horsegpt_breeding_rules.sql
+  - file: migrations/20261226220100_horsegpt_stallion_bookings.sql
+    does: Two new tables (a stallion's seasons, breeding rights), new columns on his page and on breedings for the answer to a request, and the functions that answer, withdraw and rebreed. The undo deletes what members wrote in them.
+    undo: undo/UNDO_20261226220100_horsegpt_stallion_bookings.sql
+  - file: migrations/20261226220200_horsegpt_breeding_contracts.sql
+    does: Four new tables for contract wording, contracts, signatures and breeder's certificates. Members read them and only functions write them. The undo deletes signed contracts, so export them first.
+    undo: undo/UNDO_20261226220200_horsegpt_breeding_contracts.sql
+  - file: migrations/20261226220300_horsegpt_semen_orders.sql
+    does: One new table for semen orders, readable by the two sides of a booking, and the functions that move an order on. Shipping frozen doses writes one line in the existing stock log.
+    undo: undo/UNDO_20261226220300_horsegpt_semen_orders.sql
+  - file: migrations/20261226220400_horsegpt_foal_watch_team.sql
+    does: Three new tables for a mare's watch team, foaling alarms and her alarm device's code, which stays in the locked part. Alarms are notices inside the app only.
+    undo: undo/UNDO_20261226220400_horsegpt_foal_watch_team.sql
+  - file: migrations/20261226220500_horsegpt_offspring_and_finder.sql
+    does: One new table for what an offspring page shows or hides, the lookups behind the page, and a stallion search with seasons in it.
+    undo: undo/UNDO_20261226220500_horsegpt_offspring_and_finder.sql
+  - file: migrations/20261226220900_horsegpt_breeding_joined.sql
+    does: "Adds the list of what Breeding keeps about a member, for Download my data. A contract's words stay hidden from a teen with no linked parent. Changes no saved row."
+    undo: undo/UNDO_20261226220900_horsegpt_breeding_joined.sql
+  - file: migrations/20261226230000_horsegpt_stock_rules.sql
+    does: Adds the app's numbers, lists, switches and the tally sheet prompt as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226230000_horsegpt_stock_rules.sql
+  - file: migrations/20261226230100_horsegpt_stock_herds.sql
+    does: Adds more details to stock, the barn team's rights, a member's own words, herds, pasture moves and importing a list. Changes no saved row.
+    undo: undo/UNDO_20261226230100_horsegpt_stock_herds.sql
+  - file: migrations/20261226230200_horsegpt_stock_work.sql
+    does: Adds logging for a whole herd, care with due days and hold times, weights, breeding, head checks, costs and undo. Changes no saved row.
+    undo: undo/UNDO_20261226230200_horsegpt_stock_work.sql
+  - file: migrations/20261226230300_horsegpt_stock_jobs_sales.sql
+    does: Adds stock jobs and ties stock to a Marketplace ad, so a sold ad marks its animals sold. Changes no saved row.
+    undo: undo/UNDO_20261226230300_horsegpt_stock_jobs_sales.sql
+  - file: migrations/20261226230400_horsegpt_brands.sql
+    does: Adds registration, renewal and inspections to brands. Changes no saved row.
+    undo: undo/UNDO_20261226230400_horsegpt_brands.sql
+  - file: migrations/20261226230900_horsegpt_cattle_joined.sql
+    does: "Adds the list of a member's stock, herds, stock jobs and brands, and what they wrote on another owner's stock, for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226230900_horsegpt_cattle_joined.sql
+  - file: migrations/20261226235000_horsegpt_video_rules.sql
+    does: Adds the video app's settings, switches and AI instructions at their starting values. AI notes, asking about a picture and event clips start off. Changes no saved row.
+    undo: undo/UNDO_20261226235000_horsegpt_video_rules.sql
+  - file: migrations/20261226235100_horsegpt_video_tables.sql
+    does: Adds nine tables (runs, crossings, who moved a crossing, AI notes, reports, patterns, video models, event videos, event clips) and three columns for replies and voice notes on comments. Changes no saved row.
+    undo: undo/UNDO_20261226235100_horsegpt_video_tables.sql
+  - file: migrations/20261226235200_horsegpt_video_reading.sql
+    does: Says who can open a run, its video and its comments, who may write under it, and adds the lists the screens read. A run its rider keeps closed stays out of the horse team's training log too, and an invited coach loses a run staff took down (coach_can is rewritten; the undo puts the old one back). Changes no saved row.
+    undo: undo/UNDO_20261226235200_horsegpt_video_reading.sql
+  - file: migrations/20261226235300_horsegpt_video_writing.sql
+    does: Saves and changes runs, guards comments and voice notes, refuses another member's video on a training log, and lets the private records storage take phone recordings (webm) and voice notes. Changes no saved row.
+    undo: undo/UNDO_20261226235300_horsegpt_video_writing.sql
+  - file: migrations/20261226235400_horsegpt_video_staff.sql
+    does: Adds what staff needs, with every change written to the audit log. Changes no saved row.
+    undo: undo/UNDO_20261226235400_horsegpt_video_staff.sql
+  - file: migrations/20261226235900_horsegpt_video_joined.sql
+    does: "Video together with the ride log: Riding's shared rides and boards follow who may open a filmed run, only its rider moves a filmed run to another horse or takes its video off, a plain ride takes a video from the horse's care files, and Video's file addresses follow the plain address rule. Adds the list for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226235900_horsegpt_video_joined.sql
+  - file: migrations/20261226239000_horsegpt_group6_joined.sql
+    does: "The five apps together, in four functions more than one of them adds lines to: putting two copies of a horse together, and download my data. A horse with a season, a breeding right, contract wording or a foal choice can't be put together with another copy. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226239000_horsegpt_group6_joined.sql
+undo_in_order: [20261226239000, 20261226235900, 20261226235400, 20261226235300, 20261226235200, 20261226235100, 20261226235000, 20261226230900, 20261226230400, 20261226230300, 20261226230200, 20261226230100, 20261226230000, 20261226220900, 20261226220500, 20261226220400, 20261226220300, 20261226220200, 20261226220100, 20261226220000, 20261226215900, 20261226215400, 20261226215300, 20261226215200, 20261226215100, 20261226215000, 20261226214900, 20261226214100, 20261226214050]

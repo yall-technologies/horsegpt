@@ -16,7 +16,7 @@ await check("the merge guard still names every home it did, and Breeding's five"
   const src = await val("select prosrc from pg_proc where oid = 'horsegpt.horse_merge_busy(uuid)'::regprocedure");
   const homes = [...src.matchAll(/select '(\w+)' where/g)].map((m) => m[1]);
   for (const home of ["stallion_details", "stallion_semen_log", "safety_checkins", "offer_bookings", "biz_workbooks", "biz_asks", "stallion_seasons", "breeding_rights", "breeding_contract_templates"]) same([home, homes.includes(home)], [home, true], "kept");
-  same([homes.length, homes.filter((h) => h === "offspring_choices").length], [41, 2], "homes");
+  same([homes.length, homes.filter((h) => h === "offspring_choices").length], [43, 2], "homes");
 });
 
 await check("a horse with a season, a right, contract wording or an offspring choice can't be merged away", async () => {
