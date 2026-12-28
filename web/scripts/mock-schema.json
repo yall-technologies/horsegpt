@@ -16501,6 +16501,14 @@
     "type": "uuid"
    }
   ],
+  "feature_owner_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "feed_board": [
    {
     "args": [

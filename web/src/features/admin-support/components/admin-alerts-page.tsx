@@ -17,7 +17,7 @@ export async function AdminAlerts() {
   const report = reports.rows[0]?.created_at;
   return (
     <>
-      <PageHeader title="Alerts" sub="Alerts show here and in the bell. No email, text or phone alert is sent." />
+      <PageHeader title="Alerts" sub="Alerts show here and in the bell. Staff who turned on reminder emails or phone alerts get them there too." />
       <p className="notice mb-6 text-[15px]">
         A timed job runs these checks.{" "}
         {newest ? `Last alert written ${when(newest)}. ` : ""}

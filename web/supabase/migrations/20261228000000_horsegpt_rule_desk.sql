@@ -531,3 +531,23 @@ insert into horsegpt.rule_facts (source, rule_key, label, about, min_value, max_
   ('feature', 'camera', 'Camera in chat', null, null, null, '{}', false),
   ('feature', 'video', 'Video in chat', null, null, null, '{}', false)
 on conflict (source, rule_key) do nothing;
+
+-- The AI's instructions are changed in one place, admin_rule_set, which asks who it is, checks the text and writes the log.
+-- The two older functions it replaces are closed; no screen calls them.
+revoke execute on function horsegpt.prompt_publish(text, text, text), horsegpt.prompt_activate(text, integer) from public, anon, authenticated;
+
+-- A chat feature marked for the Owner is kept for the Owner on its own table too, not only on the rules page. The site's own jobs have no person, so they pass.
+create or replace function horsegpt.feature_owner_rule()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  -- When somebody's account is deleted, their name comes off the row; nothing else changes, so that is let through.
+  if tg_op = 'UPDATE' and old.updated_by is not null and new.updated_by is null and to_jsonb(new) - 'updated_by' = to_jsonb(old) - 'updated_by' then return new; end if;
+  if (select auth.uid()) is not null and not horsegpt.is_owner() and exists (
+       select 1 from horsegpt.rule_facts x where x.source = 'feature' and x.owner_only
+          and x.rule_key in (case when tg_op <> 'INSERT' then old.key end, case when tg_op <> 'DELETE' then new.key end)) then
+    raise exception 'HG_OWNER_ONLY' using errcode = '42501';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+create trigger feature_switches_owner_rule before insert or update or delete on horsegpt.feature_switches for each row execute function horsegpt.feature_owner_rule();
+revoke all on function horsegpt.feature_owner_rule() from public, anon, authenticated;

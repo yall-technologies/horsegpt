@@ -202,6 +202,8 @@ await check("monthly AI cap: free share stops first, full cap makes everyone bus
   expect((await db.query(`select * from horsegpt.feature_switches where key like 'ai_%'`)).rowCount === 0, "member sees AI cap");
   const sw = await db.query(`update horsegpt.feature_switches set value = '1' where key = 'ai_monthly_cap_usd'`);
   expect(sw.rowCount === 0, "member changed the cap");
+  await asOwner(); // the AI's money limits are the Owner's to change
+  await db.query(`update horsegpt.admins set role = 'owner' where user_id = $1`, [boss]);
   await as("authenticated", boss);
   await db.query(`update horsegpt.feature_switches set value = '10' where key = 'ai_monthly_cap_usd'`);
   await db.query(`update horsegpt.feature_switches set value = '50' where key = 'ai_free_share_pct'`);
@@ -248,24 +250,34 @@ await check("model switcher: jobs need the no-training check to switch on; picke
   const off = await one(`select * from horsegpt.ai_job_config('pedigree')`);
   expect(off.job === "quick", "switched-off job did not fall back to quick");
 });
-await check("prompts: versions, only admins publish or roll back; members read the active one", async () => {
+await check("prompts: a new version for each change, put back as a newer one, on the rules page only; members read the active one", async () => {
   const a = await member();
   const boss = await admin();
+  await asOwner();
+  await db.query(`update horsegpt.admins set role = 'owner' where user_id = $1`, [boss]);
+  await db.query(`insert into horsegpt.prompts (key, version, body, active) values ('test.versions', 1, 'The first words of this test', true)`);
+  const save = `select horsegpt.admin_rule_set('prompt', 'test.versions', $1::jsonb, 'Trying it in a test')`;
+  for (const who of [a, boss]) {
+    await as("authenticated", who);
+    await mustFail(`insert into horsegpt.prompts (key, version, body) values ('x',1,'y')`, [], /permission denied/);
+    await mustFail(`select horsegpt.prompt_publish('test.versions', 'Other words')`, [], /permission denied/);
+    await mustFail(`select horsegpt.prompt_activate('test.versions', 1)`, [], /permission denied/);
+  }
   await as("authenticated", a);
-  await mustFail(`select horsegpt.prompt_publish('test.versions', 'hack')`, [], /Only an admin/);
-  await mustFail(`insert into horsegpt.prompts (key, version, body) values ('x',1,'y')`, [], /permission denied/);
+  await mustFail(save, [JSON.stringify("Words from a member, not staff")], /HG_ADMIN_ONLY/);
   await as("authenticated", boss);
-  expect((await one(`select horsegpt.prompt_publish('test.versions', 'v1 text') v`)).v === 1, "v1");
-  expect((await one(`select horsegpt.prompt_publish('test.versions', 'v2 text', 'tighter') v`)).v === 2, "v2");
+  await db.query(save, [JSON.stringify("The second words of this test")]);
   await as("authenticated", a);
-  expect((await one(`select * from horsegpt.prompt_get('test.versions')`)).body === "v2 text", "active not v2");
+  const second = await one(`select * from horsegpt.prompt_get('test.versions')`);
+  expect(second.version === 2 && second.body === "The second words of this test", "active not v2");
   expect((await db.query(`select * from horsegpt.prompts`)).rowCount === 0, "member reads prompt table");
-  await mustFail(`select horsegpt.prompt_activate('test.versions', 1)`, [], /Only an admin/);
   await as("authenticated", boss);
-  await db.query(`select horsegpt.prompt_activate('test.versions', 1)`);
-  await mustFail(`select horsegpt.prompt_activate('test.versions', 9)`, [], /HG_NOT_FOUND/);
-  expect((await one(`select * from horsegpt.prompt_get('test.versions')`)).version === 1, "rollback failed");
-  expect((await db.query(`select * from horsegpt.prompts where key = 'test.versions'`)).rowCount === 2, "admin cannot see versions");
+  const h = await one(`select * from horsegpt.admin_rule_history('prompt', 'test.versions')`);
+  await db.query(`select horsegpt.admin_rule_put_back('prompt', 'test.versions', $1, 'Trying it in a test')`, [h.id]);
+  await as("authenticated", a);
+  expect((await one(`select * from horsegpt.prompt_get('test.versions')`)).body === "The first words of this test", "put back failed");
+  await as("authenticated", boss);
+  expect((await db.query(`select * from horsegpt.prompts where key = 'test.versions'`)).rowCount === 3, "admin cannot see versions");
 });
 await check("AI helpers and their questions: members read enabled/active; admins write", async () => {
   const a = await member();

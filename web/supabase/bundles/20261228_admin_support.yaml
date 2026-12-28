@@ -4,14 +4,14 @@
 # The watch does nothing until web/vercel.json lists /api/cron/admin (a change of its own) and CRON_SECRET is set in Vercel.
 # From then on it makes planned rule changes, closes quiet tickets, raises alerts on the alerts page and writes the evening report.
 bundle: 20261228_admin_support
-branch: claude/project-thread-955kwl
+branch: claude/project-thread-f3oek8
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261228000000_horsegpt_rule_desk.sql
-    does: Adds two tables (plain words for each rule, planned changes), fourteen functions and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value. The stop on payouts is now the right way round. Any staff person can put it on, and only the Owner lifts it, with two presses.
+    does: Adds two tables (plain words for each rule, planned changes), fifteen functions, one trigger and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value. Rules marked for the Owner are kept for the Owner everywhere they can be changed. The stop on payouts is now the right way round. Any staff person can put it on, and only the Owner lifts it, with two presses.
     undo: undo/UNDO_20261228000000_horsegpt_rule_desk.sql
   - file: migrations/20261228000100_horsegpt_app_switches.sql
-    does: Adds six functions, one setting (the note while the site is closed) and four triggers, so an app that is switched off closes for members and the main stop switches also stop imports and payouts. Every switch keeps the value it has.
+    does: Adds six functions, one setting (the note while the site is closed) and four triggers, so an app that is switched off closes for members and the main stop switches also stop imports and payouts. Every switch keeps the value it has, but one. The switch for Meet goes from off to on, as the owner decided, because Meet is open to members today and switches count from now on. If somebody has set it by hand it is left alone.
     undo: undo/UNDO_20261228000100_horsegpt_app_switches.sql
   - file: migrations/20261228000200_horsegpt_support_desk.sql
     does: Adds two tables (who has a ticket, sorting rules), eleven functions, four settings and one trigger. New help tickets are sorted as they come in. Tickets already there are not changed, but once the watch is on, one that has waited on the member 14 days closes by itself and the member is told, unless it is about safety or a child.

@@ -2,7 +2,7 @@ import "server-only";
 import { PromptMissing, fillPrompt } from "./fill-prompt";
 import { supabaseService } from "@core/supabase/service";
 
-// The AI's instructions live in horsegpt.prompts (versioned; admins publish with prompt_publish). Code only fills the
+// The AI's instructions live in horsegpt.prompts (versioned; the Owner changes them on the rules page, /admin/settings). Code only fills the
 // {{placeholders}} a prompt names, from lists that code owns (tool names, kinds). A missing prompt stops the caller.
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"

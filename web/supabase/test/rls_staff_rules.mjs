@@ -24,7 +24,7 @@ await check("nobody reads the staff tables straight, staff neither", async () =>
 });
 await check("the inside functions are closed to everybody signed in", async () => {
   await as("authenticated", await admin("owner"));
-  for (const f of ["rule_rows()", "rule_write('switch', 'stop_ai', 'true', 'x', null)", "watch_counts()", "watch_alert('a', 'b', 1, '/')", "svc_watch()"]) await mustFail(`select * from horsegpt.${f}`, [], /permission denied/);
+  for (const f of ["rule_rows()", "rule_write('switch', 'stop_ai', 'true', 'x', null)", "watch_counts()", "watch_alert('a', 'b', 1, '/')", "svc_watch()", "prompt_publish('chat.system', 'Other words for the test')", "prompt_activate('chat.system', 1)"]) await mustFail(`select * from horsegpt.${f}`, [], /permission denied/);
 });
 await check("every kind of rule has a plain name and can be saved again with its own value", async () => {
   await as("authenticated", await admin("owner"));
@@ -67,6 +67,33 @@ await check("a helper can't change an Owner's rule, can stop a money switch, and
   await as("authenticated", await admin("owner"));
   expect((await change("switch", money, true)) === "confirm_needed", "first press turned it on");
   expect((await change("switch", money, true)) === "on", "second press didn't turn it on");
+});
+// Where each kind of rule is kept, so a rule marked for the Owner is tried on its own table as well as on the rules page.
+const KEPT_IN = { setting: ["system_settings", "key"], switch: ["feature_flags", "key"], feature: ["feature_switches", "key"], ai: ["ai_runtime_settings", "key"], commerce: ["commerce_rules", "rule_key"],
+  show: ["lane2_rules", "rule_key"], rate: ["rate_limit_rules", "route_key"], health: ["slo_rules", "rule_key"], rulebook: ["rulebook_settings", "key"], refresh: ["refresh_rules", "refresh_class"],
+  visibility: ["visibility_defaults", "key"], prompt: ["prompts", "key"] };
+await check("every rule marked for the Owner is refused to a helper on the rules page and on its own table", async () => {
+  const h = await admin("helper"); await as("authenticated", h);
+  const all = await rows(`select * from horsegpt.admin_rules()`), kept = all.filter((r) => r.owner_only); expect(kept.length > 60, `${kept.length} rules`);
+  for (const k of new Set(all.map((r) => r.source))) expect(KEPT_IN[k], `no table named for ${k}`);
+  const state = async () => { await asOwner(); return JSON.stringify(await rows(`select source, rule_key, value from horsegpt.rule_rows() where owner_only order by 1, 2`)); }, before = await state();
+  for (const r of kept) {
+    const [table, col] = KEPT_IN[r.source], name = r.rule_key.replace(/\.(tries|seconds|on|limit)$/, ""); await as("authenticated", h);
+    const other = r.kind === "boolean" ? !r.value : r.kind === "integer" ? Number(r.value) === Number(r.min_value) ? Number(r.value) + 1 : Number(r.min_value) : null;
+    if (other !== null) await mustFail(set, [r.source, r.rule_key, JSON.stringify(other), WHY, null], /HG_OWNER_ONLY/);
+    await mustFail(`update horsegpt.${table} set ${col} = ${col} where ${col} = $1`, [name], /permission denied|HG_OWNER_ONLY/);
+    await mustFail(`delete from horsegpt.${table} where ${col} = $1`, [name], /permission denied|HG_OWNER_ONLY/);
+  }
+  expect((await state()) === before, "a rule changed");
+});
+await check("a chat feature marked for the Owner can't be renamed, swapped or made again by a helper; the others and the Owner still can", async () => {
+  const h = await admin("helper"), o = await admin("owner"), KEY = "ai_monthly_cap_usd"; await as("authenticated", h);
+  await mustFail(`update horsegpt.feature_switches set value = '1' where key = $1`, [KEY], /HG_OWNER_ONLY/); await mustFail(`update horsegpt.feature_switches set key = 'old_cap' where key = $1`, [KEY], /HG_OWNER_ONLY/);
+  expect((await db.query(`update horsegpt.feature_switches set enabled = false where key = 'voice'`)).rowCount === 1, "a helper's own feature"); await change("feature", "voice", true);
+  await as("authenticated", o); expect((await db.query(`update horsegpt.feature_switches set value = '10' where key = $1`, [KEY])).rowCount === 1, "the Owner"); await change("feature", KEY, false);
+  await as("authenticated", h); expect((await db.query(`update horsegpt.feature_switches set updated_by = null where key = $1`, [KEY])).rowCount === 1, "a name can't come off, so an account can't be deleted");
+  await asOwner(); await db.query(`delete from horsegpt.feature_switches where key = $1`, [KEY]); await as("authenticated", h);
+  await mustFail(`insert into horsegpt.feature_switches (key, value) values ($1, '1')`, [KEY], /HG_OWNER_ONLY/); await mustFail(`update horsegpt.feature_switches set key = $1 where key = 'voice'`, [KEY], /HG_OWNER_ONLY/);
 });
 await check("a helper's ask waits for the Owner; a yes makes the change and a no doesn't", async () => {
   const h = await admin("helper"), o = await admin("owner"); await as("authenticated", h);

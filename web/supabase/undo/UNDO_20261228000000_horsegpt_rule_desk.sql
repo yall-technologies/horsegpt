@@ -46,6 +46,9 @@ begin
   return case when p_enabled then 'on' else 'off' end;
 end $$;
 alter table horsegpt.feature_flags drop column if exists money_when_off;
+grant execute on function horsegpt.prompt_publish(text, text, text), horsegpt.prompt_activate(text, integer) to authenticated;
+drop trigger if exists feature_switches_owner_rule on horsegpt.feature_switches;
+drop function if exists horsegpt.feature_owner_rule();
 drop table if exists horsegpt.rule_plans;
 drop table if exists horsegpt.rule_facts;
 drop index if exists horsegpt.idx_audit_log_target;
