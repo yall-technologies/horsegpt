@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
-import { decide, fits, formWith, FRIEND, HELPER, idOf, ON_ADMIN_SITE, openAdminAs, openAs, OWNER, RIDER, staffGoHome } from "./admin-people";
+import { decide, fits, formWith, FRIEND, goAdmin, HELPER, idOf, ON_ADMIN_SITE, openAdminAs, openAs, OWNER, RIDER, staffGoHome } from "./admin-people";
 
 test.use(ON_ADMIN_SITE);
 test.afterAll(staffGoHome);
 
 const tag = () => Math.random().toString(36).slice(2, 8);
 
-test("a member asks for a second look at a hidden post, and another staff person puts it back", async ({ browser }) => {
+test("a member asks for a second look at a hidden post, another staff person puts it back, and it moves to Settled", async ({ browser }) => {
   const words = `My good horse at the gate ${tag()}`;
   const [rider, friend, helper] = [await idOf(RIDER), await idOf(FRIEND), await idOf(HELPER)];
   const [post] = await sql<{ id: string }>("insert into horsegpt.posts (author, body) values ($1, $2) returning id", [rider.id, words]);
@@ -18,42 +18,53 @@ test("a member asks for a second look at a hidden post, and another staff person
     await decide(report, "Hide it from members", "Tap again to hide it", "Looks like spam");
     await expect.poll(async () => (await sql<{ by: string | null }>("select resolved_by as by from horsegpt.reports where target_id = $1", [post.id]))[0].by).toBe(helper.id);
 
-    const member = await openAs(browser, RIDER, "/support");
-    await member.getByRole("link", { name: /^Hidden by staff/ }).click();
-    const mine = member.getByRole("listitem").filter({ hasText: words });
-    await expect(mine).toContainText("It looked like spam or a scam.");
-    await mine.getByLabel("Why do you think this is wrong?").fill("It is only a picture of my horse");
-    await checkA11y(member, "hidden by staff");
+    const member = await openAs(browser, RIDER, "/safety");
+    const hid = member.getByRole("region", { name: "Things we hid" });
+    await expect(hid).not.toContainText("Looks like spam");
+    await hid.getByText("Ask us to look again", { exact: true }).first().click();
+    const why = `It is only a picture of my horse ${tag()}`;
+    await hid.getByLabel(/Why should it come back/).first().fill(why);
+    await hid.getByRole("button", { name: "Send appeal" }).first().click();
+    const mine = hid.getByRole("listitem").filter({ hasText: why });
+    await expect(mine).toContainText("You asked for a second look");
+    await checkA11y(member, "things we hid");
     await fits(member);
-    await mine.getByRole("button", { name: "Ask for a second look" }).click();
-    await expect(mine).toContainText(/Someone will look again|You asked for a second look/);
 
-    await staff.goto(new URL("/admin/second-looks", staff.url()).href);
-    await expect(staff.getByRole("listitem").filter({ hasText: words })).toContainText("somebody else has to decide it");
     const owner = await openAdminAs(browser, OWNER, "/admin/second-looks");
-    const card = owner.getByRole("listitem").filter({ hasText: words });
+    const card = owner.getByRole("listitem").filter({ hasText: why });
+    await expect(card.getByRole("link", { name: "Open the post" })).toHaveAttribute("href", `/feed/${post.id}`);
     await checkA11y(owner, "second looks");
     await fits(owner);
     await decide(card, "Put it back", undefined, "You are right, sorry about that");
     await expect.poll(async () => (await sql<{ at: string | null }>("select hidden_at as at from horsegpt.posts where id = $1", [post.id]))[0].at).toBeNull();
+    await goAdmin(owner, "/admin/second-looks");
+    await expect(card).toHaveCount(0);
+    await owner.getByRole("link", { name: "Settled", exact: true }).click();
+    await expect(card).toContainText("Put back");
+    await expect(card).toContainText("You are right, sorry about that");
+    await checkA11y(owner, "settled second looks");
+    await fits(owner);
     await member.reload();
-    await expect(member.getByText("You are right, sorry about that")).toBeVisible();
+    await expect(mine).toContainText("Back up. Members can see it again");
   } finally { await sql("delete from horsegpt.posts where id = $1", [post.id]); }
 });
 
-test("a member hidden as a whole is sent to support, and a hidden private message isn't listed", async ({ browser }) => {
-  const [rider, friend, helper] = [await idOf(RIDER), await idOf(FRIEND), await idOf(HELPER)];
-  const made = await sql<{ id: string }>(`insert into horsegpt.reports (reporter, target_kind, target_id, target_owner, reason, status, resolved_at, resolved_by)
-    values ($1, 'member', $2, $2, 'harassment', 'hidden', now(), $3), ($1, 'message', gen_random_uuid(), $2, 'spam', 'hidden', now(), $3) returning id`, [friend.id, rider.id, helper.id]);
+test("a member hidden as a whole sees it on the safety page and can ask for a second look", async ({ browser }) => {
+  const [rider, friend] = [await idOf(RIDER), await idOf(FRIEND)];
+  const [report] = await sql<{ id: string }>(`insert into horsegpt.reports (reporter, target_kind, target_id, target_owner, reason, status, resolved_at)
+    values ($1, 'member', $2, $2, 'harassment', 'hidden', now()) returning id`, [friend.id, rider.id]);
+  const [hidden] = await sql<{ id: string }>("insert into horsegpt.hidden_items (report_id, target_kind, target_id, owner, hidden_at) values ($1, 'member', $2, $2, now()) returning id", [report.id, rider.id]);
   try {
-    const page = await openAs(browser, RIDER, "/support/hidden");
-    const whole = page.getByRole("listitem").filter({ hasText: "It looked like bullying or harassment." });
-    await expect(whole).toContainText("email support@horsegpt.com");
-    await expect(whole.getByRole("button", { name: "Ask for a second look" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Message", exact: true })).toHaveCount(0);
+    const page = await openAs(browser, RIDER, "/safety");
+    const whole = page.getByRole("region", { name: "Things we hid" }).getByRole("listitem").filter({ hasText: "Your pages, horses and posts" });
+    await expect(whole).toContainText("Hidden from other members");
+    await expect(whole.getByText("Ask us to look again", { exact: true })).toBeVisible();
     await checkA11y(page, "a member hidden as a whole");
     await fits(page);
-  } finally { await sql("delete from horsegpt.reports where id = any ($1)", [made.map((r) => r.id)]); }
+  } finally {
+    await sql("delete from horsegpt.hidden_items where id = $1", [hidden.id]);
+    await sql("delete from horsegpt.reports where id = $1", [report.id]);
+  }
 });
 
 test("a listed word stops a post while the word list is on", async ({ browser }) => {

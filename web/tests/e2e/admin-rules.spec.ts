@@ -59,8 +59,8 @@ test("the Owner finds a rule by its words, changes it, and puts the older value 
     await fits(page);
     await last.getByText("Put this older value back").click();
     await decide(last, "Put it back");
-    await expect(page.getByText(/^Now: /)).toContainText(before);
-    expect(await valueOf(KEY)).toBe(before);
+    await expect.poll(() => valueOf(KEY)).toBe(before);
+    await expect(page.getByText(/^Now: /)).toContainText(`Now: ${before} `);
     await goAdmin(page, "/admin/settings?q=zebra+crossing");
     await expect(page.getByText("No rule has those words")).toBeVisible();
   } finally { await setTo(KEY, before); }
@@ -155,7 +155,41 @@ test("a helper can turn a money switch off, and only the Owner turns it on, with
     await later.getByRole("combobox").selectOption("true");
     await later.getByLabel("When it should start").fill(central(DAY));
     await decide(later, "Set for that time");
-    await expect(later.getByRole("alert")).toContainText("Only the Owner can turn this on, by pressing Save twice");
+    await expect(later.getByRole("alert")).toContainText("Only the Owner can let money move, by pressing Save twice");
+  } finally { await sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, before]); }
+});
+
+test("a helper stops payouts with one press, and only the Owner lifts the stop, with two", async ({ browser }) => {
+  const key = "payout_freeze";
+  const at = `/admin/settings?rule=${encodeURIComponent(`switch:${key}`)}`;
+  const isOn = async () => (await sql<{ enabled: boolean }>("select enabled from horsegpt.feature_flags where key = $1", [key]))[0].enabled;
+  const before = await isOn();
+  try {
+    await sql("update horsegpt.feature_flags set enabled = false where key = $1", [key]);
+    const helper = await openAdminAs(browser, HELPER, at);
+    const now = section(helper, "Change it now");
+    await now.getByRole("combobox").selectOption("true");
+    await decide(now, "Save", undefined, "Something looks wrong with a payout");
+    await expect(now.getByRole("status")).toHaveText("Saved. It works right away.");
+    expect(await isOn()).toBe(true);
+    await helper.reload();
+    await expect(helper.getByText("This stops money. Only the Owner can turn it off")).toBeVisible();
+    await checkA11y(helper, "payouts stopped, seen by a helper");
+    await fits(helper);
+    await now.getByRole("combobox").selectOption("false");
+    await decide(now, "Save");
+    await expect(now.getByRole("alert")).toBeVisible();
+    expect(await isOn()).toBe(true);
+
+    const owner = await openAdminAs(browser, OWNER, at);
+    const mine = section(owner, "Change it now");
+    await mine.getByRole("combobox").selectOption("false");
+    await decide(mine, "Save");
+    await expect(mine.getByRole("alert")).toContainText("Press Save again within 10 minutes");
+    expect(await isOn()).toBe(true);
+    await mine.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(mine.getByRole("status")).toHaveText("Saved. It works right away.");
+    expect(await isOn()).toBe(false);
   } finally { await sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, before]); }
 });
 

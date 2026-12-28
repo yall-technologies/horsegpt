@@ -1,40 +1,49 @@
 import { expect, test } from "@playwright/test";
-import { signInAsMember, SEED_MEMBER, checkA11y } from "./flows/member";
-import { sql } from "./helpers";
+import { checkA11y, sql } from "./helpers";
+import { decide, fits, HELPER, ON_ADMIN_SITE, openAdminAs, OWNER, staffGoHome } from "./admin-people";
 
-// Flow: an admin changes what the AI is told, can't drop a place the app fills in, and goes back to the version before.
-test("an admin changes an AI instruction and goes back", async ({ page }, info) => {
-  const key = "chat.check_missing";
-  const active = async () => (await sql<{ body: string }>("select body from horsegpt.prompts where key = $1 and active", [key]))[0]?.body;
-  await signInAsMember(page);
-  const [user] = await sql<{ id: string }>("select id from auth.users where lower(email) = lower($1)", [SEED_MEMBER.email]);
+test.use(ON_ADMIN_SITE);
+test.afterAll(staffGoHome);
+
+const KEY = "chat.check_missing";
+const NAME = "Answer check: names and numbers not found";
+const RULE = `/admin/settings?rule=${encodeURIComponent(`prompt:${KEY}`)}`;
+const SHORTER = "The software missed: {{items}}. If no source has it, write {{not_found}}.";
+const active = async () => (await sql<{ body: string }>("select body from horsegpt.prompts where key = $1 and active", [KEY]))[0]?.body;
+
+// Flow: the Owner changes what the AI is told, can't drop a place the app fills in, and puts the older words back.
+test("the Owner changes an AI instruction and puts the older one back", async ({ browser }, info) => {
   const first = await active();
-  await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [user.id]);
+  const page = await openAdminAs(browser, OWNER, RULE);
   try {
-    await page.goto("/admin/settings", { waitUntil: "networkidle" }); // a tap before the page is ready is lost
-    const item = page.getByRole("region", { name: "AI instructions" }).locator("li").filter({ hasText: key });
-    await item.getByText(key).click();
-    await expect(item.getByLabel("What the AI is told")).toBeVisible();
-    await item.scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME);
+    const now = page.getByRole("region", { name: "Change it now", exact: true });
+    await expect(now.getByText("Keep {{items}}, {{not_found}}: the app fills it in.")).toBeVisible();
     await page.screenshot({ path: `test-results/shots/ai-instructions-${info.project.name}.png` });
-    await checkA11y(page, "admin ai instructions");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)).toBeLessThanOrEqual(0);
-    await item.getByLabel("What the AI is told").fill("The software missed some.");
-    await item.getByLabel(/^Reason/).fill("Shorter words for this one");
-    await item.getByRole("button", { name: "Save" }).click();
-    await expect(item.getByText("Keep {{items}}, {{not_found}} in the text: the app fills it in.")).toBeVisible();
-    await item.getByLabel("What the AI is told").fill("The software missed: {{items}}. If no source has it, write {{not_found}}.");
-    await item.getByRole("button", { name: "Save" }).click();
-    await expect.poll(active).toBe("The software missed: {{items}}. If no source has it, write {{not_found}}.");
-    await page.reload({ waitUntil: "networkidle" });
-    await item.getByText(key).click();
-    await item.getByLabel(/^Reason/).fill("The longer words worked better");
-    await item.getByRole("button", { name: /^Go back to version/ }).click();
-    await item.getByRole("button", { name: "Tap again to go back" }).click();
+    await checkA11y(page, "one AI instruction");
+    await fits(page);
+    await now.getByLabel(NAME).fill("The software missed some.");
+    await decide(now, "Save", undefined, "Shorter words for this one");
+    await expect(now.getByRole("alert")).toContainText("keep {{items}}");
+    expect(await active()).toBe(first);
+    await now.getByLabel(NAME).fill(SHORTER);
+    await decide(now, "Save", undefined, "Shorter words for this one");
+    await expect(now.getByRole("status")).toHaveText("Saved. It works right away.");
+    expect(await active()).toBe(SHORTER);
+    await page.reload();
+    const last = page.getByRole("region", { name: "Older values", exact: true }).getByRole("listitem").first();
+    await expect(last).toContainText("Shorter words for this one");
+    await last.getByText("Put this older value back").click();
+    await decide(last, "Put it back", undefined, "The longer words worked better");
     await expect.poll(active).toBe(first);
   } finally {
-    await sql("delete from horsegpt.prompts where key = $1 and version > 1", [key]);
-    await sql("update horsegpt.prompts set active = true where key = $1", [key]);
-    await sql("delete from horsegpt.admins where user_id = $1", [user.id]);
+    await sql("delete from horsegpt.prompts where key = $1 and version > 1", [KEY]);
+    await sql("update horsegpt.prompts set active = true where key = $1", [KEY]);
   }
+});
+
+test("a helper can only ask the Owner to change an AI instruction", async ({ browser }) => {
+  const page = await openAdminAs(browser, HELPER, RULE);
+  await expect(page.getByRole("region", { name: "Ask the Owner", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Change it now", exact: true })).toHaveCount(0);
 });
