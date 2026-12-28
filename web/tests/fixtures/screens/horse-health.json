@@ -64,9 +64,6 @@
     ],
     "address": "select '/care/' || id || '/report' from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
-  "/tools/stall-card/[horseId]": {
-    "address": "select '/tools/stall-card/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
-  },
   "/travel/trips/[id]": {
     "make": [
       "insert into horsegpt.trips (created_by, title, leave_on, return_on, from_state, to_states, destination, animal_ids) select :member, 'Sample weekend show', current_date + 5, current_date + 7, 'UT', array['CO'], 'Sample arena', array[(select id from horsegpt.animals where owner_id = :member order by created_at limit 1)] where not exists (select 1 from horsegpt.trips where created_by = :member and title = 'Sample weekend show')"
