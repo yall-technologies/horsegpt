@@ -9,7 +9,7 @@ export const ADMIN_HOST = "admin.horsegpt.com";
 
 export const MEMBER_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com"]);
 
-// All 19 product-admin operational paths that previously ping-ponged off admin.horsegpt.com.
+// All 22 product-admin operational paths that previously ping-ponged off admin.horsegpt.com.
 // Every one of these now stays natively on admin.horsegpt.com with zero host bounce.
 export const PRODUCT_ADMIN_PATHS = [
   "members",
@@ -24,6 +24,8 @@ export const PRODUCT_ADMIN_PATHS = [
   "directory",
   "wiki",
   "sport-results",
+  "events",
+  "producer",
   "visibility",
   "knowledge",
   "answer-test",
@@ -31,19 +33,25 @@ export const PRODUCT_ADMIN_PATHS = [
   "ai-accounts",
   "plans",
   "phone-countries",
+  "riding-lists",
 ] as const;
 
 // Four duplicate routes consolidated onto the canonical (studio) tree on admin.horsegpt.com.
 export const CONSOLIDATED_STUDIO_PATHS = new Set(["audit", "ingestion", "knowledge", "settings"]);
 
 // Product-admin paths served directly by web/app/(app)/admin/* on admin.horsegpt.com (no /studio rewrite).
-// Live Numbers and Yalls Cash have no studio twin: their pages are only in the app tree.
+// Live Numbers, Yalls Cash and the video app have no studio twin: their pages are only in the app tree.
 const LIVE_NUMBERS = "command-center";
 const CASH = "cash";
+// Health lists: one page in the app tree, no studio twin.
+const HEALTH_LISTS = "health-lists";
+const VIDEO = "video";
 const NATIVE_ADMIN_APP_PATHS = new Set<string>([
   ...PRODUCT_ADMIN_PATHS.filter((segment) => !CONSOLIDATED_STUDIO_PATHS.has(segment)),
   LIVE_NUMBERS,
+  HEALTH_LISTS,
   CASH,
+  VIDEO,
 ]);
 
 const PRODUCT_ADMIN_SET = new Set<string>(PRODUCT_ADMIN_PATHS);

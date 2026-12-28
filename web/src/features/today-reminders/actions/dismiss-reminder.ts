@@ -2,9 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { dismissReminder } from "../data/reminders-data";
 import { parseDismiss } from "../domain/reminder-parse";
+import { OFFLINE } from "../domain/action-result";
 
 export type Result = { ok: boolean; message: string };
-const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 
 export async function dismissAction(_: Result | null, f: FormData): Promise<Result> {
   try {

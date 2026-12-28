@@ -1,7 +1,7 @@
 // The data API (PostgREST subset): tables, views and functions run as the caller.
 import { ApiError } from "./errors.mjs";
 import { SCHEMAS } from "./config.mjs";
-import { resetAliases, RESERVED, argValue, ident, parseSelect, whereSql, relation, projection, orderSql } from "./query.mjs";
+import { resetAliases, embedFilters, RESERVED, argValue, ident, parseSelect, whereSql, relation, projection, orderSql } from "./query.mjs";
 import { send } from "./send.mjs";
 import { callerOf, asCaller, meta } from "./db-access.mjs";
 
@@ -71,11 +71,11 @@ export async function rest(req, res, url, body) {
   const representation = /return=representation/.test(prefer);
 
   if (req.method === "GET" || req.method === "HEAD") {
-    const where = whereSql(q, "t", params);
     const inner = items.filter((i) => i.embed && i.inner);
+    const where = whereSql(q, "t", params, new Set(inner.map((i) => i.alias)));
     const innerConds = inner.map((it) => {
       const rel = relation(m, schema, table, it.embed, it.hint);
-      return `exists (select 1 from ${schema}.${ident(rel.table)} i where ${rel.on.map(([p, c]) => `i.${ident(c)} = t.${ident(p)}`).join(" and ")})`;
+      return `exists (select 1 from ${schema}.${ident(rel.table)} i where ${rel.on.map(([p, c]) => `i.${ident(c)} = t.${ident(p)}`).join(" and ")}${embedFilters(q, it.alias, "i", params)})`;
     });
     const whereAll = innerConds.length ? (where ? `${where} and ${innerConds.join(" and ")}` : `where ${innerConds.join(" and ")}`) : where;
     const { rows, count } = await asCaller(caller, async (c) => {

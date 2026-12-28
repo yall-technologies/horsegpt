@@ -19,16 +19,18 @@ import { movedTo } from "@core/config/moved-screens";
 import { NO_SEARCH, isSearchPage } from "@core/config/search-pages";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { barnAsked } from "@/lib/barn-scope";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
+import { contentPolicy } from "@core/net/content-policy";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/live\/[0-9a-f]+$/, /^\/offline$/, /^\/tv$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   /^\/api\/health$/, /^\/api\/og$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 // API addresses that stay open without a member session. Each one checks its own secret, signature or token.
 // Every address in web/vercel.json must be here too (tests/unit/scheduled-routes.test.mjs).
-const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/(reminders|rulebook|papers|jobs)$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
+const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/(reminders|rulebook|papers|jobs|events)$/, /^\/api\/timers$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/foal-alarm\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {
@@ -80,13 +82,24 @@ export async function proxy(request: NextRequest) {
   const rewriteTarget = studioRewrite ?? atHandleRewrite;
   // Search engines stay out of every page, except the public ones once an admin turns the switch on.
   const listed = MEMBER_HOSTS.has(host) && isSearchPage(path) && (await readLiveFlag("seo_indexing_enabled"));
+  // Next reads the one-time code from the request's own copy of the policy and puts it on every script it writes.
+  const code = btoa(crypto.randomUUID());
+  const policy = contentPolicy({
+    path: rewriteTarget ?? path, code, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, development: process.env.NODE_ENV === "development",
+  });
+  request.headers.set("x-nonce", code);
+  request.headers.set("content-security-policy", policy);
   const pass = () => {
     const to = new URL(rewriteTarget ?? request.url, request.url);
     if (rewriteTarget) to.search = request.nextUrl.search;
     const out = rewriteTarget ? NextResponse.rewrite(to, { request }) : NextResponse.next({ request });
     if (!listed) out.headers.set("x-robots-tag", NO_SEARCH);
+    out.headers.set("content-security-policy", policy);
     return out;
   };
+  // A barn screen whose address names a barn opens on that barn. Only this request is told: the barn picker keeps the pick.
+  const barn = barnAsked(path, request.nextUrl.searchParams.get("barn"));
+  if (barn) request.cookies.set("barn", barn);
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -112,6 +125,7 @@ export async function proxy(request: NextRequest) {
   if (openResults && (await readLiveFlag("results_public_pages"))) {
     const out = NextResponse.rewrite(new URL(openResults, request.url), { request });
     out.headers.set("x-robots-tag", NO_SEARCH);
+    out.headers.set("content-security-policy", policy);
     return out;
   }
   if (!data.user && !PUBLIC.some((r) => r.test(path)) && !path.startsWith("/api/")) {

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // heic-convert (server-side HEIC to JPEG for the file reader) loads libheif at run time: keep it out of the bundle.
   serverExternalPackages: ["heic-convert"],
+  // Old arena addresses open the one arena designer; saved designs kept their ids.
+  async redirects() {
+    return [
+      { source: "/tools/arena/:id([0-9a-fA-F-]{36})", destination: "/arena/:id", permanent: false },
+      { source: "/tools/arena/:rest*", destination: "/arena", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

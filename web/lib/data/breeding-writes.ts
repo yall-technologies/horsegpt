@@ -1,6 +1,7 @@
 import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
 import { checkPlan, dueFrom, lastBred } from "@/lib/breeding/dates";
+import { breedingRules } from "@/lib/breeding/settings";
 import { isMissing } from "@core/data/safe";
 import { need } from "../../src/core/data/need.ts";
 import { isUuid, me } from "./breeding-shared";
@@ -22,7 +23,7 @@ const dropW4 = (o: Record<string, unknown>) => Object.fromEntries(Object.entries
 const colMissing = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === "42703" || e.code === "PGRST204" || /column/i.test(e.message ?? "")));
 
 export type NewBreeding = {
-  season_year: number; mare_animal_id: string | null; mare_registry_id: string | null; mare_name: string | null;
+  season_year: number; mare_animal_id: string | null; mare_registry_id: string | null; mare_reg_number?: string | null; mare_name: string | null;
   stallion_animal_id: string | null; stallion_registry_id: string | null; stallion_name: string | null;
   method: Method | null; bred_dates: string[]; status: BreedingStatus; notes: string | null;
   recipient_name?: string | null; recipient_animal_id?: string | null; fee_cents?: number | null;
@@ -102,12 +103,13 @@ export async function planEvents(b: Pick<Breeding, "id" | "mare_animal_id" | "ma
   const lb = lastBred(b.bred_dates);
   if (!lb) return;
   const mare = b.mare_name ?? "Mare";
+  const rules = await breedingRules();
   if (b.status === "bred") {
-    const first = need(checkPlan(lb)[0], "checkPlan(lb)[0]");
+    const first = need(checkPlan(lb, rules)[0], "first check");
     if (first.on >= today) await addBreedingEvent({ breedingId: b.id, animalId: b.mare_animal_id, kind: "check", title: `${mare}: ${first.label}`, on: first.on, tz, recordKind: "ultrasound" });
   }
   if (b.status === "in_foal") {
-    const d = dueFrom(lb);
+    const d = dueFrom(lb, rules);
     const due = b.due_on ?? d.due;
     if (d.foalWatch >= today) await addBreedingEvent({ breedingId: b.id, animalId: b.mare_animal_id, kind: "foal_watch", title: `${mare}: foal watch starts`, on: d.foalWatch, tz });
     if (due >= today) await addBreedingEvent({ breedingId: b.id, animalId: b.mare_animal_id, kind: "due", title: `${mare}: foaling due`, on: due, tz, recordKind: "foaling" });

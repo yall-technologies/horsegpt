@@ -1,7 +1,7 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { sql } from "./helpers";
+import { finishSetup, joinWithCode, setupInvite, sql, uniqueEmail } from "./helpers";
 
 // Proof screenshots go to PROOF_DIR (set it to save them; nothing is written otherwise).
 const PROOF = process.env.PROOF_DIR;
@@ -14,6 +14,7 @@ export async function shot(page: Page, info: TestInfo, name: string) {
 // Same rules as helpers.checkA11y. One known problem outside Riding is left out: the shell's chat-history
 // sidebar is a scroll box with nothing focusable in it for a new member (components/shell, not this area).
 export async function checkA11y(page: Page, label: string) {
+  await expect(page).toHaveTitle(/\S/, { timeout: 10_000 }); // the title streams in after the page changes; helpers.checkA11y waits for it too
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -27,3 +28,13 @@ export async function addHorse(email: string, name: string) {
   return h.id;
 }
 export const userId = async (email: string) => (await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]))[0].id;
+
+/** A second signed-in person in their own browser window. */
+export async function otherMember(browser: Browser, first: string, last: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const email = uniqueEmail("extra");
+  await joinWithCode(page, await setupInvite(email), email, first, last);
+  await finishSetup(page);
+  return { page, email, context };
+}

@@ -1,0 +1,125 @@
+# Today and Reminders, Barn Manager, Events and Entries, the Producer Office and Racing, in one release: they share the last two files, so they go live and come back together.
+# 38 change files, after Horse Health, Messages and Directory are live (20261226190000); run in this order before the code of this branch. Undo in the reverse order.
+# What starts off, each with its own switch or setting in Admin: the AI's own summary on Today and starting quiet hours for everybody (daysheet_ai_summary_on, daysheet_quiet_start_on);
+# event notices, card pay for entries, the background event finder, pulling events from outside, the AI's event finds in chat, members under 18 in "who's going"
+# (event_alerts, event_card_pay, event_finds_job, events_outside_pull, event_finds_chat, event_minors_going); the Producer Office's AI helpers (producer_ai_tools);
+# notices just before a race and the morning line (race_soon_notices, race_morning_line); and the AI reading races (one row in chat's lookup list).
+bundle: 20261226_group4_together
+branch: claude/project-thread-np9639
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261226200000_horsegpt_alert_times.sql
+    does: Adds a table of each member's quiet hours and morning summary, 17 Admin settings and five small functions. Changes no saved row.
+    undo: undo/UNDO_20261226200000_horsegpt_alert_times.sql
+  - file: migrations/20261226200100_horsegpt_calendar_done.sql
+    does: Done writes the record for every horse and books the next date, with Undo. Adds changing a date, clearing missed days, one column on alerts and one on dates that says which item took a date's place. Changes no saved row.
+    undo: undo/UNDO_20261226200100_horsegpt_calendar_done.sql
+  - file: migrations/20261226200200_horsegpt_alerts_ring.sql
+    does: The 5-minute timer rings moved, late, snoozed and repeating alerts, shows them in the bell, waits out quiet hours and sends the morning summary. Adds one column on sent alerts. Changes no saved row.
+    undo: undo/UNDO_20261226200200_horsegpt_alerts_ring.sql
+  - file: migrations/20261226200300_horsegpt_today_summary.sql
+    does: The AI's own summary on Today, switched off to start, with its limits and instructions in Admin, one small table and two functions. Also the list of reminder types. Changes no saved row.
+    undo: undo/UNDO_20261226200300_horsegpt_today_summary.sql
+  - file: migrations/20261226201000_horsegpt_barn_rules.sql
+    does: The barn manager's Admin settings at their starting values and ten switches.
+    undo: undo/UNDO_20261226201000_horsegpt_barn_rules.sql
+  - file: migrations/20261226201100_horsegpt_barn_tables.sql
+    does: New columns on areas, stock, equipment, checklists, feed lines, hours and cameras, and thirty new tables. The undo deletes what barns kept in the new ones and leaves the rest.
+    undo: undo/UNDO_20261226201100_horsegpt_barn_tables.sql
+  - file: migrations/20261226201200_horsegpt_barn_people.sql
+    does: Adding a member by search, gate codes, the clock-in circle, the shared tablet, shift swaps, the barn TV and kids' points.
+    undo: undo/UNDO_20261226201200_horsegpt_barn_people.sql
+  - file: migrations/20261226201300_horsegpt_barn_work.sql
+    does: Reporting chores, moving and receiving stock, repairs, field work, bookings, boarder requests and charges, linking, splitting and moving between ranches, and barn search.
+    undo: undo/UNDO_20261226201300_horsegpt_barn_work.sql
+  - file: migrations/20261226201400_horsegpt_barn_no_signal.sql
+    does: Hours and stock changes a phone kept with no signal land once. An announcement can go to one location. Only money access changes how often a priced chore repeats, and a chore that comes up once is billed once. The undo makes notices for one location notices for the whole barn.
+    undo: undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
+  - file: migrations/20261226201900_horsegpt_barn_joined.sql
+    does: Adds the list of what Barn Manager keeps about a member, for Download my data. Changes no saved row.
+    undo: undo/UNDO_20261226201900_horsegpt_barn_joined.sql
+  - file: migrations/20261226202000_horsegpt_events_rules.sql
+    does: Adds the app's numbers, lists and switches as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226202000_horsegpt_events_rules.sql
+  - file: migrations/20261226202100_horsegpt_events_outside.sql
+    does: Lets events from outside sources stand in the same list, each with its source named; gives every arena a page; hides events with made-up names, which takes the one test event on live out of sight.
+    undo: undo/UNDO_20261226202100_horsegpt_events_outside.sql
+  - file: migrations/20261226202200_horsegpt_events_people.sql
+    does: Adds questions, corrections, arena reviews, invites, who is going and entries made elsewhere. Changes no saved row.
+    undo: undo/UNDO_20261226202200_horsegpt_events_people.sql
+  - file: migrations/20261226202300_horsegpt_events_entering.sql
+    does: Adds class limits with a waiting list, ages, entry rules to agree to, several entries at once and team partners who say yes first. Changes no saved row.
+    undo: undo/UNDO_20261226202300_horsegpt_events_entering.sql
+  - file: migrations/20261226202400_horsegpt_events_pay_alerts.sql
+    does: Adds test card payments, saved searches with filters and event notices. Both start off. Changes no saved row.
+    undo: undo/UNDO_20261226202400_horsegpt_events_pay_alerts.sql
+  - file: migrations/20261226202460_horsegpt_events_finder_more.sql
+    does: Adds indoor or outdoor, ground and association to the finder and saved searches, counts a class limit by the rider's name, and lets an entry be handed over. Changes no saved row.
+    undo: undo/UNDO_20261226202460_horsegpt_events_finder_more.sql
+  - file: migrations/20261226202500_horsegpt_events_who_can_enter.sql
+    does: Adds who can enter (registered horses, horse ages, rider ages) and the numbers, lists and switches of the files after it. Changes no saved row.
+    undo: undo/UNDO_20261226202500_horsegpt_events_who_can_enter.sql
+  - file: migrations/20261226202600_horsegpt_events_requests_money.sql
+    does: Adds changing the horse, handing an entry over, credit or a refund after a scratch, the office charge, and part payments taken at the office. Changes no saved row.
+    undo: undo/UNDO_20261226202600_horsegpt_events_requests_money.sql
+  - file: migrations/20261226202700_horsegpt_events_finds.sql
+    does: Adds the list of events the AI read about, for staff to add or turn down. The background search starts off. Changes no saved row.
+    undo: undo/UNDO_20261226202700_horsegpt_events_finds.sql
+  - file: migrations/20261226202800_horsegpt_events_timers_clips.sql
+    does: Adds paired timers with split times, run videos and video partners. Changes no saved row.
+    undo: undo/UNDO_20261226202800_horsegpt_events_timers_clips.sql
+  - file: migrations/20261226202900_horsegpt_events_follow_day.sql
+    does: Adds following an arena or a yearly show, a season budget, friends near your stall, shows in the calendar feed, and draw and up-next notices, which stay off with event_alerts. Changes no saved row.
+    undo: undo/UNDO_20261226202900_horsegpt_events_follow_day.sql
+  - file: migrations/20261226202950_horsegpt_events_joined.sql
+    does: Adds the list of what Events and Entries keeps about a member, for Download my data. Changes no saved row.
+    undo: undo/UNDO_20261226202950_horsegpt_events_joined.sql
+  - file: migrations/20261226203000_horsegpt_producer_rules.sql
+    does: Adds the app's numbers, lists and switches as Admin settings. The AI helpers start off. Changes no saved row.
+    undo: undo/UNDO_20261226203000_horsegpt_producer_rules.sql
+  - file: migrations/20261226203100_horsegpt_payout_rules.sql
+    does: Adds payout rules with their source, side pots, short gos and carry-overs, prize shares, and works out payouts to the cent with ties and empty divisions. Rewrites two older functions, class_purse and class_finalize, with the same inputs. Marks a class that changed after it was worked out, and sets a scratched entry's run aside, with one trigger each on classes and entries. Changes no saved row.
+    undo: undo/UNDO_20261226203100_horsegpt_payout_rules.sql
+  - file: migrations/20261226203200_horsegpt_draw_day.sql
+    does: Adds the draw with room between a rider's horses, ride times, moves with a log, friends drawn together, back numbers, judges' scores, and the announcer and big-screen lists. Rewrites two older functions, producer_draw_class and office_save_run, with the same inputs. Changes no saved row.
+    undo: undo/UNDO_20261226203200_horsegpt_draw_day.sql
+  - file: migrations/20261226203300_horsegpt_office_money.sql
+    does: Adds a record of checks and cash paid to winners, the show's settlement and the tax paperwork list. No money moves in the app. Rewrites three older functions, result_correct, producer_event_report and producer_season_report, with the same inputs. Changes no saved row.
+    undo: undo/UNDO_20261226203300_horsegpt_office_money.sql
+  - file: migrations/20261226203400_horsegpt_producer_season.sql
+    does: Adds class lists to start an event from, copying an event, points series and awards. Changes no saved row.
+    undo: undo/UNDO_20261226203400_horsegpt_producer_season.sql
+  - file: migrations/20261226203500_horsegpt_event_sponsors.sql
+    does: Adds sponsor spots, offers, counts and thank-you notes. No money moves in the app, and children under 13 see none of it. Changes no saved row.
+    undo: undo/UNDO_20261226203500_horsegpt_event_sponsors.sql
+  - file: migrations/20261226203600_horsegpt_event_notices.sql
+    does: Adds a notice from the office to its riders, with a copy to the linked parent of a child, and the office's day. Changes no saved row.
+    undo: undo/UNDO_20261226203600_horsegpt_event_notices.sql
+  - file: migrations/20261226203900_horsegpt_producer_joined.sql
+    does: "The Producer Office together with Events and Entries, in ten functions the two share: refunds and credit on the money sheet, what a copied show and a later go keep, one notice for one draw, a paired timer's runs, handed-over entries, and download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226203900_horsegpt_producer_joined.sql
+  - file: migrations/20261226204000_horsegpt_race_rules.sql
+    does: Adds 28 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
+    undo: undo/UNDO_20261226204000_horsegpt_race_rules.sql
+  - file: migrations/20261226204100_horsegpt_race_cards_and_shows.sql
+    does: Adds post times, where a race came from and video links to races, one best pick a day, and each member's race settings. Picks really close at post time and other members' picks stay hidden until then. Changes no saved race and no saved pick.
+    undo: undo/UNDO_20261226204100_horsegpt_race_cards_and_shows.sql
+  - file: migrations/20261226204200_horsegpt_race_scoring.sql
+    does: Adds saved points, confirming of typed results, votes, and races made from a real show's classes, scored by the show's own results.
+    undo: undo/UNDO_20261226204200_horsegpt_race_scoring.sql
+  - file: migrations/20261226204300_horsegpt_race_leagues.sql
+    does: Adds leagues, fan clubs and watch parties. Each is a group, so the group rules decide who is in.
+    undo: undo/UNDO_20261226204300_horsegpt_race_leagues.sql
+  - file: migrations/20261226204400_horsegpt_race_ai_lookups.sql
+    does: Adds one row that lets the AI read races and a member's own picks. It starts off.
+    undo: undo/UNDO_20261226204400_horsegpt_race_ai_lookups.sql
+  - file: migrations/20261226204500_horsegpt_race_download.sql
+    does: Adds the list of what Race picks keeps about a member, for Download my data. Changes no saved row.
+    undo: undo/UNDO_20261226204500_horsegpt_race_download.sql
+  - file: migrations/20261226209000_horsegpt_group4_joined.sql
+    does: "The five apps together, in four functions more than one of them adds lines to: putting two copies of a horse together, and download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226209000_horsegpt_group4_joined.sql
+  - file: migrations/20261226209100_horsegpt_group4_chores.sql
+    does: A barn chore keeps its price, client, photo rule and points when one day of it is changed, and Done on the calendar bills and asks for the photo as Done in Barn does. Bills and kids' days go by the barn's own day, and a day changed on its own can't be done twice. Adds one column. Changes no saved row.
+    undo: undo/UNDO_20261226209100_horsegpt_group4_chores.sql
+undo_in_order: [20261226209100, 20261226209000, 20261226204500, 20261226204400, 20261226204300, 20261226204200, 20261226204100, 20261226204000, 20261226203900, 20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000, 20261226202950, 20261226202900, 20261226202800, 20261226202700, 20261226202600, 20261226202500, 20261226202460, 20261226202400, 20261226202300, 20261226202200, 20261226202100, 20261226202000, 20261226201900, 20261226201400, 20261226201300, 20261226201200, 20261226201100, 20261226201000, 20261226200300, 20261226200200, 20261226200100, 20261226200000]

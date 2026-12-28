@@ -3,7 +3,7 @@ import { cache } from "react";
 import { supabaseServer } from "@core/supabase/server";
 import { searchHorses, getPedigree, RegistryUnavailable, type Ancestor, type HorseHit } from "@/lib/registry";
 import { zonedToUtc } from "@/lib/care-dates";
-import { checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck, type Countdown, type PlannedCheck } from "@/lib/breeding/dates";
+import { bredDayFor, checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck, START_RULES, type BreedingRules, type Countdown, type PlannedCheck } from "@/lib/breeding/dates";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 import { isUuid, me } from "./breeding-shared";
@@ -28,15 +28,24 @@ export type { Saved, NewBreeding } from "./breeding-writes";
 
 // ---------- Reads ----------
 
+const PAGE = 500;
+const MOST_PAGES = 20;
 /** My breedings (mare side and stallion side), newest season first. */
 export async function listBreedings(opts: { season?: number | null; stallionId?: string | null } = {}): Promise<Loaded<Breeding>> {
   const { sb, userId } = await me();
   if (!userId) return { rows: [], state: "ok" };
-  let q = sb.from("breedings").select("*");
-  if (opts.season) q = q.eq("season_year", opts.season);
-  if (opts.stallionId) q = q.eq("stallion_animal_id", opts.stallionId);
-  const r = await loadRows<Breeding>(q.order("season_year", { ascending: false }).order("created_at", { ascending: false }).limit(400));
-  return { ...r, rows: r.rows.map(clean) };
+  const rows: Breeding[] = [];
+  // The database hands over one page at a time; a busy stallion's report needs them all.
+  for (let from = 0; from < PAGE * MOST_PAGES; from += PAGE) {
+    let q = sb.from("breedings").select("*");
+    if (opts.season) q = q.eq("season_year", opts.season);
+    if (opts.stallionId) q = q.eq("stallion_animal_id", opts.stallionId);
+    const r = await loadRows<Breeding>(q.order("season_year", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, from + PAGE - 1));
+    if (r.state !== "ok") return { ...r, rows: [] };
+    rows.push(...r.rows.map(clean));
+    if (r.rows.length < PAGE) break;
+  }
+  return { rows, state: "ok" };
 }
 
 const clean = (b: Breeding): Breeding => ({ ...b, bred_dates: Array.isArray(b.bred_dates) ? b.bred_dates.filter(Boolean).sort() : [] });
@@ -68,14 +77,6 @@ export const myHorses = cache(async (): Promise<Loaded<BreedingHorse>> => {
     .eq("owner_id", userId).is("hidden_at", null).order("name").limit(500));
 });
 
-/** My own stallions (stallion side: bookings, collections, shipments). */
-export const myStallions = cache(async (): Promise<Loaded<BreedingHorse>> => {
-  const { sb, userId } = await me();
-  if (!userId) return { rows: [], state: "ok" };
-  return loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref")
-    .eq("owner_id", userId).eq("sex", "stallion").is("hidden_at", null).order("name").limit(100));
-});
-
 export const isMareLike = (h: { sex: string | null }) => !h.sex || ["mare", "filly", "unknown"].includes(h.sex);
 export const horseLabel = (h: { name: string; barn_name?: string | null }) => (h.barn_name?.trim() ? `${h.barn_name.trim()} (${h.name})` : h.name);
 
@@ -84,11 +85,15 @@ export async function getStallion(animalId: string): Promise<{ horse: BreedingHo
   if (!isUuid(animalId)) return { horse: null, details: null, state: "ok" };
   const { sb, userId } = await me();
   if (!userId) return { horse: null, details: null, state: "ok" };
+  // Owner, editor, manager or the farm he stands at: the database says who works for him.
+  const side = await sb.rpc("stallion_side", { p_animal: animalId });
+  if (side.error) return { horse: null, details: null, state: "error" };
+  if (side.data !== true) return { horse: null, details: null, state: "ok" };
   const [h, d] = await Promise.all([
-    loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref").eq("id", animalId).eq("owner_id", userId).limit(1)),
-    loadRows<StallionDetails>(sb.from("stallion_details").select("animal_id,fee_cents,fee_year,fee_note,station_name,methods,season,incentives,accepting_bookings").eq("animal_id", animalId).limit(1)),
+    loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref").eq("id", animalId).limit(1)),
+    loadRows<StallionDetails>(sb.from("stallion_details").select("animal_id,fee_cents,fee_year,fee_note,station_name,methods,season,incentives,accepting_bookings,about,mare_needs,shipping_note,collection_days,order_cutoff_hour,instant_booking,needs_contract,offspring_tag_rule").eq("animal_id", animalId).limit(1)),
   ]);
-  return { horse: h.rows[0] ?? null, details: d.rows[0] ?? null, state: h.state === "error" ? "error" : h.state };
+  return { horse: h.rows[0] ?? null, details: d.rows[0] ?? null, state: h.state === "error" || d.state === "error" ? "error" : h.state };
 }
 
 export type PlannedCross = {
@@ -142,13 +147,13 @@ export type BoardItem = {
 
 export type Soonest = { breedingId: string; label: string; what: string; on: string; days: number; tone: "check" | "due" | "watch" | "heat" };
 
-export function boardItem(b: Breeding, records: BreedingRecord[], mine: Set<string>, today: string): BoardItem {
+export function boardItem(b: Breeding, records: BreedingRecord[], mine: Set<string>, today: string, r: BreedingRules = START_RULES): BoardItem {
   const recs = recordsFor(records, b.id);
   const lb = lastBred(b.bred_dates);
   const checks = recs.filter((r) => r.kind === "pregnancy_check" || r.kind === "ultrasound").sort((x, y) => y.occurred_on.localeCompare(x.occurred_on));
   const doneDays = lb ? checks.map((c) => dayDiff(lb, c.occurred_on)) : [];
   const live = b.status === "bred" || b.status === "in_foal";
-  const due = b.due_on ?? (lb ? dueFrom(lb).due : null);
+  const due = b.due_on ?? (lb ? dueFrom(lb, r).due : null);
   return {
     breeding: b,
     mareLabel: b.mare_name ?? "Mare",
@@ -156,14 +161,11 @@ export function boardItem(b: Breeding, records: BreedingRecord[], mine: Set<stri
     side: b.mare_animal_id && mine.has(b.mare_animal_id) ? "mare" : b.stallion_animal_id && mine.has(b.stallion_animal_id) ? "stallion" : "mare",
     lastBredOn: lb,
     due: live ? due : null,
-    count: live && lb ? countdown(b.due_on ? addBack(b.due_on) : lb, today) : null,
-    next: live && lb ? nextCheck(lb, doneDays, today) : null,
+    count: live && lb ? countdown(b.due_on ? bredDayFor(b.due_on, r) : lb, today, r) : null,
+    next: live && lb ? nextCheck(lb, doneDays, today, r) : null,
     lastCheck: checks[0] ?? null,
   };
 }
-
-// due_on overrides the computed date (the vet's date): count back 340 days so the countdown matches it.
-const addBack = (due: string) => { const d = new Date(`${due}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 340); return d.toISOString().slice(0, 10); };
 
 /** Board order: what needs the member soonest first (next check or due date), then booked, then the rest. */
 export function boardOrder(a: BoardItem, b: BoardItem): number {
@@ -173,14 +175,14 @@ export function boardOrder(a: BoardItem, b: BoardItem): number {
 }
 
 /** The one or two things due soonest across the board: next checks, foal watch and due dates. */
-export function soonest(items: BoardItem[], today: string, max = 2): Soonest[] {
+export function soonest(items: BoardItem[], today: string, max = 2, r: BreedingRules = START_RULES): Soonest[] {
   const out: Soonest[] = [];
   for (const it of items) {
     if (it.side === "stallion") continue; // the mare's side keeps her checks
     const id = it.breeding.id;
     if (it.next) out.push({ breedingId: id, label: it.mareLabel, what: it.next.label, on: it.next.on, days: dayDiff(today, it.next.on), tone: "check" });
     if (it.due && it.count && it.breeding.status === "in_foal") {
-      const watch = it.lastBredOn ? dueFrom(it.breeding.due_on ? addBack(it.breeding.due_on) : it.lastBredOn).foalWatch : null;
+      const watch = it.lastBredOn ? dueFrom(it.breeding.due_on ? bredDayFor(it.breeding.due_on, r) : it.lastBredOn, r).foalWatch : null;
       if (watch && watch > today) out.push({ breedingId: id, label: it.mareLabel, what: "Foal watch starts", on: watch, days: dayDiff(today, watch), tone: "watch" });
       out.push({ breedingId: id, label: it.mareLabel, what: "Foaling due", on: it.due, days: dayDiff(today, it.due), tone: "due" });
     }

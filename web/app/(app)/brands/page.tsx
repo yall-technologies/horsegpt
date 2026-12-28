@@ -1,4 +1,4 @@
-import { HomePage, homeMetadata } from "@features/brandbook/server";
+import { BrandsPage, brandsMetadata } from "@features/brandbook/server";
 
-export const metadata = homeMetadata;
-export default HomePage;
+export const metadata = brandsMetadata;
+export default BrandsPage;

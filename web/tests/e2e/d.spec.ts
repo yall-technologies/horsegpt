@@ -72,12 +72,13 @@ test("arena designer: cloverleaf template, move a barrel with the keyboard, save
   await checkA11y(page, "arena-editor");
   const b3 = page.getByRole("button", { name: /^Barrel 3,/ });
   await b3.focus();
-  for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowUp"); // 50 ft further from barrels 1 and 2
-  await expect(legs.getByRole("row", { name: /2 → 3 1[45]\d(\.\d)? ft/ })).toBeVisible();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowUp"); // barrel 3 starts 25.1 ft from the back fence, so it stops at the fence
+  await expect(page.getByRole("button", { name: "Barrel 3, 75 ft across, 0 ft down" })).toBeVisible();
+  await expect(legs.getByRole("row", { name: /2 → 3 128\.2 ft/ })).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/^Saved "Cloverleaf barrel pattern"/)).toBeVisible();
   await page.reload();
-  await expect(legs.getByRole("row", { name: /2 → 3 1[45]\d(\.\d)? ft/ })).toBeVisible();
+  await expect(legs.getByRole("row", { name: /2 → 3 128\.2 ft/ })).toBeVisible();
   await page.getByRole("link", { name: "Print" }).click();
   await expect(page.getByRole("table", { name: /Distances and strides/ })).toBeVisible();
   await checkA11y(page, "arena-print");

@@ -30,7 +30,6 @@ export type GroupPost = {
   id: string; author: string; author_name: string; body: string | null; share_kind: "ride" | "ride_stats" | null;
   share_snapshot: Record<string, unknown> | null; created_at: string; mine: boolean; can_delete: boolean;
 };
-export type ChatMessage = { id: string; sender: string; sender_name: string; mine: boolean; body: string; created_at: string };
 export type RideStats = { month: string; rides: number; minutes: number; distance_m: number; horses: number };
 export type Ride = { id: string; on_date: string; kind: string; minutes: number | null; distance_m: number | null; what: string | null; horse_name: string | null };
 export type AnnounceBarn = { barn_id: string; name: string; slug: string; clients: number; staff: number };
@@ -40,7 +39,6 @@ export type Announcement = {
 };
 
 export const POSTS_PAGE = 20;
-export const CHAT_PAGE = 50;
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<Loaded<T>> {
   const sb = await supabaseServer();
@@ -59,17 +57,6 @@ export async function groupMembers(groupId: string): Promise<Loaded<GroupMember>
 export const groupPosts = (groupId: string, before?: string | null) =>
   rpc<GroupPost>("group_post_list", { p_group: groupId, p_before: before ?? null, p_limit: POSTS_PAGE });
 
-// Oldest first for showing.
-export async function chatMessages(groupId: string, before?: string | null): Promise<Loaded<ChatMessage>> {
-  const r = await rpc<ChatMessage>("group_chat_messages", { p_group: groupId, p_before: before ?? null, p_limit: CHAT_PAGE });
-  return { ...r, rows: [...r.rows].sort((a, b) => a.created_at.localeCompare(b.created_at)) };
-}
-export async function markChatRead(groupId: string) {
-  try {
-    const sb = await supabaseServer();
-    await sb.rpc("group_chat_mark_read", { p_group: groupId });
-  } catch { /* reading still works */ }
-}
 
 export const rideStats = () => rpc<RideStats>("ride_stats", { p_month: null });
 export const recentRides = () => rpc<Ride>("my_recent_rides", { p_limit: 20 });

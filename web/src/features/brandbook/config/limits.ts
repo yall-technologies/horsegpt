@@ -1,6 +1,6 @@
-export const ICON = { mark: 20, hero: 24 } as const;
-export const FIELD = { name: 80, line: 120, note: 400 } as const;
-export const LIST = { rows: 40 } as const;
-export const SHARE = { fullBps: 10000 } as const;
-export const JPEG = { soi: 0xd8, app1: 0xe1, marker: 0xff } as const;
-export const CSV = { maxCols: 40 } as const;
+// How long a text can be, as the database keeps it. The lists, the notice before a renewal and the state offices are Admin settings.
+export const FIELD = { label: 80, reads: 120, word: 60, line: 120, place: 160, note: 1000, state: 2 } as const;
+export const WIDE = { head: 100_000 } as const;
+/** The box a brand is drawn in, and how much of a drawing is kept. */
+export const PAD = { size: 200, strokes: 40, points: 1200, line: 10, step: 3 } as const;
+export const PAPER = { most: 4, bytes: 15_000_000, name: 60 } as const;

@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useActionState, useRef, useState } from "react";
-import { uploadVideo, videoProblem } from "@/components/video/media";
+import { uploadVideo, videoProblem } from "@features/video-ai";
 import { Button } from "@core/ui";
 import { addVideo } from "../actions/add-video";
 import { MARK, TEXT } from "../config/limits";

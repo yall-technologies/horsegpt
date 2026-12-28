@@ -1,13 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { markDone } from "../data/due-data";
 import { parseMarkDone } from "../domain/reminder-parse";
+import { refreshDay } from "../services/refresh-day";
 import type { Result } from "./dismiss-reminder";
-
-const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
-const refresh = () => { for (const p of ["/reminders", "/today", "/calendar", "/care", "/health/shots"]) revalidatePath(p); };
+import { OFFLINE } from "../domain/action-result";
 
 export async function markDoneAction(_: Result | null, f: FormData): Promise<Result> {
   try {
@@ -20,7 +18,7 @@ export async function markDoneAction(_: Result | null, f: FormData): Promise<Res
     if (!parsed.ok) return parsed;
     const r = await markDone(parsed.value);
     if (!r.ok) return { ok: false, message: r.error };
-    refresh();
+    refreshDay();
     return { ok: true, message: r.id.words };
   } catch { return { ok: false, message: OFFLINE }; }
 }

@@ -1,10 +1,11 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { myTeens } from "../services/my-teens";
 import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
-import { teenThreads } from "../services/teen-threads";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { TeenEvents } from "@features/events-entries/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -14,39 +15,26 @@ const KIND: Record<TeenActivity["kind"], string> = {
 };
 const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"], ["money", "Money"]] as const;
 
-export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
+type Props = { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }>; Chats: ComponentType<{ teen: string; name: string }> };
+
+/** Chats is handed in by the address, so this app never reaches into Messages, which reads the list of kids from here. */
+export async function MyTeenPage({ params, searchParams, Chats }: Props) {
   const { teen } = await params;
   const { show = "all" } = await searchParams;
   if (!UUID.test(teen)) notFound();
   const teens = await myTeens();
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
-  const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
+  const activity = await teenActivity(teen);
   const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || a.kind === `${show}_received` || (show === "money" && a.kind.startsWith("money_")));
   const rows = show === "all" ? wanted.slice(0, EVERYTHING_MAX) : wanted;
   const more = rows.length < wanted.length || Object.keys(KIND).some((k) => rows.filter((a) => a.kind === k).length >= NEWEST_OF_EACH);
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
-      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts, comments, group messages and money. This look is recorded." />
+      <PageHeader title={t.display_name} sub="Messages, events, follows, followers, posts, comments, group messages and money. This look is recorded." />
 
-      <section aria-labelledby="msgs" className="mb-6 grid gap-3">
-        <h2 id="msgs">Messages</h2>
-        {threads.state === "error" ? <ErrorState title="Messages didn't load" body="Reload the page to try again." />
-          : threads.rows.length === 0 ? <EmptyState icon="chat" title="No messages yet" />
-          : (
-            <ul className="grid gap-2">
-              {threads.rows.map((m) => (
-                <li key={m.thread_id}>
-                  <Link href={`/parent/${teen}/messages/${m.thread_id}`} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3 hover:bg-soft">
-                    <span className="min-w-0 flex-1 font-semibold">With {m.other_name || "a member"}</span>
-                    <span className="text-[14px] text-muted tabular-nums">{m.messages} messages{m.last_message_at ? ` · last ${when(m.last_message_at)}` : ""}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
+      <Chats teen={teen} name={t.display_name} />
 
       <section aria-labelledby="act" className="grid gap-3">
         <h2 id="act">Activity</h2>
@@ -70,6 +58,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
           )}
         {more && <p className="text-[15px] text-muted">Only the newest ones show here.</p>}
       </section>
+      <TeenEvents teen={teen} />
     </div>
   );
 }

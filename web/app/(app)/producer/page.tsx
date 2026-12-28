@@ -16,6 +16,7 @@ import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
 import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";
 import { OrgSection } from "./org-section";
+import { TodayCards } from "@features/producer-office/server";
 import { TrackOnView, trackAttrs } from "@features/admin-support";
 
 export const metadata: Metadata = { title: "Producer" };
@@ -37,7 +38,9 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
         sub={<>Run your events: entries, draw, scoring, payouts and the office book. Claim past events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
         action={<ButtonLink href="/producer/events/new" variant="primary" icon="plus">Create an event</ButtonLink>} />
 
-      <OrgSection app={app} org={org} season={season.rows} year={year} />
+      <TodayCards />
+
+      <OrgSection app={app} org={org} season={season.rows.filter((r) => org.rows.some((e) => e.id === r.event_id))} year={year} />
 
       {/* Applying to run events lives in OrgSection (producer_applications); the older account card is folded into it. */}
 
@@ -47,7 +50,7 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
           <ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>
         </div>
         {events.state === "error" ? <ErrorState title="Your events can't be read right now" body="Nothing is lost. Try again in a minute." />
-          : !events.rows.length ? <EmptyState icon="flag" title="No events yet" body="Find your event below and claim it. Staff confirm it's yours, then you can publish its results." />
+          : !events.rows.length ? <EmptyState icon="flag" title="No claimed events yet" body="Find your event below and claim it. Staff confirm it's yours, then you can publish its results." />
           : <ul className="grid gap-3">{events.rows.map((e) => <li key={e.event_id}><EventRow e={e} verified={verified} /></li>)}</ul>}
       </section>
 

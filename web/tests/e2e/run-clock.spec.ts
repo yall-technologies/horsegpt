@@ -22,14 +22,14 @@ async function tapFrame(page: Page, x: number, y: number) {
   await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
 }
 
-test("time a run from video: nose across the timer line at start and finish, saved to the run log", async ({ page }, info) => {
+test("time a run from video: nose across the timer line at start and finish, sent with its video and kept", async ({ page }, info) => {
   test.setTimeout(120_000);
   const email = await signUpMember(page, "runclock");
   const [h] = await sql<{ id: string }>(
     `insert into horsegpt.animals (owner_id, name, breed) select id, 'Dash', 'Quarter Horse' from auth.users where email = $1 returning id`, [email]);
 
   await page.goto("/video");
-  await page.getByRole("link", { name: /Time a run from video/ }).click();
+  await page.getByRole("link", { name: /Time a run from video/ }).first().click();
   await expect(page.getByRole("heading", { name: "Time a run from video" })).toBeVisible();
   await page.getByLabel("Video of the run").setInputFiles(path.join(FIX, "run-clock-synthetic.mp4"));
   await expect(page.getByRole("heading", { name: "Mark the timer line at the start" })).toBeVisible({ timeout: 30_000 });
@@ -57,13 +57,17 @@ test("time a run from video: nose across the timer line at start and finish, sav
   await shot(page, info, "2-result");
 
   await page.getByLabel("Horse", { exact: true }).selectOption(h.id);
-  await page.getByRole("button", { name: "Save to run log" }).click();
-  await expect(page.getByRole("link", { name: "run log" })).toBeVisible();
-  const [row] = await sql<{ source: string; run_time_ms: number; notes: string }>(
-    `select source, run_time_ms, notes from horsegpt.training_logs t join auth.users u on u.id = t.rider_id where u.email = $1 and t.kind = 'run'`, [email]);
+  await page.getByLabel("Arena", { exact: true }).fill("Sample Arena");
+  await page.getByRole("button", { name: "Save the run and its video" }).click();
+  await expect(page).toHaveURL(/\/video\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Dash", exact: true })).toBeVisible();
+  await expect(page.getByText("The time from the video", { exact: true })).toBeVisible();
+  const [row] = await sql<{ source: string; run_time_ms: number; audience: string; poster_path: string; files: number }>(
+    `select t.source, t.run_time_ms, r.audience, r.poster_path, (select count(*)::int from storage.objects o where o.bucket_id = 'records' and o.name in (t.video_path, r.poster_path)) as files from horsegpt.training_logs t join horsegpt.video_runs r on r.log_id = t.id join auth.users u on u.id = t.rider_id where u.email = $1 and t.kind = 'run'`, [email]);
   expect(row.source).toBe("video");
   expect(Math.abs(row.run_time_ms - 3333)).toBeLessThan(35);
-  expect(row.notes).toContain("Timed from the video, frame by frame");
+  expect(row.audience).toBe("everyone"); // the starting setting, shown on the form before saving
+  expect(row.files).toBe(2); // the video and the picture for its card
   await page.goto("/tools/runs");
   await expect(page.getByText(/^3\.3\d{1,2} s/).first()).toBeVisible(); // the run log shows hundredths
   await shot(page, info, "3-run-log");

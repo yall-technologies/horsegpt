@@ -16,7 +16,7 @@ export const calcSchema = z.object({
   entries: num.optional(), entry_fee: num.optional(), added_money: num.optional(),
   payback_pct: num.optional().describe("Percent of entry fees paid back. Omit if the member did not say; it defaults to 100."),
   divisions: num.optional().describe("Number of divisions, 1 to 6"),
-  division_pcts: z.array(num).max(BARE_6).optional().describe("Each division's share of the purse in percent, e.g. [40,30,20,10] for 1D to 4D. Omit for an equal split."),
+  division_pcts: z.array(num).max(BARE_6).optional().describe("Each division's share of the purse in percent, e.g. [35,30,20,15] for 1D to 4D. Omit for the show office's usual split."),
   place_pcts: z.array(num).max(BARE_20).optional().describe("Each place's share of a division in percent, e.g. [40,30,20,10]. Omit for 40/30/20/10."),
   girth: num.optional(), length: num.optional(), unit: z.enum(["in", "cm"]).optional().describe("Unit for girth and length. Default in."),
   weight_lb: num.optional(), pct_of_body_weight: num.optional(), load: z.enum(["rest", "hot_or_work", "hard"]).optional(),

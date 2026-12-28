@@ -1,9 +1,10 @@
-// Unit tests for the riding helpers (GPS stats, gaits, streaks, goals, badges, fall detection).  node --test tests/unit
+// Unit tests for the riding helpers (GPS stats, gaits, streaks, goals, fall detection).  node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  G, STILL_MS, badges, cleanRoute, dayStreak, fallStep, gaitFor, goalProgress, haversine, newFallState, rideStats, thinRoute, weekStreak,
-} from "../../lib/ride-core.ts";
+  G, STILL_MS, cleanRoute, fallStep, gaitFor, goalProgress, haversine, newFallState, rideStats, thinRoute, weekStreak,
+} from "../../src/features/riding-training/domain/ride-core.ts";
+import { restStreak } from "../../src/features/riding-training/domain/streaks.ts";
 
 test("haversine: 0.001° of latitude is about 111 m", () => {
   const d = haversine([-111, 40], [-111, 40.001]);
@@ -43,13 +44,13 @@ test("cleanRoute and thinRoute keep it valid and small", () => {
 test("streaks", () => {
   const L = (d, kind = "ride") => ({ on_date: d, kind, minutes: 30, distance_m: null, run_time_ms: null });
   const logs = [L("2026-12-16"), L("2026-12-15"), L("2026-12-14"), L("2026-12-12"), L("2026-12-11", "rest")];
-  assert.equal(dayStreak(logs, "2026-12-16"), 3);
-  assert.equal(dayStreak(logs, "2026-12-17"), 3); // today not ridden yet
-  assert.equal(dayStreak(logs, "2026-12-18"), 0);
+  assert.equal(restStreak(logs, "2026-12-16", 0), 3);
+  assert.equal(restStreak(logs, "2026-12-17", 0), 3); // today not ridden yet
+  assert.equal(restStreak(logs, "2026-12-18", 0), 0);
   assert.equal(weekStreak(logs, "2026-12-16"), 2); // Dec 14 week and Dec 7 week
 });
 
-test("goal progress and badges", () => {
+test("goal progress", () => {
   const L = (d, extra = {}) => ({ on_date: d, kind: "ride", minutes: 30, distance_m: 5000, run_time_ms: null, animal_id: null, ...extra });
   const logs = [L("2026-12-14"), L("2026-12-15"), L("2026-12-01", { run_time_ms: 16_200 })];
   const g = (kind, target) => ({ kind, target, animal_id: null, starts_on: "2026-11-01", done_at: null });
@@ -58,10 +59,6 @@ test("goal progress and badges", () => {
   assert.equal(goalProgress(g("run_time", 16.5), logs, "2026-12-16").met, true);
   assert.equal(goalProgress(g("distance_month", 30000), logs, "2026-12-16", "metric").pct, 50);
   assert.equal(goalProgress(g("custom", null), logs, "2026-12-16"), null);
-  const b = Object.fromEntries(badges(logs, 1).map((x) => [x.key, x.earned]));
-  assert.equal(b.first, true);
-  assert.equal(b.ten, false);
-  assert.equal(b.goal, true);
 });
 
 test("fall detection: hard hit then 30 s still asks; getting up doesn't", () => {

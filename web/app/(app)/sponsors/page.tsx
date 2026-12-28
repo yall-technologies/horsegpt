@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
+import { SponsorBoard } from "@features/producer-office/server";
 import { allSponsors, sponsorCards, sponsorsAllowed, upcomingEventSponsors, type EventSponsor } from "@/lib/data/services";
 import { hostOf } from "@/lib/news-core";
 import { Badge, Button, Card, EmptyState, PageHeader } from "@core/ui";
@@ -12,8 +13,8 @@ import { setSponsorStatus } from "./actions";
 export const metadata: Metadata = { title: "Sponsors" };
 const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export default async function SponsorsPage() {
-  const me = await getMe();
+export default async function SponsorsPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  const [me, { state }] = await Promise.all([getMe(), searchParams]);
   const [allowed, cards, events, admin] = await Promise.all([
     sponsorsAllowed(), sponsorCards(), upcomingEventSponsors(), me?.isAdmin ? allSponsors() : Promise.resolve(null),
   ]);
@@ -31,7 +32,7 @@ export default async function SponsorsPage() {
       <PageHeader title="Sponsors" sub="The businesses that help pay for HorseGPT and for horse events." />
       <Card tone="cream" className="grid gap-1 text-[15.5px]">
         <p className="font-semibold">How sponsors work on HorseGPT</p>
-        <p>Every sponsor is labelled &ldquo;Sponsored&rdquo;. There is no ad network and no tracking: tapping a sponsor just opens their website. Sponsors never see who you are, and members under 13 never see sponsors.</p>
+        <p>Every sponsor is labelled &ldquo;Sponsored&rdquo;. There is no ad network. For event sponsors we count who saw or opened them, and only totals are shown. Sponsors never see who you are, and members under 13 never see sponsors.</p>
       </Card>
 
       {!allowed ? (
@@ -75,6 +76,8 @@ export default async function SponsorsPage() {
               </ul>
             )}
           </section>
+
+          <SponsorBoard state={state} />
         </>
       )}
 

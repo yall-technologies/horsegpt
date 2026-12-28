@@ -1,8 +1,8 @@
-// Barrel entrance/exit math (lib/vision/barrel-gates.ts). Real numbers checked on the Castle Rock runs live in
+// Barrel entrance/exit math (video-ai domain/barrel-gates.ts). Real numbers checked on two real runs live in
 // the PR; these pin the rules: front edge only, pair nearest the tap, gaps, decode of the detector output.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decodeYolox, gatesFromRows, gatesWithSpread, steadyRows, pickHorse, GATE_PM_S, HORSE_CLASS } from "../../lib/vision/barrel-gates.ts";
+import { decodeYolox, gatesFromRows, gatesWithSpread, steadyRows, pickHorse, GATE_PM_S, HORSE_CLASS } from "../../src/features/video-ai/domain/barrel-gates.ts";
 
 const fps = 30;
 // horse comes in moving right (right edge crosses at 0.8 s), turns, goes out moving left (left edge crosses at 1.933 s)

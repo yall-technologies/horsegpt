@@ -6,7 +6,7 @@ import { AlertNotice, FinderNotes, loadAlert, loadFinderNotes, loadTag } from "@
 import { BackLink } from "@/components/entities/bits";
 import { todayIn } from "@/lib/care-dates";
 import { getHorse, getHorseAccess } from "@/lib/data/horses";
-import { listContacts, stallExtras } from "@/lib/data/tools";
+import { listContacts, stallExtras } from "@features/tools/server";
 import { siteUrl } from "@core/email/send";
 import { getTz } from "@core/config/tz";
 import { EmptyState, PageHeader } from "@core/ui";
@@ -27,7 +27,7 @@ export default async function SafetyPage({ params }: { params: Promise<{ id: str
   return (
     <div className="mx-auto grid w-full max-w-[720px] gap-8">
       <div className="grid gap-5">{back}<PageHeader title="Safety tag and alerts" sub={`For ${name}.`} /></div>
-      {(failed || contacts.failed || extras.failed || notes.state === "error") && <p role="alert" className="error-box">Part of this page didn&rsquo;t load. Reload it before you change anything.</p>}
+      {(failed || contacts.failed || extras.failed || extras.cut || notes.state === "error") && <p role="alert" className="error-box">Part of this page didn&rsquo;t load. Reload it before you change anything.</p>}
       <section aria-labelledby="alert" className="grid gap-3">
         <h2 id="alert">Missing or stolen</h2>
         {alert && <AlertNotice alert={alert} name={name}><Link href={`/horses/a-${access.animalId}/poster`} className="inline-flex min-h-12 items-center font-semibold">Open the poster</Link></AlertNotice>}

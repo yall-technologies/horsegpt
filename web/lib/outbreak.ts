@@ -26,7 +26,7 @@ export function statesNear(state: string, withNeighbors = true): string[] {
   return withNeighbors ? [s, ...(NEIGHBORS[s] ?? [])] : [s];
 }
 
-export type AlertView = { id: string; disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string; addedOn: string | null };
+export type AlertView = { id: string; disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string; addedOn: string | null; lat?: number | null; lng?: number | null };
 
 /** Newest report first, own state before neighbors on the same day. */
 export function sortAlerts(a: AlertView[], home: string): AlertView[] {

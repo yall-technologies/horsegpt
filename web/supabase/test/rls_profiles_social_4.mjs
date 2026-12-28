@@ -42,6 +42,7 @@ await check("storage: post media readable only with the post; message media only
   await db.query(`insert into horsegpt.posts (body, media, audience) values ('ride', array[$1], 'followers')`, [`${a}/ride.jpg`]);
   const t = (await one(`select horsegpt.dm_open($1) t`, [b])).t;
   await db.query(`insert into storage.objects (bucket_id, name) values ('dm-media', $1)`, [`${t}/${a}/pic.jpg`]);
+  await db.query(`select horsegpt.dm_send($1, 'look', $2)`, [t, JSON.stringify([{ kind: "photo", path: `${t}/${a}/pic.jpg` }])]);
   await mustFail(`insert into storage.objects (bucket_id, name) values ('dm-media', $1)`, [`${t}/${b}/pic.jpg`], /row-level security/);
   await as("authenticated", b);
   assert(await count(`select count(*) n from storage.objects where bucket_id = 'post-media'`) === 0, "non-follower sees post media");

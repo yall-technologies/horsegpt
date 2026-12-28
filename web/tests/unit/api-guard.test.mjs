@@ -25,12 +25,15 @@ const PUBLIC = new Set([
   "app/.well-known/apple-app-site-association/route.ts",
   "app/.well-known/assetlinks.json/route.ts",
   "app/api/cron/reminders/route.ts",
+  "app/api/cron/events/route.ts", // checks the scheduler's secret
+  "app/api/timers/route.ts", // a paired timer: checks the key it was given
   "app/api/push/send/route.ts", // checks the scheduler's secret
   "app/api/cron/rulebook/route.ts",
   "app/api/cron/papers/route.ts",
   "app/api/cron/jobs/route.ts",
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
+  "app/api/foal-alarm/[token]/route.ts", // a mare's alarm device has no account; its long code is the key and every code gets the same answer
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
@@ -68,10 +71,18 @@ test("every route handler is public on purpose or checks the signed-in member", 
     const src = readFileSync(file, "utf8");
     if (PUBLIC.has(rel)) continue;
     const guarded = /getMe\(|requireApiMember\(|requireApiAdmin\(|requireAdmin\(|\bme\(/.test(src)
-      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport/.test(src);
+      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport|reviewPost|runQuestionPost/.test(src);
     assert.equal(guarded, true, `${rel} has no auth check`);
   }
 });
+
+for (const file of ["review-post.ts", "run-question-post.ts"]) {
+  test(`the video app's ${file} checks the member before it reads the request`, () => {
+    const src = readFileSync(join(ROOT, "src/features/video-ai/services", file), "utf8");
+    assert.ok(src.search(/await getMe\(\)/) > 0 && src.search(/await getMe\(\)/) < src.search(/req\.json\(\)/));
+    assert.match(src, /if \(!me\) return err\([^)]*401\)/);
+  });
+}
 
 test("hardened routes answer 401 when signed out, and admin export answers 403 for a member", () => {
   for (const rel of HARDENED) {
@@ -89,7 +100,7 @@ test("proxy refuses signed-out member API calls with 401 and leaves webhook, cro
   const src = readFileSync(join(ROOT, "proxy.ts"), "utf8");
   assert.match(src, /PUBLIC_API/);
   assert.match(src, /status: 401/);
-  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share"]) {
+  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share", "foal-alarm"]) {
     assert.equal(src.includes(bit), true, bit);
   }
 });

@@ -14,6 +14,9 @@ import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
 
 const BARE_99 = 99;
+// Newest chats above the places. A laptop window is short, so fewer leave room for the places; "Show all" opens the rest.
+const DRAWER_CHATS = 5;
+const LAPTOP_CHATS = 2;
 const NAV_OPEN_KEY = "hg.nav.open";
 const NAV_OPEN_EVENT = "hg-nav-open";
 // Open/fold picks live in localStorage; the sidebar and the phone drawer both follow them.
@@ -81,7 +84,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
       {/* Past chats first (under New chat), then the places in labelled groups. One scroll box, so every link and the account menu stay reachable on short phone screens. */}
       <div className="-mx-1 mt-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1" tabIndex={0} role="region" aria-label={t("shell.main")}>
         <nav aria-label={t("shell.yourChats")} className="mb-2">
-          <ChatHistory chats={chats} onNavigate={onClose} limit={5} />
+          <ChatHistory chats={chats} onNavigate={onClose} limit={inDrawer ? DRAWER_CHATS : LAPTOP_CHATS} />
         </nav>
         <nav aria-label={t("shell.main")} className="mb-1.5">
           {groups.map((g) => {

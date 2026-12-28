@@ -31,9 +31,9 @@ test("countdown words and phases", () => {
   assert.equal(countdown("2026-11-30", "2026-12-16").phase, "early");
 });
 
-test("check plan: 14, 30 and 60 days, then shots; next check skips logged ones", () => {
+test("check plan: 14, 30, 45 and 60 days, then shots; next check skips logged ones", () => {
   const plan = checkPlan("2026-05-01");
-  assert.deepEqual(plan.slice(0, 3).map((c) => c.on), ["2026-05-15", "2026-05-31", "2026-06-30"]);
+  assert.deepEqual(plan.slice(0, 4).map((c) => c.on), ["2026-05-15", "2026-05-31", "2026-06-15", "2026-06-30"]);
   assert.equal(plan.at(-1).key, "pre");
   assert.equal(nextCheck("2026-05-01", [], "2026-05-10").key, "d14");
   assert.equal(nextCheck("2026-05-01", [15], "2026-05-20").key, "d30");

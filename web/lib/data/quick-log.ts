@@ -3,31 +3,34 @@ import { decodeToken } from "@/lib/quick-log-undo";
 import { zonedToUtc, todayIn } from "@/lib/care-dates";
 import { parseQuickLog, type CareDraft, type Draft, type FeedDraft, type QClient, type QContext, type QHorse, type QuickResult } from "@/lib/quick-log";
 import type { AreaSlug } from "@/lib/areas";
+import { healthLists } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
 import { addFeedItem, deleteRow, ensurePlan } from "./barn";
 import { barnTeam } from "./barn-team";
 import { addCalendarItem } from "./calendar";
 import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
+import { myHorseGroups } from "./horse-groups";
 import { db, savedError, type Saved } from "@core/data/db";
 import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
-import { addLog, deleteLog } from "./ride";
+import { addLog, deleteLog } from "@features/riding-training/server";
 import { randomUUID } from "node:crypto";
 
 // Quick log: loads who the member can name (horses, clients), parses the sentence, and saves a confirmed draft through the data functions
 // that already exist (no database change). Every save returns an "undo" note that removes exactly what was just made.
+const HOURS_IN_DAY = 24;
 export type QuickCtx = QContext & { tz: string; barnId: string | null };
 
 export async function quickContext(): Promise<QuickCtx> {
   const tz = await getTz();
-  const [horses, barn] = await Promise.all([listHorses(), getMyBarn()]);
+  const [horses, barn, groups, { vitals: ranges }] = await Promise.all([listHorses(), getMyBarn(), myHorseGroups(true), healthLists()]);
   const clients: QClient[] = [];
   if (barn) {
     const team = await barnTeam(barn.id);
     for (const m of team.rows) if (m.role === "client" && m.user_id) clients.push({ id: m.user_id, name: m.display_name });
   }
   const hs: QHorse[] = horses.rows.map((h) => ({ id: h.id, name: h.name, callName: callName(h) }));
-  return { horses: hs, clients, today: todayIn(tz), tz, barnId: barn?.id ?? null };
+  return { horses: hs, groups, clients, today: todayIn(tz), tz, ranges, barnId: barn?.id ?? null };
 }
 
 /** Parse for the screen. On a horse's own page a sentence with no name means that horse. */
@@ -60,7 +63,7 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
     case "feed": return saveFeed(d);
     case "reminder": {
       const r = await addCalendarItem({
-        animalId: d.horseId, area: d.area as AreaSlug, kind: "reminder", title: d.title, startsAt: zonedToUtc(d.date, d.time, ctx.tz), allDay: !d.time, repeatRule: d.repeat,
+        animalId: d.horseId, animalIds: d.horseIds, area: d.area as AreaSlug, kind: "reminder", title: d.title, startsAt: zonedToUtc(d.date, d.time, ctx.tz), allDay: !d.time, repeatRule: d.repeat,
       });
       if (!r.ok) return fail(r);
       return { ok: true, message: `Reminder set: ${d.title}.`, undo: token("event", [r.id]), link: { href: "/calendar", label: "Open calendar" } };
@@ -78,8 +81,8 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
     }
     case "share": {
       if (!origin) return { ok: false, error: "I couldn't make the link here." };
-      const { makeShareLink } = await import("./quick-log-share");
-      const r = await makeShareLink(d.horseId, d.preset, d.days);
+      const { makeReportLink } = await import("./report-link");
+      const r = await makeReportLink(d.horseId, { preset: d.preset }, { hours: d.days * HOURS_IN_DAY, ranges: ctx.ranges });
       if (!r.ok) return { ok: false, error: r.error };
       return { ok: true, message: `Link ready for ${d.horseName}. It works for ${d.days} day${d.days === 1 ? "" : "s"}.`, undo: token("share", [r.path]), shareUrl: origin.shareUrl(r.token), link: { href: `/care/${d.horseId}/report`, label: "See the report" } };
     }

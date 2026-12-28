@@ -1,4 +1,5 @@
 // Test-only stand-ins for the AI model and the horse registry, so the click-through tests are repeatable. Never in production.
+import { eventsAhead } from "./mock-events-ahead.mjs";
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -7,6 +8,7 @@ import { exampleContext, exampleExtractions } from "../src/features/uploads-docu
 import { weatherRoute } from "./mock-riding.mjs";
 import { LONG_SHOWS, RUN_READS, TWO_SPORTS_RIDER } from "./mock-run-counts.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
+import { daySummary } from "./mock-day-summary.mjs";
 
 // The worked example (SAMPLE NOBLE GROVE's paper, MORNING MESA's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
@@ -85,7 +87,7 @@ function resultsRead(fn, b) {
   switch (fn) {
     case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
     case "horsegpt_results_for": return b.p_offset ? [] : b.p_ref === "two-sports-rider" ? TWO_SPORTS_RIDER : b.p_ref === "sample regular" ? REGULAR : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
-    case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
+    case "horsegpt_events_find": return (b.p_discipline === "barrel_racing" && !b.p_year ? eventsAhead(RR.events.find((e) => e.src === "prca")) : RR.events).filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
       && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
     case "horsegpt_event_get": return [...RR.events, ...LONG_SHOWS].filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
     case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
@@ -111,6 +113,8 @@ const spanish = (src) => `SAMPLE DUSTY ECHO es un **caballo Cuarto de Milla** na
 
 // Video and photo AI (lib/vision): one fixed, valid answer per kind, picked by the marker line in the prompt.
 const VISION = {
+  notes: { summary: "Most of the time went in the second turn.", went_well: ["A straight line to the first barrel."], work_on: [{ title: "Second barrel", why: "It took longer than your best run.", drill: "Walk, trot and lope a wide pocket into the second barrel." }], measure_next: ["Mark where you go in and come out of each barrel."] },
+  frame: { answer: "Your eyes are on the barrel. Look up to the next one before you finish the turn.", better_picture: null },
   coggins: { is_coggins: true, horse_name: "TEST HORSE", test_date: "2026-11-02", expires_on: "", result: "Negative", lab: "TEST Lab", accession_no: "TEST-123456", vet_name: "Dr. Test Vet", notes: "" },
   ride: { summary: "A steady, forward ride. Your horse stays relaxed and you keep a soft contact.", went_well: ["Even rhythm on the straight", "Eyes up through the turn"],
     work_on: [{ title: "Sit deeper in the turn", why: "Your weight tips forward as you turn.", try_this: "Ride circles at a walk, keeping your belt buckle up." },
@@ -160,7 +164,7 @@ function streamReply(res, body) {
   const toolMsgs = (body.messages ?? []).filter((m) => m.role === "tool");
   const marked = markedTool(body);
   if (marked && toolMsgs.length) {
-    const words = "Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go".split(/(?<= )/);
+    const words = `Mock reply after ${marked.name}. Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go`.split(/(?<= )/);
     let n = 0;
     const t = setInterval(() => {
       if (n < words.length) { chunk({ content: words[n++] }); return; }
@@ -273,6 +277,8 @@ const handler = (req, res) => {
       return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
         choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(read) } }] }), 400);
     }
+    const day = req.url === "/v1/chat/completions" && daySummary(body.messages);
+    if (day) return json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: day } }] });
     if (req.url === "/v1/chat/completions" && body.stream) return streamReply(res, body);
     if (req.url === "/v1/chat/completions") {
       const msgs = body.messages ?? [];

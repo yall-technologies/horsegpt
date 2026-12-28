@@ -108,8 +108,8 @@ export async function doneAction(_: Result | null, f: FormData): Promise<Result>
 // ---- chores: claim, edit the series or one date; shifts; time clock; hand-off notes
 const readSeries = (f: FormData) => {
   const rep = str(f, "repeat", 8);
-  return { title: str(f, "title", 120), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
-    repeat: (rep === "daily" || rep === "weekly" ? rep : "none") as "none" | "daily" | "weekly", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
+  return { title: str(f, "title"), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
+    repeat: (rep === "daily" || rep === "weekly" || rep === "keep" ? rep : "none") as "none" | "daily" | "weekly" | "keep", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
 };
 export async function claimAction(eventId: string, claim: boolean): Promise<Result> {
   try {
@@ -175,12 +175,14 @@ export async function deleteShiftAction(id: string): Promise<Result> {
     return { ok: true, message: "Shift removed." };
   } catch { return { ok: false, message: OFFLINE }; }
 }
-export async function clockAction(barn: string, dir: "in" | "out", note: string): Promise<Result> {
+/** `ask` comes back when this barn wants to know where the phone is, or why somebody away is clocking in. */
+export async function clockAction(barn: string, dir: "in" | "out", note: string, spot?: { lat: number; lng: number } | null, why?: string): Promise<Result & { ask?: "no_location" | "away"; feet?: number }> {
   try {
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
     if (dir === "in") {
-      const r = await clockIn(barn, note.trim().slice(0, 500) || null);
+      const r = await clockIn(barn, { note: note.trim().slice(0, 80) || null, lat: spot?.lat, lng: spot?.lng, why: why?.trim() || null });
       if (!r.ok) return { ok: false, message: r.error };
+      if (r.ask) return { ok: false, message: "", ask: r.ask, feet: r.feet };
       refresh();
       return { ok: true, message: "You're clocked in." };
     }

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { VisitForm, BillForm } from "@/components/vet/visit-form";
 import { InviteOwner } from "@/components/vet/invite-owner";
+import { NotAPatient } from "@/components/vet/not-a-patient";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { billedRecords } from "@/lib/data/invoices";
+import { getHorse } from "@/lib/data/care";
 import { getPatient, isClientOf, listVisits, myPractice } from "@/lib/data/vet";
 import { accessWords } from "@/lib/vet";
 import { money } from "@/lib/invoices";
@@ -24,7 +26,11 @@ export async function generateMetadata({ params }: { params: Promise<{ horseId: 
 export default async function PatientPage({ params }: { params: Promise<{ horseId: string }> }) {
   const { horseId } = await params;
   const p = await getPatient(horseId);
-  if (!p) notFound();
+  if (!p) {
+    const own = await getHorse(horseId); // an owner reads and adds vet records on the horse's own health page
+    if (own) redirect(`/care/${own.id}?tab=vet`);
+    return <NotAPatient />;
+  }
   const tz = await getTz();
   const today = todayIn(tz);
   const [visits, prac] = await Promise.all([listVisits(p.animalId), myPractice()]);

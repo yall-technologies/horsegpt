@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { callName } from "@/lib/data/care";
-import { addPlan, deletePlan as deleteTrainingPlan } from "@/lib/data/ride";
+import { addPlan, deletePlan as deleteTrainingPlan } from "@features/riding-training/server";
 import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
@@ -27,7 +27,7 @@ export const addTrainingPlanAction = define({
     if (isErr(h)) return { ok: false, error: h.error };
     const startsOn = a.starts_on ? dayOf(a.starts_on, ctx.today) : ctx.today;
     if (!startsOn) return { ok: false, error: `"${a.starts_on}" isn't a date I can read. Say it like 2027-01-05.` };
-    const r = await addPlan({ animalId: h?.id ?? null, title: a.title, goal: a.goal || null, startsOn, weeks: a.weeks,
+    const r = await addPlan({ source: "ai", animalId: h?.id ?? null, title: a.title, goal: a.goal || null, startsOn, weeks: a.weeks,
       items: a.items.map((i) => ({ day: i.day, exercise: i.exercise, minutes: i.minutes, ...(i.note ? { note: i.note } : {}) })) });
     if (!r.ok) return { ok: false, error: r.error };
     return { ok: true, summary: `Saved the training plan "${a.title}"${h ? ` for ${callName(h)}` : ""}, starting ${startsOn}`, result: { table: "training_plans", id: r.id }, link: `/ride/plans/${r.id}` };

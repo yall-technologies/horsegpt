@@ -115,7 +115,7 @@ test("open an event: show bill, schedule, sponsors, live arena status", async ()
   await expect(page.getByRole("heading", { name: `${w.tag} Spring Classic`, level: 1 })).toBeVisible();
   const bill = page.locator("#bill");
   await expect(bill.getByRole("heading", { name: "Open 4D" })).toBeVisible();
-  await expect(bill).toContainText("Entry $50 + $5 office · $1,000 added · 80% payback · pays 8 places · 4D");
+  await expect(bill).toContainText("Entry $50 (includes $5 office charge) · $1,000 added · 80% payback · pays 8 places · 4D");
   await expect(bill).toContainText("Exhibitions · Main arena");
   await expect(page.getByText("Cedar Feed Store")).toBeVisible();
   await expect(page.getByText(/Arena: Running late\. About 20 minutes behind/)).toBeVisible();
@@ -184,8 +184,8 @@ test("follow the show live: up now, results, order of go, follow a rider", async
   await live.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(page).toHaveURL(/follow=Lee/);
   await expect(page.locator("#live li.bg-gold-soft").first()).toContainText("Lee QuickRED ROCKETFollowing");
-  await page.getByRole("button", { name: "Follow this show" }).click();
-  await expect(page.getByRole("button", { name: "Following this show" })).toBeVisible();
+  await page.getByRole("button", { name: "Follow this show", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Following this show", exact: true })).toBeVisible();
   const [watch] = await sql<{ n: string }>("select count(*) n from horsegpt.watches where owner_id = $1 and target_kind = 'event'", [w.memberId]);
   expect(watch.n).toBe("1");
 });

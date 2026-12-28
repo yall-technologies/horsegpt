@@ -2,24 +2,25 @@
 import { PersonPicker } from "@/components/people/person-picker";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
-  chatSendAction, createGroupAction, inviteAction, inviteOwnersAction, shareRideAction, type FormState,
+  createGroupAction, inviteAction, inviteOwnersAction, shareRideAction, type FormState,
 } from "@/app/(app)/groups/actions";
 import { announceAction } from "@/app/(app)/barn-announcements/actions";
 import {
-  ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
+  ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_KINDS, GROUP_NAME_MAX,
   GROUP_POST_MAX, milesFromMeters, minutesText,
 } from "@/lib/groups-core";
-import { Button, Icon, buttonClass, cx } from "@core/ui";
+import { Button, Icon, buttonClass } from "@core/ui";
 import { postToGroup } from "@features/social-feed";
+import { AnnounceWhere } from "./announce-where";
 import { GroupFields } from "./group-fields";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
 // Text box + Send. Keeps the text when sending fails, so trying again is one tap. Ctrl/Cmd+Enter sends.
-export function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2, sticky }: {
+export function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2 }: {
   action: Action; hidden: Record<string, string>; label: string; placeholder: string; max: number; sendLabel: string;
-  rows?: number; sticky?: boolean;
+  rows?: number;
 }) {
   const [s, run, pending] = useActionState<FormState, FormData>(action, {});
   const box = useRef<HTMLTextAreaElement>(null);
@@ -29,7 +30,7 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
     if (s.done && box.current) box.current.value = "";
   }, [s]);
   return (
-    <form ref={form} action={run} className={cx("grid gap-2", sticky && "sticky bottom-0 -mx-4 border-t border-line bg-main px-4 pb-3 pt-3 md:mx-0 md:rounded-[16px] md:border md:px-3")}>
+    <form ref={form} action={run} className="grid gap-2">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label htmlFor={id} className="sr-only">{label}</label>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
@@ -50,11 +51,6 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
 export function PostForm({ groupId }: { groupId: string }) {
   return <TextSend action={postToGroup} hidden={{ group: groupId }} label="Write a post for the group"
     placeholder="Share news, a question or a ride" max={GROUP_POST_MAX} sendLabel="Post" rows={3} />;
-}
-
-export function ChatForm({ groupId, slug }: { groupId: string; slug: string }) {
-  return <TextSend action={chatSendAction} hidden={{ group: groupId, slug }} label="Write a message to the group"
-    placeholder="Message the group" max={GROUP_MESSAGE_MAX} sendLabel="Send" sticky />;
 }
 
 function Status({ s }: { s: FormState }) {
@@ -176,7 +172,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
   );
 }
 
-export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string }) {
+export function AnnounceForm({ barns, barn, sites = {} }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string; sites?: Record<string, { key: string; label: string }[]> }) {
   const [s, run, pending] = useActionState<FormState, FormData>(announceAction, {});
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
@@ -185,14 +181,7 @@ export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: 
   }, [s]);
   return (
     <form ref={form} action={run} className="grid gap-4">
-      {barns.length > 1 ? (
-        <div className="field">
-          <label htmlFor={`${id}-barn`}>Barn</label>
-          <select id={`${id}-barn`} name="barn" defaultValue={barn} className="input">
-            {barns.map((b) => <option key={b.barn_id} value={b.barn_id}>{b.name}</option>)}
-          </select>
-        </div>
-      ) : <input type="hidden" name="barn" value={barns[0]?.barn_id ?? ""} />}
+      <AnnounceWhere barns={barns} barn={barn} sites={sites} />
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">Who is it for?</legend>
         <div className="flex flex-wrap gap-2">

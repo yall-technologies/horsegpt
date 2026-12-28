@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatRun, splitDelta } from "../../src/features/runclock/domain/practice-clock.ts";
-import { weekMinutes } from "../../src/features/ridelog/domain/drill-log.ts";
 import { assertNoBetting, scorePick } from "../../src/features/posttime/domain/fan-picks.ts";
 import { trailMilesTenths } from "../../src/features/rideout/domain/trail-gps.ts";
 import { clientsForRole, unclaimedCount } from "../../src/features/prodesk/domain/client-desk.ts";
@@ -10,10 +9,6 @@ import { readFileSync } from "node:fs";
 test("RunClock formats a practice run and split", () => {
   assert.equal(formatRun(15420), "15.420");
   assert.equal(splitDelta(15420, 8120), 7300);
-});
-
-test("RideLog sums drill minutes", () => {
-  assert.equal(weekMinutes([{ horseUuid: "h", drillLabel: "circles", minutes: 15 }, { horseUuid: "h", drillLabel: "pattern", minutes: 25 }]), 40);
 });
 
 test("PostTime stays BET-1 zero betting", () => {

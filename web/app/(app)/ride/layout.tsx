@@ -1,10 +1,3 @@
-import { RideNav } from "@/components/ride/ride-nav";
+import { RideLayout } from "@features/riding-training/server";
 
-export default function RideLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <RideNav />
-      {children}
-    </>
-  );
-}
+export default RideLayout;

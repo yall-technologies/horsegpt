@@ -5,7 +5,6 @@ import { Badge, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { ListingForm } from "@/components/directory/listing-form";
 import { SERVICE_LABEL } from "@/components/directory/kinds";
-import { ListPage } from "@features/horsepages/server";
 
 export const metadata: Metadata = { title: "List my business" };
 
@@ -38,8 +37,8 @@ export default async function DirectoryListPage() {
           ))}
         </ul>
       )}
-      <p className="text-[14px] text-muted">Phone numbers and emails aren&rsquo;t shown in the directory. Members contact you by HorseGPT message.</p>
-      <ListPage />
+      <p className="text-[14px] text-muted">Your page shows members the phone, email and address you add to it. You choose what to keep off on your business page.</p>
+      <Link href="/pages" className="inline-flex min-h-12 items-center gap-1 font-semibold">Links and codes for all my pages<Icon name="chevronRight" size={18} /></Link>
     </div>
   );
 }

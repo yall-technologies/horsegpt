@@ -1,1 +1,1 @@
-export { ReminderRow, SetReminderForm, OwnReminderForm } from "@features/today-reminders";
+export { ReminderRow, SetReminderForm } from "@features/today-reminders";

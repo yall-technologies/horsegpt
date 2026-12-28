@@ -77,18 +77,20 @@ test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be 
     (await sql(kind === "event" ? `select 1 from horsegpt.watches where owner_id = $1 and target_kind = $2 and event_id = $3`
       : `select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
 
+  // The event page also offers to follow the show every year; that one is tried in events-day.spec.ts.
+  const follow = /^Follow (?!.*every year)/;
   for (const t of [
     { path: `/u/${owner.handle}`, kind: "member", id: owner.id },
     { path: `/p/${farm.slug}`, kind: "profile", id: farm.id },
     { path: `/e/${eventSlug}`, kind: "event", id: event.id },
   ]) {
     await page.goto(t.path);
-    await page.getByRole("button", { name: /^Follow / }).click();
+    await page.getByRole("button", { name: follow }).click();
     await expect(page.getByRole("button", { name: /^Following/ })).toBeVisible();
     await expect.poll(() => saved(t.kind, t.id)).toBe(1);
     await page.reload();
     await page.getByRole("button", { name: /^Following/ }).click();
-    await expect(page.getByRole("button", { name: /^Follow / })).toBeVisible();
+    await expect(page.getByRole("button", { name: follow })).toBeVisible();
     await expect.poll(() => saved(t.kind, t.id)).toBe(0);
   }
   await checkA11y(page, "event page follow");

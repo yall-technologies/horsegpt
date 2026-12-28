@@ -2,6 +2,7 @@ import Link from "next/link";
 import type React from "react";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
 import { pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
+import { ownersOnRecord } from "@/lib/people-owners";
 import { DisputeForm, type DisputeAt } from "./dispute-form";
 import { PartyMark } from "./party-mark";
 import { SectionLabel } from "./sub-page";
@@ -25,9 +26,11 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse, disput
   const owners = current.filter((l) => l.role === "owner").sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || (b.share_pct ?? 0) - (a.share_pct ?? 0));
   const others = current.filter((l) => l.role !== "owner");
   const past = lines.filter((l) => l.status === "ended");
+  // The member who added the horse owns it until an owner is listed; the shares page says so too.
+  const onRecord = isHorse ? ownersOnRecord({ rows: lines, state: load }, state.my_access).find((o) => o.id === "me") : undefined;
   const addHref = `${base}/new${q}`;
 
-  if (current.length === 0) {
+  if (current.length === 0 && !onRecord) {
     return (
       <div className="grid gap-4">
         {state.frozen && <FrozenBanner />}
@@ -66,7 +69,7 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse, disput
             </div>
           )}
           {owners.length === 0
-            ? <p className="text-muted">No owners listed yet.</p>
+            ? onRecord ? <p data-testid="on-record"><strong>{onRecord.name}</strong> <span className="num">{pct(onRecord.share ?? 0)}</span></p> : <p className="text-muted">No owners listed yet.</p>
             : <ul className="grid">{owners.map((l) => <Row key={l.id} line={l} href={canManage || l.is_me ? `${base}/${l.id}${q}` : null} showAccess={canManage} />)}</ul>}
         </Card>
       </section>
@@ -90,8 +93,8 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse, disput
       <div className="grid gap-3">
         {canAdd && !state.frozen && <ButtonLink href={addHref} variant="primary" icon="plus" className="w-full md:w-auto md:justify-self-start">Add someone</ButtonLink>}
         <ul className="flex flex-wrap gap-2" aria-label="More for owners">
-          {canManage && isHorse && !state.frozen && owners.length > 0 && <li><ButtonLink href={`${base}/shares${q}`} size="sm">Change owner shares</ButtonLink></li>}
-          {canManage && isHorse && !state.frozen && owners.length > 0 && <li><ButtonLink href={`${base}/sell${q}`} size="sm">Sell or hand over</ButtonLink></li>}
+          {canManage && isHorse && !state.frozen && (owners.length > 0 || onRecord) && <li><ButtonLink href={`${base}/shares${q}`} size="sm">Change owner shares</ButtonLink></li>}
+          {canManage && isHorse && !state.frozen && (owners.length > 0 || onRecord) && <li><ButtonLink href={`${base}/sell${q}`} size="sm">Sell or hand over</ButtonLink></li>}
           <li><ButtonLink href={`${base}/history${q}`} size="sm" icon="clock">History</ButtonLink></li>
         </ul>
         <p className="text-[14.5px] text-muted">Only owners can add or remove owners. Everyone listed said yes before showing here; Waiting means they haven&rsquo;t answered yet.</p>

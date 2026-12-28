@@ -1,0 +1,15 @@
+{
+  "/race-picks/[cardId]": {
+    "make": [
+      "insert into horsegpt.race_cards (track, race_date, race_no, distance, surface, race_type, created_by, starts_at) select 'Sample Meadows', (now() + interval '1 day')::date, 6, '6 f', 'dirt', 'Allowance', :member, now() + interval '1 day' on conflict do nothing",
+      "insert into horsegpt.race_entries (card_id, program_no, horse_name, jockey, trainer) select c.id, v.n, v.h, 'Sample Jockey', 'Sample Trainer' from horsegpt.race_cards c, (values ('1', 'Sample Dancer'), ('2', 'Sample Comet'), ('3', 'Sample Dust')) v (n, h) where c.track = 'Sample Meadows' and c.race_no = 6 and c.created_by = :member on conflict do nothing"
+    ],
+    "address": "select '/race-picks/' || id from horsegpt.race_cards where track = 'Sample Meadows' and race_no = 6 and created_by = :member order by race_date desc limit 1"
+  },
+  "/race-picks/leagues/[id]": {
+    "make": [
+      "with g as (insert into horsegpt.groups (owner_id, name, slug, visibility) values (:member, 'Sample Winter League', 'sample-winter-league', 'members') on conflict do nothing returning id) insert into horsegpt.race_leagues (group_id, created_by, kind, game, starts_on, ends_on) select id, :member, 'league', 'points', current_date, current_date + 27 from g"
+    ],
+    "address": "select '/race-picks/leagues/' || l.id from horsegpt.race_leagues l join horsegpt.groups g on g.id = l.group_id where g.slug = 'sample-winter-league'"
+  }
+}

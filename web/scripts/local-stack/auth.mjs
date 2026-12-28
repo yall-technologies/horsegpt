@@ -14,7 +14,7 @@ export const userJson = (u) => ({
 });
 export function session(u) {
   const now = Math.floor(Date.now() / 1000);
-  const access_token = signJwt({ sub: u.id, aud: "authenticated", role: "authenticated", email: u.email, iat: now, exp: now + 3600, session_id: randomUUID(), aal: "aal1" });
+  const access_token = signJwt({ sub: u.id, aud: "authenticated", role: "authenticated", email: u.email, phone: u.phone ?? "", iat: now, exp: now + 3600, session_id: randomUUID(), aal: "aal1" });
   const refresh_token = randomBytes(16).toString("hex");
   refreshTokens.set(refresh_token, u.id);
   return { access_token, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token, user: userJson(u) };

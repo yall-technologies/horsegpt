@@ -1,5 +1,5 @@
 import { type EventPage, type MyHorse } from "@/lib/data/events";
-import { dateRange, EXTRA_LABEL, money } from "@/lib/events-core";
+import { dateRange, EXTRA_LABEL, money, horseLabel } from "@/lib/events-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -7,15 +7,16 @@ import { EventForm } from "@/components/events/event-form";
 import { cancelStallAction, stallAction } from "../../actions";
 
 import { need } from "@core/data/need";
+import { StableNear, StallFriends } from "@features/events-entries/server";
 import { Section } from "./section";
-import { horseLabel } from "./enter";
 import { HorseOptions } from "@/components/horses/horse-options";
 
-export function StallSection({ page, horses, open }: { page: EventPage; horses: MyHorse[]; open: boolean }) {
+export function StallSection({ page, horses, open, people }: { page: EventPage; horses: MyHorse[]; open: boolean; people?: { user_id: string; name: string }[] }) {
   const e = page.event;
   const offers = page.extras.filter((x) => x.kind === "stall" || x.kind === "rv");
   return (
     <Section id="stalls" title="Stalls and RV" sub="Ask for a stall or RV spot. The office confirms it and assigns the number.">
+      <StallFriends event={e.id} />
       {offers.length === 0 ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">This event hasn&apos;t posted stalls or RV spots.</p> : (
         <>
           <ul className="grid gap-1">
@@ -38,6 +39,7 @@ export function StallSection({ page, horses, open }: { page: EventPage; horses: 
                       <Select id="st-horse" name="horse" defaultValue=""><option value="">Not set</option><HorseOptions horses={horses.map((h) => ({ id: h.id, name: horseLabel(h) }))} /></Select>
                     </Field>
                   )}
+                  <StableNear event={e.id} people={people} />
                   <Field label="Note (optional)" htmlFor="st-note"><TextInput id="st-note" name="note" maxLength={500} placeholder="For example: next to Smith barn" /></Field>
                 </div>
               </EventForm>

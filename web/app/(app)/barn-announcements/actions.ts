@@ -14,7 +14,9 @@ export async function announceAction(_: FormState, form: FormData): Promise<Form
   if (!isUuid(barn)) return { error: "Pick a barn." };
   if (!isBarnAudience(audience)) return { error: "Pick who it's for." };
   if (!title || !body) return { error: "Write a title and a message.", text: body };
-  const r = await call("barn_announce", { p_barn: barn, p_audience: audience, p_title: title, p_body: body }, "Not sent. Check your signal and try again.");
+  const site = String(form.get("site") ?? "");
+  const what = { p_barn: barn, p_audience: audience, p_title: title, p_body: body };
+  const r = await call(isUuid(site) ? "barn_announce_at" : "barn_announce", isUuid(site) ? { ...what, p_site: site } : what, "Not sent. Check your signal and try again.");
   if (!r.ok) return { error: r.error, text: body };
   revalidatePath("/barn-announcements");
   return { done: true, note: "Sent. Everyone it's for gets a notice." };

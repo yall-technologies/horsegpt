@@ -15,5 +15,3 @@ export const citer = (citations: Citation[]): CiteFn => (label, href) => {
   citations.push({ id, label, href });
   return id;
 };
-
-export const SOURCE_RULE = `\nSource numbers: real source numbers start at ${FIRST_SOURCE}. After a fact, copy the exact "source" number that came with that fact, like [${FIRST_SOURCE}]. Never count sources yourself: [1], [2] and [3] are not real sources and are removed. Cite only the source that says the fact, never the member's own horse or page for something else.`;

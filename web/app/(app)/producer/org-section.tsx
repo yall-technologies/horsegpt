@@ -4,11 +4,11 @@ import type { MyEvent, ProducerApp, SeasonRow } from "@/lib/data/producer";
 import { STATUS_WORDS, eventDates, money } from "@/lib/producer-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
-import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
+import { CopyEventRow, OfficeLinks, StartSteps } from "@features/producer-office/server";
 import { applyProducerAction } from "./office-actions";
 
 // Events I run: my producer approval, my events (owned or staffed) and this season's totals.
@@ -17,9 +17,12 @@ export function OrgSection({ app, org, season, year }: { app: { app: ProducerApp
     <>
       <ApprovalCard app={app.app} isProducer={app.isProducer} />
       <section aria-labelledby="run-h" className="grid gap-3">
-        <h2 id="run-h">Events you run</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="run-h" className="min-w-0 flex-1">Events you run</h2>
+          <OfficeLinks />
+        </div>
         {org.state === "error" ? <ErrorState title="Your events can't be read right now" body="Nothing is lost. Try again in a minute." />
-          : !org.rows.length ? <EmptyState icon="flag" title="No events yet" body="Create your event, add classes and prices, then publish it. Staff you add see it here too." action={{ label: "Create an event", href: "/producer/events/new" }} />
+          : !org.rows.length ? <StartSteps isProducer={app.isProducer} />
           : (
             <ul className="grid gap-2">
               {org.rows.map((e) => (
@@ -29,8 +32,9 @@ export function OrgSection({ app, org, season, year }: { app: { app: ProducerApp
                       <span className="block font-semibold text-ink long-text underline">{e.name}</span>
                       <span className="block text-[15px] text-muted">{[eventDates(e.starts_on, e.ends_on), [e.city, e.state].filter(Boolean).join(", "), e.role === "owner" ? null : `You're ${e.role.replace("_", " ")}`].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <Badge tone={e.status === "draft" ? "neutral" : e.status === "cancelled" ? "danger" : "ok"}>{STATUS_WORDS[e.status] ?? e.status}</Badge>
+                    <Badge tone={e.status === "draft" ? "neutral" : e.status === "cancelled" ? "danger" : "ok"} className="justify-self-start">{STATUS_WORDS[e.status] ?? e.status}</Badge>
                   </Link>
+                  <CopyEventRow e={e} />
                 </li>
               ))}
             </ul>

@@ -35,7 +35,7 @@ export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: 
         <p className="text-[15px]"><Link href="/admin/ai-accounts" className="font-semibold text-teal underline">Open AI accounts</Link> to add an account, fetch or type its models, and choose which models stand behind each preset members pick.</p>
         <p className="text-[15px] text-muted">Monthly AI cap: <strong className="text-ink">{usd(cap * 100)}</strong>
           {capUsd ? " (admin setting)" : " (AI_MONTHLY_CAP_USD, default 500)"}. Spent this month: <strong className="text-ink">{mtd == null ? "unknown" : usd(mtd * 100)}</strong>.
-          At the cap, new answers pause until the 1st. Ollama bills per token on its own plan, so cost counts only models with a known price (set more in AI_PRICES_JSON); tokens are always counted.
+          At the cap, new answers pause until the 1st. Ollama bills per token on its own plan, so cost counts only models with a known price (the AI price list in Settings); tokens are always counted.
           {seen.length > 0 && <> Models seen in answer test runs: {seen.join(", ")}.</>}</p>
       </Section>
       <Section id="usage" title="Usage and cost">

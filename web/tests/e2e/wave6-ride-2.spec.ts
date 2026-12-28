@@ -37,10 +37,11 @@ test("build a training plan, put it on the calendar, log today's exercise from i
   expect(Number(cal.n)).toBe(7);
 
   const todayItem = page.getByRole("list", { name: "This week's plan" }).getByRole("listitem").filter({ hasText: "Today" });
-  await todayItem.getByRole("button", { name: /^Log it/ }).click();
-  await expect(todayItem.getByText("Logged")).toBeVisible();
+  await todayItem.getByRole("button", { name: /^Done/ }).click();
+  await todayItem.getByRole("button", { name: "Save to my log" }).click();
+  await expect(todayItem.getByText("Done", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(todayItem.getByText("Logged")).toBeVisible();
+  await expect(todayItem.getByText("Done", { exact: true })).toBeVisible();
   await checkA11y(page, "plan");
   await shot(page, info, "plan");
   const [log] = await sql<{ what: string; kind: string; minutes: number }>(
