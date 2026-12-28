@@ -55,8 +55,8 @@ const NO_REACTIVO = /(^|\bresultado:\s*|\bnegativ[oa]\s*[(,/;]\s*)no(?:[ \t]+|-)
 /** Anywhere else "no" can mean "number", as in "Prueba No Reactivo", so it is no result and the paper gets looked at. */
 const TWO_WAYS = /\bno[\s-]+reactiv[oa]s?\b/;
 const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[a-z0-9]{0,2}tiv|positiv[eoa]|reactiv[eoa]/; // "reactive" warns inside a longer word too: "seroreactive"
-/** Non-reactive stuck to another word, as in "EIAnonreactive" or "noreactivo": it warns of nothing and is not plain either. */
-const STUCK_NON_REACTIVE = /(?:no[nt][\s-]*reactiv[eoa]|noreactiv[oa])s?/g;
+/** Non-reactive written as one piece and stuck to another word, as in "EIAnonreactive" or "noreactivo": it warns of nothing and is not plain either. With a space or a dash between, "reactive" warns: "Vernon - Reactive" is a name, then a positive. */
+const STUCK_NON_REACTIVE = /(?:nonreactiv[eoa]|noreactiv[oa])s?/g;
 const NEGATIVE = "(?:neg|negativ[eoa])", TEST_NAME = "(?:agid|elisa|eia|coggins)";
 const LEAD = `(?:patient|current|came|back|salio|dio|resulto|resultado|prueba|tests?|tested|results?|${TEST_NAME}|${NEGATIVE})`;
 /** The only ways to say negative, word for word: "AGID: neg", "Patient tested negative", "Negative for EIA antibodies". One word more, such as "preliminary", and it isn't plain. */
@@ -68,7 +68,7 @@ const WORDS_IN_BRACKETS = /\((?=[^()]*[a-z])[^()]*\)/g;
 const isPlainNegative = (said: string) => PLAIN_MARKS.test(said) && !/[()]/.test(said.replace(WORDS_IN_BRACKETS, "")) && PLAIN_NEGATIVE.test(said.replace(/[^a-z]+/g, " ").trim());
 /** The result a paper's words give, in English or Spanish. Negative only for the plain, final wordings above, so an odd wording is no result and the paper gets looked at. A slip such as "positve" or "posative" still counts as positive, and so does an unsure positive: the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
-  const said = flat(v).replace(NON_REACTIVE, "negative").replace(NO_REACTIVO, "$1negative"), t = said.replace(TURNED_ROUND, "").replace(STUCK_NON_REACTIVE, "");
+  const said = flat(v).replace(NON_REACTIVE, "negative").replace(NO_REACTIVO, "$1negative"), t = said.replace(TURNED_ROUND, "").replace(STUCK_NON_REACTIVE, "x");
   if (TWO_WAYS.test(said)) return "";
   if (t === "+") return "positive";
   if (SAYS_POSITIVE.test(t)) return /\bneg\b|negativ[eoa]/.test(t) ? "" : "positive";

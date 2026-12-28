@@ -109,6 +109,17 @@ test("result words: \"reactive\" inside a longer word still warns, and non-react
   assert.equal(cleanResult("EIAnonreactive, positive"), "positive");
 });
 
+// A second outside review, 28 December: a name ending in "non" or "not" before "reactive" took the warning away.
+const NAME_THEN_REACTIVE = ["Vernon - Reactive", "Lebanon - Reactive", "Minot - Reactive", "Lab: Vernon -- Reactive", "Cannon  Reactive", "Cannon\tReactive", "Dr. Shannon\n Reactive", "Vernon Reactive", "Shannon - Reactivo", "Vernon-Reactive", "Vernon: Reactive", "Minotreactive", "EIAnon-reactive", "EIAnon - reactive"];
+
+test("result words: a name before \"reactive\" never takes the warning away", () => {
+  for (const v of NAME_THEN_REACTIVE) {
+    assert.equal(cleanResult(v), "positive", v);
+    const form = formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v }));
+    assert.equal(gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result: checkCoggins(form, "2026-12-16").result }, "2026-12-16").state, "positive", v);
+  }
+});
+
 test("the review's wordings are never good at the gate, read by a scan or typed by hand", () => {
   const gate = (result) => gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result }, "2026-12-16");
   for (const v of [...ONE_REACTIVE, ...UNTICKED, ...JOINED, ...STUCK]) {
