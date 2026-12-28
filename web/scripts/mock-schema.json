@@ -6713,6 +6713,19 @@
    "note",
    "created_at"
   ],
+  "stall_cards": [
+   "id",
+   "user_id",
+   "animal_id",
+   "contact_ids",
+   "provider_id",
+   "notes",
+   "show_feeding",
+   "show_medications",
+   "qr",
+   "created_at",
+   "updated_at"
+  ],
   "stallion_details": [
    "animal_id",
    "fee_cents",
@@ -33335,6 +33348,14 @@
     "type": "text"
    }
   ],
+  "tools_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "topics_trending": [
    {
     "args": [],
@@ -33454,6 +33475,14 @@
      "last_on",
      "mine"
     ]
+   }
+  ],
+  "units_saved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "upload_create": [

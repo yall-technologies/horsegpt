@@ -5,7 +5,7 @@ import { cardRules, loadCards, loadTag } from "@features/my-horses/server";
 import { BackLink } from "@/components/entities/bits";
 import { todayIn } from "@/lib/care-dates";
 import { getHorse, getHorseAccess } from "@/lib/data/horses";
-import { listContacts } from "@/lib/data/tools";
+import { listContacts } from "@features/tools/server";
 import { getTz } from "@core/config/tz";
 import { siteUrl } from "@core/email/send";
 import { EmptyState, PageHeader } from "@core/ui";

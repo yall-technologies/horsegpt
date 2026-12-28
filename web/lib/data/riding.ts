@@ -1,18 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { cleanElements, type ArenaEl, type Layout, type LengthUnit } from "@/lib/arena";
 import type { GoalCounts, GoalLog, GoalPeriod } from "@/lib/goals";
 import { asUnits, US_UNITS, type Units } from "@/lib/units";
 import type { Limits } from "@/lib/workload";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 
-// Riding tools (group d): settings (units, barn location), goals and logs, arena layouts, lesson-horse limits and uses.
+// Riding tools (group d): settings (units, barn location), goals and logs, lesson-horse limits and uses.
 // Tables (horsegpt schema, migration 20261216300000_horsegpt_riding_tools.sql):
 //   member_settings: user_id, weight_unit, height_unit, distance_unit, temp_unit, barn_label, barn_lat, barn_lon
 //   goals: id, user_id, title, counts, target, period, source, animal_id, starts_on, ends_on, archived_at, created_at
 //   goal_logs: id, goal_id, user_id, on_date, amount, note, created_at
-//   arena_layouts: id, user_id, name, kind, unit, width, length, stride, elements jsonb, created_at, updated_at
 //   horse_limits: animal_id, user_id, max_rides_day, max_minutes_day, max_rides_week, max_minutes_week, note
 //   horse_uses: id, animal_id, user_id, used_on, kind, minutes, rider, note, created_at
 // Also reads training_logs (another thread's table) for goals that count rides, when it exists.
@@ -148,64 +146,6 @@ export async function deleteGoalLog(id: string): Promise<Saved> {
   if (!userId) return SIGN_IN;
   const { error } = await sb.from("goal_logs").delete().eq("id", id).eq("user_id", userId);
   if (error) return savedError(error, "deleteGoalLog");
-  return { ok: true, id };
-}
-
-// ---------------------------------------------------------------------------
-// Arena layouts
-// ---------------------------------------------------------------------------
-export type SavedLayout = Layout & { id: string; updatedAt: string };
-type LayoutRow = { id: string; name: string; kind: Layout["kind"]; unit: LengthUnit; width: number | string; length: number | string; stride: number | string; elements: unknown; updated_at: string };
-const toLayout = (r: LayoutRow): SavedLayout => {
-  const width = Number(r.width), length = Number(r.length);
-  return { id: r.id, name: r.name, kind: r.kind, unit: r.unit, width, length, stride: Number(r.stride), elements: cleanElements(r.elements, { width, length }), updatedAt: r.updated_at };
-};
-
-export async function listLayouts(): Promise<Loaded<SavedLayout>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<LayoutRow>(sb.from("arena_layouts").select("id,name,kind,unit,width,length,stride,elements,updated_at")
-    .eq("user_id", userId).order("updated_at", { ascending: false }).limit(200));
-  return { rows: r.rows.map(toLayout), state: r.state };
-}
-export async function getLayout(id: string): Promise<{ layout: SavedLayout | null; state: Loaded<unknown>["state"] }> {
-  if (!isUuid(id)) return { layout: null, state: "ok" };
-  const { sb, userId } = await db();
-  if (!userId) return { layout: null, state: "ok" };
-  const r = await loadRows<LayoutRow>(sb.from("arena_layouts").select("id,name,kind,unit,width,length,stride,elements,updated_at").eq("id", id).eq("user_id", userId).limit(1));
-  return { layout: r.rows[0] ? toLayout(r.rows[0]) : null, state: r.state };
-}
-const layoutCols = (l: Layout) => ({
-  name: l.name.trim().slice(0, 80) || "Untitled arena", kind: l.kind, unit: l.unit, width: l.width, length: l.length, stride: l.stride,
-  elements: cleanElements(l.elements, l).map((e: ArenaEl) => ({ id: e.id, type: e.type, x: e.x, y: e.y, rot: e.rot, ...(e.label ? { label: e.label } : {}) })),
-});
-export async function addLayout(l: Layout): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { data, error } = await sb.from("arena_layouts").insert({ user_id: userId, ...layoutCols(l) }).select("id").single();
-  if (error || !data) return savedError(error, "addLayout");
-  return { ok: true, id: (data as { id: string }).id };
-}
-export async function updateLayout(id: string, l: Layout): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { data, error } = await sb.from("arena_layouts").update(layoutCols(l)).eq("id", id).eq("user_id", userId).select("id");
-  if (error) return savedError(error, "updateLayout");
-  if (!data?.length) return { ok: false, error: "That layout is gone. It may have been deleted on another device." };
-  return { ok: true, id };
-}
-export async function renameLayout(id: string, name: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { error } = await sb.from("arena_layouts").update({ name: name.trim().slice(0, 80) }).eq("id", id).eq("user_id", userId);
-  if (error) return savedError(error, "renameLayout");
-  return { ok: true, id };
-}
-export async function deleteLayout(id: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { error } = await sb.from("arena_layouts").delete().eq("id", id).eq("user_id", userId);
-  if (error) return savedError(error, "deleteLayout");
   return { ok: true, id };
 }
 

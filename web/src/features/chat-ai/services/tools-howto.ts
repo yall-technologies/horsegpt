@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { PRACTICE_TESTS, testBySlug } from "@/lib/tools/dressage";
+import { PRACTICE_TESTS, testBySlug } from "@features/tools";
 import { EXERCISES, GROUP_LABEL } from "@/lib/ride-exercises";
 import { searchListings } from "@/lib/data/market";
 import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
