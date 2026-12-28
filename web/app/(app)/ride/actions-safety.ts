@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { addDays, safeTz, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { CHECKIN_COOKIE, myCheckin, safetyAlert, safetyDone, safetyPing, safetyStart } from "@/lib/data/ride";
 import { getTz } from "@core/config/tz";
 import { NO_SIGNAL, checkHorse, str, uuidOrNull, type FormResult } from "./actions-shared";
@@ -9,7 +9,9 @@ import { NO_SIGNAL, checkHorse, str, uuidOrNull, type FormResult } from "./actio
 // ---- safety check-in ----------------------------------------------------------------
 export async function safetyStartAction(_: FormResult, f: FormData): Promise<FormResult> {
   try {
-    const tz = await getTz();
+    // The zone the form was sent from. Only a page still open from before this change leaves it out.
+    const sent = str(f, "tz", 64);
+    const tz = sent && safeTz(sent) === sent ? sent : await getTz();
     const today = todayIn(tz);
     const watchers = [...new Set(f.getAll("watcher").map(String).filter((s) => uuidOrNull(s)))];
     if (watchers.length < 1) return { ok: false, message: "Pick at least 1 person to watch over your ride." };

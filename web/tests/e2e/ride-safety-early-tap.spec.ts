@@ -47,6 +47,26 @@ async function openSlowly(page: Page) {
   return arrive;
 }
 
+/** What the phone sends from this page. A help alert carries only a place, or two blanks. Answers can be held back, as on a weak signal. */
+async function sends(page: Page) {
+  const seen = { alerts: 0, others: 0 };
+  let answer = () => {};
+  const held = new Promise<void>((done) => { answer = done; });
+  await page.route((u) => u.pathname === "/ride/safety", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if (/^\[(null|-?[\d.]+),(null|-?[\d.]+)\]$/.test(route.request().postData() ?? "")) seen.alerts++; else seen.others++;
+    await held;
+    await route.continue();
+  });
+  return { seen, answer };
+}
+
+/** The page is open and its code is running. */
+async function openReady(page: Page) {
+  await page.goto("/ride/safety");
+  await page.waitForFunction(() => [...document.querySelectorAll("main form button")].some((b) => Object.keys(b).some((k) => k.startsWith("__reactProps"))));
+}
+
 /** Problems React reports when the page the server wrote and the page the phone builds differ. */
 function rebuilds(page: Page) {
   const seen: string[] = [];
@@ -110,4 +130,109 @@ test("a check-in that didn't start keeps the picks for the next tap", async ({ p
   await page.getByRole("button", { name: "Start check-in" }).click();
   await expect(page.getByText("Check-in is on.")).toBeVisible();
   expect(await checkinOf(rider)).toEqual({ status: "active", watchers: 1, hours: 1 });
+});
+
+test("I need help shows at once and sends one alert while I'm back safe is waiting", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  const { seen, answer } = await sends(page);
+  await openReady(page);
+  await page.getByRole("button", { name: "I'm back safe" }).click();
+  await expect(page.getByRole("button", { name: "Finishing…" })).toBeDisabled();
+  const help = (await page.getByRole("button", { name: "I need help" }).boundingBox())!;
+  for (let i = 0; i < 4; i++) await page.mouse.click(help.x + help.width / 2, help.y + help.height / 2);
+  // Still waiting for "I'm back safe": the rider already sees that the call for help is on its way.
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled({ timeout: 2000 });
+  expect(seen.others).toBe(1);
+  answer();
+  // "I'm back safe" went first and ended the check-in, so the alert is refused. That is said, on a page that has moved on.
+  await expect(page.getByRole("heading", { name: "Start a check-in" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Not sent." })).toContainText("call 911");
+  expect(seen.alerts).toBe(1);
+  expect((await checkinOf(rider)).status).toBe("done");
+});
+
+test("I'm back safe shows at once while I need help is waiting, and both are sent once", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  const { seen, answer } = await sends(page);
+  await openReady(page);
+  await page.getByRole("button", { name: "I need help" }).click();
+  await expect.poll(() => seen.alerts).toBe(1);
+  const safe = (await page.getByRole("button", { name: "I'm back safe" }).boundingBox())!;
+  for (let i = 0; i < 3; i++) await page.mouse.click(safe.x + safe.width / 2, safe.y + safe.height / 2);
+  await expect(page.getByRole("button", { name: "Finishing…" })).toBeDisabled({ timeout: 2000 });
+  answer();
+  await expect(page.getByRole("heading", { name: "Start a check-in" })).toBeVisible();
+  expect(seen).toEqual({ alerts: 1, others: 1 });
+  expect((await checkinOf(rider)).status).toBe("done");
+});
+
+test("two taps on I need help as the page opens send one alert", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  const { seen, answer } = await sends(page);
+  const arrive = await openSlowly(page);
+  await page.getByRole("button", { name: "I need help" }).click();
+  await page.getByRole("button", { name: "I need help" }).click();
+  arrive();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled({ timeout: 15_000 });
+  await expect.poll(() => seen.alerts, { timeout: 15_000 }).toBe(1);
+  answer();
+  await expect(page.getByRole("status").filter({ hasText: "Help alert sent to your watchers" })).toBeVisible();
+  expect(seen.alerts).toBe(1);
+  expect((await checkinOf(rider)).status).toBe("alert");
+});
+
+test("a call for help that fails says so, and the next tap sends it", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  await openReady(page);
+  await page.route((u) => u.pathname === "/ride/safety", (route) => route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback());
+  await page.getByRole("button", { name: "I need help" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Not sent. No signal: the alert didn't go out." })).toBeVisible({ timeout: 15_000 });
+  expect((await checkinOf(rider)).status).toBe("active");
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "I need help" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Help alert sent to your watchers" })).toBeVisible({ timeout: 15_000 });
+  expect((await checkinOf(rider)).status).toBe("alert");
+});
+
+test("a call for help goes out even if the phone never answers about the location", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = () => {}; });
+  await openReady(page);
+  await page.getByRole("button", { name: "I need help" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Help alert sent to your watchers" })).toBeVisible({ timeout: 20_000 });
+  expect((await checkinOf(rider)).status).toBe("alert");
+});
+
+test("two taps on Start check-in as the page opens start one check-in", async ({ page }) => {
+  const { rider } = await riderAndWatcher(page);
+  const arrive = await openSlowly(page);
+  await page.getByRole("checkbox", { name: /Wren W/ }).check();
+  await page.getByRole("button", { name: "Start check-in" }).click();
+  await page.getByRole("button", { name: "Start check-in" }).click();
+  arrive();
+  await expect(page.getByText("Check-in is on.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await sql(`select status from horsegpt_lockbox.safety_checkins where user_id = $1`, [rider])).toEqual([{ status: "active" }]);
+});
+
+test("a typed time is the phone's own time, even if its zone was never saved", async ({ page }) => {
+  const { rider } = await riderAndWatcher(page);
+  await page.context().clearCookies({ name: "tz" });
+  await openReady(page);
+  await page.getByText("At a time").click();
+  // Three hours from now on the rider's clock, so the day it falls on never matters.
+  const typed = new Date(Date.now() + 3 * 3600_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: ZONE });
+  await page.getByLabel("Back by").fill(typed);
+  await page.getByRole("checkbox", { name: /Wren W/ }).check();
+  await page.getByRole("button", { name: "Start check-in" }).click();
+  await expect(page.getByText("Check-in is on.")).toBeVisible();
+  expect((await page.context().cookies()).filter((c) => c.name === "tz")).toEqual([]);
+  const [row] = await sql<{ own: string }>(
+    `select to_char(expected_back_at at time zone $2, 'HH24:MI') as own from horsegpt_lockbox.safety_checkins where user_id = $1`, [rider, ZONE]);
+  expect(row!.own).toBe(typed);
 });
