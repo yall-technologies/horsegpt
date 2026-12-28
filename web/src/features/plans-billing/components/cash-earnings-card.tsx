@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ButtonLink, Card, Icon } from "@core/ui";
 import { money } from "../domain/cash-money";
 import type { CashOpen } from "../domain/cash-types";
@@ -46,6 +47,7 @@ export function CashEarningsCard({ cash, row, stage, payoutId }: { cash: CashOpe
           <p className="text-[14.5px] text-muted">Payouts aren&rsquo;t open yet, so there&rsquo;s nothing you need to do now. What you earn is kept for you.</p>
         </div>
       ) : null}
+      {earned && <p><Link href="/invite/earnings" className="inline-flex min-h-12 items-center font-semibold">See every invite sale</Link></p>}
     </Card>
   );
 }

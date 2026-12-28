@@ -41,4 +41,6 @@ export const MARKET_SETTINGS = {
   market_bill_words: { table: S, kind: "text", owner: "marketplace", maxLength: 4000 },
   market_trial_words: { table: S, kind: "text", owner: "marketplace", maxLength: 4000 },
   market_fee_kinds: { table: S, kind: "text", owner: "marketplace", maxLength: 1000 },
+  ad_photo_match: { table: S, kind: "text", owner: "marketplace", maxLength: 4 },
+  ad_photo_match_bits: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 64 },
 } as const satisfies Record<string, PolicySpec>;

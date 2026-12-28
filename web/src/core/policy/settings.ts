@@ -4,6 +4,7 @@ import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MARKET_SETTINGS } from "./settings-market";
 import { MESSAGES_SETTINGS } from "./settings-messages";
 import { MONEY_SETTINGS } from "./settings-money";
+import { ACCOUNTS_SETTINGS } from "./settings-accounts";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
@@ -18,6 +19,7 @@ export const SETTINGS = {
   ...MARKET_SETTINGS,
   ...MESSAGES_SETTINGS,
   ...MONEY_SETTINGS,
+  ...ACCOUNTS_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,
@@ -102,18 +104,6 @@ export const SETTINGS = {
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   payout_face_id: { table: S, kind: "text", owner: "accounts-signin", maxLength: 13 },
   payout_face_id_minutes: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 60 },
-  cash_request_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
-  cash_requests_a_day: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 500 },
-  cash_split_people: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 100 },
-  cash_request_days: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 365 },
-  cash_remind_hours: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 720 },
-  cash_note_letters: { table: S, kind: "integer", owner: "plans-billing", min: 20, max: 280 },
-  cash_send_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
-  cash_send_day_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
-  cash_send_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },
-  cash_notice: { table: S, kind: "text", owner: "plans-billing", maxLength: 400 },
-  ad_photo_match: { table: S, kind: "text", owner: "marketplace", maxLength: 4 },
-  ad_photo_match_bits: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 64 },
   hauler_check_days: { table: S, kind: "integer", owner: "travel-hauling", min: 0, max: 90 },
   hauler_company_list: { table: S, kind: "text", owner: "travel-hauling", maxLength: 9 },
   hauler_permission_list: { table: S, kind: "text", owner: "travel-hauling", maxLength: 9 },
