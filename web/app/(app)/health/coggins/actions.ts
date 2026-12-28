@@ -7,10 +7,10 @@ import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { checkCoggins, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "@features/uploads-documents";
+import { checkCoggins, COGGINS_SAYS, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "@features/uploads-documents";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
 import { hasWords } from "@features/uploads-documents/server";
-import { pdfWords } from "@features/uploads-documents/server";
+import { pdfWords, TICKED_NOTE } from "@features/uploads-documents/server";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
@@ -46,10 +46,12 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   // PDFs go to the AI as their printed text: our vision models take photos but refuse PDF files.
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   let content: Parameters<typeof readStructured>[0]["messages"][number]["content"];
+  let ticked = false;
   if (isPdf) {
-    const { text } = await pdfWords(bytes, { maxPages: 4, maxChars: 20_000, enough: 120 });
-    if (!hasWords(text)) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
-    content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }];
+    const { text, incomplete, ticked: boxes } = await pdfWords(bytes, { maxChars: 20_000, enough: 120 });
+    if (!hasWords(text)) return { ok: true, form: blank, read: false, message: incomplete ? COGGINS_SAYS.partRead : COGGINS_SAYS.picture };
+    ticked = boxes === true;
+    content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${ticked ? `${TICKED_NOTE}\n\n` : ""}${text}` }];
   } else {
     content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
   }
@@ -61,7 +63,8 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
       messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
     });
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
-    const form = formFromReading(output);
+    const form = formFromReading(output, ticked);
+    if (ticked) return { ok: true, form, read: false, message: COGGINS_SAYS.ticked(form) };
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
   } catch (e) {
     console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));
@@ -90,6 +93,6 @@ export async function saveCogginsAction(_: SaveResult, f: FormData): Promise<Sav
   const { sb } = await db();
   await sb.from("care_records").update({ expires_on: c.expiresOn }).eq("id", saved.id);
   for (const p of ["/health/shots", "/health/coggins", "/reminders", "/calendar", "/today", `/horses/${animalId}`]) revalidatePath(p);
-  const warn = c.result === "positive" ? " It reads POSITIVE: call your vet now; a positive horse can't travel or show." : "";
+  const warn = c.result === "positive" ? " It reads POSITIVE: call your vet now; a positive horse can't travel or show." : c.result ? "" : COGGINS_SAYS.savedOpen;
   return { ok: true, message: `Saved: ${callName(h)}'s Coggins, tested ${c.testDate}, good until ${c.expiresOn}. A reminder is on the calendar.${warn}` };
 }

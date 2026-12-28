@@ -3,6 +3,7 @@ import type { ModelMessage } from "@core/ai/sdk-types";
 import { readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { FlyerReadSchema, type FlyerRead } from "../domain/flyer";
+import { TICKED_NOTE } from "../domain/pdf-words-shared";
 import { pdfWords } from "./pdf-words";
 import { IMAGE_TYPES } from "../domain/uploads-ai-shared";
 import { FILE } from "../config/limits";
@@ -15,9 +16,9 @@ export async function readFlyer(file: { name: string; type: string }, bytes: Uin
   const isPdf = file.type === "application/pdf" || ext === "pdf";
   let content: Extract<ModelMessage, { role: "user" }>["content"];
   if (isPdf) {
-    const { text, pages } = await pdfWords(bytes);
+    const { text, pages, ticked } = await pdfWords(bytes);
     content = text.replace(/\s+/g, "").length > FILE.flyerTextMinChars
-      ? [intro, { type: "text", text: `Text of the PDF (${pages || "?"} pages):\n${text.slice(0, FILE.pdfTextMaxChars)}` }]
+      ? [intro, { type: "text", text: `Text of the PDF (${pages || "?"} pages):\n${ticked ? `${TICKED_NOTE}\n` : ""}${text.slice(0, FILE.pdfTextMaxChars)}` }]
       : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
   } else {
     content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];

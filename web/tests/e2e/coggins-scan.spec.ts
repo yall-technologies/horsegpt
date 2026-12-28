@@ -12,11 +12,18 @@ const PNG = Buffer.from(
 // A PDF with no words (what a scanned paper looks like to the server).
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 // A real one-page PDF with printed words, like a lab or GlobalVetLink Coggins (offsets computed so pdf.js opens it).
-function textPdf(lines: string[]) {
+// `ticked`: with a live form box on it that is ticked.
+function textPdf(lines: string[], ticked = false) {
   const stream = `BT /F1 14 Tf 60 740 Td ${lines.map((l) => `(${l}) Tj 0 -22 Td`).join(" ")} ET`;
   const objs = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
-    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>" + (ticked ? "/Annots[6 0 R]" : "") + ">>",
     `<</Length ${stream.length}>>stream\n${stream}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+  if (ticked) {
+    objs[0] = "<</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[6 0 R]>>>>";
+    const mark = "0 0 10 10 re f";
+    objs.push("<</Type/Annot/Subtype/Widget/FT/Btn/T(result)/F 4/Rect[40 600 50 610]/V/Yes/AS/Yes/AP<</N<</Yes 7 0 R>>>>>>",
+      `<</Type/XObject/Subtype/Form/BBox[0 0 10 10]/Length ${mark.length}>>stream\n${mark}\nendstream`);
+  }
   let out = "%PDF-1.4\n"; const at: number[] = [];
   objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj${o}endobj\n`; });
   const x = out.length;
@@ -25,6 +32,9 @@ function textPdf(lines: string[]) {
 }
 const TEXT_PDF = textPdf(["TEST - NOT A REAL COGGINS", "Equine Infectious Anemia (EIA) Test Report", "Horse: TEST HORSE",
   "Date of collection: 11/02/2026", "Result: NEGATIVE", "Accession no.: TEST-123456"]);
+// A form that prints both results beside its boxes: its words can't say which box is ticked.
+const TICKED_PDF = textPdf(["TEST - NOT A REAL COGGINS", "Equine Infectious Anemia (EIA) Test Report", "Horse: TEST HORSE",
+  "Date of collection: 11/02/2026", "Accession no.: TEST-123456", "Result:  Negative   Positive"], true);
 
 async function memberWithHorse(page: Page, tag: string, name: string) {
   const email = await signUpMember(page, tag);
@@ -94,6 +104,23 @@ test.describe("Coggins scan", () => {
     const files = await sql<{ n: number; mime: string }>(
       `select count(*)::int as n, max(mime_type) as mime from horsegpt.uploads where animal_id = $1 and kind_hint = 'coggins'`, [horseId]);
     expect(files[0]).toEqual({ n: 1, mime: "application/pdf" });
+  });
+
+  test("PDF form with a ticked box: the rest is filled in, the result is left to the member and never guessed", async ({ page }) => {
+    const { horseId } = await memberWithHorse(page, "cogginsticked", "TEST Coggins Ticked");
+    await page.goto(`/health/coggins?horse=${horseId}`);
+    await pickCoggins(page, { name: "coggins-form.pdf", mimeType: "application/pdf", buffer: TICKED_PDF });
+    await expect(page.getByRole("status").filter({ hasText: "pick the Result yourself" })).toBeVisible({ timeout: 30_000 });
+    const form = page.getByRole("form", { name: "Check the Coggins and save" });
+    await expect(form.getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
+    await expect(form.getByLabel("Accession or form number")).toHaveValue("TEST-123456");
+    // The stand-in AI answered "Negative": that must not reach the form.
+    await expect(form.getByLabel("Result")).toHaveValue("");
+    await checkA11y(page, "coggins ticked form");
+    await form.getByRole("button", { name: "Save Coggins" }).click();
+    await expect(form.getByRole("status")).toContainText("no result yet", { timeout: 20_000 });
+    const rows = await sql<{ result: string | null }>(`select details->>'result' as result from horsegpt.care_records where animal_id = $1`, [horseId]);
+    expect(rows).toEqual([{ result: null }]);
   });
 
   test("PDF with no words (scanned): kept in the horse's files, the member types the dates", async ({ page }) => {

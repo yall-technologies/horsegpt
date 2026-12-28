@@ -26,6 +26,7 @@ export { recordFilesFor } from "./services/record-files-for";
 export { signedLinks } from "./services/signed-links";
 export { hasWords } from "./services/has-words";
 export { pdfWords } from "./services/pdf-words";
+export { TICKED_NOTE } from "./domain/pdf-words-shared";
 export { newUploadId } from "./services/new-upload-id";
 export { heicAsJpeg } from "./services/heic-as-jpeg";
 export { readFlyer } from "./services/read-flyer";
