@@ -1,6 +1,7 @@
 // The social feed's second part: links, clocks, looks, countdowns, moments and what a post sends beyond words.  node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { safeLearnPath } from "../../src/features/plans-billing/domain/learn-pay.ts";
 import { clock, fromClock } from "../../src/features/social-feed/domain/attachment.ts";
 import { countdown } from "../../src/features/social-feed/domain/countdown.ts";
@@ -91,4 +92,10 @@ test("every new refusal has its own words", () => {
   const codes = ["HG_NO_PLAN", "HG_MEMBERS_FIRST", "HG_NO_NAMELESS", "HG_NO_REMIX", "HG_LIVE_AGE", "HG_LIVE_FOLLOWERS", "HG_GUEST_AGE", "HG_ONE_NOTE", "HG_BOOSTS_USED", "HG_BOOSTED", "HG_BAD_LINK"];
   assert.equal(new Set(codes.map((c) => problemText(c))).size, codes.length);
   assert.ok(!codes.some((c) => /didn't go through/.test(problemText(c))));
+});
+
+test("every choice in a list sends its own value, not its words, which change in Spanish", () => {
+  const dir = new URL("../../src/features/social-feed/components/", import.meta.url);
+  const bare = readdirSync(dir).filter((f) => (readFileSync(new URL(f, dir), "utf8").match(/<option\b[^>]*>/g) ?? []).some((o) => !o.includes("value=")));
+  assert.deepEqual(bare, []);
 });
