@@ -1,0 +1,85 @@
+import { cleanDate, cleanResult, type CogginsResult } from "../../domain/coggins-scan";
+import type { Field, Seen } from "./instructions";
+
+// Test copy only, never merged. Pure: checks the words the AI copied against the words a plain text reader (no AI) finds on the same paper.
+export type Line = { text: string; box?: { x0: number; y0: number; x1: number; y1: number } };
+/** One pass of the plain text reader over the whole paper. */
+export type Printed = Line[];
+
+const MONTHS: Record<string, number> = { jan: 1, ene: 1, feb: 2, mar: 3, apr: 4, abr: 4, may: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, oct: 10, nov: 11, dec: 12, dic: 12 };
+const NAME = "([a-z]{3,10})\\.?";
+const NUM = /\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})\b|\b\d{4}-\d{2}-\d{2}\b/.source;
+const NAMED = `\\b${NAME} \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}\\b|\\b\\d{1,2}(?: de)? ${NAME}(?: de)?,? \\d{4}\\b`;
+const ANY_DATE = new RegExp(`${NUM}|${NAMED}`, "gi");
+const iso = (y: number, m: number, d: number) => cleanDate(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+
+/** A printed date as YYYY-MM-DD. The code does this, never the AI. Null when it can't be sure. */
+export function dateOf(v: string): string | null {
+  const t = v.trim().toLowerCase();
+  const n = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/.exec(t);
+  if (n) return Number(n[1]) > 12 ? iso(n[3]!.length === 2 ? 2000 + Number(n[3]) : Number(n[3]), Number(n[2]), Number(n[1])) : cleanDate(t);
+  const a = new RegExp(`^${NAME} (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})$`).exec(t), b = new RegExp(`^(\\d{1,2})(?: de)? ${NAME}(?: de)?,? (\\d{4})$`).exec(t);
+  if (a) { const m = MONTHS[a[1]!.slice(0, 3)]; return m ? iso(Number(a[3]), m, Number(a[2])) : null; }
+  if (b) { const m = MONTHS[b[2]!.slice(0, 3)]; return m ? iso(Number(b[3]), m, Number(b[1])) : null; }
+  return cleanDate(t);
+}
+
+type DateKind = "test" | "end" | "other" | "unknown";
+const flat = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export function labelKind(label: string): DateKind {
+  const t = flat(label);
+  if (/expir|valid|good (until|thru|through)|vence|vigen/.test(t)) return "end";
+  if (/report|receiv|issue|print|birth|foal|\bdob\b|previous|prior|\blast\b|informe|recib|recep|emisi|nacim|anterior|complet|finish/.test(t)) return "other";
+  if (/drawn|draw\b|collect|\bbled\b|blood|sampl|muestra|toma|extrac/.test(t)) return "test";
+  return "unknown";
+}
+
+/** Every date on a pass, with what the words to its left (or just above) call it. */
+export function printedDates(page: Printed): { day: string; kind: DateKind }[] {
+  return page.flatMap((line, i) => [...line.text.matchAll(ANY_DATE)].flatMap((m, nth, all) => {
+    const day = dateOf(m[0]);
+    if (!day) return [];
+    const from = nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0;
+    let kind = labelKind(line.text.slice(from, m.index));
+    if (kind === "unknown" && !/[a-z]{3}/i.test(line.text.slice(from, m.index))) kind = labelKind(page[i - 1]?.text ?? "");
+    return [{ day, kind }];
+  }));
+}
+
+const RESULT_LABEL = /\b(?:test |lab(?:oratory)? )?(?:results?|resultados?|interpretation|interpretacion|findings?|outcome)\b(?: of test| de la prueba)?\s*[:|]?\s*/i;
+/** The words in the result box on a pass; null when no result box is found. */
+export function printedResult(page: Printed): string | null {
+  for (const line of page) {
+    const t = line.text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), m = RESULT_LABEL.exec(t);
+    if (m && m.index < 12) return t.slice(m.index + m[0].length).trim();
+  }
+  return null;
+}
+const letters = (v: string) => flat(v).replace(/[^a-z0-9+]/g, "");
+const NAMES_IT = /coggins|\beia\b|infectious an(a)?emia|anemia infecciosa/i;
+
+export type Proven = { kind?: boolean; testDate?: string; end?: string | null; result?: { words: string; means: CogginsResult } };
+
+/** What one AI reading proves. `blanks`: how many readings so far said the result box is empty; `noes`: how many said it isn't a Coggins. */
+export function proves(seen: Seen, passes: Printed[], missing: Field[], blanks: number, noes: number): Proven {
+  const out: Proven = {}, most = (yes: number, no: number) => yes > 0 && yes > no;
+  if (missing.includes("kind") && seen.is_coggins !== undefined) {
+    const named = passes.some((p) => p.some((l) => NAMES_IT.test(l.text)));
+    if (seen.is_coggins ? named : !named || noes >= 2) out.kind = seen.is_coggins;
+  }
+  if (missing.includes("dates") && seen.dates) {
+    const said = (k: DateKind) => [...new Set(seen.dates!.filter((d) => labelKind(d.label) === k).map((d) => dateOf(d.words)))];
+    const tests = said("test"), ends = said("end"), day = tests[0], end = ends[0] ?? null;
+    const page = passes.map(printedDates), on = (k: DateKind) => page.map((p) => [...new Set(p.filter((d) => d.kind === k).map((d) => d.day))]);
+    const drawn = on("test").filter((d) => d.length), until = on("end");
+    if (tests.length === 1 && day && most(drawn.filter((d) => d.length === 1 && d[0] === day).length, drawn.filter((d) => d.length !== 1 || d[0] !== day).length)
+      && ends.length <= 1 && until.every((d) => !d.length || (d.length === 1 && d[0] === end)) && (!end || until.some((d) => d[0] === end))) { out.testDate = day; out.end = end; }
+  }
+  if (missing.includes("result") && seen.result_words !== undefined) {
+    const boxes = passes.map(printedResult).filter((b): b is string => b !== null), said = letters(seen.result_words), means = cleanResult(seen.result_words);
+    const same = boxes.filter((b) => letters(b) === said && cleanResult(b) === means);
+    const saysPositive = passes.some((p) => p.some((l) => cleanResult(l.text) === "positive"));
+    if (most(same.length, boxes.length - same.length) && (said || blanks >= 2) && !(means === "negative" && saysPositive)) out.result = { words: seen.result_words, means };
+  }
+  return out;
+}

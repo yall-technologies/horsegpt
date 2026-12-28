@@ -1,0 +1,52 @@
+import "server-only";
+import { readStructured } from "@core/ai";
+import { cogginsExpiry } from "../../../../../lib/vaccines";
+import { gateCoggins } from "../../domain/coggins-scan";
+import { dateOf, labelKind, proves, printedDates, type Line, type Printed, type Proven } from "./check";
+import { againTask, formFor, FullForm, fullTask, type Field, type Seen } from "./instructions";
+import { cutOut, pdfPasses, photoPasses, pictures } from "./printed-text";
+
+// Test copy only, never merged. Reads one paper again and again, by itself, until every field is proven or the looks run out.
+// Nobody is asked to type. A paper that isn't proven never counts as good.
+const MOST_LOOKS = 5;
+type Content = Parameters<typeof readStructured>[0]["messages"][number]["content"];
+type Look = { how: string; asked: Field[]; ms: number; error: string | null; seen: Seen | null };
+
+const where = (missing: Field[], pass: Printed): Line[] => pass.filter((l) => (missing.includes("dates") && (printedDates([l]).length || labelKind(l.text) === "test")) || (missing.includes("result") && /result|interpret|finding/i.test(l.text)));
+
+export async function readUntilProven(bytes: Uint8Array, isPdf: boolean, onDay: string) {
+  const t0 = Date.now(), pics = isPdf ? null : await pictures(bytes), pdf = isPdf ? await pdfPasses(bytes) : null;
+  const passes = pdf ? pdf.passes : await photoPasses(pics!), textMs = Date.now() - t0;
+  const proven: Proven = {}, looks: Look[] = [];
+  let blanks = 0, noes = 0;
+  const missing = (): Field[] => proven.kind === false ? [] : [...(proven.kind === undefined ? ["kind" as const] : []), ...(proven.testDate === undefined ? ["dates" as const] : []), ...(proven.result === undefined ? ["result" as const] : [])];
+  const photo = (data: Buffer): Content => [{ type: "text", text: "Copy from this paper." }, { type: "file", data, mediaType: "image/jpeg" }] as Content;
+  while (missing().length && looks.length < MOST_LOOKS) {
+    const at = looks.length, asked = missing(), whole = at === 0;
+    let how = "whole paper", content: Content;
+    if (pdf) content = [{ type: "text", text: `Copy from this paper. This is the printed text of the PDF:\n\n${pdf.text}` }] as Content;
+    else {
+      const cut = at === 2 || at === 4 ? await cutOut(pics!.big, where(asked, passes[2] ?? [])) : null;
+      how = cut ? "that part, larger" : at % 2 ? "whole paper, larger" : "whole paper";
+      content = photo(cut ?? (at % 2 ? pics!.big : pics!.plain));
+    }
+    const t = Date.now();
+    try {
+      const { output } = await readStructured({ system: whole ? fullTask() : againTask(asked), schema: whole ? FullForm : formFor(asked), messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]] });
+      const seen = output as Seen;
+      if (seen.result_words === "") blanks++;
+      if (seen.is_coggins === false) noes++;
+      Object.assign(proven, proves(seen, passes, asked, blanks, noes));
+      looks.push({ how, asked, ms: Date.now() - t, error: null, seen });
+    } catch (e) { looks.push({ how, asked, ms: Date.now() - t, error: (e as Error).message, seen: null }); }
+  }
+  const done = missing().length === 0, end = proven.end ?? (proven.testDate ? cogginsExpiry(proven.testDate) : null);
+  const good = done && proven.kind === true && gateCoggins({ testedOn: proven.testDate ?? null, expiresOn: end, result: proven.result?.means || null }, onDay).good;
+  return { done, missing: missing(), proven: { ...proven, end }, good, looks, textMs, printed: passes.map((p) => p.map((l) => l.text)) };
+}
+
+/** The first look taken at its word, without any check: shows what the instructions gain by themselves. */
+export function atItsWord(seen: Seen | null) {
+  const day = (k: "test" | "end") => { const d = (seen?.dates ?? []).filter((x) => labelKind(x.label) === k).map((x) => dateOf(x.words)); return d[0] ?? null; };
+  return { isCoggins: seen?.is_coggins ?? null, testDate: day("test"), end: day("end"), words: seen?.result_words ?? null };
+}
