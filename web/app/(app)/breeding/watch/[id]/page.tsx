@@ -8,6 +8,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
+import { phoneAlertsOn } from "@features/app-shell/server";
 import { WatchRaise, WatchRefresh } from "@features/breeding-stallions";
 import {
   loadDevice, loadPastAlarms, loadWatches, WatchAlarm, WatchDevice, WatchDue, WatchPast, WatchTeam, WatchVet,
@@ -37,7 +38,7 @@ export default async function MareWatchPage({ params }: { params: Promise<{ id: 
   }
 
   const runs = watch.level === 2;
-  const [rules, past, device, site] = await Promise.all([breedingRules(), loadPastAlarms(watch.breeding_id), runs ? loadDevice(watch.breeding_id) : null, siteUrl()]);
+  const [rules, past, device, site, phones] = await Promise.all([breedingRules(), loadPastAlarms(watch.breeding_id), runs ? loadDevice(watch.breeding_id) : null, siteUrl(), phoneAlertsOn().catch(() => false)]);
   const now = new Date();
   const heardAt = device?.heard_at ?? null;
   const heardDay = heardAt ? ymdIn(heardAt, tz) : null;
@@ -56,7 +57,9 @@ export default async function MareWatchPage({ params }: { params: Promise<{ id: 
             {!watch.foaled_on && <WatchRaise breedingId={watch.breeding_id} />}
           </>
         )}
-      <p className="rounded-[12px] border border-line bg-side px-3 py-3">Alarms show inside HorseGPT. Phone alerts and texts are off, so keep this page open.</p>
+      <p className="rounded-[12px] border border-line bg-side px-3 py-3">{phones
+        ? "Alarms show inside HorseGPT, and on phones with phone alerts turned on in HorseGPT. Texts are off, so keep this page open."
+        : "Alarms show inside HorseGPT. Phone alerts and texts are off, so keep this page open."}</p>
       <WatchDue watch={watch} rules={rules} today={today} />
       <WatchVet />
       <WatchTeam watch={watch} find={findWatchPeople} />

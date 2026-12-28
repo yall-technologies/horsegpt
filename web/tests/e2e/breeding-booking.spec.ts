@@ -59,6 +59,15 @@ test("a booking from asked to foal: season, request, answer, contract, semen, fo
   await stud.page.goto("/breeding/bookings");
   await look(stud.page, "bookings");
   await press(stud.page, "Accept", "Accepted");
+  // With contracts off in Admin he isn't offered a form that would be refused, only the paper note.
+  await sql("update horsegpt.system_settings set value = 'false'::jsonb where key = 'breeding_contracts_on'");
+  try {
+    await stud.page.goto(`/breeding/${id}/contract`);
+    await expect(stud.page.getByText("Sending a contract to sign in the app is switched off right now.")).toBeVisible();
+    await expect(stud.page.getByRole("button", { name: "Sign and send" })).toHaveCount(0);
+    await expect(stud.page.getByText("Signed on paper already")).toBeVisible();
+    await look(stud.page, "contract-switched-off");
+  } finally { await sql("update horsegpt.system_settings set value = 'true'::jsonb where key = 'breeding_contracts_on'"); }
   await stud.page.goto(`/breeding/${id}/contract`);
   await look(stud.page, "contract-send");
   await stud.page.locator("#send-name").fill("Sample Stallion Owner");
@@ -103,6 +112,7 @@ test("a booking from asked to foal: season, request, answer, contract, semen, fo
   await follow(her.id, helper.id);
   await sql("select set_config('request.jwt.claims', $1, false), horsegpt.foal_watch_add($2, $3)", [JSON.stringify({ sub: her.id, role: "authenticated" }), id, helper.id]);
   await her.page.goto(`/breeding/watch/${id}`);
+  await expect(her.page.getByText("Phone alerts and texts are off, so keep this page open.")).toBeVisible();
   await look(her.page, "watch");
   await helper.page.goto(`/breeding/watch/${id}`);
   await press(helper.page, "She's foaling: tell everyone", "Tell everyone on her watch now?");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Section } from "@/components/breeding/bits";
 import { Field, TextArea } from "@/components/care/fields";
+import { appSettings } from "@/lib/breeding/settings";
 import type { Breeding } from "@/lib/data/breeding-types";
 import { contractOnPaper } from "../actions/contract-on-paper";
 import { sendContract } from "../actions/send-contract";
@@ -13,16 +14,19 @@ import { contractWords } from "../services/contract-words";
 import { SignFields } from "./papers-sign-fields";
 import { ContractTerms } from "./papers-terms";
 
-/** The stallion's side sends a contract, or notes one signed on paper. */
+/** The stallion's side sends a contract, or notes one signed on paper. With contracts off in Admin, only the paper note is offered. */
 export async function ContractSend({ id, b }: { id: string; b: Breeding | null }) {
+  const on = (await appSettings()).on("breeding_contracts_on");
   const ready = b?.booking_state === "accepted" && b.status !== "cancelled";
   const stallion = b?.stallion_animal_id;
-  const [words, seasons, numbers] = ready && stallion ? await Promise.all([contractWords(stallion), loadSeasons(stallion), regNumbers([id])]) : ["", null, null];
+  const [words, seasons, numbers] = on && ready && stallion ? await Promise.all([contractWords(stallion), loadSeasons(stallion), regNumbers([id])]) : ["", null, null];
   const season = seasons?.rows.find((s) => s.season_year === b?.season_year);
   return (
     <>
       <Section id="send-h" title="Send the contract">
-        {!b ? (
+        {!on ? (
+          <p>Sending a contract to sign in the app is switched off right now. If you both signed on paper, you can note it below.</p>
+        ) : !b ? (
           <p>This booking&apos;s details can&apos;t be opened from your account, so a contract can&apos;t be sent from here.</p>
         ) : !ready ? (
           <p>A contract can be sent once the booking is accepted. <Link href="/breeding/bookings">See bookings</Link>.</p>
