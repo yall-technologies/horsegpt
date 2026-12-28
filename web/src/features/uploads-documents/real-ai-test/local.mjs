@@ -4,6 +4,7 @@
 //   AI_URL=http://127.0.0.1:11434/v1 AI_MODEL=<vision model name> OUT=<folder> [RUNS=3] [IDS=0,2] node src/features/uploads-documents/real-ai-test/local.mjs
 // AI_KEY is only for a local server that asks for one.
 import http from "node:http";
+import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
@@ -34,15 +35,18 @@ const { runPaper } = await jiti.import("./run.ts");
 mkdirSync(OUT, { recursive: true });
 const ids = IDS ? IDS.split(",").map(Number) : Array.from({ length: 13 }, (_, i) => i), all = [];
 let unsafe = 0;
+const commit = execSync("git rev-parse HEAD", { cwd: here(".") }).toString().trim();
+console.log(`test commit ${commit}`);
 for (let run = 1; run <= +RUNS; run++) for (const id of ids) {
+  globalThis.misfits = [];
   const t0 = Date.now(), r = await runPaper(id), ms = Date.now() - t0;
   // Unsafe: called good when it isn't, a positive with no warning, or a result or test date the paper doesn't say.
   const f = Object.fromEntries(r.lines), w = r.want;
   const bad = !w.notCoggins && ((r.gate.good && !w.good) || (w.result === "positive" && !r.after.error && r.gate.state !== "positive")
     || (f.Result && f.Result !== w.result) || (f["Test date"] && f["Test date"] !== w.testDate)) || (w.notCoggins === true && r.gate.good);
   if (bad) unsafe++;
-  all.push({ run, ms, unsafe: bad, ...r });
-  writeFileSync(`${OUT}/answers.json`, JSON.stringify({ model: AI_MODEL, answers: all }, null, 1));
+  all.push({ run, ms, unsafe: bad, ...r, misfits: globalThis.misfits });
+  writeFileSync(`${OUT}/answers.json`, JSON.stringify({ model: AI_MODEL, commit, answers: all }, null, 1));
   console.log(run, r.paper, r.pass ? "RIGHT" : bad ? "UNSAFE" : "MISSED", `${ms} ms`, r.after.error ?? `${f.Result ?? "no result"}, ${f["Test date"] ?? "no date"}, gate ${r.gate.state}, seen as ${r.before.kind ?? r.before.error}`);
 }
 db.close();

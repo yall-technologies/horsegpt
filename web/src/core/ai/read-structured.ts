@@ -25,6 +25,8 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
       let checked = opts.schema.safeParse(raw);
       if (!checked.success && opts.repair && raw) checked = opts.schema.safeParse(opts.repair(raw));
       if (checked.success) return { output: checked.data as z.infer<T>, model: slot.label };
+      // Test copy only: keeps a reply that did not fit, so the cause can be seen. The papers are made up.
+      ((globalThis as { misfits?: string[] }).misfits ??= []).push(result.text.slice(0, 20_000));
       down = false;
       errors.push(`${slot.label}: reply did not match the schema${raw ? ` (${checked.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")})` : " (not JSON)"}`);
     } catch (e) {
