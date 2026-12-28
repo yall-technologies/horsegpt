@@ -113,4 +113,9 @@ export const SWITCHES = {
   directory_workbooks: { table: F, kind: B, owner: "directory-services", whenOff: "Clients and workbooks are hidden" },
   directory_deals: { table: F, kind: B, owner: "directory-services", whenOff: "Deals are hidden" },
   directory_sponsored: { table: F, kind: B, owner: "directory-services", whenOff: "No sponsored businesses show" },
+  stock_team: { table: F, kind: B, owner: "cattle-stock", whenOff: "Stock shows only to its owner, not the barn team" },
+  stock_to_market: { table: F, kind: B, owner: "cattle-stock", whenOff: "No button that turns stock into an ad" },
+  stock_jobs: { table: F, kind: B, owner: "cattle-stock", whenOff: "No new stock jobs; saved ones can still be read" },
+  stock_offline: { table: F, kind: B, owner: "cattle-stock", whenOff: "A log made with no signal is not kept to send later" },
+  stock_sheet_reader: { table: F, kind: B, owner: "cattle-stock", whenOff: "No photo box on the import page; a file or pasted list still works" },
 } as const satisfies Record<string, PolicySpec>;

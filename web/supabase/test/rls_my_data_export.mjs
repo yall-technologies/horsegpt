@@ -1,8 +1,9 @@
-// My data: the download holds what the four apps keep about a member (20261225130400), and nothing of another member's.
+// My data: the download holds what the four apps (20261225130400), Horse Health and Messages (20261226190000) and Cattle and Stock (20261226230900) keep about a member, and nothing of another member's.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_my_data_export.mjs
 import { readdirSync, readFileSync } from "node:fs";
 import { as, asOwner, check, db, finish } from "./harness/rls-harness.mjs";
 import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
+import { hand, herd, ranch, ref, signIn } from "./harness/stock-helpers.mjs";
 
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
@@ -11,16 +12,16 @@ const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "heal
 const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
 // Not in the directory's own list yet: page views, paid sponsors, reports on a review, and which businesses a quote request went to.
 const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"]];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226230000", "20261226239999"]];
 
-await check("every table the four apps, Horse Health, Messages and Directory added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages, Directory and Cattle added is in the download", async () => {
   await asOwner();
   // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.stock_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
-  assert(tables.length > 80, `only ${tables.length} tables looked at`);
+  assert(tables.length > 95, `only ${tables.length} tables looked at`);
   const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });
@@ -80,6 +81,43 @@ await check("after a sale the new owner's download has the horse, not what the l
   await db.query(`select horsegpt.horse_tag_tell($1, 'Seen on the road', null, null, 'other-visitor')`, [token]);
   const now = await mine(buyer);
   assert(now.horse_tags[0].note === "Call me first" && now.horse_tag_notes.length === 1 && now.horse_tag_notes[0].body === "Seen on the road", "the new owner's own tag or note is missing");
+});
+
+await check("an owner's download has their stock, herds, jobs and brands, whoever wrote it down, and no other member's has them", async () => {
+  const r = await ranch(); const at = await hand(r.at, { edit: true, money: true });
+  await signIn(at); await db.query(`select horsegpt.stock_care_add($1, null, jsonb_build_object('kind', 'Vaccine', 'given_on', current_date::text), $2)`, [[r.a], ref()]);
+  await signIn(r.owner); const h = await herd({ barn_id: r.at }, [r.a]); await db.query(`select horsegpt.stock_herd_move($1, 'Creek', current_date)`, [h]);
+  await db.query(`select horsegpt.stock_sold($1, current_date, 50000, null, $2)`, [[r.b], ref()]);
+  const job = (await one(`select horsegpt.stock_job_save(null, jsonb_build_object('name', 'Sample haul', 'starts_on', current_date::text, 'bill', '{"flat_cents":"9900"}'::jsonb)) id`)).id;
+  await db.query(`select horsegpt.stock_job_put($1, $2, null, true)`, [job, [r.a]]);
+  await db.query(`select horsegpt.brand_save(null, '{"brand_label":"Sample Bar"}')`); await db.query(`select horsegpt.brand_inspection_save(null, '{"inspected_on":"2026-12-01"}', $1, '{}')`, [[r.a]]);
+  const x = await mine(r.owner);
+  assert(x.stock.length === 3 && x.stock_care.length === 1 && x.herd_moves.length === 1 && x.brands.length === 1, "something of the owner's is missing");
+  assert(x.stock_herds[0].animals[0] === r.a && x.stock_jobs[0].bill.flat_cents === 9900 && x.stock_jobs[0].animals[0].stock_id === r.a && x.brand_inspections[0].animals[0].stock_id === r.a, "a list inside a list is missing");
+  assert(x.stock_costs[0].cents === 50000, "the sale is missing");
+  const theirs = await mine(at);
+  for (const k of ["stock", "stock_care", "stock_costs", "stock_herds", "stock_jobs", "herd_moves", "brands", "brand_inspections"]) assert(theirs[k].length === 0, `a hand's download has the owner's ${k}`);
+});
+
+await check("a hand's download has what they wrote on somebody else's stock at a shared barn, and nothing the owner wrote", async () => {
+  const r = await ranch(); const at = await hand(r.at, { edit: true, money: true }); const other = await hand(r.at, { edit: true });
+  const care = (notes) => db.query(`select horsegpt.stock_care_add($1, null, jsonb_build_object('kind', 'Vaccine', 'given_on', current_date::text, 'notes', $3::text), $2)`, [[r.a], ref(), notes]);
+  await signIn(r.owner); await care("Owner's own words"); const h = await herd({ barn_id: r.at }, [r.a]);
+  await db.query(`select horsegpt.stock_weight_add($1, current_date - 1, $2)`, [JSON.stringify([{ id: r.a, lb: 611 }]), ref()]);
+  await signIn(at); await care("The hand's own words"); await db.query(`select horsegpt.stock_herd_move($1, 'Creek', current_date)`, [h]);
+  await db.query(`select horsegpt.stock_weight_add($1, current_date, $2)`, [JSON.stringify([{ id: r.a, lb: 640 }]), ref()]);
+  const x = await mine(at); const w = x.stock_written_for_others;
+  assert(w.stock_care.length === 1 && w.stock_care[0].notes === "The hand's own words" && w.stock_care[0].stock_id === r.a, "the hand's own care line is missing, or the owner's is there");
+  assert(w.stock_weights.length === 1 && w.stock_weights[0].weight_lb === 640 && w.herd_moves.length === 1 && w.herd_moves[0].to_place === "Creek", "the hand's weight or move is missing");
+  const words = JSON.stringify(x);
+  for (const bad of [r.owner, "611", "Owner's own words"]) assert(!words.includes(bad), `the hand's download has the owner's ${bad}`);
+  const o = await mine(r.owner);
+  assert(o.stock_care.length === 2 && o.stock_weights.length === 2 && o.herd_moves.length === 1, "the owner is missing a line somebody wrote");
+  assert(!JSON.stringify(o.stock_care).includes(at) && o.stock_care.every((c) => c.written_by), "the owner sees an id where a name belongs");
+  for (const k of Object.keys(o.stock_written_for_others)) assert(o.stock_written_for_others[k].length === 0, `the owner's own ${k} is counted twice`);
+  const n = await mine(other); assert(Object.values(n.stock_written_for_others).every((l) => l.length === 0) && n.stock.length === 0, "another hand's download has a line they didn't write");
+  await asOwner(); await db.query(`update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2`, [r.at, at]);
+  assert((await mine(at)).stock_written_for_others.stock_care.length === 1, "a hand who left lost what they wrote");
 });
 
 await finish();

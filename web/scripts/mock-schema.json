@@ -1296,6 +1296,30 @@
    "calendar_event_id",
    "created_at"
   ],
+  "brand_inspection_animals": [
+   "id",
+   "inspection_id",
+   "stock_id",
+   "animal_id",
+   "created_at"
+  ],
+  "brand_inspections": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "brand_id",
+   "inspected_on",
+   "reason",
+   "inspector",
+   "certificate",
+   "state",
+   "going_to",
+   "good_until",
+   "head",
+   "notes",
+   "logged_by",
+   "created_at"
+  ],
   "brandbook_marks": [
    "id",
    "owner_id",
@@ -1303,7 +1327,19 @@
    "brand_label",
    "inspected_on",
    "status",
-   "created_at"
+   "created_at",
+   "barn_id",
+   "reads_as",
+   "sits_on",
+   "species",
+   "state",
+   "reg_number",
+   "registered_to",
+   "renews_on",
+   "drawing",
+   "notes",
+   "calendar_event_id",
+   "updated_at"
   ],
   "breedings": [
    "id",
@@ -2943,6 +2979,18 @@
    "version",
    "active",
    "updated_at"
+  ],
+  "herd_moves": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "herd_id",
+   "from_place",
+   "to_place",
+   "head",
+   "moved_on",
+   "moved_by",
+   "created_at"
   ],
   "herdbook_animals": [
    "id",
@@ -6321,6 +6369,16 @@
    "feature_id",
    "message_ref"
   ],
+  "stock_ads": [
+   "id",
+   "listing_id",
+   "stock_id",
+   "owner_id",
+   "was_status",
+   "was_label",
+   "was_on",
+   "created_at"
+  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -6338,7 +6396,93 @@
    "for_sale",
    "created_at",
    "updated_at",
-   "kind_other"
+   "kind_other",
+   "barn_id",
+   "name",
+   "official_id",
+   "breed",
+   "use_other",
+   "sex_other",
+   "status_label",
+   "status_note",
+   "sire_id",
+   "dam_id",
+   "sire_name",
+   "dam_name",
+   "brand_id",
+   "bought_on",
+   "bought_from",
+   "import_ref"
+  ],
+  "stock_breeding": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "step",
+   "on_date",
+   "sire_id",
+   "sire_name",
+   "carrying",
+   "due_on",
+   "ease",
+   "calf_id",
+   "notes",
+   "logged_by",
+   "created_at"
+  ],
+  "stock_care": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "kind",
+   "product",
+   "dose",
+   "lot_number",
+   "given_by",
+   "given_on",
+   "next_due_on",
+   "hold_until",
+   "notes",
+   "closed_at",
+   "settled_at",
+   "calendar_event_id",
+   "logged_by",
+   "batch_id",
+   "created_at"
+  ],
+  "stock_care_lists": [
+   "id",
+   "owner_id",
+   "name",
+   "steps",
+   "created_at"
+  ],
+  "stock_checks": [
+   "id",
+   "owner_id",
+   "herd_id",
+   "checked_on",
+   "seen",
+   "missing",
+   "problems",
+   "notes",
+   "checked_by",
+   "created_at"
+  ],
+  "stock_costs": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "expense_id",
+   "listing_id",
+   "money_in",
+   "kind",
+   "cents",
+   "on_date",
+   "notes",
+   "logged_by",
+   "batch_id",
+   "created_at"
   ],
   "stock_health_notes": [
    "id",
@@ -6346,7 +6490,69 @@
    "owner_id",
    "noted_on",
    "note",
-   "created_at"
+   "created_at",
+   "logged_by",
+   "batch_id"
+  ],
+  "stock_herd_animals": [
+   "id",
+   "herd_id",
+   "stock_id",
+   "added_at"
+  ],
+  "stock_herds": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "name",
+   "used_for",
+   "place",
+   "head_only",
+   "target_weight_lb",
+   "notes",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "stock_job_animals": [
+   "id",
+   "job_id",
+   "stock_id",
+   "loaded_at",
+   "back_at",
+   "added_at"
+  ],
+  "stock_job_bills": [
+   "id",
+   "job_id",
+   "per_head_cents",
+   "per_run_cents",
+   "flat_cents",
+   "paid_on",
+   "updated_at"
+  ],
+  "stock_jobs": [
+   "id",
+   "owner_id",
+   "barn_id",
+   "event_id",
+   "name",
+   "place",
+   "starts_on",
+   "ends_on",
+   "used_for",
+   "head_wanted",
+   "contact",
+   "notes",
+   "status",
+   "calendar_event_id",
+   "created_at",
+   "updated_at"
+  ],
+  "stock_sheet_reads": [
+   "id",
+   "owner_id",
+   "read_at"
   ],
   "stock_use_log": [
    "id",
@@ -6356,6 +6562,32 @@
    "runs",
    "what",
    "notes",
+   "created_at",
+   "herd_id",
+   "event_id",
+   "event_name",
+   "logged_by",
+   "batch_id",
+   "job_id"
+  ],
+  "stock_weights": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "weighed_on",
+   "weight_lb",
+   "body_score",
+   "was_lb",
+   "logged_by",
+   "batch_id",
+   "created_at"
+  ],
+  "stock_words": [
+   "id",
+   "owner_id",
+   "list",
+   "word",
+   "acts_as",
    "created_at"
   ],
   "studio_channel_posts": [
@@ -12268,6 +12500,70 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "brand_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "brand_inspection_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "brand_inspection_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_stock",
+     "p_horses"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_stock",
+     "p_horses"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "brand_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "brand_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "breeding_board": [
@@ -28648,6 +28944,644 @@
     "required": [
      "p_id",
      "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_ad_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_ad_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_ad_make": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_animals_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_breeding_add": [
+   {
+    "args": [
+     "p_stock",
+     "p"
+    ],
+    "required": [
+     "p_stock",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_can": [
+   {
+    "args": [
+     "p_stock",
+     "p_need"
+    ],
+    "required": [
+     "p_stock",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_care_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_care_due": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [
+     "p_days"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stock_id",
+     "tag",
+     "kind",
+     "product",
+     "next_due_on"
+    ]
+   }
+  ],
+  "stock_care_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_care_label": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_list_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_list_save": [
+   {
+    "args": [
+     "p_name",
+     "p_steps"
+    ],
+    "required": [
+     "p_name",
+     "p_steps"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_care_rehome": [
+   {
+    "args": [
+     "p_stock"
+    ],
+    "required": [
+     "p_stock"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_care_settle": [
+   {
+    "args": [
+     "p_stock",
+     "p_events"
+    ],
+    "required": [
+     "p_stock",
+     "p_events"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_check_add": [
+   {
+    "args": [
+     "p_herd",
+     "p_seen",
+     "p_problems",
+     "p_on",
+     "p_notes",
+     "p_ref"
+    ],
+    "required": [
+     "p_herd",
+     "p_seen",
+     "p_problems",
+     "p_on",
+     "p_notes",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_cost_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_delete": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_due_date": [
+   {
+    "args": [
+     "p_kind",
+     "p_on"
+    ],
+    "required": [
+     "p_kind",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "stock_herd_move": [
+   {
+    "args": [
+     "p_herd",
+     "p_place",
+     "p_on"
+    ],
+    "required": [
+     "p_herd",
+     "p_place",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_herd_put": [
+   {
+    "args": [
+     "p_herd",
+     "p_ids",
+     "p_in"
+    ],
+    "required": [
+     "p_herd",
+     "p_ids",
+     "p_in"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_herd_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_import": [
+   {
+    "args": [
+     "p_rows",
+     "p_barn",
+     "p_herd",
+     "p_ref"
+    ],
+    "required": [
+     "p_rows",
+     "p_barn",
+     "p_herd",
+     "p_ref"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "added",
+     "skipped"
+    ]
+   }
+  ],
+  "stock_job_can": [
+   {
+    "args": [
+     "p_job",
+     "p_need"
+    ],
+    "required": [
+     "p_job",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_job_put": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p_herd",
+     "p_in"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p_herd",
+     "p_in"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_job_remove": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_job_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_job_tick": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p_what",
+     "p_on"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p_what",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_job_use": [
+   {
+    "args": [
+     "p_job",
+     "p_ids",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_job",
+     "p_ids",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_line_remove": [
+   {
+    "args": [
+     "p_table",
+     "p_id"
+    ],
+    "required": [
+     "p_table",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "stock_note_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_on",
+     "p_note",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_on",
+     "p_note",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_picked": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p_need"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "stock_right": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_need"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_need"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stock_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_sheet_read_take": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_sold": [
+   {
+    "args": [
+     "p_ids",
+     "p_on",
+     "p_cents",
+     "p_to",
+     "p_ref",
+     "p_label",
+     "p_note",
+     "p_anyway"
+    ],
+    "required": [
+     "p_ids",
+     "p_on",
+     "p_cents",
+     "p_to",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_status_set": [
+   {
+    "args": [
+     "p_ids",
+     "p_status",
+     "p_label",
+     "p_on",
+     "p_note",
+     "p_anyway"
+    ],
+    "required": [
+     "p_ids",
+     "p_status",
+     "p_label",
+     "p_on",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_undo": [
+   {
+    "args": [
+     "p_ref"
+    ],
+    "required": [
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_unsold": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stock_use_add": [
+   {
+    "args": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "required": [
+     "p_ids",
+     "p_herd",
+     "p",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_weight_add": [
+   {
+    "args": [
+     "p_rows",
+     "p_on",
+     "p_ref"
+    ],
+    "required": [
+     "p_rows",
+     "p_on",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "stock_weight_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "stock_word_add": [
+   {
+    "args": [
+     "p_list",
+     "p_word",
+     "p_acts_as"
+    ],
+    "required": [
+     "p_list",
+     "p_word",
+     "p_acts_as"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stock_word_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
     ],
     "returns": "void",
     "type": "void"

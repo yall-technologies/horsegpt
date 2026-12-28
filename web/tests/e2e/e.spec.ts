@@ -61,8 +61,8 @@ test("cattle and stock: add a steer, log runs with a rest warning, health note, 
   await checkA11y(page, "stock-empty");
   await page.getByRole("link", { name: "Add an animal" }).first().click();
   await page.getByLabel("Tag or ear tag").fill("A12");
-  await page.getByLabel("Used for").selectOption("team_roping");
-  await page.getByLabel("Sex").selectOption("steer");
+  await page.getByLabel("Used for").selectOption("Team roping");
+  await page.getByLabel("Sex").selectOption("Steer");
   await page.getByLabel("Color", { exact: true }).fill("Brindle");
   await page.getByRole("button", { name: "Add animal" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tag A12" })).toBeVisible();
@@ -80,11 +80,12 @@ test("cattle and stock: add a steer, log runs with a rest warning, health note, 
   await page.getByLabel("Color", { exact: true }).fill("Red brindle");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved A12.")).toBeVisible();
-  await page.getByLabel("Status", { exact: true }).selectOption("sold");
+  await page.getByLabel("Status", { exact: true }).selectOption("Sold");
   await page.getByRole("button", { name: "Save status" }).click();
   await expect(page.getByText("Status saved.")).toBeVisible();
   await checkA11y(page, "stock-details");
   await page.getByRole("button", { name: "Delete this animal" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page.getByText("Deleted.")).toBeVisible();
 });
 
