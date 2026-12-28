@@ -36,13 +36,14 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     content = [intro, { type: "file", data, mediaType: type }];
   } else if (file.kind === "pdf") {
     // Whole report, not just the first pages: Equi-Stat reports run to many pages.
-    const { text, pages: n } = await pdfWords(bytes, { maxPages: 300, maxChars: 1_500_000 });
+    const { text, pages: n, incomplete } = await pdfWords(bytes, { maxPages: 300, maxChars: 1_500_000 });
     pages = n || null;
     // A long report is read in pieces side by side (one model answer can't hold hundreds of rows), then joined.
     const chunks = textChunks(text);
     if (chunks.length > 1) return readInPieces(file, chunks, n, t0);
     // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
-    if (!text.trim() && bytes.length < FILE.emptyPdfMaxBytes) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
+    // Text that couldn't be read for sure is not a blank page: the file itself goes to the model then.
+    if (!incomplete && !text.trim() && bytes.length < FILE.emptyPdfMaxBytes) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
     if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
     content = text.replace(/\s+/g, "").length > FILE.pdfTextMinChars && pdfTextOnly
       ? pdfTextOnly

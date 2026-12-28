@@ -1,5 +1,6 @@
 import "server-only";
 import { inflateSync } from "node:zlib";
+import { wholeLines } from "./whole-lines";
 
 /** A text move this far left in the PDF means a space between words. */
 const WORD_GAP = 200;
@@ -7,70 +8,151 @@ const WORD_GAP = 200;
 // Text out of a PDF without extra packages: inflates each content stream and reads the text-showing
 // operators (Tj, TJ, ', "). Good for printed reports such as Equistat; scanned PDFs have no text layer,
 // so a short result means "send the PDF itself to the model" instead.
-export function pdfText(bytes: Uint8Array, maxChars = 60_000): { text: string; pages: number } {
+//
+// It never hands over part of a line as if it were the line. `trust` says how far the text can be relied on:
+// "whole"  every piece of text in the streams was read;
+// "check"  something here needs a full PDF reader (hex text, special fonts, encryption, other packing);
+// "broken" the file's text is damaged, so no reader can be sure it has all of it. The text is empty then.
+export type PdfText = { text: string; pages: number; trust: "whole" | "check" | "broken" };
+
+class Damaged extends Error {}
+
+export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
   const buf = Buffer.from(bytes);
   const raw = buf.toString("latin1");
   const pages = (raw.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  if (/\/Encrypt\b/.test(raw)) return { text: "", pages, trust: "check" };
+  let check = /\/Differences\b|\/Type0\b|\/Identity-[HV]\b/.test(raw); // fonts whose bytes aren't plain letters
+  const objects = [...raw.matchAll(/\d\s+obj\b/g)].map((o) => o.index);
   const out: string[] = [];
-  const re = /<<([^]*?)>>\s*stream\r?\n/g;
+  const re = />>\s*stream(?:\r\n|\n|\r)/g;
   let m: RegExpExecArray | null;
   let total = 0;
-  while ((m = re.exec(raw)) && total < maxChars) {
-    const start = m.index + m[0].length;
-    const end = raw.indexOf("endstream", start);
-    if (end < 0) break;
-    const dict = m[1] ?? "";
-    if (/\/Subtype\s*\/Image|\/FontFile|\/XRef|\/ObjStm/.test(dict)) { re.lastIndex = end; continue; }
-    let data = buf.subarray(start, end);
-    if (/\/FlateDecode/.test(dict)) {
-      try { data = inflateSync(data); } catch { re.lastIndex = end; continue; }
-    } else if (/\/Filter/.test(dict)) { re.lastIndex = end; continue; }
-    const text = showText(data.toString("latin1"));
-    if (text.trim()) { out.push(text); total += text.length; }
-    re.lastIndex = end;
-  }
-  return { text: out.join("\n").slice(0, maxChars), pages };
-}
-
-function unescape(s: string): string {
-  return s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_, c: string) => {
-    if (/^[0-7]+$/.test(c)) return String.fromCharCode(parseInt(c, 8));
-    return ({ n: "\n", r: "", t: "\t", b: "", f: "", "(": "(", ")": ")", "\\": "\\" } as Record<string, string>)[c] ?? c;
-  });
-}
-
-function showText(content: string): string {
-  if (!/\bBT\b/.test(content)) return "";
-  let line = "";
-  const lines: string[] = [];
-  const tokens = content.match(/\((?:\\.|[^\\)])*\)|\[[^\]]*\]|-?\d*\.?\d+|\/[^\s/[\]()<>]+|[A-Za-z'"*]+/g) ?? [];
-  const stack: string[] = [];
-  for (const t of tokens) {
-    if (t === "Tj" || t === "'" || t === '"') {
-      if (t !== "Tj" && line) { lines.push(line); line = ""; }
-      const s = stack.at(-1);
-      if (s?.startsWith("(")) line += unescape(s.slice(1, -1));
-      stack.length = 0;
-    } else if (t === "TJ") {
-      const arr = stack.at(-1) ?? "";
-      for (const part of arr.match(/\((?:\\.|[^\\)])*\)|-?\d*\.?\d+/g) ?? []) {
-        if (part.startsWith("(")) line += unescape(part.slice(1, -1));
-        else if (Number(part) < -WORD_GAP) line += " ";
+  let nth = 0;
+  try {
+    while ((m = re.exec(raw)) && total < maxChars) {
+      const start = m.index + m[0].length;
+      // This stream's own dictionary: from the start of its object, not from whatever came before it.
+      while (nth + 1 < objects.length && objects[nth + 1]! < m.index) nth++;
+      const dict = raw.slice(objects[nth] ?? 0, m.index);
+      const length = Number(/\/Length\s+(\d+)(?!\s+\d+\s+R)\b/.exec(dict)?.[1] ?? NaN);
+      const counted = start + length;
+      const end = /^\s*endstream/.test(raw.slice(counted, counted + 20)) ? counted : raw.indexOf("endstream", start);
+      if (end < 0) throw new Damaged();
+      re.lastIndex = end;
+      if (/\/Subtype\s*\/(Image|Type1C|CIDFontType0C|OpenType|XML)|\/Type\s*\/(XRef|ObjStm|Metadata|EmbeddedFile)|\/Length1\b|\/N\s+\d/.test(dict)) continue; // fonts, pictures, color profiles
+      let data = buf.subarray(start, end);
+      if (/\/Filter\b/.test(dict)) {
+        if (!/\/Filter\s*(\/FlateDecode|\[\s*\/FlateDecode\s*\])(?![\w])/.test(dict) || /\/DecodeParms\b/.test(dict)) { check = true; continue; }
+        try { data = inflateSync(data); } catch { throw new Damaged(); }
       }
-      stack.length = 0;
-    } else if (t === "Td" || t === "TD") {
-      const y = Number(stack.at(-1));
-      if (y !== 0 && line) { lines.push(line); line = ""; } else if (line && !line.endsWith(" ")) line += " ";
-      stack.length = 0;
-    } else if (t === "T*" || t === "ET" || t === "Tm") {
-      if (line) { lines.push(line); line = ""; }
-      stack.length = 0;
-    } else if (/^[A-Za-z*]+$/.test(t)) {
-      stack.length = 0;
-    } else {
-      stack.push(t);
+      const shown = showText(data.toString("latin1"));
+      check ||= shown.check;
+      if (shown.text.trim()) { out.push(shown.text); total += shown.text.length; }
+    }
+  } catch (e) {
+    if (e instanceof Damaged) return { text: "", pages, trust: "broken" };
+    throw e;
+  }
+  return { text: wholeLines(out.join("\n"), maxChars), pages, trust: check ? "check" : "whole" };
+}
+
+const ESCAPES: Record<string, string> = { n: " ", r: " ", t: "\t", b: "", f: "" };
+
+type Token = { str: string } | { hex: true } | { list: Token[] } | { word: string };
+
+/** Reads a string that starts at `at` (just past "("). Brackets may nest without being escaped. */
+function literal(src: string, at: number): { str: string; next: number } {
+  let str = "";
+  let depth = 1;
+  for (let i = at; i < src.length; i++) {
+    const c = src[i]!;
+    if (c === "\\") {
+      const octal = /^[0-7]{1,3}/.exec(src.slice(i + 1, i + 4))?.[0];
+      if (octal) { str += String.fromCharCode(parseInt(octal, 8)); i += octal.length; continue; }
+      const next = src[++i] ?? "";
+      if (next === "\r") { if (src[i + 1] === "\n") i++; } // a backslash at a line's end joins the two lines
+      else if (next !== "\n") str += ESCAPES[next] ?? next;
+      continue;
+    }
+    if (c === "(") depth++;
+    else if (c === ")" && --depth === 0) return { str, next: i + 1 };
+    str += c === "\r" || c === "\n" ? " " : c;
+  }
+  throw new Damaged();
+}
+
+/** Splits a content stream into strings, lists and words. Anything that doesn't close is damage. */
+function tokens(src: string): { list: Token[]; inlineImage: boolean } {
+  const top: Token[] = [];
+  const open: Token[][] = [];
+  let inlineImage = false;
+  const add = (t: Token) => (open.at(-1) ?? top).push(t);
+  const word = /[^\s\0()<>[\]{}/%]*/y;
+  for (let i = 0; i < src.length;) {
+    const c = src[i]!;
+    if (c === "(") { const s = literal(src, i + 1); add({ str: s.str }); i = s.next; }
+    else if (c === "%") { const eol = src.slice(i).search(/[\r\n]/); i = eol < 0 ? src.length : i + eol; }
+    else if (c === "<" && src[i + 1] === "<") i += 2;
+    else if (c === ">" && src[i + 1] === ">") i += 2;
+    else if (c === "<") {
+      const end = src.indexOf(">", i);
+      if (end < 0 || /[^0-9a-fA-F\s]/.test(src.slice(i + 1, end))) throw new Damaged();
+      add({ hex: true }); i = end + 1;
+    } else if (c === "[") { open.push([]); i++; }
+    else if (c === "]") { const list = open.pop(); if (!list) throw new Damaged(); add({ list }); i++; }
+    else if (c === ")" || c === ">") throw new Damaged();
+    else if (/[\s\0{}]/.test(c)) i++;
+    else {
+      word.lastIndex = i + 1;
+      const w = c + (word.exec(src)?.[0] ?? "");
+      i += w.length;
+      if (w === "ID") {
+        // A picture written inside the page: its bytes aren't text, so step over them.
+        const end = /\sEI(?=\s|$)/g;
+        end.lastIndex = i;
+        if (!end.exec(src)) throw new Damaged();
+        i = end.lastIndex; inlineImage = true;
+      } else add({ word: w });
     }
   }
-  if (line) lines.push(line);
-  return lines.join("\n");
+  if (open.length) throw new Damaged();
+  return { list: top, inlineImage };
+}
+
+function showText(content: string): { text: string; check: boolean } {
+  // Only page content draws text; fonts, color profiles and the like are left alone.
+  if (!/(^|[\s>\])])BT(?=[\s/<[(%]|$)/.test(content) && !/[)\]>]\s*(Tj|TJ)(?=\s|$)/.test(content)) return { text: "", check: false };
+  const read = tokens(content);
+  let check = read.inlineImage;
+  let line = "";
+  const lines: string[] = [];
+  const stack: Token[] = [];
+  const show = (t: Token | undefined) => {
+    if (!t) return;
+    if ("str" in t) { if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(t.str)) check = true; line += t.str; }
+    else if ("hex" in t) check = true;
+  };
+  const end = () => { if (line) { lines.push(line); line = ""; } };
+  for (const t of read.list) {
+    const op = "word" in t && !/^([+-]?(\d+\.?\d*|\.\d+)$|\/)/.test(t.word) ? t.word : null;
+    if (!op) { stack.push(t); continue; }
+    if (op === "Tj" || op === "'" || op === '"') {
+      if (op !== "Tj") end();
+      show(stack.at(-1));
+    } else if (op === "TJ") {
+      const arr = stack.at(-1);
+      for (const part of arr && "list" in arr ? arr.list : []) {
+        if ("word" in part) { if (Number(part.word) < -WORD_GAP) line += " "; }
+        else show(part);
+      }
+    } else if (op === "Td" || op === "TD") {
+      const move = stack.at(-1);
+      if (Number(move && "word" in move ? move.word : NaN) !== 0) end();
+      else if (line && !line.endsWith(" ")) line += " ";
+    } else if (op === "T*" || op === "ET" || op === "Tm") end();
+    stack.length = 0;
+  }
+  end();
+  return { text: lines.join("\n"), check };
 }
