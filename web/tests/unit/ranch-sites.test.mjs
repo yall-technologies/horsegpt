@@ -26,6 +26,16 @@ test("a page without headings is one part, and only so many parts come in", () =
   assert.deepEqual(readHtml("<div>Hello<br>there</div>", MAX_PARTS).parts, [{ title: "", body: "Hello\nthere" }]);
   assert.equal(readHtml("<h2>a</h2><p>b</p>".repeat(50), 3).parts.length, 3);
 });
+test("a phone and email come only from a real link, written plainly, or not at all", () => {
+  const got = (links) => { const { phone, email } = readHtml(`<p>Words</p>${links}`, MAX_PARTS); return [phone, email]; };
+  assert.deepEqual(got(`<a href="tel:%28555%29%20555-0100">Call</a><a href='mailto:barn%40example.test?subject=Hi'>Write</a>`), ["(555) 555-0100", "barn@example.test"]);
+  assert.deepEqual(got(`<a title="it's here" class=x href = tel:+15555550100>Call</a>`), ["+15555550100", null]);
+  assert.deepEqual(got(`<a data-x="href='tel:5555550100'" href="/call">Call</a><a data-href="mailto:no@example.test">x</a>`), [null, null], "not the link itself");
+  assert.deepEqual(got(`<a href="tel:%E0%A4%A">Bad</a><a href="tel:${"5".repeat(40)}">Long</a><a href="mailto:nobody">Short</a><a href="tel:555 0100">Good</a>`), ["555 0100", null], "bad ones are passed over");
+  const start = Date.now();
+  readHtml(`<a ${"x = ".repeat(100_000)}>`.repeat(3) + "<a href=' ".repeat(50_000), MAX_PARTS);
+  assert.ok(Date.now() - start < 3000);
+});
 test("broken and hostile pages end quickly and never throw", () => {
   for (const bad of ["", "<", "<h1", "<script>", "<!--", "&constructor; &toString;", "&#xffffffff;", "<h1>x".repeat(1000), "İ<SCRIPT>x</SCRIPT>ok"]) assert.ok(readHtml(bad, MAX_PARTS));
   const start = Date.now();

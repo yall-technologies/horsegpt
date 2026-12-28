@@ -517,7 +517,7 @@ begin
   return query select h.id, h.name, h.about, h.place, h.person_id, l.name, l.phone, h.animal_id, h.animal_id is not null and horsegpt.can_edit_horse(h.animal_id, null), h.cycle_days, h.last_on, h.next_on, h.archived_at is not null
     from horsegpt.pro_horses h left join horsegpt.crm_list(p_page, null, null, null, false, 0, 20000) l on l.id = h.person_id
    where h.page_id = p_page and (not coalesce(p_due, false) or (h.archived_at is null and h.next_on <= current_date + horsegpt.setting_int('pro_due_ahead_days', 14)))
-   order by h.archived_at is not null, case when p_due then h.next_on end nulls last, h.name;
+   order by h.archived_at is not null, case when p_due then h.next_on end nulls last, h.name, h.id;
 end $$;
 
 create or replace function horsegpt.pro_board(p_page uuid, p_day date default current_date) returns jsonb

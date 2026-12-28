@@ -9,9 +9,9 @@ import { OFFER_KINDS } from "../domain/offer";
 const CENTS = 100;
 
 export function OfferForm({ page, offer }: { page: string; offer?: Offer }) {
-  const [kind, setKind] = useState(offer?.kind ?? OFFER_KINDS[0].code);
+  const [kind, setKind] = useState<string>(offer?.kind ?? OFFER_KINDS[0].code);
   return (
-    <DeskForm action={saveOffer} submit={offer ? "Save changes" : "Start this offer"} hidden={{ page, offer: offer?.id, kind }} keep={Boolean(offer)}>
+    <DeskForm action={saveOffer} submit={offer ? "Save changes" : "Start this offer"} hidden={{ page, offer: offer?.id, kind }} keep={Boolean(offer)} onSaved={offer ? undefined : () => setKind(OFFER_KINDS[0].code)}>
       <TextField name="title" label="What it is" max={80} required value={offer?.title} placeholder="Ten percent off a trim" />
       <fieldset className="grid gap-1"><legend className="label">Kind of offer</legend><div className="flex flex-wrap gap-x-5">{OFFER_KINDS.map((k) => <label key={k.code} className="inline-flex min-h-12 cursor-pointer items-center gap-2"><input type="radio" name="pick" checked={kind === k.code} onChange={() => setKind(k.code)} className="h-6 w-6 accent-[var(--color-teal)]" />{k.name}</label>)}</div></fieldset>
       {kind === "percent" && <TextField name="percent_off" label="Percent off" numbers required value={offer?.percent_off} />}

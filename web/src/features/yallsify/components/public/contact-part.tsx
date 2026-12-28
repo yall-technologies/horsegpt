@@ -8,7 +8,7 @@ export const ContactPart = ({ slug }: { slug: string }) => (
   <Section id="contact" title="Send us a message">
     <DeskForm action={sendLead} submit="Send message" hidden={{ slug }}>
       <TextField name="name" label="Your name" max={MAX.name} required />
-      <p className="text-[14.5px] text-muted">Give a phone number or an email so they can answer you.</p>
+      <p className="text-[14.5px] text-muted">Give a phone number or an email so they can answer you. If you&rsquo;re under 18, ask your parent to write it for you.</p>
       <TextField name="phone" label="Phone" type="tel" max={MAX.phone} />
       <TextField name="email" label="Email" type="email" max={MAX.email} />
       <TextField name="about" label="What it's about" max={MAX.about} />

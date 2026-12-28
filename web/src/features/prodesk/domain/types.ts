@@ -1,11 +1,11 @@
-export type Desk = { trade: string; license_no: string | null; home_place: string | null; visit_minutes: number; cycle_days: number };
+export type Desk = { trade: string; license_no: string | null; home_place: string | null; visit_minutes: number; cycle_days: number | null };
 export type Board = { stops: number; done: number; horses: number; due: number; drafts: number; unpaid_cents: number; papers_ending: number };
 export type Horse = { id: string; name: string; about: string | null; place: string | null; person_id: string | null; person: string | null; phone: string | null; animal_id: string | null; cycle_days: number | null; last_on: string | null; next_on: string | null; archived: boolean };
 export type Person = { id: string; name: string; phone: string | null };
 export type StopRow = { id: string; day: string; starts_at: string | null; minutes: number; person_id: string | null; horse_ids: string[]; place: string | null; note: string | null; status: StopStatus };
 export type StopStatus = "planned" | "started" | "done" | "skipped";
 export type StopView = { id: string; status: StopStatus; time: string | null; names: string; person: string | null; place: string | null; phone: string | null; note: string | null; horses: { id: string; name: string }[] };
-export type Visit = { id: string; stop_id: string | null; pro_horse_id: string; visited_on: string; owner_said: string | null; found: string | null; means: string | null; plan: string | null; work: string[]; charge_cents: number | null; paid_on: string | null; next_on: string | null; status: "draft" | "finished"; sent: "no" | "asked" | "yes" | "refused" };
+export type Visit = { id: string; stop_id: string | null; pro_horse_id: string; visited_on: string; owner_said: string | null; found: string | null; means: string | null; plan: string | null; work: string[]; charge_cents: number | null; paid_on: string | null; next_on: string | null; status: "draft" | "finished"; sent: "no" | "asked" | "yes" | "refused"; updated_at: string };
 export type Paper = { id: string; pro_horse_id: string; visit_id: string | null; kind: string; number: string | null; lab: string | null; result: string | null; issued_on: string; expires_on: string | null };
 export type Stock = { id: string; name: string; unit: string; lot: string | null; expires_on: string | null; controlled: boolean; low_at: number | null; price_cents: number | null; label_text: string | null; archived: boolean; on_hand: number };
 export type Move = { id: string; item: string; qty: number; why: string; horse_name: string | null; witness: string | null; note: string | null; left_after: number; by_user: string | null; at: string };

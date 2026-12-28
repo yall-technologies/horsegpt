@@ -1,12 +1,6 @@
 import { addDays, longDate } from "@/lib/care-dates";
+import { amountWords } from "./stock-log";
 import type { Stock } from "./types";
-
-export const WHYS = [{ code: "got", name: "Took in" }, { code: "used", name: "Used" }, { code: "sold", name: "Sold" }, { code: "wasted", name: "Wasted" }, { code: "counted", name: "Recount: what is there now" }] as const;
-export const whyName = (code: string): string => (code === "counted" ? "Recount" : WHYS.find((w) => w.code === code)?.name ?? code);
-
-/** A count, to the three places the log keeps. */
-const PLACES = 3;
-export const amountWords = (n: number): string => Number(n).toLocaleString("en-US", { maximumFractionDigits: PLACES });
 
 export type Mark = { words: string; tone: "danger" | "warn" | "neutral" };
 /** The flags an item wears: out, low, expired, running out, controlled. */

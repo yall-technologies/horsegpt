@@ -6,7 +6,7 @@ import { isId } from "@core/desk/form";
 import { myDeskPages } from "@core/desk/pages";
 import { timeIn } from "@/lib/care-dates";
 import { proStock, stockLog, stockPage } from "../data/stock";
-import { whyName } from "../domain/stock";
+import { whyName } from "../domain/stock-log";
 
 const HEADS = ["Day", "Time", "Item", "What happened", "Change", "Unit", "Left after", "Horse", "Witness", "Note", "Written by"];
 

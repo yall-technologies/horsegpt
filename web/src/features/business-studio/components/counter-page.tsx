@@ -12,7 +12,7 @@ export async function CounterPage({ searchParams }: StudioQuery) {
       {async (page) => (
         <Card>
           <DeskForm action={markUsed} submit="Check and mark used" hidden={{ page: page.id }}>
-            <TextField name="pass" label="The six letters on their phone" max={6} required placeholder="A1B2C3" />
+            <TextField name="pass" label="The six letters on their phone" max={16} required placeholder="A1B2C3" />
           </DeskForm>
         </Card>
       )}

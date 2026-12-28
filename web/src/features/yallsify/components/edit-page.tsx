@@ -22,7 +22,7 @@ export async function SiteEditPage({ params, searchParams }: SiteParams & { sear
             <PublishPart site={site} page={page} on={on} hiddenPage={hiddenPage} />
             {canImport && (
               <Fold title="Bring in my old website">
-                <ImportBox key={brought} site={site.id} slug={site.slug} />
+                <ImportBox key={brought} site={site} />
               </Fold>
             )}
             <Part id="words" title="What it says">

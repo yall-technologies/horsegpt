@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@core/data/db";
-import { loadRows } from "@core/data/safe";
+import { loadAll, loadRows } from "@core/data/safe";
 import { askOne } from "@core/desk/call";
 import type { Board, StopRow, Visit } from "../domain/types";
 
@@ -14,5 +14,5 @@ export async function dayStops(page: string, day: string) {
 /** Visits still to be finished or paid. */
 export async function openVisits(page: string) {
   const { sb } = await db();
-  return loadRows<Visit>(sb.from("pro_visits").select("*").eq("page_id", page).or("status.eq.draft,and(status.eq.finished,paid_on.is.null,charge_cents.gt.0)").order("visited_on", { ascending: false }));
+  return loadAll<Visit>((from, to) => sb.from("pro_visits").select("*").eq("page_id", page).or("status.eq.draft,and(status.eq.finished,paid_on.is.null,charge_cents.gt.0)").order("visited_on", { ascending: false }).order("id").range(from, to));
 }

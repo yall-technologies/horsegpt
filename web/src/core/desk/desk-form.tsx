@@ -4,13 +4,16 @@ import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
-import type { DeskAction } from "./result";
+import { orLost } from "./lost";
+import { wrong, type DeskAction } from "./result";
+import { TRY_AGAIN } from "./words";
 
-type Props = { action: DeskAction; submit: ReactNode; variant?: ButtonVariant; small?: boolean; hidden?: Record<string, string | undefined>; children?: ReactNode; className?: string; keep?: boolean; go?: boolean };
+type Props = { action: DeskAction; submit: ReactNode; variant?: ButtonVariant; small?: boolean; hidden?: Record<string, string | undefined>; children?: ReactNode; className?: string; keep?: boolean; go?: boolean; onSaved?: () => void };
 
 /** A form that stays on screen. What was typed is kept when something is wrong and cleared once it's saved, unless keep is set. */
-export function DeskForm({ action, submit, variant = "primary", small, hidden, children, className, keep, go }: Props) {
-  const [said, run, busy] = useActionState(action, null), form = useRef<HTMLFormElement>(null), router = useRouter();
+export function DeskForm({ action, submit, variant = "primary", small, hidden, children, className, keep, go, onSaved }: Props) {
+  const [said, run, busy] = useActionState(orLost(action, wrong(TRY_AGAIN)), null), form = useRef<HTMLFormElement>(null), router = useRouter(), saved = useRef(onSaved);
+  useEffect(() => { saved.current = onSaved; });
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
@@ -18,6 +21,7 @@ export function DeskForm({ action, submit, variant = "primary", small, hidden, c
   };
   useEffect(() => {
     if (!said?.ok) return;
+    saved.current?.();
     if (go && said.href) router.push(said.href);
     else if (!keep) form.current?.reset();
   }, [said, keep, go, router]);

@@ -1,51 +1,48 @@
 // SSRF law (security invariant, never an admin switch): addresses a server-side fetch must never reach.
-// Loopback, private, link-local (incl. cloud metadata 169.254.169.254), carrier NAT, multicast, reserved,
-// and their IPv6 forms (incl. IPv4-mapped ::ffff:a.b.c.d).
+// IPv4: loopback, private, link-local (incl. cloud metadata 169.254.169.254), carrier NAT, multicast, test and reserved ranges.
+// IPv6: only the public block 2000::/3 may be reached, less its own reserved and tunnel ranges. An IPv4 address written
+// as IPv6 (::ffff:7f00:1, 0:0:0:0:0:ffff:127.0.0.1) is judged as the IPv4 address it is.
 import { isIP } from "node:net";
 
-const BARE_4 = 4;
-const BARE_6 = 6;
-const BARE_10 = 10;
-const BARE_16 = 16;
-const BARE_18 = 18;
-const BARE_19 = 19;
-const BARE_31 = 31;
-const BARE_64 = 64;
-const BARE_127 = 127;
-const BARE_168 = 168;
-const BARE_169 = 169;
-const BARE_172 = 172;
-const BARE_192 = 192;
-const BARE_198 = 198;
-const BARE_224 = 224;
-const BARE_240 = 240;
-const BARE_254 = 254;
-const BARE_255 = 255;
-const V4_BLOCKS: ReadonlyArray<readonly [number, number, number]> = [
-  // [first octet, lowest second octet, highest second octet]
-  [0, 0, BARE_255], [BARE_10, 0, BARE_255], [BARE_127, 0, BARE_255], [100, BARE_64, BARE_127], [BARE_169, BARE_254, BARE_254], [BARE_172, BARE_16, BARE_31], [BARE_192, BARE_168, BARE_168],
-  [BARE_198, BARE_18, BARE_19], [BARE_224, 0, BARE_255], [BARE_240, 0, BARE_255], [BARE_255, 0, BARE_255],
-];
+const V4 = 4, V6 = 6, BYTE_BITS = 8, HEX = 16, GROUPS = 8;
 
-function v4Blocked(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number);
-  if (a === undefined || b === undefined) return true;
-  if (ip.startsWith("192.0.0.") || ip.startsWith("192.0.2.")) return true;
-  return V4_BLOCKS.some(([first, lo, hi]) => a === first && b >= lo && b <= hi);
+/** Range start and how many leading bits count. */
+const V4_BLOCKS: ReadonlyArray<readonly [string, number]> = [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
+  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
+  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+];
+/** Inside 2000::/3 and still not the public internet: Teredo and other protocol ranges, 6to4, and the two example ranges. */
+const V6_BLOCKS: ReadonlyArray<readonly [string, number]> = [["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20]];
+const PUBLIC_V6 = ["2000::", 3] as const;
+const MAPPED_V4 = ["::ffff:0:0", 96] as const;
+
+const v4Bytes = (ip: string): number[] => ip.split(".").map(Number);
+const pair = (group: number): number[] => [group >> BYTE_BITS, group % (1 << BYTE_BITS)];
+
+/** The 16 bytes of any way of writing an IPv6 address. */
+function v6Bytes(ip: string): number[] {
+  const side = (part: string | undefined): number[] =>
+    (part ? part.split(":") : []).flatMap((g) => (g.includes(".") ? v4Bytes(g) : pair(parseInt(g, HEX))));
+  const [head, tail] = ip.split("::"), front = side(head), back = side(tail);
+  return [...front, ...Array<number>(GROUPS * 2 - front.length - back.length).fill(0), ...back];
 }
 
-function v6Blocked(ip: string): boolean {
-  const s = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped?.[1]) return v4Blocked(mapped[1]);
-  if (s === "::" || s === "::1") return true;
-  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(s) || s.startsWith("64:ff9b:") || s.startsWith("2001:db8:");
+const bits = (bytes: readonly number[]): string => bytes.map((b) => b.toString(2).padStart(BYTE_BITS, "0")).join("");
+const within = (address: string, start: string, length: number): boolean => address.startsWith(start.slice(0, length));
+
+const v4Blocked = (address: string): boolean => V4_BLOCKS.some(([start, n]) => within(address, bits(v4Bytes(start)), n));
+
+function v6Blocked(address: string): boolean {
+  const inside = ([start, n]: readonly [string, number]) => within(address, bits(v6Bytes(start)), n);
+  if (inside(MAPPED_V4)) return v4Blocked(address.slice(MAPPED_V4[1]));
+  return !inside(PUBLIC_V6) || V6_BLOCKS.some(inside);
 }
 
 /** True when the address is not a public internet address. Unknown text counts as blocked. */
 export function isBlockedAddress(ip: string): boolean {
-  const kind = isIP(ip.replace(/^\[|\]$/g, ""));
-  if (kind === BARE_4) return v4Blocked(ip);
-  if (kind === BARE_6) return v6Blocked(ip);
+  const bare = ip.replace(/^\[|\]$/g, ""), kind = isIP(bare);
+  if (kind === V4) return v4Blocked(bits(v4Bytes(bare)));
+  if (kind === V6 && !bare.includes("%")) return v6Blocked(bits(v6Bytes(bare)));
   return true;
 }

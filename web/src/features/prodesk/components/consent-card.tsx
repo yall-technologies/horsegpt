@@ -24,7 +24,7 @@ export const ConsentCard = ({ consent: c, days, on }: { consent: Consent; days: 
       : c.ends_on ? (c.answer === "yes" ? `Their visits for ${c.horse} go on the record until ${longDate(c.ends_on)}.` : `They can't add visits for ${c.horse} until ${longDate(c.ends_on)}.`) : ""}</p>
     {on && <div className="flex flex-wrap items-start gap-2">
       {c.answer !== "yes" && <DeskForm action={answerConsent} submit={`Yes, add ${c.horse}'s visits`} hidden={{ consent: c.id, answer: "yes" }} />}
-      {c.answer !== "no" && <DeskForm action={answerConsent} submit={c.answer === "yes" ? "Stop adding new ones" : "No"} variant="secondary" hidden={{ consent: c.id, answer: "no" }} />}
+      {c.answer !== "no" && <DeskForm action={answerConsent} submit={c.answer === "yes" ? "Stop adding new ones" : "No"} variant="secondary" hidden={{ consent: c.id, answer: "no", was: c.answer }} />}
     </div>}
   </Card>
 );

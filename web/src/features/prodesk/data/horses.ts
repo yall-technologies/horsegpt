@@ -1,16 +1,18 @@
 import "server-only";
 import { ask } from "@core/desk/call";
 import { db } from "@core/data/db";
-import { loadRows } from "@core/data/safe";
-import { liveNumbers } from "@core/policy/live";
+import { readBatches } from "@core/data/batches";
+import { loadAll, loadRows } from "@core/data/safe";
 import type { Horse, Person } from "../domain/types";
 
-export const proHorses = (page: string, due = false) => ask<Horse>("pro_horse_list", { p_page: page, p_due: due });
+export async function proHorses(page: string, due = false) {
+  const { sb } = await db();
+  return loadAll<Horse>((from, to) => sb.rpc("pro_horse_list", { p_page: page, p_due: due }).range(from, to));
+}
 
 /** The people kept on the page's contact list. */
 export async function proPeople(page: string): Promise<Person[]> {
-  const { crm_people_max } = await liveNumbers(["crm_people_max"]);
-  const list = await ask<Omit<Person, "id"> & { id: string | null }>("crm_list", { p_page: page, p_limit: crm_people_max });
+  const list = await readBatches((from, to) => ask<Omit<Person, "id"> & { id: string | null }>("crm_list", { p_page: page, p_skip: from, p_limit: to - from + 1 }));
   return list.rows.flatMap((p) => (p.id ? [{ id: p.id, name: p.name, phone: p.phone }] : [])).sort((a, b) => a.name.localeCompare(b.name));
 }
 

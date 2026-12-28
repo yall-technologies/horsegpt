@@ -3,7 +3,7 @@ import { DeskForm } from "@core/desk/desk-form";
 import { PickField, TextField } from "@core/desk/fields";
 import { moveStock } from "../actions/move-stock";
 import { MOVE_NOTE_MAX, NAME_MAX } from "../domain/lengths";
-import { WHYS } from "../domain/stock";
+import { WHYS } from "../domain/stock-log";
 import type { Stock } from "../domain/types";
 
 /** One line for the log. Its id is made with the form, so sending it twice counts once. */

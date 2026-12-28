@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@core/data/db";
-import { loadRows } from "@core/data/safe";
+import { loadAll, loadRows } from "@core/data/safe";
 import type { Visit } from "../domain/types";
 
 export async function oneVisit(id: string): Promise<(Visit & { page_id: string }) | null> {
@@ -10,5 +10,5 @@ export async function oneVisit(id: string): Promise<(Visit & { page_id: string }
 
 export async function horseVisits(horse: string) {
   const { sb } = await db();
-  return loadRows<Visit>(sb.from("pro_visits").select("*").eq("pro_horse_id", horse).order("visited_on", { ascending: false }));
+  return loadAll<Visit>((from, to) => sb.from("pro_visits").select("*").eq("pro_horse_id", horse).order("visited_on", { ascending: false }).order("id").range(from, to));
 }

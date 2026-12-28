@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { CHANGED, flush, refusedNow, type Refused } from "./outbox";
+import { CHANGED, flush } from "./outbox";
 import { parseQueue, queueKey } from "./queue";
 
 const watch = (changed: () => void) => {
@@ -9,12 +9,11 @@ const watch = (changed: () => void) => {
   return () => { window.removeEventListener(CHANGED, changed); window.removeEventListener("storage", changed); };
 };
 const raw = (member: string) => { try { return window.localStorage.getItem(queueKey(member)) ?? ""; } catch { return ""; } };
-const NONE: readonly Refused[] = [];
 
+/** kept: all of it. items: what still waits to be sent. refused: what the server turned down. */
 export function useQueue(member: string) {
-  const kept = useSyncExternalStore(watch, () => raw(member), () => "");
-  const refused = useSyncExternalStore(watch, refusedNow, () => NONE);
-  return { items: useMemo(() => parseQueue(kept), [kept]), refused };
+  const text = useSyncExternalStore(watch, () => raw(member), () => "");
+  return useMemo(() => { const kept = parseQueue(text); return { kept, items: kept.filter((i) => !i.refused), refused: kept.filter((i) => i.refused) }; }, [text]);
 }
 
 /** Sends what is waiting when the screen opens and whenever the signal comes back. */

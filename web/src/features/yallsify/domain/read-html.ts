@@ -1,5 +1,5 @@
 // Takes the words out of an old web page. One pass over the page, no patterns that can run long on a bad page.
-import { MAX, type Block } from "./site.ts";
+import { EMAIL, MAX, type Block } from "./site.ts";
 
 export type OldPage = { parts: Block[]; phone: string | null; email: string | null };
 /** Left out with everything inside them: code, menus and forms. */
@@ -17,10 +17,21 @@ function entity(all: string, name: string): string {
 }
 const decode = (s: string): string => s.replace(/&(#[xX]?[0-9a-fA-F]{1,7}|[a-zA-Z0-9]{2,8});/g, entity);
 const line = (s: string): string => decode(s).replace(/\s+/g, " ").trim();
-const href = (tag: string, kind: string): string | null => {
-  const at = tag.toLowerCase().indexOf(`${kind}:`);
-  return at < 0 ? null : decode(tag.slice(at + kind.length + 1).split(/["'?>\s]/, 1)[0] ?? "") || null;
-};
+const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+const TAG_MAX = 4000, DIGITS_MIN = 7, DIGITS_MAX = 15;
+/** Where a link goes: its own href, whatever quotes it's in, and never another attribute that looks like one. */
+function linkOf(tag: string): string {
+  for (const [, name = "", double, single, bare] of tag.slice(0, TAG_MAX).matchAll(ATTRIBUTE)) if (name.toLowerCase() === "href") return decode(double ?? single ?? bare ?? "").trim();
+  return "";
+}
+/** %20 as a space. Text that isn't written that way is left as it is. */
+const unescaped = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
+function contact(link: string, kind: "tel" | "mailto"): string | null {
+  if (!link.toLowerCase().startsWith(`${kind}:`)) return null;
+  const said = unescaped(link.slice(kind.length + 1).split(/[?;]/, 1)[0] ?? "").replace(/\s+/g, " ").trim(), digits = said.replace(/\D/g, "").length;
+  if (kind === "mailto") return said.length <= MAX.email && EMAIL.test(said) ? said : null;
+  return said.length <= MAX.phone && /^\+?[\d(][\d ().-]*$/.test(said) && digits >= DIGITS_MIN && digits <= DIGITS_MAX ? said : null;
+}
 
 /** Headings become the headings of parts, and the words under each become its body. Parts without words are left out. */
 export function readHtml(html: string, max: number): OldPage {
@@ -40,7 +51,7 @@ export function readHtml(html: string, max: number): OldPage {
     at = close + 1;
     if (RAW.has(name) && !shut) { const end = tag.endsWith("/") ? at : small.indexOf(`</${name}`, at); if (end < 0) break; at = end; continue; }
     if (SKIP.has(name)) skipping = Math.max(0, skipping + (shut ? -1 : 1));
-    if (name === "a" && !shut) { phone ??= href(tag, "tel"); email ??= href(tag, "mailto"); }
+    if (name === "a" && !shut) { const link = linkOf(tag); phone ??= contact(link, "tel"); email ??= contact(link, "mailto"); }
     if (skipping) continue;
     if (HEADINGS.has(name)) {
       if (!shut) { flush(); title = ""; }
@@ -49,5 +60,5 @@ export function readHtml(html: string, max: number): OldPage {
   }
   flush();
   const parts = found.map((p) => ({ title: p.title, body: p.lines.filter((l, i) => l !== p.lines[i - 1]).join("\n").slice(0, MAX.blockBody).trim() })).filter((p) => p.body);
-  return { parts: parts.slice(0, max), phone, email: email && email.length <= MAX.email ? email : null };
+  return { parts: parts.slice(0, max), phone, email };
 }

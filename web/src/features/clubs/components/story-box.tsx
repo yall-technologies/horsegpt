@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { askedOrLost } from "@core/desk/lost";
 import { Button } from "@core/ui/button";
 import { draftStory } from "../actions/draft-story";
 
@@ -8,7 +9,7 @@ const STORY_MAX = 10000;
 export function StoryBox({ project, value, canDraft }: { project: string; value: string | null; canDraft: boolean }) {
   const id = useId(), [story, setStory] = useState(value ?? ""), [problem, setProblem] = useState(""), [busy, start] = useTransition();
   const draft = () => start(async () => {
-    const r = await draftStory(project);
+    const r = await askedOrLost(draftStory(project));
     setProblem(r.ok ? "" : r.error);
     if (r.ok) setStory(r.draft);
   });

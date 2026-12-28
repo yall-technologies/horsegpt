@@ -19,7 +19,7 @@ import { SalesPart } from "./public/sales-part";
 import { SiteTop } from "./public/site-top";
 
 const DESCRIPTION_MAX = 160;
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string; ask?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string }> };
 
 export async function siteMetadata({ params }: Props): Promise<Metadata> {
   const site = await publicSite((await params).slug);
@@ -29,10 +29,10 @@ export async function siteMetadata({ params }: Props): Promise<Metadata> {
 
 /** A ranch's public website. Anybody may open it, with or without an account. */
 export async function SitePage({ params, searchParams }: Props) {
-  const [{ slug }, { from, ask }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { from }] = await Promise.all([params, searchParams]);
   const [site, me] = await Promise.all([publicSite(slug), getMe()]);
   if (!site) notFound();
-  if (!ask && !(me && (await myDeskPages()).some((p) => p.slug === site.page_slug))) await countVisit(site.slug, from);
+  if (!(me && (await myDeskPages()).some((p) => p.slug === site.page_slug))) await countVisit(site.slug, from);
   const member = Boolean(me), stallion = member && (await hasStallion(site.id));
   return (
     <main id="main" className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-8 p-4">
@@ -46,7 +46,7 @@ export async function SitePage({ params, searchParams }: Props) {
       <AnswersPart answers={site.answers} />
       <PlacePart hours={site.hours} address={site.address} />
       {site.contact_form && <ContactPart slug={site.slug} />}
-      {stallion && <AskPart site={site.id} slug={site.slug} ask={ask} />}
+      {stallion && <AskPart site={site.id} />}
       <footer className="border-t border-line pt-4 text-center text-muted"><a href={SITE} className="inline-flex min-h-12 items-center">Made with HorseGPT</a></footer>
     </main>
   );

@@ -31,11 +31,10 @@ export async function CampPage({ params }: { params: Promise<{ id: string; campI
               {c.about && <p className="whitespace-pre-wrap long-text">{c.about}</p>}
               {c.bring && <p className="whitespace-pre-wrap long-text">Bring: {c.bring}</p>}
             </Part>
-            {list.state === "error" && <p role="alert" className="error-box">The camp list didn&rsquo;t load. Reload the page to try again.</p>}
-            <CampFamily camp={c} group={club.id} riders={all.rows.filter((r) => r.mine && r.status === "in")} list={list.rows} closed={closed} />
-            {!club.leads && !all.rows.some((r) => r.mine && r.status === "in") && <p className="notice">To ask for a place, add your rider on the Riders tab and wait for a leader&rsquo;s yes.</p>}
+            {list.state !== "ok" || all.state !== "ok" ? <p role="alert" className="error-box">The camp list didn&rsquo;t load. Reload the page to try again.</p> : <CampFamily camp={c} group={club.id} riders={all.rows.filter((r) => r.mine && r.status === "in")} list={list.rows} closed={closed} />}
+            {!club.leads && all.state === "ok" && !all.rows.some((r) => r.mine && r.status === "in") && <p className="notice">To ask for a place, add your rider on the Riders tab and wait for a leader&rsquo;s yes.</p>}
             <UpdateList group={club.id} campId={c.id} leads={club.leads} tz={tz} />
-            {club.leads && <><CampRoll camp={c} list={list.rows} /><Fold title="Change this camp"><CampForm group={club.id} camp={c} /></Fold></>}
+            {club.leads && <>{list.state === "ok" && <CampRoll camp={c} list={list.rows} />}<Fold title="Change this camp"><CampForm group={club.id} camp={c} /></Fold></>}
           </>
         );
       }}

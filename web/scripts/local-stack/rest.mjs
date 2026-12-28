@@ -1,7 +1,7 @@
 // The data API (PostgREST subset): tables, views and functions run as the caller.
 import { ApiError } from "./errors.mjs";
 import { SCHEMAS } from "./config.mjs";
-import { resetAliases, RESERVED, argValue, ident, parseSelect, whereSql, relation, projection, orderSql } from "./query.mjs";
+import { resetAliases, RESERVED, argValue, pageSql, ident, parseSelect, whereSql, relation, projection, orderSql } from "./query.mjs";
 import { send } from "./send.mjs";
 import { callerOf, asCaller, meta } from "./db-access.mjs";
 
@@ -45,7 +45,8 @@ export async function rest(req, res, url, body) {
     const out = await asCaller(caller, async (c) => {
       if (o.set || o.composite) {
         // A subquery keeps one-column RETURNS TABLE rows as objects ({ col: value }), as PostgREST returns them.
-        const rows = (await c.query(`select coalesce(json_agg(r), '[]'::json) as v from ${o.composite ? `(select * from ${call})` : call} r`, params)).rows[0].v;
+        const part = o.set ? pageSql(q) : "";
+        const rows = (await c.query(`select coalesce(json_agg(x.r), '[]'::json) as v from (select r from ${o.composite ? `(select * from ${call})` : call} r ${part}) x`, params)).rows[0].v;
         if (o.set) return rows;
         const one = rows[0] ?? null;
         return one && Object.values(one).every((v) => v === null) ? null : one;
@@ -65,8 +66,7 @@ export async function rest(req, res, url, body) {
   const T = `${schema}.${ident(table)}`;
   const items = parseSelect(q.get("select") ?? "*");
   const params = [];
-  const limit = q.get("limit"); const offset = q.get("offset");
-  const page = `${limit ? `limit ${Number(limit)}` : ""} ${offset ? `offset ${Number(offset)}` : ""}`;
+  const offset = q.get("offset"), page = pageSql(q);
   const countWanted = /count=(exact|planned|estimated)/.test(prefer);
   const representation = /return=representation/.test(prefer);
 

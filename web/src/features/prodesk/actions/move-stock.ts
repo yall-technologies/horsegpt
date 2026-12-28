@@ -2,7 +2,8 @@
 import { send, told } from "@core/desk/call";
 import { id, maybe, text } from "@core/desk/form";
 import { STALE, wrong, type DeskResult } from "@core/desk/result";
-import { amountOf, amountWords, WHYS } from "../domain/stock";
+import { amountOf } from "../domain/stock";
+import { amountWords, WHYS } from "../domain/stock-log";
 import { PRO_WORDS } from "../domain/words";
 
 export async function moveStock(_: DeskResult, f: FormData): Promise<DeskResult> {

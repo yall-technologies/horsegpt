@@ -18,7 +18,7 @@ function Face({ size, w, url, turned }: { size: SheetSize; w: SheetWords; url: s
     <div className={cx("grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 p-6 text-center [&_svg]:h-auto [&_svg]:max-w-full", turned && "rotate-180")}>
       <p className={cx("font-bold leading-[1.05] long-text", look.head)}>{w.headline}</p>
       {w.line && <p className={cx("long-text", look.body)}>{w.line}</p>}
-      {w.offer && <p className={cx("rounded-[16px] border-4 border-ink px-5 py-3 font-bold", look.body)}>{w.offer.value}: {w.offer.title}<span className="block font-normal">Code {w.offer.code}</span></p>}
+      {w.offer && <p className={cx("rounded-[16px] border-4 border-ink px-5 py-3 font-bold", look.body)}>{w.offer.value}: {w.offer.title}<span className="block font-normal">Scan to save it. Code {w.offer.code}</span></p>}
       {url && <QrSvg text={url} label={`Code that opens ${w.name}`} size={look.qr} />}
       <p className={cx("font-semibold long-text", look.body)}>{w.name}{w.place && <span className="block font-normal">{w.place}</span>}</p>
       <p className="text-[16px]">{url.replace(/^https?:\/\//, "")}</p>

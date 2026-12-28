@@ -6,5 +6,6 @@ export const STUDIO_WORDS: Record<string, string> = {
   HG_OFFER_USED: "That one has already been used.",
   HG_FOLLOW_FIRST: "This offer is for followers. Follow the page, then save it.",
   HG_NO_PASS: "No saved offer has those letters. Check them and type them again.",
+  HG_PRINTED_CODE: "That's the code printed on your kit. Ask them to open your page, tap Save this offer, and show you the six letters.",
   HG_ASK_PARENT: "Ask your parent to send this question for you.",
 };

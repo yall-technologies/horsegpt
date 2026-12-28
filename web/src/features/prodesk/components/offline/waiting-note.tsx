@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@core/ui/button";
 import { NOTE_KEYS, NOTE_LABELS, type Waiting } from "../../domain/visit-item";
-import { dismiss, flush, throwAway } from "./outbox";
+import { flush, throwAway } from "./outbox";
 import { useQueue, useSendWaiting } from "./use-queue";
 
 /** The words typed on a sheet, so a refused one can still be copied. */
@@ -11,17 +11,17 @@ const Typed = ({ item }: { item: Waiting }) => item.kind !== "visit" ? null : (
 );
 
 export function WaitingNote({ member }: { member: string }) {
-  const { items, refused } = useQueue(member), [busy, setBusy] = useState(false);
+  const { items, refused } = useQueue(member), [busy, setBusy] = useState(false), [held, setHeld] = useState("");
   useSendWaiting(member);
-  const sendNow = async () => { setBusy(true); await flush(member); setBusy(false); };
+  const sendNow = async () => { setBusy(true); setHeld(await flush(member)); setBusy(false); };
   if (items.length === 0 && refused.length === 0) return null;
   return (
     <div className="grid gap-3">
       {refused.map((r) => (
-        <div key={r.item.id} role="alert" className="error-box grid gap-2">
-          <p className="font-semibold long-text">Not saved: {r.item.label}. {r.message}</p>
-          <Typed item={r.item} />
-          <Button size="sm" onClick={() => dismiss(r.item.id)} className="justify-self-start">OK, clear this</Button>
+        <div key={r.id} role="alert" className="error-box grid gap-2">
+          <p className="font-semibold long-text">Not saved: {r.label}. {r.refused}</p>
+          <Typed item={r} />
+          <Button size="sm" onClick={() => throwAway(member, r.id)} className="justify-self-start">OK, clear this</Button>
         </div>
       ))}
       {items.length > 0 && (
@@ -41,6 +41,7 @@ export function WaitingNote({ member }: { member: string }) {
               </li>
             ))}
           </ul>
+          <p role="status" className="empty:hidden">{held}</p>
           <Button size="sm" onClick={() => void sendNow()} disabled={busy} className="justify-self-start">{busy ? "Sending…" : "Send now"}</Button>
         </section>
       )}

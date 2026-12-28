@@ -33,13 +33,17 @@ export async function MeetingPage({ params }: { params: Promise<{ id: string; me
               {m.place && <p className="long-text">{m.place}</p>}
               {m.agenda && <p className="whitespace-pre-wrap long-text">{m.agenda}</p>}
             </Part>
-            {!m.called_off && <GoingPart meeting={m.id} riders={riding.filter((r) => r.mine)} marks={said.rows} />}
-            {club.leads && <RollPart meeting={m.id} riders={riding} marks={said.rows} />}
+            {all.state !== "ok" || said.state !== "ok" ? <p role="alert" className="error-box">Who is going and who came didn&rsquo;t load, so it can&rsquo;t be changed right now. Reload the page to try again.</p> : (
+              <>
+                {!m.called_off && <GoingPart meeting={m.id} riders={riding.filter((r) => r.mine)} marks={said.rows} />}
+                {club.leads && <RollPart meeting={m.id} riders={riding} marks={said.rows} />}
+              </>
+            )}
             <Part id="minutes" title="Minutes">
               {m.minutes ? <p className="whitespace-pre-wrap long-text">{m.minutes}</p> : <p className="text-muted">{club.leads ? "Not written yet. Write them below after the meeting." : "Not written yet."}</p>}
               {club.leads && <Fold title="Write the minutes"><DeskForm action={saveMinutes} submit="Save minutes" hidden={{ meeting: m.id }} keep><LongField name="minutes" label="Minutes" rows={8} max={MINUTES_MAX} value={m.minutes} /></DeskForm></Fold>}
             </Part>
-            {club.leads && <Fold title="Change this meeting"><MeetingForm group={club.id} tz={tz} meeting={m} /></Fold>}
+            {club.leads && <Fold title="Change this meeting"><MeetingForm key={tz} group={club.id} tz={tz} meeting={m} /></Fold>}
           </>
         );
       }}

@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { DeskForm } from "@core/desk/desk-form";
+import { askedOrLost } from "@core/desk/lost";
 import { TickField } from "@core/desk/fields";
 import { Button } from "@core/ui/button";
 import { answerQuestion } from "../actions/answer-question";
@@ -12,7 +13,7 @@ const ANSWER_MAX = 2000;
 export function AnswerForm({ page, question, answer, shown, drafts }: { page: string; question: string; answer: string | null; shown: boolean; drafts: boolean }) {
   const [words, setWords] = useState(answer ?? ""), [note, setNote] = useState(""), [busy, start] = useTransition(), box = useId();
   const draft = () => start(async () => {
-    const r = await draftAnswer(page, question);
+    const r = await askedOrLost(draftAnswer(page, question));
     setNote(r.ok ? "Read it over and fix anything before you send it." : r.error);
     if (r.ok) setWords(r.draft);
   });

@@ -16,7 +16,7 @@ export async function SetupForm({ page, desk }: { page: string; desk?: Desk }) {
         <TextField name="license" label="License number" max={LICENSE_MAX} value={desk?.license_no} />
         <TextField name="home" label="Home base" hint="Where your day starts." max={PLACE_MAX} value={desk?.home_place} />
         <TextField name="minutes" label="Minutes per visit" numbers value={desk?.visit_minutes ?? usual.pro_visit_minutes} />
-        <TextField name="cycle" label="Days between visits" hint="Each horse can have its own." numbers value={desk?.cycle_days ?? usual.pro_cycle_days} />
+        <TextField name="cycle" label="Days between visits" hint={`Each horse can have its own. Leave it empty if you have no set number. A farrier who leaves it empty gets ${usual.pro_cycle_days}.`} numbers value={desk?.cycle_days} />
       </DeskForm>
     </Card>
   );

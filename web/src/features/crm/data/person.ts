@@ -15,5 +15,5 @@ export async function keptRow(id: string) {
 /** A member's name and contact are never kept on the row: they come from the list, only while shared. */
 export async function memberNow(kept: Kept): Promise<Person | null> {
   const same = (p: Person) => p.id === kept.id;
-  return (await everyone(kept.page_id, (rows) => rows.some(same))).rows.find(same) ?? null;
+  return (await everyone(kept.page_id, (rows) => rows.some(same), kept.hidden_at ? "off" : undefined)).rows.find(same) ?? null;
 }

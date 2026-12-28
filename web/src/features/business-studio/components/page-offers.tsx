@@ -23,7 +23,8 @@ export async function PageOffers({ page, mine }: { page: string; mine: boolean }
             <p className="text-[20px] font-bold long-text">{offerValue(o)}: {o.title}</p>
             {o.details && <p className="whitespace-pre-wrap long-text">{o.details}</p>}
             <p className="text-[14.5px]">{[o.ends_on && `Until ${longDate(o.ends_on)}`, o.left_over !== null && `${o.left_over} left`, o.followers_only && "For followers"].filter(Boolean).join(". ")}</p>
-            {o.my_pass ? <Pass o={o} /> : !mine && <DeskForm action={takeOffer} submit="Save this offer" small hidden={{ offer: o.id }} />}
+            {o.my_pass && !(o.my_used && o.can_save && !mine) && <Pass o={o} />}
+            {o.can_save && !mine && <DeskForm action={takeOffer} submit={o.my_used ? "Save it again" : "Save this offer"} small hidden={{ offer: o.id }} />}
           </li>
         ))}
       </ul>

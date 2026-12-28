@@ -4,12 +4,14 @@ import { loadRows } from "@core/data/safe";
 import { send } from "@core/desk/call";
 import { isId } from "@core/desk/form";
 import { TRY_AGAIN } from "@core/desk/words";
-import { answerOf } from "../data/answer";
+import { answerOf, heldFor } from "../data/answer";
 import type { Answer, StopItem } from "../domain/visit-item";
 
 const STATUSES = new Set<string>(["planned", "started", "done", "skipped", "gone"]);
 
-export async function markStop(item: StopItem): Promise<Answer> {
+export async function markStop(item: StopItem, member: string): Promise<Answer> {
+  const held = await heldFor(member);
+  if (held) return held;
   if (!isId(item.stop) || !STATUSES.has(item.status)) return { state: "refused", message: "Reload the page and try again." };
   if (item.status === "gone") {
     const { sb } = await db(), there = await loadRows(sb.from("pro_stops").select("id").eq("id", item.stop));

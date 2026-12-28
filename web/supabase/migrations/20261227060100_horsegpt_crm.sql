@@ -124,7 +124,7 @@ begin
    where (p_stage is null or p_stage = 'off' or l.stage = p_stage) and (p_tag is null or p_tag = any (l.tags)) and (not coalesce(p_due, false) or l.next_on <= horsegpt.day_first())
      and (nullif(btrim(coalesce(p_q, '')), '') is null or position(lower(btrim(p_q)) in lower(coalesce(l.name, '') || ' ' || coalesce(l.email, ''))) > 0
           or (length(regexp_replace(p_q, '[^0-9]', '', 'g')) >= 3 and position(regexp_replace(p_q, '[^0-9]', '', 'g') in coalesce(l.phone, '')) > 0))
-   order by case when coalesce(p_due, false) then l.next_on end nulls last, l.at desc nulls last, l.name
+   order by case when coalesce(p_due, false) then l.next_on end nulls last, l.at desc nulls last, l.name, l.id, l.member_id
    offset greatest(coalesce(p_skip, 0), 0) limit least(greatest(coalesce(p_limit, horsegpt.setting_int('crm_rows_shown', 100)), 1), 20000);
 end $$;
 
