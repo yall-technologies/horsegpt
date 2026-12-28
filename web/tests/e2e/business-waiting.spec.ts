@@ -29,7 +29,8 @@ async function noSends(page: Page): Promise<() => Promise<void>> {
 async function change(page: Page, url: string, to: string) {
   await page.goto(url);
   await expect(words(page)).toHaveValue("First words");
-  await words(page).fill(to);
+  // Typing in the moment the screen comes alive can land beside the old words, so type again until the box says just this.
+  await expect(async () => { await words(page).fill(to); await expect(words(page)).toHaveValue(to, { timeout: 500 }); }).toPass();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText(/Saved on this phone/).first()).toBeVisible();
 }

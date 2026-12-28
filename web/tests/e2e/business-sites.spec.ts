@@ -108,7 +108,7 @@ const OLD_PAGE = `<html><body><h1>Sample Oak Farm</h1><p>Boarding since 1998.</p
 async function oldPageAnswers(page: Page) {
   const found = JSON.stringify({ ok: true, from: "old.example.com", page: readHtml(OLD_PAGE, 12) });
   await page.route("**/sites/*/edit*", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
+    if (route.request().method() !== "POST" || !route.request().postData()?.includes("127.0.0.1")) return route.continue();
     const reply = await route.fetch(), body = await reply.text();
     await route.fulfill({ response: reply, body: body.replace(/\{"ok":false,"message":"[^"]*private network[^"]*"\}/, () => found) });
   });
@@ -134,12 +134,14 @@ test("words, phone and email of an old website come in only with their own tick"
   await look(page, "sites-import-found");
   await page.getByRole("checkbox", { name: "Lessons" }).uncheck();
   await page.getByRole("button", { name: "Add the ticked parts" }).click();
+  await expect(page).toHaveURL(/brought=/);
   await expect.poll(async () => (await row()).titles).toEqual(["Sample Oak Farm"]);
   expect(await row()).toMatchObject({ phone: null, email: null });
   await read();
   await phone.check();
   await page.getByRole("checkbox", { name: "Sample Oak Farm" }).uncheck();
   await page.getByRole("button", { name: "Add the ticked parts" }).click();
+  await expect(page).toHaveURL(/brought=/);
   await expect.poll(async () => (await row()).titles).toEqual(["Sample Oak Farm", "Lessons"]);
   expect(await row()).toMatchObject({ phone: "555 010 0100", email: null });
 });
