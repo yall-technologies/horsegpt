@@ -85,6 +85,8 @@ test("badges, rest-day streak, records, pinned charts and the year, from saved r
   const badges = page.getByRole("list", { name: "Badges" });
   await expect(badges.getByRole("listitem").filter({ hasText: "10 rides" })).toContainText("Earned");
   await expect(badges.getByRole("listitem").filter({ hasText: "10 rides" })).toContainText("New");
+  await page.reload(SLOW);
+  await expect(badges.getByRole("listitem").filter({ hasText: "10 rides" })).toContainText("New", SLOW);
   await expect(badges.getByRole("listitem").filter({ hasText: "50 rides" })).toContainText("So far: 10 of 50.");
   await expect(badges.getByRole("listitem").filter({ hasText: "3 days in a row" })).toContainText("So far: 1 of 3.");
   await expect(page.getByText("100 points")).toBeVisible();
