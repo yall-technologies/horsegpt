@@ -11,7 +11,7 @@ const calendar = async () => { await asOwner(); return JSON.stringify(await rows
 
 await check("one merge moves a horse's health watch, brand and inspection together, and taking it apart brings all three back", async () => {
   await asOwner(); const me = await member(); const [kept, copy] = [await horse(me), await horse(me)];
-  const at = async (id) => { await asOwner(); return (await rows(`select home from horsegpt.horse_merge_lines($1) order by home`, [id])).map((r) => r.home).filter((h) => ["health_watches", "brandbook_marks", "brand_inspection_animals"].includes(h)).join(); };
+  const at = async (id) => { await asOwner(); return (await rows(`select home from horsegpt.horse_merge_lines($1)`, [id])).map((r) => r.home).filter((h) => ["health_watches", "brandbook_marks", "brand_inspection_animals"].includes(h)).sort().join(); };
   await db.query(`insert into horsegpt.health_watches (animal_id, created_by, reason, starts_on, ends_on, checks_a_day) values ($1, $2, 'Sample fever', current_date, current_date + 3, 2)`, [copy, me]);
   await signIn(me); const mark = (await one(`select horsegpt.brand_save(null, $1) id`, [{ brand_label: "Bar S", animal_id: copy }])).id;
   await db.query(`select horsegpt.brand_inspection_save(null, $1, '{}', $2)`, [{ inspected_on: "2026-12-01", brand_id: mark }, [copy]]);
