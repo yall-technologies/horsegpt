@@ -1,6 +1,6 @@
 -- What staff typed for a barn, or anybody typed on somebody else's horse, belongs to that barn or horse: when the person who typed it is deleted it is handed to the horse's owner
 -- if it is about a horse's care, feed, dates or ownership, and to the barn's owner otherwise. Private dates, and a member's own words (posts, messages, photos), still go with them.
--- Costs, client bills and money dates are handed over by Money's own file (20261226000400).
+-- Costs, client bills and money dates are handed over by Money's own file (20261226211400).
 -- Undo: web/supabase/undo/UNDO_20261226213000_horsegpt_records_stay.sql
 create or replace function horsegpt._records_stay()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -35,6 +35,8 @@ begin
      and (x.animal_id is null or (horsegpt.animal_in_barn(x.animal_id, x.barn_id) and exists (select 1 from horsegpt.animals a where a.id = x.animal_id and a.owner_id is null))) and p.owner_id <> old.id;
   update horsegpt.care_records x set created_by = p.owner_id from horsegpt.profiles p join auth.users u on u.id = p.owner_id where x.created_by = old.id and p.id = x.barn_id
      and (x.animal_id is null or (horsegpt.animal_in_barn(x.animal_id, x.barn_id) and exists (select 1 from horsegpt.animals a where a.id = x.animal_id and a.owner_id is null))) and p.owner_id <> old.id;
+  -- Money: somebody a leaving staff member let look at the barn's books stays on the owner's list (money_barn_handover hands over the rest).
+  update horsegpt.money_viewers x set created_by = p.owner_id from horsegpt.profiles p join auth.users u on u.id = p.owner_id where x.created_by = old.id and p.id = x.barn_id and p.owner_id <> old.id;
   perform set_config('horsegpt.account_going', v_was, true);
   return old;
 end $$;

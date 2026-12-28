@@ -74,19 +74,19 @@ begin
   return new;
 end $function$;
 
-CREATE OR REPLACE FUNCTION horsegpt.check_client_on_team()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function horsegpt.check_client_on_team()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_client uuid := (to_jsonb(new) ->> 'client_id')::uuid;
 begin
   if tg_op = 'UPDATE' and coalesce(current_setting('horsegpt.account_going', true), 'off') = 'on' then return new; end if;
-  if not horsegpt._barn_access(new.client_user_id, new.barn_id, 'any') then
+  if new.client_user_id is not null and not horsegpt._barn_access(new.client_user_id, new.barn_id, 'any') then
     raise exception 'HG_NOT_ON_TEAM: invite the client to the barn first' using errcode = '22023';
   end if;
+  if v_client is not null and not exists (select 1 from horsegpt.money_clients c where c.id = v_client and c.barn_id = new.barn_id) then
+    raise exception 'HG_NOT_YOUR_CLIENT: pick a client from this barn''s list' using errcode = '22023';
+  end if;
   return new;
-end $function$;
+end $$;
 
 CREATE OR REPLACE FUNCTION horsegpt.check_place_barn()
  RETURNS trigger

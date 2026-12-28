@@ -161,7 +161,7 @@ await check("the nightly job: off as before; when on, one stuck account doesn't 
 });
 await check("no new table can bring the fault back: every link that refuses, hides or names who typed a barn's record is dealt with", async () => {
   await asOwner();
-  const src = (await one(`select string_agg(prosrc, ' ') s from pg_proc where oid in ('horsegpt._account_going()'::regprocedure, 'horsegpt._records_stay()'::regprocedure, 'horsegpt._things_go()'::regprocedure)`)).s;
+  const src = (await one(`select string_agg(prosrc, ' ') s from pg_proc where oid in ('horsegpt._account_going()'::regprocedure, 'horsegpt._records_stay()'::regprocedure, 'horsegpt._things_go()'::regprocedure, 'horsegpt.money_barn_handover()'::regprocedure)`)).s;
   const links = await rows(`select c.conrelid::regclass::text t, a.attname col, c.confdeltype act, exists (select 1 from pg_attribute b where b.attrelid = c.conrelid and b.attname = 'barn_id' and not b.attisdropped) barn
     from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1] where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.conrelid::regclass::text ~ '^(horsegpt|core)'`);
   const named = (l) => new RegExp(`update ${l.t.replace(".", "\\.")} \\w+ set [^;]*\\b${l.col} =`).test(src);
