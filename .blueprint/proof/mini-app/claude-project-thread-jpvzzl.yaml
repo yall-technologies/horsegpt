@@ -24,7 +24,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863403"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768765/job/162088327028"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52404964272/job/162102523207"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863403"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
@@ -119,7 +119,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768765/job/162088327028"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52404964272/job/162102523207"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968"}
@@ -248,7 +248,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863403", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162096692827", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162096086001", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768888/job/162088327393", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768765/job/162088327028", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768765/job/162088327445", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768797/job/162088327144"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863968", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162088863403", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162096692827", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162096086001", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768888/job/162088327393", "https://github.com/yall-technologies/horsegpt/actions/runs/52404964272/job/162102523207", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768765/job/162088327445", "https://github.com/yall-technologies/horsegpt/actions/runs/52400768797/job/162088327144"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-jpvzzl-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52400768806/job/162096692827
