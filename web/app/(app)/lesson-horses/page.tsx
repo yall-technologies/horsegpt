@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { LessonBoard } from "@/components/riding/lesson-board";
@@ -21,6 +22,7 @@ export default async function LessonHorsesPage() {
   return (
     <>
       <TzCookie current={tz} />
+      <Link href="/ride/more" className="inline-flex min-h-12 items-center font-semibold">Back to riding</Link>
       <PageHeader title="Lesson horses" sub={`${dayTitle(today)}. Daily and weekly limits for each horse, and every lesson logged against them.`} />
       {missing ? <NotSwitchedOn what="Lesson horse limits" />
         : (lessons.state === "error" || horses.failed) && lessons.rows.length === 0 ? <ErrorState title="Lesson horses didn't load." body="It may be a weak signal. Reload the page to try again." />

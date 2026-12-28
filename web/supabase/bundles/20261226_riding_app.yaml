@@ -1,0 +1,25 @@
+# The Riding and Training app. Six change files, run in this order before the code of
+# this branch, and after the Tools app. Not run live. Waits for its turn and the owner's go.
+bundle: 20261226_riding_app
+branch: claude/project-thread-vmn2xx
+after_live_entry: "20261226214900"
+apply_in_order:
+  - file: migrations/20261226215000_horsegpt_riding_lists.sql
+    does: 24 number settings, 1 text setting, 14 switches, the riding lists with their first entries, and each member's own choices. Changes no saved row.
+    undo: undo/UNDO_20261226215000_horsegpt_riding_lists.sql
+  - file: migrations/20261226215100_horsegpt_riding_tracks.sql
+    does: Rides get who-sees-it, day type, climb and weather (all empty on saved rides), plus tables for long tracks, places, markers, runs, devices and heart rate. Only me now hides a ride from the horse's other people, and is kept when another screen saves a ride without asking.
+    undo: undo/UNDO_20261226215100_horsegpt_riding_tracks.sql
+  - file: migrations/20261226215200_horsegpt_riding_goals_plans.sql
+    does: Goals get the app and who they are for, plans can be for a rider and shared, check-ins and badges get tables. Saved goals count as riding, for the horse.
+    undo: undo/UNDO_20261226215200_horsegpt_riding_goals_plans.sql
+  - file: migrations/20261226215300_horsegpt_riding_sharing.sql
+    does: Rides, routes, trail reports, kudos, comments and challenges members can share. Changes no saved row.
+    undo: undo/UNDO_20261226215300_horsegpt_riding_sharing.sql
+  - file: migrations/20261226215400_horsegpt_riding_safety.sql
+    does: Check-in limits come from Admin, parents are always told for riders under 18, and live links. Replaces safety_start, safety_tick (tells people again when a rider is late again) and safety_watching (keeps every open check-in). Changes no saved row.
+    undo: undo/UNDO_20261226215400_horsegpt_riding_safety.sql
+  - file: migrations/20261226215900_horsegpt_riding_joined.sql
+    does: "Riding together with the apps before it, in three functions they share: long tracks, straps, tags and live links go with a horse when an owner puts two copies of it together, and Download my data holds rides, the runs saved in Tools, goals, plans, everything else the riding app keeps, and the member's units. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226215900_horsegpt_riding_joined.sql
+undo_in_order: [20261226215900, 20261226215400, 20261226215300, 20261226215200, 20261226215100, 20261226215000]

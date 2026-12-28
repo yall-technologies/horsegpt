@@ -61,19 +61,22 @@ export const saveBarnPlace = (p: BarnPlace | null) =>
 export type Goal = {
   id: string; title: string; counts: GoalCounts; target: number; period: GoalPeriod; source: "manual" | "rides";
   animalId: string | null; startsOn: string; endsOn: string | null; createdAt: string;
+  doneAt: string | null; ownerApp: string;
 };
 export type GoalLogRow = { id: string; goalId: string; on: string; amount: number; note: string | null; auto?: boolean };
-type GoalRow = { id: string; title: string; counts: GoalCounts; target: number; period: GoalPeriod; source: "manual" | "rides"; animal_id: string | null; starts_on: string; ends_on: string | null; created_at: string };
+type GoalRow = { id: string; title: string; counts: GoalCounts; target: number; period: GoalPeriod; source: "manual" | "rides"; animal_id: string | null; starts_on: string; ends_on: string | null; created_at: string; done_at: string | null; owner_app: string };
 
-export async function listGoals(): Promise<{ goals: Goal[]; logs: Map<string, GoalLogRow[]>; state: Loaded<unknown>["state"] }> {
+/** Open goals; with includeDone, the ones marked done too. */
+export async function listGoals({ includeDone = false } = {}): Promise<{ goals: Goal[]; logs: Map<string, GoalLogRow[]>; state: Loaded<unknown>["state"] }> {
   const { sb, userId } = await db();
   const logs = new Map<string, GoalLogRow[]>();
   if (!userId) return { goals: [], logs, state: "ok" };
-  const g = await loadRows<GoalRow>(sb.from("goals").select("id,title,counts,target,period,source,animal_id,starts_on,ends_on,created_at")
-    .eq("user_id", userId).is("archived_at", null).order("created_at").limit(100));
+  const all = sb.from("goals").select("id,title,counts,target,period,source,animal_id,starts_on,ends_on,created_at,done_at,owner_app")
+    .eq("user_id", userId).is("archived_at", null);
+  const g = await loadRows<GoalRow>((includeDone ? all : all.is("done_at", null)).order("created_at").limit(100));
   const goals: Goal[] = g.rows.map((r) => ({
     id: r.id, title: r.title, counts: r.counts, target: r.target, period: r.period, source: r.source, animalId: r.animal_id,
-    startsOn: r.starts_on, endsOn: r.ends_on, createdAt: r.created_at,
+    startsOn: r.starts_on, endsOn: r.ends_on, createdAt: r.created_at, doneAt: r.done_at, ownerApp: r.owner_app,
   }));
   if (!goals.length) return { goals, logs, state: g.state };
   const l = await loadRows<{ id: string; goal_id: string; on_date: string; amount: number; note: string | null }>(

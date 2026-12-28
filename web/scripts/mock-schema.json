@@ -3050,7 +3050,11 @@
    "is_public",
    "about",
    "copied_from",
-   "copied_from_name"
+   "copied_from_name",
+   "owner_app",
+   "subject",
+   "goal_type",
+   "done_at"
   ],
   "graph_edges": [
    "edge_uuid",
@@ -5111,6 +5115,18 @@
    "created_by",
    "created_at"
   ],
+  "plan_checkins": [
+   "id",
+   "user_id",
+   "plan_id",
+   "week",
+   "item",
+   "status",
+   "log_id",
+   "note",
+   "on_date",
+   "created_at"
+  ],
   "plan_features": [
    "plan_slug",
    "feature_key",
@@ -6037,6 +6053,177 @@
    "updated_at",
    "prize_rank"
   ],
+  "ride_awards": [
+   "id",
+   "user_id",
+   "badge",
+   "earned_at"
+  ],
+  "ride_challenge_people": [
+   "id",
+   "user_id",
+   "challenge_id",
+   "joined_at"
+  ],
+  "ride_challenges": [
+   "id",
+   "user_id",
+   "title",
+   "about",
+   "measure",
+   "target",
+   "starts_on",
+   "ends_on",
+   "visibility",
+   "created_at"
+  ],
+  "ride_comments": [
+   "id",
+   "user_id",
+   "log_id",
+   "at_ms",
+   "body",
+   "created_at"
+  ],
+  "ride_devices": [
+   "id",
+   "user_id",
+   "animal_id",
+   "kind",
+   "label",
+   "device_ref",
+   "last_seen_at",
+   "last_lat",
+   "last_lng",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_heart": [
+   "id",
+   "user_id",
+   "log_id",
+   "source",
+   "avg_bpm",
+   "max_bpm",
+   "samples",
+   "created_at"
+  ],
+  "ride_kudos": [
+   "id",
+   "user_id",
+   "log_id",
+   "created_at"
+  ],
+  "ride_lists": [
+   "id",
+   "user_id",
+   "list",
+   "key",
+   "label",
+   "detail",
+   "position",
+   "active",
+   "is_public",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_live_links": [
+   "id",
+   "user_id",
+   "animal_id",
+   "token",
+   "started_at",
+   "expires_at",
+   "stopped_at",
+   "lat",
+   "lng",
+   "seen_at",
+   "battery"
+  ],
+  "ride_markers": [
+   "id",
+   "user_id",
+   "place_id",
+   "seq",
+   "name",
+   "lat",
+   "lng",
+   "accuracy_m",
+   "samples",
+   "created_at"
+  ],
+  "ride_places": [
+   "id",
+   "user_id",
+   "name",
+   "kind",
+   "lat",
+   "lng",
+   "radius_m",
+   "pattern",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_prefs": [
+   "id",
+   "user_id",
+   "rest_days",
+   "visibility",
+   "spoken",
+   "spoken_every_m",
+   "battery_saver",
+   "zone_lat",
+   "zone_lng",
+   "zone_m",
+   "pins",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_routes": [
+   "id",
+   "user_id",
+   "name",
+   "about",
+   "line",
+   "distance_m",
+   "climb_m",
+   "visibility",
+   "start_lat",
+   "start_lng",
+   "created_at",
+   "updated_at"
+  ],
+  "ride_runs": [
+   "id",
+   "user_id",
+   "log_id",
+   "place_id",
+   "pattern",
+   "from_ms",
+   "to_ms",
+   "seconds",
+   "path",
+   "marks",
+   "drill",
+   "confirmed",
+   "created_at"
+  ],
+  "ride_tracks": [
+   "id",
+   "user_id",
+   "animal_id",
+   "tracker",
+   "label",
+   "started_at",
+   "ended_at",
+   "route",
+   "breaks",
+   "accuracy_m",
+   "client_ref",
+   "done",
+   "created_at",
+   "updated_at"
+  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -6061,7 +6248,10 @@
    "ends_on",
    "done_at",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "owner_app",
+   "subject",
+   "goal_type"
   ],
   "roadmap_change_requests": [
    "id",
@@ -7096,6 +7286,18 @@
    "problem_by",
    "problem_reason"
   ],
+  "trail_reports": [
+   "id",
+   "user_id",
+   "route_id",
+   "place",
+   "lat",
+   "lng",
+   "words",
+   "note",
+   "seen_on",
+   "created_at"
+  ],
   "training_logs": [
    "id",
    "animal_id",
@@ -7125,7 +7327,16 @@
    "riding_for",
    "rate_cents",
    "rate_per",
-   "billable"
+   "billable",
+   "day_type",
+   "visibility",
+   "started_at",
+   "climb_m",
+   "weather",
+   "track_id",
+   "plan_id",
+   "gait_edit",
+   "route_id"
   ],
   "training_plans": [
    "id",
@@ -7138,7 +7349,11 @@
    "items",
    "active",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "subject",
+   "is_public",
+   "about",
+   "copied_from"
   ],
   "travel_stop_stays": [
    "id",
@@ -7864,6 +8079,18 @@
     "type": "text"
    }
   ],
+  "_line_short": [
+   {
+    "args": [
+     "p_line"
+    ],
+    "required": [
+     "p_line"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "_msg_alerts": [
    {
     "args": [
@@ -8334,6 +8561,18 @@
     ]
    }
   ],
+  "_parents_of": [
+   {
+    "args": [
+     "p_minor"
+    ],
+    "required": [
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "_publish_upload": [
    {
     "args": [
@@ -8360,6 +8599,62 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_ride_horse_open": [
+   {
+    "args": [
+     "p_animal",
+     "p_rider"
+    ],
+    "required": [
+     "p_animal",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_ride_line": [
+   {
+    "args": [
+     "p_route",
+     "p_lat",
+     "p_lng",
+     "p_m"
+    ],
+    "required": [
+     "p_route",
+     "p_lat",
+     "p_lng",
+     "p_m"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "_ride_measures": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "have"
+    ]
+   }
+  ],
+  "_ride_unasked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_still_assigned": [
@@ -20960,6 +21255,18 @@
     "type": "boolean"
    }
   ],
+  "in_ride_challenge": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ingest_tick": [
    {
     "args": [
@@ -23727,6 +24034,81 @@
      "gap_seconds",
      "time_to_beat",
      "updated_at"
+    ]
+   }
+  ],
+  "live_link_ping": [
+   {
+    "args": [
+     "p_lat",
+     "p_lng",
+     "p_battery"
+    ],
+    "required": [
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "live_link_read": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rider_name",
+     "horse_name",
+     "lat",
+     "lng",
+     "seen_at",
+     "battery",
+     "started_at",
+     "expires_at"
+    ]
+   }
+  ],
+  "live_link_start": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "token",
+     "expires_at"
+    ]
+   }
+  ],
+  "live_link_stop": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "live_links_watching": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_name",
+     "token",
+     "started_at",
+     "expires_at"
     ]
    }
   ],
@@ -27116,6 +27498,19 @@
     "type": "boolean"
    }
   ],
+  "plan_copy": [
+   {
+    "args": [
+     "p_plan",
+     "p_animal"
+    ],
+    "required": [
+     "p_plan"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "plan_daily_cap": [
    {
     "args": [
@@ -27982,6 +28377,29 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "public_plan_list": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "about",
+     "subject",
+     "weeks",
+     "sessions",
+     "author_name",
+     "copies",
+     "mine",
+     "i_copied",
+     "items"
+    ]
    }
   ],
   "public_settings": [
@@ -29390,6 +29808,23 @@
     "type": "integer"
    }
   ],
+  "ride_badge_board": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "badge",
+     "label",
+     "how",
+     "at",
+     "have",
+     "earned_at",
+     "is_new"
+    ]
+   }
+  ],
   "ride_card": [
    {
     "args": [
@@ -29400,6 +29835,177 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "ride_challenge_board": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "rider_name",
+     "have",
+     "rides",
+     "check_it",
+     "me"
+    ]
+   }
+  ],
+  "ride_challenge_join": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ride_feed": [
+   {
+    "args": [
+     "p_following",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_name",
+     "horse_name",
+     "kind",
+     "day_type",
+     "on_date",
+     "minutes",
+     "distance_m",
+     "kudos",
+     "i_gave",
+     "comments",
+     "mine"
+    ]
+   }
+  ],
+  "ride_list_save": [
+   {
+    "args": [
+     "p_list",
+     "p_key",
+     "p_label",
+     "p_detail",
+     "p_position",
+     "p_active"
+    ],
+    "required": [
+     "p_list",
+     "p_key",
+     "p_label",
+     "p_detail",
+     "p_position",
+     "p_active"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ride_lists_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ride_open": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ride_open_card": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_id",
+     "rider_name",
+     "horse_name",
+     "animal_id",
+     "kind",
+     "day_type",
+     "what",
+     "on_date",
+     "started_at",
+     "minutes",
+     "distance_m",
+     "avg_speed_mps",
+     "max_speed_mps",
+     "climb_m",
+     "gaits",
+     "weather",
+     "how_it_went",
+     "visibility",
+     "route",
+     "mine",
+     "kudos",
+     "i_gave",
+     "comments"
+    ]
+   }
+  ],
+  "ride_route_board": [
+   {
+    "args": [
+     "p_route"
+    ],
+    "required": [
+     "p_route"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "rider_name",
+     "rides",
+     "best_minutes",
+     "check_it",
+     "me"
+    ]
+   }
+  ],
+  "ride_route_open": [
+   {
+    "args": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "required": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "ride_share": [
@@ -29464,6 +30070,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "riding_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "roadmap_items_done_live_gate": [
@@ -29743,6 +30357,20 @@
     ],
     "required": [
      "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "safety_extend": [
+   {
+    "args": [
+     "p_id",
+     "p_expected_back"
+    ],
+    "required": [
+     "p_id",
+     "p_expected_back"
     ],
     "returns": "void",
     "type": "void"

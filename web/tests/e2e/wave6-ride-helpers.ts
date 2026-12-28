@@ -1,7 +1,7 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { sql } from "./helpers";
+import { finishSetup, joinWithCode, setupInvite, sql, uniqueEmail } from "./helpers";
 
 // Proof screenshots go to PROOF_DIR (set it to save them; nothing is written otherwise).
 const PROOF = process.env.PROOF_DIR;
@@ -27,3 +27,13 @@ export async function addHorse(email: string, name: string) {
   return h.id;
 }
 export const userId = async (email: string) => (await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]))[0].id;
+
+/** A second signed-in person in their own browser window. */
+export async function otherMember(browser: Browser, first: string, last: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const email = uniqueEmail("extra");
+  await joinWithCode(page, await setupInvite(email), email, first, last);
+  await finishSetup(page);
+  return { page, email, context };
+}

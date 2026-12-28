@@ -1,0 +1,15 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { NO_SIGNAL, str, uuidOrNull, type FormResult } from "../data/action-shared";
+import { removeOwnEntry } from "../data/lists";
+import { ID_CHARS } from "../config/limits";
+
+export async function exerciseRemoveAction(_: FormResult, f: FormData): Promise<FormResult> {
+  try {
+    const id = uuidOrNull(str(f, "id", ID_CHARS));
+    const gone = id ? await removeOwnEntry(id) : null;
+    if (!gone?.ok) return { ok: false, message: gone?.error ?? "That exercise wasn't found." };
+    revalidatePath("/ride/exercises");
+    return { ok: true, message: "Removed." };
+  } catch { return { ok: false, message: NO_SIGNAL }; }
+}

@@ -9,7 +9,7 @@ export const ADMIN_HOST = "admin.horsegpt.com";
 
 export const MEMBER_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com"]);
 
-// All 21 product-admin operational paths that previously ping-ponged off admin.horsegpt.com.
+// All 22 product-admin operational paths that previously ping-ponged off admin.horsegpt.com.
 // Every one of these now stays natively on admin.horsegpt.com with zero host bounce.
 export const PRODUCT_ADMIN_PATHS = [
   "members",
@@ -33,6 +33,7 @@ export const PRODUCT_ADMIN_PATHS = [
   "ai-accounts",
   "plans",
   "phone-countries",
+  "riding-lists",
 ] as const;
 
 // Four duplicate routes consolidated onto the canonical (studio) tree on admin.horsegpt.com.
