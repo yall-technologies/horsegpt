@@ -3,6 +3,7 @@ import { ANSWER_CHECK_SETTINGS } from "./settings-answer-checks";
 import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MARKET_SETTINGS } from "./settings-market";
 import { MESSAGES_SETTINGS } from "./settings-messages";
+import { MONEY_SETTINGS } from "./settings-money";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
@@ -16,6 +17,7 @@ export const SETTINGS = {
   ...HORSE_HEALTH_SETTINGS,
   ...MARKET_SETTINGS,
   ...MESSAGES_SETTINGS,
+  ...MONEY_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,

@@ -13,12 +13,12 @@ const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
 const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
 // The Marketplace: only a record that a notice was sent, and what each side and staff wrote about a problem.
 const MARKET_LEAVES = ["market_notices", "market_case_notes"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226210000", "20261226211000"]];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226210000", "20261226212000"]];
 
-await check("every table the four apps, Horse Health, Messages, Directory and the Marketplace added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages, Directory, the Marketplace and Money added is in the download", async () => {
   await asOwner();
   // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.market_my_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.market_my_data()'::regprocedure, 'horsegpt.money_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));

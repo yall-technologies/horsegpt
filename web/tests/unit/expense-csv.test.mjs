@@ -1,7 +1,7 @@
-// Expenses: CSV export layouts, CSV import, splits and the report totals.
+// Expenses: CSV export layouts, CSV import, splits.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cell, equalSplit, exportExpensesCsv, guessKind, importExpensesCsv, totals } from "../../lib/expense-csv.ts";
+import { cell, equalSplit, exportExpensesCsv, guessKind, importExpensesCsv } from "../../lib/expense-csv.ts";
 
 const rows = [
   { id: "aaaaaaaa-1", date: "2026-03-14", kind: "vet", cents: 12050, vendor: "Sample Vet Clinic", notes: "Spring shots", horses: [{ name: "Pepper", cents: 6025 }, { name: "Tuff", cents: 6025 }] },
@@ -76,18 +76,6 @@ test("equal split adds back to the total exactly", () => {
   assert.deepEqual(s.map((x) => x.cents), [3334, 3333, 3333]);
   assert.equal(s.reduce((n, x) => n + x.cents, 0), 10000);
   assert.deepEqual(equalSplit(500, []), []);
-});
-
-test("report totals: by horse (splits count each part), category and month", () => {
-  const t = totals([
-    { date: "2026-03-14", kind: "vet", cents: 12000, animalId: null, splits: [{ animalId: "p", cents: 6000 }, { animalId: "t", cents: 6000 }] },
-    { date: "2026-03-20", kind: "feed", cents: 40000, animalId: null, splits: [] },
-    { date: "2026-04-02", kind: "vet", cents: 5000, animalId: "p", splits: [] },
-  ]);
-  assert.equal(t.all, 57000);
-  assert.deepEqual(t.byHorse, [{ key: "", cents: 40000 }, { key: "p", cents: 11000 }, { key: "t", cents: 6000 }]);
-  assert.deepEqual(t.byKind, [{ key: "feed", cents: 40000 }, { key: "vet", cents: 17000 }]);
-  assert.deepEqual(t.byMonth, [{ key: "2026-03", cents: 52000 }, { key: "2026-04", cents: 5000 }]);
 });
 
 import { detailWords, reportCsv } from "../../lib/care-report.ts";

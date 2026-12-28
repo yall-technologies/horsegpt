@@ -3,7 +3,7 @@
 
 export const MEMBERS_READ = [
   // Lists the screens are built from.
-  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers", "barnledger_categories",
+  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers",
   "care_record_kinds", "commerce_rules", "features", "glossary_terms", "helper_rules", "lane2_rules",
   "lane3_app_homes", "lane3_circles", "management_areas", "match_coverage_register", "open_ag_tools",
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",

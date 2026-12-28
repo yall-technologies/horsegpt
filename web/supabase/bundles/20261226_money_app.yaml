@@ -1,0 +1,27 @@
+# The Money app. Seven change files, run in this order before the code of this branch.
+bundle: 20261226_money_app
+branch: claude/project-thread-ncobap
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261226211000_horsegpt_money_rules.sql
+    does: Adds the app's numbers, lists, switches and the receipt reader's words as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226211000_horsegpt_money_rules.sql
+  - file: migrations/20261226211100_horsegpt_money_books.sql
+    does: Adds categories with tax lines, money in, separate books, a closed month and people who may look. A barn's money shows only to people who have money access there now. Gives the seven shared categories a tax line and clearer names; changes no expense.
+    undo: undo/UNDO_20261226211100_horsegpt_money_books.sql
+  - file: migrations/20261226211200_horsegpt_money_plan.sql
+    does: Adds bills to pay, budgets and savings goals, and copies in the repeating bills and budgets members already saved. The old copies stay.
+    undo: undo/UNDO_20261226211200_horsegpt_money_plan.sql
+  - file: migrations/20261226211300_horsegpt_money_invoices.sql
+    does: Lets a barn bill clients without an account, take part payments, send estimates and add late fees. A payment, line or fee can't change a closed month, and a card payment is written down once per checkout. Writes one payment row for each invoice already paid.
+    undo: undo/UNDO_20261226211300_horsegpt_money_invoices.sql
+  - file: migrations/20261226211400_horsegpt_money_people.sql
+    does: Adds co-owners' parts of a bill, crew hours and pay, insurance policies and claims, and what a member owns and owes. When a member's account is deleted, what they typed in a barn's books goes to the barn's owner (a trigger on auth.users). Adds a private mark to expenses, set when a horse is deleted (a trigger on animals), and one index on the health history. Moves no money.
+    undo: undo/UNDO_20261226211400_horsegpt_money_people.sql
+  - file: migrations/20261226211500_horsegpt_money_reports.sql
+    does: Adds one report and one searchable list over each set of books, and finds costs paid elsewhere in the app. A cost from a health record kept private shows its amount but not its words to somebody who may only look. Changes no saved row.
+    undo: undo/UNDO_20261226211500_horsegpt_money_reports.sql
+  - file: migrations/20261226211900_horsegpt_money_joined.sql
+    does: "Money together with the apps before it, in three functions they share: putting two copies of a horse together, and download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226211900_horsegpt_money_joined.sql
+undo_in_order: [20261226211900, 20261226211500, 20261226211400, 20261226211300, 20261226211200, 20261226211100, 20261226211000]

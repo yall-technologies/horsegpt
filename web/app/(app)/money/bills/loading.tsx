@@ -1,4 +1,5 @@
-import { LoadingPage } from "@core/ui/skeleton";
+import { LoadingPage } from "@core/ui";
+
 export default function Loading() {
-  return <LoadingPage />;
+  return <div className="mx-auto max-w-[1000px]"><LoadingPage label="Loading…" /></div>;
 }
