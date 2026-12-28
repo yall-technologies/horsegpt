@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SITE } from "@core/config/search-host";
 import { myDeskPages } from "@core/desk/pages";
 import { getMe } from "@core/supabase/server";
 import { publicSite } from "../data/public-site";
@@ -47,7 +47,7 @@ export async function SitePage({ params, searchParams }: Props) {
       <PlacePart hours={site.hours} address={site.address} />
       {site.contact_form && <ContactPart slug={site.slug} />}
       {stallion && <AskPart site={site.id} slug={site.slug} ask={ask} />}
-      <footer className="border-t border-line pt-4 text-center text-muted"><Link href="/" className="inline-flex min-h-12 items-center">Made with HorseGPT</Link></footer>
+      <footer className="border-t border-line pt-4 text-center text-muted"><a href={SITE} className="inline-flex min-h-12 items-center">Made with HorseGPT</a></footer>
     </main>
   );
 }

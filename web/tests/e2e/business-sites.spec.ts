@@ -37,6 +37,8 @@ test("a ranch website is started, filled in, opened, and a visitor without an ac
   await expect(visitor.getByRole("heading", { level: 1, name: me.name })).toBeVisible();
   await expect(visitor.getByText("We board horses and teach beginners.")).toBeVisible();
   await expect(visitor.getByText("Two stalls open")).toBeVisible();
+  // At a ranch's own web address "/" is the ranch's website, so this link names HorseGPT in full.
+  await expect(visitor.getByRole("link", { name: "Made with HorseGPT" })).toHaveAttribute("href", "https://horsegpt.com");
   await visitor.getByLabel("Your name").fill("Sample Visitor");
   await visitor.getByRole("textbox", { name: "Message" }).fill("Is a stall open in June?");
   await visitor.getByRole("button", { name: "Send message" }).click();

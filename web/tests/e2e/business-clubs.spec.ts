@@ -106,6 +106,7 @@ test("a season: meeting, dues, a record book signed, service hours and a camp pl
   await expect(page).toHaveURL(/\/camps\/[0-9a-f-]{36}$/);
   await look(page, "club-camp-new");
   await page.goto(`/clubs/${id}/camps`);
+  await expect(page.getByRole("navigation", { name: "Club", exact: true }).getByRole("link", { name: "Camps" })).toBeInViewport({ ratio: 0.9 });
   await look(page, "club-camps");
   const [camp] = await sql<{ id: string }>("select id from horsegpt.club_camps where group_id = $1", [id]);
   await sql("update horsegpt.club_camps set status = 'open' where id = $1", [camp.id]);

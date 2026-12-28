@@ -6,6 +6,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 import type { DeskPage } from "./pages";
+import { ShowTab } from "./show-tab";
 
 type Tab = { key: string; label: string; href: string };
 type Props = { title: string; sub?: ReactNode; back?: { href: string; label: string }; action?: ReactNode; wide?: boolean; children: ReactNode; tabs?: { label: string; current: string; items: Tab[] }; which?: { page: DeskPage; pages: DeskPage[]; path: string } };
@@ -23,6 +24,7 @@ export function DeskFrame({ title, sub, back, action, wide, children, tabs, whic
         </details>
       )}
       {tabs && <Tabs label={tabs.label} current={tabs.current} items={tabs.items} />}
+      {tabs && <ShowTab label={tabs.label} current={tabs.current} />}
       {children}
     </div>
   );
