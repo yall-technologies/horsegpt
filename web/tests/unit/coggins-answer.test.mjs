@@ -12,6 +12,15 @@ test("only a plain negative answers negative; anything open answers none", () =>
   for (const said of [undefined, null, "", "Pending", "Not shown", "unknown", 1, true, {}]) assert.equal(cogginsAnswer(said), "none", String(said));
 });
 
+test("the answer covers the whole result: anything beside a plain negative leaves it open", () => {
+  for (const said of ["Negative.", " negative ", "Negative (AGID)", "Coggins: negative", "Negative for EIA antibodies", "Non-reactive", "Unreactive"]) assert.equal(cogginsAnswer(said), "negative", said);
+  for (const said of ["Negative sample 7", "Sample 7: negative"]) assert.equal(cogginsAnswer(said), "none", said);
+  const long = "negative ".repeat(2000);
+  const start = performance.now();
+  assert.equal(cogginsAnswer(`${long}x`), "none");
+  assert.ok(performance.now() - start < 1000, "a very long result is judged at once");
+});
+
 test("an event's papers check: valid only with a negative answer, and the newest paper decides", () => {
   const paper = (answer, occurredOn = "2026-05-01") => ({ kind: "coggins", occurredOn, expiresOn: null, answer });
   const state = (...papers) => checkPapers(papers, "2026-06-01", "2026-06-02").find((c) => c.kind === "coggins").state;

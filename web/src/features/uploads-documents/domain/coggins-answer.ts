@@ -1,5 +1,6 @@
 // What a saved Coggins says, for the screens that tell a member whether it is good, and what to do when it isn't.
-// It asks the event gate's own reading, so every screen gives the same answer. Pure; tests/unit/coggins-answer.test.mjs.
+// Negative is the one list in coggins-plain.ts, the same as the database's; positive is as wide as event check-in's. Pure; tests/unit/coggins-answer.test.mjs.
+import { plainNegative } from "./coggins-plain.ts";
 import { gateCoggins } from "./coggins-scan.ts";
 
 /** "none" is anything that isn't plainly negative or positive: no result, one still waiting, or words nobody knows. */
@@ -7,8 +8,9 @@ export type CogginsAnswer = "negative" | "positive" | "none";
 
 const ANY_DAY = "2026-01-01"; // the same day three times, so only the result decides
 export function cogginsAnswer(result: unknown): CogginsAnswer {
-  const { state, good } = gateCoggins({ testedOn: ANY_DAY, expiresOn: ANY_DAY, result: typeof result === "string" ? result : null }, ANY_DAY);
-  return good ? "negative" : state === "positive" ? "positive" : "none";
+  const { state } = gateCoggins({ testedOn: ANY_DAY, expiresOn: ANY_DAY, result: typeof result === "string" ? result : null }, ANY_DAY);
+  if (state === "positive") return "positive";
+  return plainNegative(result) ? "negative" : "none";
 }
 
 /** Why a Coggins doesn't count, and what the member does next. */

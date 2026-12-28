@@ -28,6 +28,7 @@ async function seed(page: Page) {
   }
   return { me, ids };
 }
+const OPEN_WORDS = "Negative sample 7"; // not on the list of plain negatives
 const shot = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 
 test("event page: papers check", async ({ page }) => {
@@ -96,4 +97,52 @@ test("shots page: Coggins line", async ({ page }) => {
   await expect(main.getByText(/days left/)).toHaveCount(1);
   await checkA11y(page, "shots");
   await shot(page, "shots");
+});
+
+// The care form takes any words as a result. Whatever isn't the plain word has to read the same everywhere: not good.
+test("a result typed in the care form counts only when it is plainly negative", async ({ page }) => {
+  const email = await signUpMember(page, "cogtyped");
+  const [{ id: me }] = await sql<{ id: string }>("select id from auth.users where email = lower($1)", [email]);
+  const add = async (name: string, typed: string) => {
+    const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) values ($1, $2, 'mare') returning id", [me, name]);
+    await page.goto("/areas/travel?add=coggins");
+    await page.getByLabel("Horse", { exact: true }).selectOption(id);
+    await page.getByLabel("Result", { exact: true }).fill(typed);
+    await page.getByRole("button", { name: "Save record" }).click();
+    await expect.poll(async () => (await sql<{ said: string }>("select details->>'result' said from horsegpt.care_records where animal_id = $1 and kind = 'coggins'", [id])).map((r) => r.said)).toEqual([typed]);
+    return id;
+  };
+  const open = await add("Sample Dusty", OPEN_WORDS), plain = await add("Sample Pepper", "Negative");
+  const claims = `select set_config('request.jwt.claims', '{"sub":"${me}","role":"authenticated"}', true);`;
+  const event = randomUUID(), cls = randomUUID();
+  await sql(`begin; ${claims} insert into horsegpt.producer_applications (user_id, org_name, status) values ('${me}', 'Sample Producer', 'pending'); commit;`);
+  await sql("update horsegpt.producer_applications set status = 'approved', reviewed_at = now() where user_id = $1", [me]);
+  const entry = (id: string, name: string, back: string) => `insert into horsegpt.entries (event_id, class_id, entrant_id, animal_id, horse_name, rider_name, back_number, status) values ('${event}', '${cls}', '${me}', '${id}', '${name}', 'Sample Rider', '${back}', 'entered');`;
+  await sql(`begin; ${claims}
+    insert into horsegpt.events (id, owner_id, name, slug, starts_on, status) values ('${event}', '${me}', 'Sample Show', 'cogt-${event}', current_date, 'published');
+    insert into horsegpt.classes (id, event_id, name) values ('${cls}', '${event}', 'Sample Class');
+    ${entry(open, "Sample Dusty", "401")} ${entry(plain, "Sample Pepper", "402")} commit;`);
+
+  await page.goto(`/events/cogt-${event}#papers`);
+  await expect(page.getByRole("listitem", { name: "Papers for Sample Dusty" })).toContainText("Coggins test: Not ready.");
+  await expect(page.getByRole("listitem", { name: "Papers for Sample Pepper" })).toContainText("Coggins test: Good.");
+
+  const [{ id: trip }] = await sql<{ id: string }>("insert into horsegpt.trips (created_by, title, leave_on, animal_ids) values ($1, 'Sample trip', current_date + 10, $2::uuid[]) returning id", [me, [open]]);
+  await page.goto(`/travel/trips/${trip}`);
+  await expect(page.getByText(/^No negative result \(/)).toBeVisible();
+
+  for (const [id, words] of [[open, "No negative result saved"], [plain, "Current"]] as const) {
+    await page.goto(`/horses/a-${id}/passport`);
+    await expect(page.getByTestId("paper-states").getByRole("listitem").filter({ hasText: "Coggins" })).toContainText(words);
+  }
+  await page.goto("/health/shots");
+  await expect(page.locator("main").getByText("No negative result", { exact: true })).toHaveCount(1);
+  await expect(page.locator("main").getByText(/good until/)).toHaveCount(1);
+
+  await page.goto(`/producer/events/${event}/checkin`);
+  for (const [back, name, words] of [["401", "Sample Dusty", "no negative result on file: check papers"], ["402", "Sample Pepper", "Coggins good until"]] as const) {
+    await page.getByLabel("Back number or entry code").fill(back);
+    await page.getByRole("button", { name: "Check in" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `on ${name}` })).toContainText(words);
+  }
 });

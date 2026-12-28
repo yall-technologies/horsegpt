@@ -1,5 +1,8 @@
 // A horse's Coggins readiness needs a plain negative result, in date, on its newest Coggins. Anything else is not ready.
 import pg from "pg";
+import { cogginsAnswer } from "../../src/features/uploads-documents/domain/coggins-answer.ts";
+import { COGGINS_PLAIN_PATTERN } from "../../src/features/uploads-documents/domain/coggins-plain.ts";
+import { gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -133,6 +136,38 @@ await check("links written under the old rule follow the new one when they are g
   await db.query("select core.sync_links('care_records', to_jsonb(r), false) from horsegpt.care_records r where r.kind = 'coggins'");
   same([await openLinks(blank), await openLinks(good)].join(), "0,1", "links after they are gone over");
   same([await ready(a, blank), await ready(a, good)].join(), "false,true", "ready after they are gone over");
+});
+
+// Every one, two and three word result these pieces make: the screens, event check-in and the shared card must judge each as the database does.
+const PIECES = ["Negative", "neg", "NEGATIVO", "Non-reactive", "nonreactive", "unreactive", "Positive", "Coggins", "EIA:", "(AGID)", "test", "result", "for", "antibodies", "sample", "7", "( )", "\t", "\n", "\u2003"];
+const madeUp = () => {
+  const out = new Set(["", ...PIECES]);
+  for (const a of PIECES) for (const b of PIECES) { out.add(`${a} ${b}`); for (const c of PIECES) out.add(`${a} ${b} ${c}`); }
+  return [...out];
+};
+await check("the screens and event check-in read a result as the database does", async () => {
+  same(COGGINS_PLAIN_PATTERN, (await one("select horsegpt.coggins_plain_pattern() p")).p, "the list on the screens");
+  const { rows } = await db.query("select w, horsegpt.coggins_plain_negative(w) plain from unnest($1::text[]) w", [madeUp()]);
+  const day = "2026-01-01", odd = [];
+  for (const { w, plain } of rows) {
+    if ((cogginsAnswer(w) === "negative") !== plain) odd.push(`screens: ${JSON.stringify(w)}`);
+    if (gateCoggins({ testedOn: day, expiresOn: day, result: w }, day).good && !plain) odd.push(`check-in: ${JSON.stringify(w)}`);
+  }
+  same(odd.slice(0, 5).join(", "), "", `${odd.length} of ${rows.length} read differently`);
+  if (rows.filter((r) => r.plain).length < PIECES.length) throw new Error("too few plain wordings to prove anything");
+});
+
+await check("a shared horse card shows a Coggins only when it is a plain negative", async () => {
+  const a = await member("Ann"), h = await horse(a);
+  const id = await coggins(a, h, {}), wrong = [];
+  const words = madeUp().filter((w) => w.split(" ").length < 3);
+  await db.query("reset role");
+  for (const w of words) {
+    await db.query("update horsegpt.care_records set details = $2 where id = $1", [id, JSON.stringify({ result: w })]);
+    const { shown, plain } = await one("select jsonb_array_length(horsegpt.horse_card_papers($1)) > 0 shown, horsegpt.coggins_plain_negative($2) plain", [h, w]);
+    if (shown !== plain) wrong.push(JSON.stringify(w));
+  }
+  same(wrong.slice(0, 5).join(", "), "", `${wrong.length} of ${words.length} shown wrongly`);
 });
 
 await check("another member, and someone signed out, learn nothing", async () => {

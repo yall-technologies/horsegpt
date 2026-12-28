@@ -3,11 +3,13 @@
 -- Runs after the stopped jobs file (20261225139920).
 -- Undo: supabase/undo/UNDO_20261225139930_horsegpt_coggins_plain_negative.sql
 
--- The whole result has to be one of these plain wordings, start to end. The link rule below and the readiness check both read this one list.
+-- The whole result has to be one of these plain wordings, start to end. The link rule, the readiness check and the shared horse card read this
+-- one list. The screens and event check-in read the same list in web/src/features/uploads-documents/domain/coggins-plain.ts: change both
+-- together (supabase/test/rls_coggins_plain_negative.mjs fails when they differ).
 create function horsegpt.coggins_plain_pattern()
 returns text language sql immutable set search_path = '' as $$
-  select '^(?!.*\([^a-z()]*\))\s*' || lead || '*' || neg || '(' || gap || '((for\s+)?' || test || '(' || gap || 'antibod(y|ies))?(' || gap || '(test|result))?|test|result))?\s*\)?\.?\s*$'
-    from (select '(neg|negativ[eoa]|non[ -]?reactive)'::text as neg, '(agid|c?elisa|eia|coggins)'::text as test, '[\s.,:;/()-]+'::text as gap) w
+  select '^(?!.*\([^a-z()]*\))[ \t\r\n]*' || lead || '*' || neg || '(' || gap || '((for[ \t\r\n]+)?' || test || '(' || gap || 'antibod(y|ies))?(' || gap || '(test|result))?|test|result))?[ \t\r\n]*\)?\.?[ \t\r\n]*$'
+    from (select '(neg|negativ[eoa]|(non[ -]?|un)reactive)'::text as neg, '(agid|c?elisa|eia|coggins)'::text as test, '[ \t\r\n.,:;/()-]+'::text as gap) w
     cross join lateral (select '((patient|current|came|back|tests?|tested|results?|resultado|prueba|' || w.test || '|' || w.neg || ')' || w.gap || ')' as lead) l;
 $$;
 create function horsegpt.coggins_plain_negative(p_result text)
@@ -55,6 +57,21 @@ end $$;
 -- A Coggins is linked to its horse as a certificate only when it is plainly negative: anything else is skipped.
 update core.graph_pathways set skip_result = '^(?!' || horsegpt.coggins_plain_pattern() || ')', updated_at = now()
  where pathway_key = 'vetvault_certifies';
+
+-- The papers on a shared horse card: the same list decides whether a Coggins is shown. Nothing else in it is different.
+create or replace function horsegpt.horse_card_papers(p_animal uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  with answered as (
+    select r.kind, r.occurred_on, coalesce(r.expires_on, (r.occurred_on + interval '1 year')::date) as expires_on, r.details ->> 'result' as said
+      from horsegpt.care_records r
+     where r.animal_id = p_animal and r.kind = 'coggins' and coalesce(r.details ->> 'result', '') !~* '\m(wait(ing)?|pending)\M'
+     order by r.occurred_on desc, r.created_at desc limit 1)
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.kind), '[]'::jsonb) from (
+    select a.kind, a.occurred_on, a.expires_on from answered a where horsegpt.coggins_plain_negative(a.said)
+    union all
+    (select r.kind, r.occurred_on, r.expires_on from horsegpt.care_records r
+      where r.animal_id = p_animal and r.kind = 'health_certificate' order by r.occurred_on desc, r.created_at desc limit 1)) p;
+$$;
 
 -- The links already written, gone over once by the new rule.
 select core.sync_links('care_records', to_jsonb(r), false) from horsegpt.care_records r where r.kind = 'coggins' order by r.id;
