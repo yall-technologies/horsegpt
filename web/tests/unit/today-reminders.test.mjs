@@ -17,7 +17,7 @@ test("manifest is rebuilt DaySheet with real owns, reads and routes", () => {
   assert.match(text, /status: "rebuilt"/);
   assert.equal(STORE["today-reminders"].storeName, "Today");
   assert.equal(STORE.daysheet.storeName, "DaySheet");
-  for (const name of ["calendar_events", "calendar_range", "event_reminders", "reminders_email_batch"]) {
+  for (const name of ["calendar_events", "calendar_range", "event_reminders", "svc_reminder_emails", "svc_reminder_email_result"]) {
     assert.match(text, new RegExp(`"${name}"`));
   }
   assert.match(text, /"system_settings"/);
@@ -56,6 +56,8 @@ test("reminder actions reject bad ids and accept a complete own reminder", () =>
   assert.equal(parseDismiss("nope").ok, false);
   assert.equal(parseSetReminder({ event: "not-a-uuid", when: "day", channel: "app" }).ok, false);
   assert.equal(parseSetReminder({ event: "11111111-1111-1111-1111-111111111111", when: "later", channel: "app" }).ok, false);
+  const stop = parseSetReminder({ event: "11111111-1111-1111-1111-111111111111", when: "none", channel: "email" });
+  assert.deepEqual(stop.ok && [stop.value.minutes, stop.value.channel], [[], "email"]);
   const set = parseSetReminder({ event: "11111111-1111-1111-1111-111111111111", when: "week", channel: "email" });
   assert.equal(set.ok, true);
   if (set.ok) { assert.deepEqual(set.value.minutes, [10080]); assert.equal(set.value.channel, "email"); }

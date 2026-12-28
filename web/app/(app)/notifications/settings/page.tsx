@@ -19,7 +19,7 @@ export default async function NotificationSettingsPage() {
       <PageHeader title="Notification settings" sub={`Pick what HorseGPT tells you about, ${phones ? "in the app, by email and on your phone" : "in the app and by email"}. Safety notices always show in the app.`} />
       {phones && <div className="mb-3"><PushToggle /></div>}
       {prefs.state === "missing" ? (
-        <EmptyState icon="bell" title="Notification settings aren't switched on yet" body="For now you get the standard set: everything in the app, and email for messages, safety and your account." />
+        <EmptyState icon="bell" title="Notification settings aren't switched on yet" body="For now you get the standard set." />
       ) : prefs.state === "error" ? (
         <LoadFailed what="your notification settings" href="/notifications/settings" />
       ) : prefs.rows.length === 0 ? (

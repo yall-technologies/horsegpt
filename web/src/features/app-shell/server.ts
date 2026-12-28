@@ -2,5 +2,6 @@
 // server and phone alike and is exported from ./index.
 import "server-only";
 
+export { jobsCheckGet } from "./services/jobs-check-route";
 export { phoneAlertsOn } from "./services/phone-alerts-on";
 export { pushSendGet } from "./services/push-send-route";
