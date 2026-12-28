@@ -251,6 +251,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function horsegpt.video_log_private(uuid) from public, anon, authenticated;
 
+-- Which of these training logs are filmed runs I may open, for the ride log and the saved runs list. Their rows are the rider's own.
+create or replace function horsegpt.video_logs_filmed(p_logs uuid[])
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select r.log_id from horsegpt.video_runs r where r.log_id = any(p_logs[1:500]) and horsegpt.video_run_open(r.id);
+$$;
+revoke all on function horsegpt.video_logs_filmed(uuid[]) from public, anon, authenticated;
+grant execute on function horsegpt.video_logs_filmed(uuid[]) to authenticated;
+
 -- Riding's own four, each with one more condition.
 create or replace function horsegpt.ride_open(p_log uuid)
 returns boolean language sql stable security definer set search_path = '' as $$

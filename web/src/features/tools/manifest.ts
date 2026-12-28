@@ -9,7 +9,7 @@ export const manifest = {
   name: "Tools",
   status: "legacy",
   owns: ["arena_layouts", "stall_cards", "emergency_contact_remove", "emergency_contact_save", "emergency_contacts_list", "tools_my_data", "units_saved"],
-  reads: ["care_records", "feed_items", "feed_plans", "flags", "medication_plans", "provider_horses", "providers", "settings_set", "system_settings", "training_logs"],
+  reads: ["care_records", "feed_items", "feed_plans", "flags", "medication_plans", "provider_horses", "providers", "settings_set", "system_settings", "training_logs", "video_logs_filmed"],
   routes: ["/tools", "/tools/calculators/[slug]", "/tools/strides", "/tools/timer", "/tools/runs", "/tools/runs/[id]", "/tools/dressage", "/tools/dressage/[slug]", "/tools/payout", "/tools/qr",
     "/tools/stall-card", "/tools/stall-card/[horseId]", "/tools/stall-card/print", "/tools/emergency", "/tools/settings", "/arena", "/arena/[id]", "/arena/[id]/print"],
   aiTools: [],

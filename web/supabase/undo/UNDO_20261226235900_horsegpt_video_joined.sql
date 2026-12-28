@@ -55,6 +55,7 @@ language sql stable security definer set search_path = '' as $$
     group by l.rider_id)
   select (rank() over (order by t.rides desc))::int, horsegpt.safe_name(t.rider_id), t.rides, t.best, t.check_it, t.rider_id = (select auth.uid()) from t order by t.rides desc, t.best limit 20;
 $$;
+drop function if exists horsegpt.video_logs_filmed(uuid[]);
 drop function if exists horsegpt.video_log_private(uuid);
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
 returns table (place int, home text, line uuid) language sql stable security definer set search_path = '' as $$
