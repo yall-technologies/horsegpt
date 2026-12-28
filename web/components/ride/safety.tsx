@@ -138,12 +138,8 @@ function SafetyActive({ backAt, late, help, sending, alert }: { backAt: string; 
   }, null);
   return (
     <div className="grid gap-4">
-      <p className="text-[18px]">
-        {/* A line each. The time arrives a moment after the page, and must not push the buttons down under a finger. */}
-        <span className="block font-semibold">Check-in is on.</span>
-        <span className="block">Back by <PhoneTime iso={backAt} day />.</span>
-        {late && <span className="block font-semibold text-error">You&apos;re past your time: your watchers have been told.</span>}
-      </p>
+      {/* The buttons come first. The time, and Spanish words, arrive a moment after the page and can take another line:
+          above the buttons they would push "I need help" under a finger aimed at "I'm back safe". */}
       <div className="grid gap-3 sm:grid-cols-2">
         {/* A form, not a plain button: a tap made before the page's scripts arrive is kept and sent once they do.
             Neither way runs inside React's form step: "Sending…" would wait there until "I'm back safe" has its answer. */}
@@ -152,6 +148,11 @@ function SafetyActive({ backAt, late, help, sending, alert }: { backAt: string; 
       </div>
       <SentNote result={alert} />
       {done && <FormNote result={done} />}
+      <p className="text-[18px]">
+        <span className="block font-semibold">Check-in is on.</span>
+        <span className="block">Back by <PhoneTime iso={backAt} day />.</span>
+        {late && <span className="block font-semibold text-error">You&apos;re past your time: your watchers have been told.</span>}
+      </p>
       <p className="flex flex-wrap items-center gap-2">
         <ButtonLink href="/ride/track" variant="secondary" icon="pin">Open the GPS tracker</ButtonLink>
         <span className="text-[15px] text-muted">While it runs, your location goes to your watchers every minute.</span>

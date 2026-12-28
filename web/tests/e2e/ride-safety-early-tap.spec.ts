@@ -237,24 +237,27 @@ test("a typed time is the phone's own time, even if its zone was never saved", a
   expect(row!.own).toBe(typed);
 });
 
-test("the buttons stay where they first showed when the time arrives, on narrow phones too", async ({ page }) => {
+test("the buttons stay where they first showed when the time and Spanish words arrive, on narrow phones too", async ({ page }) => {
   const { rider, watcher } = await riderAndWatcher(page);
   await checkinRunning(page, rider, watcher);
   // The "Add your cell number" strip has its own test.
   await page.addInitScript(() => { try { localStorage.setItem("hg-phone-banner-off", "1"); } catch { /* a blank page */ } });
-  const places = async () => [
-    (await page.getByRole("button", { name: "I need help" }).boundingBox())!.y,
-    (await page.getByRole("button", { name: "I'm back safe" }).boundingBox())!.y,
-  ].map(Math.round);
-  for (const width of [320, 360, 375, 412]) {
-    await page.setViewportSize({ width, height: 800 });
-    const arrive = await openSlowly(page);
-    await expect(page.getByRole("button", { name: "I'm back safe" })).toBeVisible();
-    const first = await places();
-    arrive();
-    await expect(page.getByText("Check-in is on.").locator("..")).toContainText(/Back by \w+ \d+:\d\d/);
-    await page.waitForLoadState("networkidle");
-    expect(await places(), `at ${width} px`).toEqual(first);
-    await page.unrouteAll({ behavior: "wait" });
+  // "I need help", then "I'm back safe". The page comes in English and turns Spanish later, so they are found by place.
+  const buttons = page.locator("main form button");
+  const places = async () => [(await buttons.first().boundingBox())!.y, (await buttons.last().boundingBox())!.y].map(Math.round);
+  for (const [lang, ready] of [["en", /Back by \w+ \d+:\d\d/], ["es", /De regreso a más tardar .*\d+:\d\d/]] as const) {
+    await page.context().addCookies([{ name: "hg_lang", value: lang, url: new URL("/", page.url()).href }]);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const arrive = await openSlowly(page);
+      await expect(page.getByRole("button", { name: "I'm back safe" })).toBeVisible();
+      await expect(buttons).toHaveCount(2);
+      const first = await places();
+      arrive();
+      await expect(page.locator("main")).toContainText(ready);
+      await page.waitForLoadState("networkidle");
+      expect(await places(), `${lang} at ${width} px`).toEqual(first);
+      await page.unrouteAll({ behavior: "wait" });
+    }
   }
 });
