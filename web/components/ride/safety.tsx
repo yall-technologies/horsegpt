@@ -139,8 +139,10 @@ function SafetyActive({ backAt, late, help, sending, alert }: { backAt: string; 
   return (
     <div className="grid gap-4">
       <p className="text-[18px]">
-        <span className="font-semibold">Check-in is on.</span> Back by <PhoneTime iso={backAt} day />.
-        {late && <span className="font-semibold text-error"> You&apos;re past your time: your watchers have been told.</span>}
+        {/* A line each. The time arrives a moment after the page, and must not push the buttons down under a finger. */}
+        <span className="block font-semibold">Check-in is on.</span>
+        <span className="block">Back by <PhoneTime iso={backAt} day />.</span>
+        {late && <span className="block font-semibold text-error">You&apos;re past your time: your watchers have been told.</span>}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {/* A form, not a plain button: a tap made before the page's scripts arrive is kept and sent once they do.

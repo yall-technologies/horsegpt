@@ -236,3 +236,25 @@ test("a typed time is the phone's own time, even if its zone was never saved", a
     `select to_char(expected_back_at at time zone $2, 'HH24:MI') as own from horsegpt_lockbox.safety_checkins where user_id = $1`, [rider, ZONE]);
   expect(row!.own).toBe(typed);
 });
+
+test("the buttons stay where they first showed when the time arrives, on narrow phones too", async ({ page }) => {
+  const { rider, watcher } = await riderAndWatcher(page);
+  await checkinRunning(page, rider, watcher);
+  // The "Add your cell number" strip has its own test.
+  await page.addInitScript(() => { try { localStorage.setItem("hg-phone-banner-off", "1"); } catch { /* a blank page */ } });
+  const places = async () => [
+    (await page.getByRole("button", { name: "I need help" }).boundingBox())!.y,
+    (await page.getByRole("button", { name: "I'm back safe" }).boundingBox())!.y,
+  ].map(Math.round);
+  for (const width of [320, 360, 375, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const arrive = await openSlowly(page);
+    await expect(page.getByRole("button", { name: "I'm back safe" })).toBeVisible();
+    const first = await places();
+    arrive();
+    await expect(page.getByText("Check-in is on.").locator("..")).toContainText(/Back by \w+ \d+:\d\d/);
+    await page.waitForLoadState("networkidle");
+    expect(await places(), `at ${width} px`).toEqual(first);
+    await page.unrouteAll({ behavior: "wait" });
+  }
+});
