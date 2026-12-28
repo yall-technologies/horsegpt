@@ -1,6 +1,6 @@
 # Not run live.
 bundle: 20261226_accounts_and_plans
-branch: claude/project-thread-njvy75
+branch: claude/project-thread-7aon1u
 after_live_entry: "20261224223000"
 apply_in_order:
   - file: migrations/20261226212000_horsegpt_proactive_cards.sql

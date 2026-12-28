@@ -32,7 +32,7 @@ export async function HelpersPage() {
               <CareForm action={addHelper}>
                 <div className="field"><label htmlFor="handle">Their HorseGPT name or profile link</label>
                   <input id="handle" name="handle" required autoComplete="off" autoCapitalize="none" className="input" aria-describedby="handle-hint" />
-                  <p id="handle-hint" className="hint">They can change your pages and delete them. They can&rsquo;t see your messages, money or health records.</p></div>
+                  <p id="handle-hint" className="hint">They can change your pages and delete them. On a business page they also see its clients, jobs, prices and visit notes. They can&rsquo;t see your messages, your wallet or your own horses&rsquo; health records.</p></div>
                 <Button type="submit" variant="primary" className="w-full sm:w-auto sm:justify-self-start">Add helper</Button>
               </CareForm>
             </Card>

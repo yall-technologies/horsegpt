@@ -2,6 +2,8 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_accounts_joined.mjs
 import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { assert, member, one, page } from "./harness/profiles_social-helpers.mjs";
+import { business, once, run } from "./harness/biz-helpers.mjs";
+import { follow, send } from "./harness/messages-helpers.mjs";
 
 const rows = async (sql, p = []) => (await db.query(sql, p)).rows;
 const go = async (id) => { await asOwner(); await db.query("delete from auth.users where id = $1", [id]); };
@@ -81,6 +83,52 @@ await check("a member with a paid plan can be deleted, whichever of their links 
   }
   await go(payer);
   same(await rows("select account_id, beneficiary_id, intent_id from horsegpt.subscriptions where id = $1", [sub.id]), [{ account_id: null, beneficiary_id: null, intent_id: null }], "the plan's line");
+});
+
+// What the Page helpers screen tells a member before they add somebody. If this changes, change those words too.
+await check("a page helper sees a business page's clients, jobs, prices and visit notes; a stranger, or a helper taken off, sees none of them", async () => {
+  const b = await business();
+  await asOwner();
+  const [helper, stranger] = [await member(), await member()];
+  await db.query("insert into horsegpt.delegates (owner_id, delegate_id) values ($1, $2)", [b.owner, helper]);
+  const client = await once(b.owner, "biz_client_save", b.id, { name: "Sample Client", phone: "555-0100", note: "Sample gate code" });
+  await once(b.owner, "biz_workbook_save", b.id, { client, kind: "farrier", horse_name: "Sample Dusty Echo", answers: { note: "Sample visit note" } });
+  await saved(() => add("horsegpt.biz_jobs", { profile_id: b.id, what: "Sample trim", total_cents: 4500, stage: "paid", paid_at: new Date() }));
+  const sees = async (who) => [
+    (await run(who, "biz_clients_of", b.id)).map((c) => [c.name, c.phone, c.note]),
+    (await run(who, "biz_jobs_of", b.id)).map((j) => [j.what, j.total_cents]),
+    (await run(who, "biz_workbooks_of", b.id)).map((w) => w.answers.note),
+  ];
+  const all = [[["Sample Client", "555-0100", "Sample gate code"]], [["Sample trim", 4500]], ["Sample visit note"]];
+  same(await sees(b.owner), all, "the owner");
+  same(await sees(helper), all, "the helper");
+  const refused = async (who) => { for (const f of ["biz_clients_of", "biz_jobs_of", "biz_workbooks_of", "biz_numbers"]) { await as("authenticated", who); await mustFail(`select horsegpt.${f}($1)`, [b.id], /HG_NOT_YOURS/); } };
+  await refused(stranger);
+  await asOwner();
+  await db.query("delete from horsegpt.delegates where owner_id = $1", [b.owner]);
+  await refused(helper);
+});
+
+await check("a page helper can't see the owner's messages, wallet or own horses' health records", async () => {
+  const b = await business();
+  await asOwner();
+  const [helper, friend] = [await member(), await member()];
+  await db.query("insert into horsegpt.delegates (owner_id, delegate_id) values ($1, $2)", [b.owner, helper]);
+  await follow(friend, b.owner); await follow(b.owner, friend);
+  const chat = await once(b.owner, "dm_open", friend);
+  await send(b.owner, chat, "Sample private words");
+  await once(b.owner, "lane4_ensure_wallet");
+  const mare = await horse(b.owner);
+  await db.query("insert into horsegpt.care_records (animal_id, area_code, kind, title) values ($1, 'health', 'vet_visit', 'Sample visit')", [mare]);
+  const sees = async (who) => [
+    (await run(who, "msg_inbox")).length,
+    (await run(who, "msg_list", chat)).length,
+    (await rows("select 1 from horsegpt.cash_wallets where owner_id = $1", [b.owner])).length,
+    (await rows("select 1 from horsegpt.pay_accounts where owner_id = $1", [b.owner])).length,
+    (await rows("select 1 from horsegpt.care_records where animal_id = $1", [mare])).length,
+  ];
+  same(await sees(b.owner), [1, 1, 1, 1, 1], "the owner");
+  same(await sees(helper), [0, 0, 0, 0, 0], "the helper");
 });
 
 await finish();
