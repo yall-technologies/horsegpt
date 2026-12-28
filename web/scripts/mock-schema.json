@@ -2482,7 +2482,8 @@
    "target_plans",
    "scheduled_at",
    "requires_webauthn",
-   "row_uuid"
+   "row_uuid",
+   "money_when_off"
   ],
   "feature_switches": [
    "key",
@@ -2917,7 +2918,8 @@
    "published",
    "tsv",
    "updated_at",
-   "updated_by"
+   "updated_by",
+   "search_words"
   ],
   "helper_questions": [
    "id",
@@ -5689,6 +5691,32 @@
    "layer",
    "status"
   ],
+  "rule_facts": [
+   "id",
+   "source",
+   "rule_key",
+   "label",
+   "about",
+   "min_value",
+   "max_value",
+   "choices",
+   "owner_only"
+  ],
+  "rule_plans": [
+   "id",
+   "source",
+   "rule_key",
+   "value",
+   "was",
+   "reason",
+   "status",
+   "run_at",
+   "asked_by",
+   "asked_at",
+   "decided_by",
+   "decided_at",
+   "note"
+  ],
   "rulebook_changes": [
    "id",
    "kind",
@@ -6200,6 +6228,14 @@
    "status",
    "created_at"
   ],
+  "staff_notes": [
+   "id",
+   "member_id",
+   "author_id",
+   "body",
+   "created_at",
+   "removed_at"
+  ],
   "stall_bookings": [
    "id",
    "event_id",
@@ -6417,6 +6453,26 @@
    "created_at",
    "updated_at"
   ],
+  "suggestion_answers": [
+   "suggestion_id",
+   "status",
+   "answer",
+   "app_id",
+   "same_as",
+   "answered_by",
+   "updated_at"
+  ],
+  "support_desk": [
+   "ticket_id",
+   "assigned_to",
+   "urgency",
+   "labels",
+   "solve_by",
+   "rating",
+   "rating_note",
+   "rated_at",
+   "updated_at"
+  ],
   "support_messages": [
    "id",
    "ticket_id",
@@ -6434,6 +6490,18 @@
    "body",
    "sort",
    "updated_at"
+  ],
+  "support_sort_rules": [
+   "id",
+   "name",
+   "topics",
+   "words",
+   "about_child",
+   "set_urgency",
+   "assign_to",
+   "add_label",
+   "sort",
+   "active"
   ],
   "support_tickets": [
    "id",
@@ -7046,6 +7114,13 @@
    "lc",
    "sf",
    "row_uuid"
+  ],
+  "word_list": [
+   "id",
+   "words",
+   "does",
+   "added_by",
+   "created_at"
   ],
   "yallsify_questions": [
    "id",
@@ -8401,6 +8476,69 @@
     "type": "integer"
    }
   ],
+  "admin_desk": [
+   {
+    "args": [
+     "p_status",
+     "p_who",
+     "p_search",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "ticket_no",
+     "topic",
+     "subject",
+     "status",
+     "urgency",
+     "labels",
+     "assigned_to",
+     "assigned_name",
+     "member_name",
+     "member_no",
+     "about_child",
+     "due_at",
+     "solve_by",
+     "late",
+     "answered",
+     "rating",
+     "created_at",
+     "updated_at",
+     "messages"
+    ]
+   }
+  ],
+  "admin_desk_numbers": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "admin_desk_set": [
+   {
+    "args": [
+     "p_ticket",
+     "p_assigned",
+     "p_urgency",
+     "p_labels"
+    ],
+    "required": [
+     "p_ticket",
+     "p_assigned",
+     "p_urgency",
+     "p_labels"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_directory_invite": [
    {
     "args": [
@@ -8615,6 +8753,22 @@
     ]
    }
   ],
+  "admin_help_save": [
+   {
+    "args": [
+     "p_id",
+     "p_article",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_article",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "admin_hide_event": [
    {
     "args": [
@@ -8627,6 +8781,62 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_history": [
+   {
+    "args": [
+     "p_text",
+     "p_actor",
+     "p_kind",
+     "p_target",
+     "p_from",
+     "p_to",
+     "p_before_id",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "at",
+     "actor",
+     "actor_name",
+     "action",
+     "target_kind",
+     "target_id",
+     "was",
+     "became",
+     "reason"
+    ]
+   }
+  ],
+  "admin_history_export": [
+   {
+    "args": [
+     "p_from",
+     "p_to",
+     "p_reason"
+    ],
+    "required": [
+     "p_from",
+     "p_to",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "at",
+     "actor_name",
+     "action",
+     "target_kind",
+     "target_id",
+     "was",
+     "became",
+     "reason"
+    ]
    }
   ],
   "admin_home": [
@@ -8666,6 +8876,44 @@
      "session_id",
      "expires_at"
     ]
+   }
+  ],
+  "admin_legal_list": [
+   {
+    "args": [
+     "p_open"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "email",
+     "payload",
+     "status",
+     "member_no",
+     "late",
+     "created_at",
+     "handled_at",
+     "admin_note"
+    ]
+   }
+  ],
+  "admin_legal_set": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_link_claims": [
@@ -8721,6 +8969,27 @@
     "type": "void"
    }
   ],
+  "admin_looks": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "admin_name",
+     "member_name",
+     "member_no",
+     "consent_note",
+     "started_at",
+     "expires_at",
+     "ended_at",
+     "open_mine"
+    ]
+   }
+  ],
   "admin_member_detail": [
    {
     "args": [
@@ -8728,6 +8997,18 @@
     ],
     "required": [
      "p_user"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "admin_member_look": [
+   {
+    "args": [
+     "p_session"
+    ],
+    "required": [
+     "p_session"
     ],
     "returns": "value",
     "type": "jsonb"
@@ -8798,6 +9079,51 @@
      "other_table",
      "active",
      "since"
+    ]
+   }
+  ],
+  "admin_note_add": [
+   {
+    "args": [
+     "p_member",
+     "p_body"
+    ],
+    "required": [
+     "p_member",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_note_remove": [
+   {
+    "args": [
+     "p_note"
+    ],
+    "required": [
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_notes": [
+   {
+    "args": [
+     "p_member"
+    ],
+    "required": [
+     "p_member"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "author_name",
+     "mine",
+     "created_at"
     ]
    }
   ],
@@ -8905,6 +9231,24 @@
      "created_at",
      "decided_at"
     ]
+   }
+  ],
+  "admin_reply_save": [
+   {
+    "args": [
+     "p_id",
+     "p_title",
+     "p_body",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_title",
+     "p_body",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "admin_report_log": [
@@ -9088,6 +9432,188 @@
     "type": "void"
    }
   ],
+  "admin_rule_decide": [
+   {
+    "args": [
+     "p_plan",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_plan",
+     "p_answer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_rule_history": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_limit"
+    ],
+    "required": [
+     "p_source",
+     "p_key"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "at",
+     "by_name",
+     "was",
+     "became",
+     "reason"
+    ]
+   }
+  ],
+  "admin_rule_plan": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason",
+     "p_run_at"
+    ],
+    "required": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_rule_plans": [
+   {
+    "args": [
+     "p_all"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "source",
+     "rule_key",
+     "label",
+     "value",
+     "was",
+     "reason",
+     "status",
+     "run_at",
+     "asked_by_name",
+     "asked_by_me",
+     "asked_at",
+     "decided_by_name",
+     "decided_at",
+     "note"
+    ]
+   }
+  ],
+  "admin_rule_put_back": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_change",
+     "p_reason"
+    ],
+    "required": [
+     "p_source",
+     "p_key",
+     "p_change",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_rule_set": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason",
+     "p_was"
+    ],
+    "required": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source",
+     "rule_key",
+     "label",
+     "about",
+     "category",
+     "kind",
+     "value",
+     "min_value",
+     "max_value",
+     "max_length",
+     "nullable",
+     "unit",
+     "choices",
+     "owner_only",
+     "money",
+     "changed_at",
+     "changed_by_name",
+     "money_opens"
+    ]
+   }
+  ],
+  "admin_rules_back_to": [
+   {
+    "args": [
+     "p_at",
+     "p_reason"
+    ],
+    "required": [
+     "p_at",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "admin_rules_since": [
+   {
+    "args": [
+     "p_at"
+    ],
+    "required": [
+     "p_at"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source",
+     "rule_key",
+     "now_value",
+     "then_value",
+     "changes"
+    ]
+   }
+  ],
   "admin_save_ai_account": [
    {
     "args": [
@@ -9222,6 +9748,27 @@
      "asked_at",
      "due_at",
      "late"
+    ]
+   }
+  ],
+  "admin_second_looks_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "owner_name",
+     "ask_note",
+     "asked_at",
+     "put_back",
+     "staff_note",
+     "decided_by_name",
+     "decided_at"
     ]
    }
   ],
@@ -9471,6 +10018,82 @@
     "type": "void"
    }
   ],
+  "admin_sort_rule_save": [
+   {
+    "args": [
+     "p_id",
+     "p_rule",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_rule",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_sort_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "topics",
+     "words",
+     "about_child",
+     "set_urgency",
+     "assign_to",
+     "assign_name",
+     "add_label",
+     "sort",
+     "active"
+    ]
+   }
+  ],
+  "admin_source_set": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_change",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_change",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_sources": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "running",
+     "minutes_between",
+     "a_minute",
+     "shown",
+     "ai_reads",
+     "last_result",
+     "last_run",
+     "note"
+    ]
+   }
+  ],
   "admin_sponsor_add": [
    {
     "args": [
@@ -9501,6 +10124,38 @@
     "required": [
      "p_id",
      "p_decision"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_staff_remove": [
+   {
+    "args": [
+     "p_user",
+     "p_reason"
+    ],
+    "required": [
+     "p_user",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_staff_save": [
+   {
+    "args": [
+     "p_member_no",
+     "p_role",
+     "p_refund_limit_cents",
+     "p_reason"
+    ],
+    "required": [
+     "p_member_no",
+     "p_role",
+     "p_refund_limit_cents",
+     "p_reason"
     ],
     "returns": "void",
     "type": "void"
@@ -9549,6 +10204,28 @@
     ]
    }
   ],
+  "admin_suggestion_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_answer",
+     "p_app",
+     "p_same_as",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_answer",
+     "p_app",
+     "p_same_as",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "admin_support_reply": [
    {
     "args": [
@@ -9595,6 +10272,40 @@
     ]
    }
   ],
+  "admin_switch_audience": [
+   {
+    "args": [
+     "p_key",
+     "p_percent",
+     "p_roles",
+     "p_plans",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_percent",
+     "p_roles",
+     "p_plans",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_switch_audiences": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "percent",
+     "roles",
+     "plans"
+    ]
+   }
+  ],
   "admin_update_plan": [
    {
     "args": [
@@ -9635,6 +10346,22 @@
     ]
    }
   ],
+  "admin_watch_now": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rule_key",
+     "label",
+     "amount",
+     "threshold",
+     "enabled",
+     "href"
+    ]
+   }
+  ],
   "admin_wiki_queue": [
    {
     "args": [
@@ -9659,6 +10386,36 @@
      "up",
      "down",
      "source_url"
+    ]
+   }
+  ],
+  "admin_word_set": [
+   {
+    "args": [
+     "p_words",
+     "p_does",
+     "p_reason"
+    ],
+    "required": [
+     "p_words",
+     "p_does",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "words",
+     "does",
+     "created_at"
     ]
    }
   ],
@@ -10536,6 +11293,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "app_state": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "apply_day_one_follows": [
@@ -17731,6 +18496,24 @@
     "type": "uuid"
    }
   ],
+  "help_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "slug",
+     "title",
+     "body",
+     "area",
+     "screen_path",
+     "sort",
+     "updated_at",
+     "search_words"
+    ]
+   }
+  ],
   "help_search": [
    {
     "args": [
@@ -18649,6 +19432,14 @@
      "entries",
      "hours"
     ]
+   }
+  ],
+  "import_stop": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "in_challenge": [
@@ -24345,6 +25136,22 @@
     "type": "boolean"
    }
   ],
+  "payout_stop": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "payout_stop_learn": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "people_dispute_open": [
    {
     "args": [
@@ -26882,6 +27689,86 @@
     "type": "text[]"
    }
   ],
+  "rule_may": [
+   {
+    "args": [
+     "p_user",
+     "p_source",
+     "p_key"
+    ],
+    "required": [
+     "p_user",
+     "p_source",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "rule_problem": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_value"
+    ],
+    "required": [
+     "p_source",
+     "p_key",
+     "p_value"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "rule_rows": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source",
+     "rule_key",
+     "label",
+     "about",
+     "category",
+     "kind",
+     "value",
+     "min_value",
+     "max_value",
+     "max_length",
+     "nullable",
+     "unit",
+     "choices",
+     "owner_only",
+     "money",
+     "changed_at",
+     "changed_by",
+     "money_opens"
+    ]
+   }
+  ],
+  "rule_write": [
+   {
+    "args": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason",
+     "p_actor"
+    ],
+    "required": [
+     "p_source",
+     "p_key",
+     "p_value",
+     "p_reason",
+     "p_actor"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "rulebook_decide_link": [
    {
     "args": [
@@ -28955,6 +29842,80 @@
     "type": "uuid"
    }
   ],
+  "suggestion_board": [
+   {
+    "args": [
+     "p_status",
+     "p_area",
+     "p_mine",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "area",
+     "body",
+     "author_name",
+     "mine",
+     "status",
+     "answer",
+     "score",
+     "voters",
+     "my_vote",
+     "repeats",
+     "created_at"
+    ]
+   }
+  ],
+  "suggestion_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "support_my_rating": [
+   {
+    "args": [
+     "p_ticket"
+    ],
+    "required": [
+     "p_ticket"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "can_rate",
+     "rating"
+    ]
+   }
+  ],
+  "support_rate": [
+   {
+    "args": [
+     "p_ticket",
+     "p_rating",
+     "p_note"
+    ],
+    "required": [
+     "p_ticket",
+     "p_rating"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "support_sort": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "support_ticket_close": [
    {
     "args": [
@@ -29788,6 +30749,14 @@
     ]
    }
   ],
+  "svc_rule_plans_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "svc_search_record": [
    {
     "args": [
@@ -29850,6 +30819,22 @@
      "source_id",
      "changed"
     ]
+   }
+  ],
+  "svc_support_quiet_close": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_watch": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "sync_audience": [
@@ -30174,6 +31159,22 @@
     ],
     "required": [
      "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ticket_late": [
+   {
+    "args": [
+     "p_status",
+     "p_due_at",
+     "p_solve_by"
+    ],
+    "required": [
+     "p_status",
+     "p_due_at",
+     "p_solve_by"
     ],
     "returns": "value",
     "type": "boolean"
@@ -30816,6 +31817,37 @@
     "type": "uuid"
    }
   ],
+  "watch_alert": [
+   {
+    "args": [
+     "p_key",
+     "p_label",
+     "p_amount",
+     "p_href"
+    ],
+    "required": [
+     "p_key",
+     "p_label",
+     "p_amount",
+     "p_href"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "watch_counts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rule_key",
+     "amount",
+     "href"
+    ]
+   }
+  ],
   "watch_history_clear": [
    {
     "args": [],
@@ -30996,6 +32028,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "word_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "yallsify_ask": [
