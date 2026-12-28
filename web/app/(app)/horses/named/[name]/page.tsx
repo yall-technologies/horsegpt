@@ -30,7 +30,7 @@ export default async function NamedHorsePage({ params, searchParams }: { params:
   return (
     <div className="mx-auto grid w-full max-w-[820px] gap-8">
       <div className="grid gap-4"><BackLink href="/horses">Back to horses</BackLink>
-        <PageHeader title={name} sub="A horse named in pedigrees. Nobody has added its own page yet." /></div>
+        <PageHeader title={name} sub={exact ? "A horse named in pedigrees." : "A horse named in pedigrees. Nobody has added its own page yet."} /></div>
       <section aria-labelledby="who" className="grid gap-3"><h2 id="who">Is it one of these?</h2>
         {found.hitsHereFailed && <p role="alert" className="error-box">Horses in HorseGPT didn&rsquo;t load. Reload the page to try again.</p>}
         {found.recordsProblem && <p role="alert" className="error-box">Registry records didn&rsquo;t load. Reload the page to try again.</p>}

@@ -31,6 +31,7 @@ await check("an offer stops at its limit, its last day, when it's paused, and fo
   await enter(owner); await db.query("select horsegpt.offer_status($1, 'paused')", [fans]);
   await enter(a); await mustFail("select horsegpt.offer_take($1)", [fans], /HG_OFFER_OVER/);
   same((await db.query("select title from horsegpt.page_offers_live($1)", [pg])).rows.length, 1, "only the member's own saved one still shows");
+  await enter(owner); same(Number((await val("select horsegpt.studio_board($1)", [pg])).offers_live), 0, "one used up, one over, one paused: the owner's own count says none is running");
 });
 
 await check("only the page's own people write offers, read passes or see its numbers", async () => {

@@ -43,7 +43,8 @@ create index if not exists post_set_people_user_idx on horsegpt.post_set_people 
 -- One row beside a post that carries more than words and up to ten photos.
 create table if not exists horsegpt.post_extras (
   id uuid primary key default gen_random_uuid(),
-  post_id uuid not null unique references horsegpt.posts (id) on delete cascade,
+  -- Looked at when all is said and done: one removal can empty two of the links below on a line that is going away itself.
+  post_id uuid not null unique references horsegpt.posts (id) on delete cascade deferrable initially deferred,
   members_only boolean not null default false,
   anonymous boolean not null default false,
   made_with_ai boolean not null default false,

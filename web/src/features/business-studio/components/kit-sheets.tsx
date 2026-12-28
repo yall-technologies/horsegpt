@@ -5,11 +5,12 @@ import { useBrowserValue } from "@core/ui/use-browser-value";
 import { scanPath, SHEETS, type SheetSize } from "../domain/kits";
 
 export type SheetWords = { name: string; place: string | null; headline: string; line: string | null; offer: { value: string; title: string; code: string } | null; code: string };
+// A phone shows the big words smaller, so they don't split. Paper always gets the full size.
 const LOOK: Record<SheetSize, { head: string; body: string; qr: number }> = {
-  flyer: { head: "text-[64px]", body: "text-[26px]", qr: 300 },
-  stall: { head: "text-[44px]", body: "text-[22px]", qr: 220 },
-  table: { head: "text-[36px]", body: "text-[20px]", qr: 180 },
-  trailer: { head: "text-[92px]", body: "text-[34px]", qr: 380 },
+  flyer: { head: "text-[40px] md:text-[64px] print:text-[64px]", body: "text-[26px]", qr: 300 },
+  stall: { head: "text-[36px] md:text-[44px] print:text-[44px]", body: "text-[22px]", qr: 220 },
+  table: { head: "text-[32px] md:text-[36px] print:text-[36px]", body: "text-[20px]", qr: 180 },
+  trailer: { head: "text-[48px] md:text-[92px] print:text-[92px]", body: "text-[26px] md:text-[34px] print:text-[34px]", qr: 380 },
 };
 
 function Face({ size, w, url, turned }: { size: SheetSize; w: SheetWords; url: string; turned?: boolean }) {

@@ -126,3 +126,27 @@ test("a recount that matches is a line in the log, and a long log says what it s
   const file = await (await page.request.get(`/pro/stock/${item}/file`)).text();
   expect(file.trim().split("\n").filter((l) => l.includes("Sample sedative"))).toHaveLength(1202);
 });
+
+test("changing a stop keeps the person and the horses on it, also when that person was taken off the contact list", async ({ page }) => {
+  const me = await shop(page, "keptstop");
+  await rpc(me.id, `horsegpt.pro_desk_save('${me.pageId}', 'vet', null, null)`);
+  const horse = await rpc(me.id, `horsegpt.pro_horse_save('${me.pageId}', null, '{"name":"Sample Dot"}')`);
+  const person = await rpc(me.id, `horsegpt.crm_save('${me.pageId}', null, '{"name":"Sample Pat","phone":"5550100111"}')`);
+  const [{ id: stop }] = await sql<{ id: string }>("select gen_random_uuid() id"), day = new Date().toISOString().slice(0, 10);
+  await rpc(me.id, `horsegpt.pro_stop_save('${me.pageId}', '${stop}', $1)`, [JSON.stringify({ day, person_id: person, horse_ids: [horse], place: "Barn" })]);
+  await rpc(me.id, `horsegpt.crm_drop('${person}')`);
+  await page.goto(`/pro?page=${me.pageId}&day=${day}&stop=${stop}`);
+  await expect(async () => { const box = page.getByLabel("Place", { exact: false }).first(); await box.fill("New barn"); await expect(box).toHaveValue("New barn", { timeout: 500 }); }).toPass();
+  await page.getByRole("button", { name: "Save the stop" }).click();
+  await expect.poll(async () => (await sql("select place, person_id, horse_ids from horsegpt.pro_stops where id = $1", [stop]))[0]).toEqual({ place: "New barn", person_id: person, horse_ids: [horse] });
+});
+
+test("a member taken off the contact list still has their name on their own card", async ({ page, browser }) => {
+  const me = await shop(page, "offlist"), fan = await another(browser, "offlistfan");
+  await sql("insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'profile', $2) on conflict do nothing", [fan.id, me.pageId]);
+  const [{ id }] = await sql<{ id: string }>("insert into horsegpt.crm_people (page_id, member_id, hidden_at) values ($1, $2, now()) returning id", [me.pageId, fan.id]);
+  const [{ name }] = await sql<{ name: string }>("select first_name name from horsegpt.accounts where user_id = $1", [fan.id]);
+  await page.goto(`/crm/person/${id}`);
+  await expect(page.locator("h1").first()).toContainText(name);
+  await fan.close();
+});

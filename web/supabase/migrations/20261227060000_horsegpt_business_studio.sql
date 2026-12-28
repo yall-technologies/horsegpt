@@ -334,7 +334,8 @@ begin
     'new_followers', (select count(*) from horsegpt.follows f where f.target_kind = 'profile' and f.target_id = p_page and f.created_at > v_since),
     'shared', (select count(*) from horsegpt.follow_contacts c where c.profile_id = p_page and horsegpt.contact_shared(c.user_id, p_page)),
     'open_questions', (select count(*) from horsegpt.business_ai_questions q where q.business_id = p_page and q.status = 'open'),
-    'offers_live', (select count(*) from horsegpt.page_offers o where o.page_id = p_page and o.status = 'live' and o.starts_on <= horsegpt.day_first() and (o.ends_on is null or o.ends_on >= horsegpt.day_last())),
+    'offers_live', (select count(*) from horsegpt.page_offers o where o.page_id = p_page and o.status = 'live' and o.starts_on <= horsegpt.day_first() and (o.ends_on is null or o.ends_on >= horsegpt.day_last())
+      and (o.max_uses is null or o.max_uses > (select count(*) from horsegpt.page_offer_uses u where u.offer_id = o.id))),
     'offers_saved', (select count(*) from horsegpt.page_offer_uses u where u.page_id = p_page and u.saved_at > v_since),
     'offers_used', (select count(*) from horsegpt.page_offer_uses u where u.page_id = p_page and u.used_at > v_since),
     'scans', (select coalesce(sum(k.scans), 0) from horsegpt.studio_promo_kits k where k.business_id = p_page),

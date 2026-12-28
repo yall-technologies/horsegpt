@@ -3,7 +3,7 @@
 # What starts off: DNA test requests, a linked parent's yes on a teen's horse sale, live from a camera, paid groups and posts, AI help while writing and reading posts,
 # AI drafts for businesses and clubs, and a ranch's own web address.
 bundle: 20261226_group7_together
-branch: claude/project-thread-1qeikp
+branch: claude/project-thread-gv1lta
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261227000000_horsegpt_horse_papers.sql
