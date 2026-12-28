@@ -1,4 +1,5 @@
 // Unit tests for the Coggins scan and gate check (lib/coggins-scan.ts).
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkCoggins, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
@@ -179,4 +180,59 @@ test("gate check: a result typed by hand is never read more loosely than its pla
   for (const r of ["AGID: NEG", "No reactivo", "Salió negativo", "Test neg"]) assert.equal(says(r), "unclear", r);
   for (const r of ["posative", "Posotive", "Positivo", "Salió positivo", "Dio positivo", "Reactivo", "Weakly reactive"]) assert.equal(says(r), "positive", r);
   for (const r of ["Negativo", "Negativa", "NEGATIVO", "neg", "Neg.", " Negative ", "Neg (AGID)"]) assert.equal(says(r), "ok", r);
+});
+
+// The first, short reading of a paper's words, as it was before these rules. It is kept here so a new rule can't quietly drop one of its warnings.
+const oldReading = (v) => { const t = String(v ?? "").trim().toLowerCase().replace(/’/g, "'"); return /^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(t) ? "negative" : /^pos|positive|^\+$|reactive/.test(t) ? "positive" : ""; };
+// Every warning that may be let go, each with why. A wording is excused only if nothing is left to warn about once these are taken out.
+const LET_GO = [
+  ["\"not reactive\" is the usual negative, however it is spaced", /\b(?:non|not)[\s-]*reactive\b/g],
+  ["\"positive\" turned round by not, never or n't says it isn't one", /(?:\b(?:not|never|nunca)|n['’]t)[\s-]+(?:(?:a|as|really|be|been|come|came|back|test|tested)\s+){0,3}pos[a-z]*/g],
+  ["possible and posted only happen to start with pos", /\b(?:possibl[ey]|posiblemente|posibles?|posted)\b/g],
+  ["a form's two printed choices, nothing else", /^(?:result(?:ado)?:?\s*)?pos(?:itiv[eoa])?\s*\/\s*neg(?:ativ[eoa])?\.?$/g],
+];
+const excused = (v) => oldReading(LET_GO.reduce((t, [, re]) => t.replace(re, " "), v.toLowerCase().replace(/’/g, "'")).trim()) !== "positive";
+// The only words a wording may be made of if it reads negative here and did not before.
+const NEGATIVE_WORDS = new Set("no es fue esta non not neg negative negativo negativa resultado result results agid elisa eia coggins prueba patient current came back salio dio resulto test tests tested for antibody antibodies".split(" "));
+const plainWords = (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+
+function madeUp() {
+  const around = ["", "Test", "Test No", "Lab No", "Tube No", "Accession No", "Lab", "Result", "Resultado", "Prueba", "AGID", "ELISA neg", "EIA neg", "Was neg", "Prev neg", "previously negative", "neg ctrl", "No", "Not", "Non", "Never", "No es", "Vernon", "Moreno", "Dr. Shannon", "possible", "suspect", "pending", "retest", "( )", "(x)", "[ ]", "(neg)", "(was neg)", "seen", "-", "?"];
+  const words = ["positive", "Positive", "POSITIVE", "pos", "pos.", "positve", "postive", "posative", "positivo", "positiva", "reactive", "REACTIVE", "reactivo", "reactiva", "seroreactive", "nonreactive", "non-reactive", "negative", "neg", "negativo", "+", "possible", "posted"];
+  const between = ["", " ", "\n", " - ", "-", ": ", ", ", ". ", " / ", "/", " (", "\n\n", " -- "];
+  const out = [];
+  for (const w of words) {
+    out.push(w);
+    for (const a of around) for (const s of between) {
+      out.push(`${a}${s}${w}`, `${w}${s}${a}`);
+      for (const b of ["No", "Not", "neg", "Test No", "Result:", "( )"]) out.push(`${a}${s}${b}\n${w}`, `${b}${s}${w} ${a}`);
+    }
+  }
+  return out;
+}
+
+test("result words against the first reading: no warning is lost outside the written list, and nothing odd becomes negative", () => {
+  const reviews = JSON.parse(readFileSync(new URL("./coggins-wordings.json", import.meta.url), "utf8"));
+  const lost = [], odd = [], good = [];
+  for (const v of new Set([...reviews, ...madeUp()])) {
+    const now = cleanResult(v), before = oldReading(v);
+    if (before === "positive" && now !== "positive" && !excused(v)) lost.push(v);
+    if (now === "negative" && before !== "negative" && (/\b(?:no|not|non)\b[\s-]*neg/i.test(v) || !plainWords(v).every((w) => NEGATIVE_WORDS.has(w) || /^(?:non|not|un)?reactiv[eoa]s?$/.test(w)))) odd.push(v);
+    // What was warned about is never good at the gate unless the words are now read as a plain negative.
+    if (before === "positive" && now !== "negative" && gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result: v }, "2026-12-16").good) good.push(v);
+  }
+  assert.deepEqual(lost.slice(0, 20), []);
+  assert.deepEqual(odd.slice(0, 20), []);
+  assert.deepEqual(good.slice(0, 20), []);
+});
+
+// A third outside review, 28 December: "No" as a label or number, and a negative from an earlier test or the control, took the warning away.
+const NO_IS_A_LABEL = ["Test No - Positive", "Test No Positive", "Test No\nPositive", "Lab No\nPositive", "Lab No Positive", "Tag No - Positive", "No - Positive", "No\nPositive", "No Positive", "Fever: No - Positive"];
+const OTHER_TEST_NEGATIVE = ["Positive, was neg", "Positive, prev neg", "Reactive (was neg)", "Was neg, positive", "Prev neg, positive", "Positive (neg ctrl)", "Positive, previously negative", "Positive. Neg control valid", "Positivo, antes negativo"];
+test("result words: a \"No\" label or an earlier or control negative never takes the warning away", () => {
+  for (const v of [...NO_IS_A_LABEL, ...OTHER_TEST_NEGATIVE]) {
+    assert.equal(cleanResult(v), "positive", v);
+    const form = formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v }));
+    assert.equal(gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result: checkCoggins(form, "2026-12-16").result }, "2026-12-16").state, "positive", v);
+  }
 });
