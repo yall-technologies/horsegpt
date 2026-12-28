@@ -132,6 +132,22 @@ await check("a parent who leaves the group takes their child out of the club wit
   await asOwner(); same(await val("select status from horsegpt.club_riders where id = $1", [rider]), "left", "out"); same(await reads(lead, "club_health"), 0, "the form is closed");
 });
 
+await check("a place left by a deleted account goes to the next one waiting, whoever is deleted with it, and nobody is told when the whole group goes", async () => {
+  await asOwner(); const people = []; for (let i = 0; i < 6; i++) people.push(await member({ first_name: "Sample", last_name: "Rider" })); const { lead, g } = await club({ people });
+  const riders = []; for (const p of people) { await enter(p); riders.push(await val("select horsegpt.club_rider_join($1)", [g])); } await enter(lead); for (const r of riders) await db.query("select horsegpt.club_rider_set($1, 'in')", [r]);
+  const camps = []; for (const [from, to] of [["2099-06-01", "2099-06-05"], ["2020-06-01", "2099-06-05"]]) camps.push(await val("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Summer camp", from_on: from, to_on: to, places: 1 }])); const [camp, past] = camps;
+  for (const c of camps) for (const [i, p] of people.entries()) { await enter(p); await db.query("select horsegpt.club_camp_join($1, $2)", [c, riders[i]]); }
+  await asOwner(); await db.query("update horsegpt.club_camps set to_on = '2020-06-05' where id = $1", [past]);
+  const stand = async (c) => { await asOwner(); return (await rows("select k.rider_id, k.status from horsegpt.club_camp_riders k where k.camp_id = $1 order by k.asked_at", [c])).map((x) => `${riders.indexOf(x.rider_id)} ${x.status}`); };
+  const told = async (p) => Number(await val("select count(*) from horsegpt.notifications where user_id = $1 and kind = 'club_camp'", [p]));
+  same(await stand(camp), ["0 in", "1 waiting", "2 waiting", "3 waiting", "4 waiting", "5 waiting"], "first come");
+  await db.query("delete from auth.users where id = $1", [people[0]]); same(await stand(camp), ["1 in", "2 waiting", "3 waiting", "4 waiting", "5 waiting"], "the next one has it"); same([await told(people[1]), await told(people[2])], [1, 0], "and is told");
+  same(await stand(past), ["1 waiting", "2 waiting", "3 waiting", "4 waiting", "5 waiting"], "a camp that is over stays as it was");
+  await db.query("delete from auth.users where id = $1", [people[2]]); same(await stand(camp), ["1 in", "3 waiting", "4 waiting", "5 waiting"], "somebody waiting frees nothing");
+  await db.query("delete from auth.users where id = any($1)", [[people[1], people[3]]]); same(await stand(camp), ["4 in", "5 waiting"], "two at once skip whoever is going too");
+  const before = await told(people[5]); await db.query("delete from horsegpt.groups where id = $1", [g]); same(await told(people[5]), before, "no place is promised in a group that is gone");
+});
+
 await check("meetings, camps and updates are for leaders and for families a leader said yes to", async () => {
   const { mom, other, lead, g } = await family(); await enter(lead);
   await db.query("select horsegpt.club_meeting_save($1, null, $2)", [g, { title: "First meeting", starts_at: "2099-02-01T18:00:00Z", place: "Sample barn" }]); const camp = await val("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Summer camp", from_on: "2099-06-01", to_on: "2099-06-05", places: 2 }]); await db.query("select horsegpt.club_update_send($1, null, 'Bring boots')", [g]);

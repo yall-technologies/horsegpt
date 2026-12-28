@@ -30,6 +30,7 @@ drop function if exists horsegpt.club_camp_mark(uuid, uuid, date, date, boolean)
 drop function if exists horsegpt.club_camp_free(uuid);
 drop function if exists horsegpt.club_camp_list(uuid);
 drop function if exists horsegpt.club_camp_join(uuid, uuid, text, text, boolean);
+drop function if exists horsegpt.club_camp_place_gone();
 drop function if exists horsegpt.club_camp_fill(uuid);
 drop function if exists horsegpt.club_camp_save(uuid, uuid, jsonb);
 drop function if exists horsegpt.club_service_check(uuid, boolean);

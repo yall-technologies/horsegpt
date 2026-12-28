@@ -707,7 +707,7 @@ create or replace function horsegpt.club_camp_fill(p_camp uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare c record; r record; v_free int;
 begin
-  select x.id, x.title, x.places, x.group_id, x.status into c from horsegpt.club_camps x where x.id = p_camp;
+  select x.id, x.title, x.places, x.group_id, x.status into c from horsegpt.club_camps x where x.id = p_camp for update;
   if c.status in ('closed', 'called_off') then return; end if;
   v_free := c.places - (select count(*) from horsegpt.club_camp_riders k where k.camp_id = p_camp and k.status = 'in');
   for r in select k.id, k.rider_id, m.first_name from horsegpt.club_camp_riders k join horsegpt.club_riders m on m.id = k.rider_id where k.camp_id = p_camp and k.status = 'waiting' order by k.asked_at limit greatest(v_free, 0) loop
@@ -715,6 +715,14 @@ begin
     perform horsegpt.club_family_tell(r.rider_id, 'club_camp', r.first_name || ' has a place at ' || c.title, null, '/clubs/' || c.group_id || '/camps/' || p_camp, p_camp);
   end loop;
 end $$;
+-- A place whose rider is deleted with an account or a child goes to the first in line too, unless the camp or its group is going as well.
+create or replace function horsegpt.club_camp_place_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from horsegpt.club_camps c join horsegpt.groups g on g.id = c.group_id where c.id = old.camp_id and c.to_on >= current_date) then perform horsegpt.club_camp_fill(old.camp_id); end if;
+  return null;
+end $$;
+create trigger club_camp_place_gone after delete on horsegpt.club_camp_riders for each row when (old.status = 'in') execute function horsegpt.club_camp_place_gone();
 
 -- A minor's place needs a health form first, and their parent asks for it: the child's own parent, or the linked parent of a teen who has one.
 create or replace function horsegpt.club_camp_join(p_camp uuid, p_rider uuid, p_horse text default null, p_note text default null, p_leave boolean default false) returns text
@@ -886,6 +894,7 @@ revoke all on function horsegpt.club_service_check(uuid, boolean) from public, a
 grant execute on function horsegpt.club_service_check(uuid, boolean) to authenticated, service_role;
 revoke all on function horsegpt.club_camp_save(uuid, uuid, jsonb) from public, anon, authenticated;
 grant execute on function horsegpt.club_camp_save(uuid, uuid, jsonb) to authenticated, service_role;
+revoke all on function horsegpt.club_camp_place_gone() from public, anon, authenticated;
 revoke all on function horsegpt.club_camp_fill(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.club_camp_fill(uuid) to service_role;
 revoke all on function horsegpt.club_camp_join(uuid, uuid, text, text, boolean) from public, anon, authenticated;
