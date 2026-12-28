@@ -44,10 +44,18 @@ test("result words: turned round, hoped for or still waited on is never negative
   for (const v of ["Salió negativo", "Dio negativo", "Resultó negativa", "Test: neg", "Came back negative", "Patient tested negative", "Current test negative"]) assert.equal(cleanResult(v), "negative", v);
 });
 
-test("result words: a number sign or an empty box before reactive never hides it, and more slips in positive keep the warning", () => {
-  for (const v of ["No - Reactive", "Test No - Reactive", "Test No Reactive", "Test No\nReactive", "ELISA: No - Reactive", "Prueba No - Reactivo", "Prueba No\nReactivo", "Possitive", "possitivo", "Posltive", "Pos1tive", "Postitive"]) assert.equal(cleanResult(v), "positive", v);
-  for (const v of ["Negative: No - Reactive", "Negative: No Reactive", "Negative: No\nReactive"]) assert.equal(cleanResult(v), "", v);
-  for (const v of ["No reactivo", "No-reactivo", "No fue reactivo", "Prueba: no reactiva", "Not reactive", "Non - Reactive", "Test non reactive"]) assert.equal(cleanResult(v), "negative", v);
+test("result words: \"no\" that can mean \"number\" before reactive is never negative and never good at the gate", () => {
+  const english = ["No - Reactive", "No Reactive", "Test No - Reactive", "Test No Reactive", "Test No\nReactive", "ELISA: No - Reactive"];
+  const spanish = ["Prueba No Reactivo", "Prueba no reactiva", "Prueba No - Reactivo", "Prueba No\nReactivo", "Prueba: No Reactivo", "ELISA No Reactivo", "Resultado No Reactivo", "No - Reactivo"];
+  for (const v of english) assert.equal(cleanResult(v), "positive", v);
+  for (const v of [...spanish, "Negative: No - Reactive", "Negative: No Reactive", "Negative: No\nReactive"]) assert.equal(cleanResult(v), "", v);
+  for (const v of [...english, ...spanish]) for (const result of [v, v.slice(0, 20), formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v })).result])
+    assert.equal(gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result }, "2026-12-16").good, false, `${v} as ${result}`);
+  for (const v of ["No reactivo", "No-reactivo", "Resultado: no reactivo", "Negativo (no reactivo)", "Prueba no es reactiva", "No fue reactivo", "Test not reactive", "Non - Reactive", "Test non reactive"]) assert.equal(cleanResult(v), "negative", v);
+});
+
+test("result words: more slips in positive keep the warning", () => {
+  for (const v of ["Possitive", "possitivo", "Posltive", "Pos1tive", "Postitive"]) assert.equal(cleanResult(v), "positive", v);
 });
 
 const PLAIN = ["Negative", "neg.", "Negativo", "Negativa", "Non-reactive", "Not reactive", "No reactivo", "AGID: NEG", "EIA/AGID: Negative", "Coggins test: negative", "Result: Negative", "Resultado: negativo", "Negative (AGID)", "Negative ELISA", "Negative AGID test", "Negative test", "ELISA negative, AGID negative", "Negative ELISA, negative AGID", "Negative for EIA", "Negative for EIA antibodies", "Tested negative"];
