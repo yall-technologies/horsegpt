@@ -37,7 +37,9 @@ export function pdfText(bytes: Uint8Array, maxChars = 60_000): PdfText {
       const dict = raw.slice(objects[nth] ?? 0, m.index);
       const length = Number(/\/Length\s+(\d+)(?!\s+\d+\s+R)\b/.exec(dict)?.[1] ?? NaN);
       const counted = start + length;
-      const end = /^\s*endstream/.test(raw.slice(counted, counted + 20)) ? counted : raw.indexOf("endstream", start);
+      const after = /\s*endstream/y;
+      after.lastIndex = counted;
+      const end = Number.isFinite(counted) && after.test(raw) ? counted : raw.indexOf("endstream", start);
       if (end < 0) throw new Damaged();
       re.lastIndex = end;
       if (/\/Subtype\s*\/(Image|Type1C|CIDFontType0C|OpenType|XML)|\/Type\s*\/(XRef|ObjStm|Metadata|EmbeddedFile)|\/Length1\b|\/N\s+\d/.test(dict)) continue; // fonts, pictures, color profiles
@@ -68,7 +70,9 @@ function literal(src: string, at: number): { str: string; next: number } {
   for (let i = at; i < src.length; i++) {
     const c = src[i]!;
     if (c === "\\") {
-      const octal = /^[0-7]{1,3}/.exec(src.slice(i + 1, i + 4))?.[0];
+      const digits = /[0-7]{1,3}/y;
+      digits.lastIndex = i + 1;
+      const octal = digits.exec(src)?.[0];
       if (octal) { str += String.fromCharCode(parseInt(octal, 8)); i += octal.length; continue; }
       const next = src[++i] ?? "";
       if (next === "\r") { if (src[i + 1] === "\n") i++; } // a backslash at a line's end joins the two lines
