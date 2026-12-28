@@ -35,3 +35,27 @@ test("health papers are told apart by their title", () => {
   assert.deepEqual(["Coggins Test", "Vaccination Record", "Certificate of Veterinary Inspection", "Exam notes"].map(kind), ["coggins", "vaccine_record", "health_certificate", "vet_record"]);
   assert.equal(recordKind(read({ document_kind: "horse_photo" })), "horse_photo");
 });
+
+const filedAs = (document_title) => recordKind(read({ document_kind: "health_paper", document_title }));
+
+test("a Coggins is filed as a Coggins however its title names the test", () => {
+  for (const title of [
+    "Coggins Test", "COGGIN'S TEST REPORT", "EIA Test", "E.I.A. Test Result", "EIA_Test",
+    "EQUINE INFECTIOUS ANEMIA LABORATORY TEST", "Equine Infectious Anaemia Test", "Equine Infectious-Anemia\nLaboratory Test",
+    "Infectious Equine Anemia Test", "Equine Inf. Anemia Report", "Equine Infectious Anemia Test Certificate", "Swamp Fever Test",
+    "VS Form 10-11", "USDA VS 10-11A", "VS Form No. 10-11",
+    "Prueba de Anemia Infecciosa Equina", "ANEMIA INFCCIOSA EQUINA", "Prueba de AIE", "Anémie infectieuse des équidés",
+    "Coggins Test and Health Certificate", "Equine Infectious Anemia Test and Health Certificate",
+  ]) assert.equal(filedAs(title), "coggins", title);
+});
+
+test("a health paper that only mentions the disease is not a Coggins", () => {
+  const want = {
+    health_certificate: ["Certificate of Veterinary Inspection, Equine Infectious Anemia test date", "Equine Health Certificate with EIA test date",
+      "Extended Equine CVI, Coggins on file", "Certificado zoosanitario, anemia infecciosa equina", "Health Certificate", "Certificate of Veterinary Inspection"],
+    vaccine_record: ["Vaccination Record", "Vaccination Record, Equine Infectious Anemia test on file"],
+    vet_record: ["Equine Infectious Anemia Fact Sheet", "Notice of Equine Infectious Anemia Exposure", "Invoice: equine infectious anemia test",
+      "Feline Infectious Anemia Test", "Anemia Workup", "Infectious Disease Panel", "Complete Blood Count: anemia, no infection seen", "VS Form 17-140", "Lab report 10-11-2026", "Exam notes"],
+  };
+  for (const [kind, titles] of Object.entries(want)) for (const title of titles) assert.equal(filedAs(title), kind, title);
+});
