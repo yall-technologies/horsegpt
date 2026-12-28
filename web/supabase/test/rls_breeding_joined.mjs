@@ -71,6 +71,7 @@ await check("Download my data: both sides get their breeding, a stranger gets no
   await enter(stud); await val(SEND, [id]);
   await db.query("insert into horsegpt.breeding_rights (stallion_animal_id, holder_name, from_year) values ($1, 'Sample Holder', $2)", [him, YEAR]);
   await db.query("insert into horsegpt.stallion_semen_log (owner_id, animal_id, entry_kind, on_date, straws) values ($1, $2, 'collection', current_date, 4)", [stud, him]);
+  await db.query("insert into horsegpt.stallionrow_tanks (owner_id, stallion_id, tank_label, straw_count) values ($1, $2, 'Tank A', 12)", [stud, him]);
   await enter(mareOwner);
   await db.query("update horsegpt.breedings set notes = 'My own plan', status = 'bred', bred_dates = array[current_date] where id = $1", [id]);
   await val("select horsegpt.semen_order_ask($1, 'fresh_cooled', 1, current_date + 2, 'Sample Clinic', '1 Made Up Road, Sampleton')", [id]);
@@ -78,11 +79,11 @@ await check("Download my data: both sides get their breeding, a stranger gets no
   await rows("select * from horsegpt.foal_device($1, true)", [id]);
   await asOwner(); await db.query("insert into horsegpt.foal_watch_people (breeding_id, user_id, added_by) values ($1, $2, $3)", [id, friend, mareOwner]);
   const [hers, his, helper, none] = [await mine(mareOwner), await mine(stud), await mine(friend), await mine(await person())];
-  const sizes = (x) => ["breedings", "breeding_contracts", "semen_orders", "stallion_seasons", "breeding_rights", "stallion_details", "stallion_semen_log", "breeding_contract_templates", "foal_alarms", "foal_devices", "foal_watch_people"].map((k) => x[k].length);
-  same(sizes(hers), [1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1], "the mare's owner");
-  same(sizes(his), [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], "the stallion's owner");
-  same(sizes(helper), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], "a watcher gets only that they are on it");
-  same(sizes(none), Array(11).fill(0), "a stranger");
+  const sizes = (x) => ["breedings", "breeding_contracts", "semen_orders", "stallion_seasons", "breeding_rights", "stallion_details", "stallion_semen_log", "stallionrow_tanks", "breeding_contract_templates", "foal_alarms", "foal_devices", "foal_watch_people"].map((k) => x[k].length);
+  same(sizes(hers), [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1], "the mare's owner");
+  same(sizes(his), [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], "the stallion's owner");
+  same(sizes(helper), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], "a watcher gets only that they are on it");
+  same(sizes(none), Array(12).fill(0), "a stranger");
   same([hers.breedings[0].notes, "notes" in his.breedings[0]], ["My own plan", false], "her note is hers");
   same(["token" in hers.foal_devices[0], hers.breeding_contracts[0].signatures.length, hers.breeding_contracts[0].body], [false, 1, WORDS], "no device code; the contract whole");
   const text = JSON.stringify([his.breedings, his.breeding_contracts, his.semen_orders, his.stallion_seasons, his.breeding_rights]);
