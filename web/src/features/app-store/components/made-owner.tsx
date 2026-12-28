@@ -20,7 +20,7 @@ export function MadeOwner({ app, checked }: { app: MadeApp; checked: boolean }) 
       <h2 id="owner-h">Your app</h2>
       <p><span className="text-muted">Now:</span> <span className="font-semibold">{madeState({ state: app.state, open_state: app.open_version?.state ?? null }).words}</span></p>
       {app.open_version?.state === "sent_back" && app.open_version.note && <p className="notice long-text"><span className="font-semibold">What to change:</span> <span>{app.open_version.note}</span></p>}
-      {app.state === "paused" && <p className="notice">Staff paused it, so other members can&rsquo;t use it. Change it and share it again.</p>}
+      {app.state === "paused" && <p className="notice">{waiting ? "Staff paused it. It opens again when they pass your change." : "Staff paused it, so other members can’t use it. Change it and share it again."}</p>}
       {app.open_version && !waiting && <p className="text-muted">{checked ? "A person checks it before other members see it." : "Other members see it as soon as you share it."}</p>}
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-2">

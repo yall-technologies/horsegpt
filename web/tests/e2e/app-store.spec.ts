@@ -202,6 +202,7 @@ test("staff ask somebody else to settle a report about their own app, and a paus
   await maker.reload();
   await expect(maker.getByRole("region", { name: "Your app" })).toBeVisible();
   await expect(back).toHaveCount(0);
+  await expect(maker.getByText("Staff paused it. It opens again when they pass your change.")).toBeVisible();
   const helper = await openAdminAs(browser, HELPER, "/admin/apps/made");
   await expect(about(helper).getByText("Leave it", { exact: true }).first()).toBeVisible();
   await goAdmin(helper, "/admin/apps/made");
