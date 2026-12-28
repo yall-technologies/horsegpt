@@ -39,12 +39,13 @@ returns uuid[] language sql stable security definer set search_path = '' as $$
         group by h.animal_id) x;
 $$;
 
--- The date a tap means: the planned date itself, or the planned date behind a date it was moved to.
+-- The date a tap means: the planned date itself, or the planned date behind a date it was moved to. Another day can be moved onto a planned date at the same
+-- time. The date then means the day that was planned there, and the other one is reached by its own planned date, which is what every list and page sends.
 create or replace function horsegpt._planned_date(p_event uuid, p_at timestamptz)
 returns timestamptz language sql stable security definer set search_path = '' as $$
-  select coalesce(
-    (select co.occurs_at from horsegpt.calendar_occurrences co where co.event_id = p_event and co.moved_to = p_at and co.occurs_at <> p_at order by co.updated_at desc limit 1),
-    p_at)
+  select case when exists (select 1 from horsegpt._occurrences(e.starts_at, null, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until,
+                                                               p_at, p_at + interval '1 second') x where x.occurs_at = p_at) then p_at
+    else coalesce((select co.occurs_at from horsegpt.calendar_occurrences co where co.event_id = p_event and co.moved_to = p_at and co.occurs_at <> p_at order by co.updated_at desc limit 1), p_at) end
   from horsegpt.calendar_events e where e.id = p_event;
 $$;
 
@@ -145,8 +146,10 @@ begin
     if o.status = 'done' and o.done_at > now() - interval '1 day' then
       update horsegpt.calendar_occurrences set record_id = null where id = o.id;
       delete from horsegpt.care_records r
-       where r.calendar_event_id = e.id and r.created_by = o.done_by and r.created_at >= o.done_at and r.version = 1 and cardinality(r.file_paths) = 0
-         and r.details ->> 'from_calendar' = 'true' and (r.details ->> 'scheduled_for')::timestamptz = v_at;
+       where r.created_by = o.done_by and r.created_at >= o.done_at and r.version = 1 and cardinality(r.file_paths) = 0 and r.details ->> 'from_calendar' = 'true'
+         -- The records keep the item and the date they were written for, also when the item was changed after the Done.
+         and (r.calendar_event_id, (r.details ->> 'scheduled_for')::timestamptz) in (
+           select e.id, v_at union all select f.calendar_event_id, (f.details ->> 'scheduled_for')::timestamptz from horsegpt.care_records f where f.id = o.record_id);
       update horsegpt.calendar_events n set status = 'cancelled'
        where n.source_table = 'calendar_events' and n.source_id = e.id and n.status = 'open' and n.version = 1 and n.created_at >= o.done_at;
     end if;
@@ -231,7 +234,9 @@ create or replace function horsegpt._alerts_stop(p_event uuid, p_at timestamptz,
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   update horsegpt.care_notifications set status = 'cancelled'
-   where event_id = p_event and occurs_at in (p_at, p_moved) and status in ('pending', 'due');
+   where event_id = p_event and occurs_at in (p_at, p_moved) and status in ('pending', 'due')
+     -- Another day of the item can be at the same time and still be open.
+     and not horsegpt._alert_open(user_id, p_event, occurs_at);
   update horsegpt.notifications set read_at = now()
    where ref_kind = 'calendar_event' and ref_id = p_event and kind = 'care_due' and read_at is null;
 end $$;
@@ -305,8 +310,8 @@ end $$;
 -- p_new holds the whole form, so a field left out goes back to empty. Returns the item that now holds p_at.
 create or replace function horsegpt.calendar_save(p_event uuid, p_at timestamptz, p_scope text, p_new jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; n horsegpt.calendar_events%rowtype; v_at timestamptz; v_horses uuid[]; v_old uuid[];
-        v_id uuid; h uuid; v_no int; v_split boolean; v_redated boolean;
+declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; n horsegpt.calendar_events%rowtype; o horsegpt.calendar_occurrences%rowtype; v_at timestamptz; v_horses uuid[]; v_old uuid[];
+        v_id uuid; h uuid; v_no int; v_split boolean; v_redated boolean; v_from timestamptz;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if p_scope not in ('all', 'from', 'one') then raise exception 'HG_SCOPE: all, from or one' using errcode = '22023'; end if;
@@ -356,19 +361,31 @@ begin
   if p_scope = 'one' or v_split then
     if v_split then
       if n.repeat_count is not null and n.repeat_count = e.repeat_count then n.repeat_count := greatest(1, e.repeat_count - v_no + 1); end if;
-      update horsegpt.calendar_events set repeat_until = (v_at at time zone e.tz)::date - 1, repeat_count = null where id = e.id;
-      -- Later dates of the old series that were moved would otherwise stay behind.
-      update horsegpt.calendar_occurrences set status = 'skipped', done_by = v_me, done_at = now() where event_id = e.id and occurs_at >= v_at and status = 'open';
     else
       -- A second save of the same day, from another tab or another person, would leave two items in the place of one.
       if horsegpt._replaced_by(e.id, v_at) is not null then
         raise exception 'HG_CHANGED: this day was already changed on its own, so open that one instead' using errcode = '22023';
       end if;
-      insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at) values (e.id, v_at, 'skipped', 'Changed for this day only', v_me, now())
-      on conflict (event_id, occurs_at) do update set status = 'skipped', note = excluded.note, done_by = excluded.done_by, done_at = excluded.done_at;
     end if;
-    v_id := horsegpt._event_copy(e.id, n.starts_at, v_horses, p_scope, v_at);
-    if p_scope = 'one' then update horsegpt.calendar_occurrences set replaced_by = v_id where event_id = e.id and occurs_at = v_at; end if;
+    -- The part of a series that goes on from here starts out on the old date and gets the new one below, together with everything kept about its days.
+    v_from := case when v_split then v_at else n.starts_at end;
+    v_id := horsegpt._event_copy(e.id, v_from, v_horses, p_scope, v_at);
+    -- What was done stays done: a day that was marked done goes along to the item that now holds it, with who did it, the note and the record it wrote.
+    if n.repeat_freq = 'none' then
+      update horsegpt.calendar_occurrences set event_id = v_id, occurs_at = v_from, moved_to = null, replaced_by = null where event_id = e.id and occurs_at = v_at and status = 'done' returning * into o;
+      if found then update horsegpt.calendar_events set status = 'done', done_at = o.done_at, done_by = o.done_by where id = v_id; end if;
+    end if;
+    if v_split then
+      -- So do the later days that were done, skipped or moved. A day that was only moved goes back to its planned date when the plan itself changes.
+      update horsegpt.calendar_occurrences set event_id = v_id where event_id = e.id and occurs_at >= v_at;
+      if n.starts_at <> v_at or n.repeat_freq <> e.repeat_freq or n.repeat_interval <> e.repeat_interval or n.repeat_byday is distinct from e.repeat_byday then
+        delete from horsegpt.calendar_occurrences where event_id = v_id and status = 'open';
+      end if;
+      update horsegpt.calendar_events set repeat_until = (v_at at time zone e.tz)::date - 1, repeat_count = null where id = e.id;
+    else
+      insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at, replaced_by) values (e.id, v_at, 'skipped', 'Changed for this day only', v_me, now(), v_id)
+      on conflict (event_id, occurs_at) do update set status = 'skipped', note = excluded.note, done_by = excluded.done_by, done_at = excluded.done_at, replaced_by = excluded.replaced_by;
+    end if;
   else
     v_id := e.id;
     v_redated := n.starts_at <> e.starts_at or n.repeat_freq <> e.repeat_freq or n.repeat_interval <> e.repeat_interval or n.repeat_byday is distinct from e.repeat_byday;

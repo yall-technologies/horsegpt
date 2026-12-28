@@ -60,6 +60,24 @@ begin
   return v_n;
 end $$;
 
+-- The planned date an alert is about. An alert keeps the time it rings for, and another day can be moved onto a planned date at the same time: the day planned
+-- there comes first, and once that one is done, skipped or moved away, the alert is about the day that was moved there.
+create or replace function horsegpt._alert_date(p_event uuid, p_at timestamptz)
+returns timestamptz language sql stable security definer set search_path = '' as $$
+  select case when horsegpt._planned_date(p_event, p_at) = p_at
+                and exists (select 1 from horsegpt.calendar_occurrences own where own.event_id = p_event and own.occurs_at = p_at and (own.status <> 'open' or own.moved_to <> p_at))
+    then coalesce((select co.occurs_at from horsegpt.calendar_occurrences co where co.event_id = p_event and co.moved_to = p_at and co.occurs_at <> p_at and co.status = 'open' order by co.occurs_at limit 1), p_at)
+    else horsegpt._planned_date(p_event, p_at) end;
+$$;
+
+-- My alerts that went off, each with its planned date, so Done on an alert marks the right day.
+create or replace function horsegpt.my_alert_dates()
+returns table (id uuid, planned_at timestamptz) language sql stable security definer set search_path = '' as $$
+  select n.id, horsegpt._alert_date(n.event_id, n.occurs_at) from horsegpt.care_notifications n
+   where n.user_id = (select auth.uid()) and n.channel = 'app' and n.status in ('due', 'sent') and n.event_id is not null
+   order by n.due_at desc limit 200;
+$$;
+
 -- Puts one alert in the member's bell too, and on their phone once phone alerts are on. An alert that is also emailed doesn't email twice.
 create or replace function horsegpt._alert_bell(p_user uuid, p_event uuid, p_title text, p_at timestamptz)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -70,7 +88,7 @@ begin
   v_tz := coalesce(horsegpt._known_tz(e.tz), 'UTC');
   v_id := horsegpt.notify(p_user, 'reminders', 'care_due', p_title,
     to_char(p_at at time zone v_tz, case when e.all_day then 'FMDay, FMMonth FMDD' else 'FMDay, FMMonth FMDD, FMHH12:MI AM' end),
-    '/calendar/' || e.id || '?at=' || to_char(p_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), null, 'calendar_event', e.id);
+    '/calendar/' || e.id || '?at=' || to_char(horsegpt._alert_date(e.id, p_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), null, 'calendar_event', e.id);
   if v_id is not null and exists (select 1 from horsegpt.event_reminders r where r.event_id = e.id and r.user_id = p_user and r.channel = 'email') then
     update horsegpt.notifications set email_state = 'none' where id = v_id;
   end if;
@@ -186,7 +204,9 @@ begin
   update horsegpt.care_notifications n set status = 'cancelled'
    where n.status in ('pending', 'due') and n.event_id is not null
      and (exists (select 1 from horsegpt.calendar_occurrences co
-                  where co.event_id = n.event_id and co.occurs_at = n.occurs_at and (co.status <> 'open' or (co.moved_to is not null and co.moved_to <> n.occurs_at)))
+                  where co.event_id = n.event_id and co.occurs_at = n.occurs_at and (co.status <> 'open' or (co.moved_to is not null and co.moved_to <> n.occurs_at))
+                    -- Unless another day of the item was moved to that time and is still open.
+                    and not exists (select 1 from horsegpt.calendar_occurrences mv where mv.event_id = n.event_id and mv.moved_to = n.occurs_at and mv.occurs_at <> n.occurs_at and mv.status = 'open'))
           or exists (select 1 from horsegpt.calendar_events e where e.id = n.event_id and (e.status <> 'open'
                         or not horsegpt._event_still(n.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)))
           or (n.status = 'pending' and exists (select 1 from horsegpt.calendar_events e where e.id = n.event_id
@@ -319,7 +339,7 @@ end $$;
 create trigger event_reminders_picked_wins before insert on horsegpt.event_reminders for each row
   when (not new.usual) execute function horsegpt._picked_alert_wins();
 
-revoke all on function horsegpt._record_date_alert(), horsegpt._picked_alert_wins(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_open(uuid, uuid, timestamptz), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
+revoke all on function horsegpt._record_date_alert(), horsegpt._picked_alert_wins(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_open(uuid, uuid, timestamptz), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alert_date(uuid, timestamptz), horsegpt.my_alert_dates(), horsegpt._alerts_ring(),
   horsegpt._day_count(uuid, timestamptz, timestamptz, boolean), horsegpt._morning_summaries(), horsegpt.reminder_snooze(uuid, timestamptz),
   horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) from public, anon, authenticated;
-grant execute on function horsegpt.reminder_snooze(uuid, timestamptz), horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) to authenticated;
+grant execute on function horsegpt.my_alert_dates(), horsegpt.reminder_snooze(uuid, timestamptz), horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) to authenticated;

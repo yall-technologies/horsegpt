@@ -91,5 +91,7 @@ drop function if exists horsegpt._alerts_ring();
 drop function if exists horsegpt._alert_open(uuid, uuid, timestamptz);
 drop function if exists horsegpt._alert_bell(uuid, uuid, text, timestamptz);
 drop function if exists horsegpt._alerts_queue();
+drop function if exists horsegpt.my_alert_dates();
+drop function if exists horsegpt._alert_date(uuid, timestamptz);
 drop function if exists horsegpt._ring_at(timestamptz, boolean, text, integer);
 alter table horsegpt.care_notifications drop column if exists rings;
