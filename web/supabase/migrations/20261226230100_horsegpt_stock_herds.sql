@@ -1,5 +1,5 @@
 -- Cattle and stock: more about each animal, the barn team, herds and pens, moves, and members' own list words.
--- Additive. Undo: supabase/undo/UNDO_20261226070100_horsegpt_stock_herds.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226230100_horsegpt_stock_herds.sql
 
 alter table horsegpt.stock_animals
   add column if not exists barn_id uuid references horsegpt.profiles (id) on delete set null,

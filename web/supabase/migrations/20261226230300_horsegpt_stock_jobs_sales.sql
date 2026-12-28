@@ -1,5 +1,5 @@
 -- Cattle and stock: hauls and hires for stock contractors, and stock sold through the Marketplace.
--- Additive. Undo: supabase/undo/UNDO_20261226070300_horsegpt_stock_jobs_sales.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226230300_horsegpt_stock_jobs_sales.sql
 
 create table if not exists horsegpt.stock_jobs (
   id uuid primary key default gen_random_uuid(),

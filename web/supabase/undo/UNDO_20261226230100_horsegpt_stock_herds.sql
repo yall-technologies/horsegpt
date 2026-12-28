@@ -1,4 +1,4 @@
--- Undo of 20261226070100_horsegpt_stock_herds.sql. Put the older web version back first. This removes what members saved in the new parts.
+-- Undo of 20261226230100_horsegpt_stock_herds.sql. Put the older web version back first. This removes what members saved in the new parts.
 drop trigger if exists stock_animals_guard on horsegpt.stock_animals;
 drop policy if exists stock_animals_team on horsegpt.stock_animals;
 drop policy if exists stock_use_team on horsegpt.stock_use_log;

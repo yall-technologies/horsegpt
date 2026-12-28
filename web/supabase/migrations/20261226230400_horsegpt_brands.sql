@@ -1,5 +1,5 @@
 -- Brands: where a brand sits, its registration and renewal, and each inspection with its papers and the animals on it.
--- Additive. Undo: supabase/undo/UNDO_20261226070400_horsegpt_brands.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226230400_horsegpt_brands.sql
 
 alter table horsegpt.brandbook_marks
   add column if not exists barn_id uuid references horsegpt.profiles (id) on delete set null,

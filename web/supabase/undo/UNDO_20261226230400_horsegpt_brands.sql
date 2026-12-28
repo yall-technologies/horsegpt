@@ -1,4 +1,4 @@
--- Undo of 20261226070400_horsegpt_brands.sql. Put the older web version back first. This removes what members saved in the new parts.
+-- Undo of 20261226230400_horsegpt_brands.sql. Put the older web version back first. This removes what members saved in the new parts.
 drop trigger if exists brandbook_marks_guard on horsegpt.brandbook_marks;
 drop policy if exists brandbook_marks_team on horsegpt.brandbook_marks;
 drop policy if exists brand_inspections_see on horsegpt.brand_inspections;

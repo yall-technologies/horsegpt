@@ -1,4 +1,4 @@
-// Cattle and stock: logs for one or a whole herd, care and its reminders, weights, births, head checks, costs and undo (migration 20261226070200).
+// Cattle and stock: logs for one or a whole herd, care and its reminders, weights, births, head checks, costs and undo (migration 20261226230200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_stock_work.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { event, member } from "./harness/screen_gaps-helpers.mjs";

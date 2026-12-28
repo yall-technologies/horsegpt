@@ -1,4 +1,4 @@
-// Cattle and stock: jobs, Marketplace sales and brands (migrations 20261226070300 and 230400).
+// Cattle and stock: jobs, Marketplace sales and brands (migrations 20261226230300 and 230400).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_stock_jobs.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { event, horse, member } from "./harness/screen_gaps-helpers.mjs";

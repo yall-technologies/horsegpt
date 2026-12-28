@@ -1,5 +1,5 @@
 -- Cattle and stock: use at events and for a whole herd, care with due dates and hold times, saved care lists, weights, breeding and births, head checks and costs.
--- Additive. Undo: supabase/undo/UNDO_20261226070200_horsegpt_stock_work.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226230200_horsegpt_stock_work.sql
 
 alter table horsegpt.stock_use_log
   add column if not exists herd_id uuid references horsegpt.stock_herds (id) on delete set null,
