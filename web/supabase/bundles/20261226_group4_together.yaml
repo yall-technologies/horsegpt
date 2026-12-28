@@ -5,7 +5,7 @@
 # (event_alerts, event_card_pay, event_finds_job, events_outside_pull, event_finds_chat, event_minors_going); the Producer Office's AI helpers (producer_ai_tools);
 # notices just before a race and the morning line (race_soon_notices, race_morning_line); and the AI reading races (one row in chat's lookup list).
 bundle: 20261226_group4_together
-branch: claude/project-thread-4i6y02
+branch: claude/project-thread-3691v4
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226200000_horsegpt_alert_times.sql
