@@ -15,6 +15,7 @@ import { myMutes } from "@features/trust-safety/server";
 import { MuteButton } from "@/components/social/toggle-forms";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { BusinessParts } from "@features/directory-services/server";
+import { AskBox, PageOffers } from "@features/business-studio/server";
 import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
@@ -170,7 +171,11 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          {p.kind !== "event" && <PageOffers page={p.id} mine={mine} />}
+
           <PagePosts page={p} q={asked} />
+
+          {p.kind !== "event" && <AskBox page={p.id} name={p.name} mine={mine} />}
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>

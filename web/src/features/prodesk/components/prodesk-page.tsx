@@ -1,38 +1,48 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityChip, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
-import { loadProDesk } from "../data/load-prodesk";
-import { ClientForm } from "./client-form";
+import { getTz } from "@core/config/tz";
+import { addDays, dayTitle, isYmd, todayIn } from "@/lib/care-dates";
+import { Part } from "@core/desk/bits";
+import { ButtonLink } from "@core/ui/button";
+import { dayStops, openVisits, proBoard } from "../data/today";
+import { proHorses, proPeople } from "../data/horses";
+import { stopView } from "../domain/stops";
+import { AddStop } from "./add-stop";
+import { DayNumbers } from "./day-numbers";
+import { DayStops } from "./day-stops";
+import { DueList } from "./due-list";
+import { OpenVisits } from "./open-visits";
+import { ProFrame, type ProQuery } from "./pro-frame";
 
 export const proDeskMetadata: Metadata = { title: "ProDesk" };
 
-export async function ProDeskPage() {
-  const data = await loadProDesk();
-  const entityUuid = data.first?.client_uuid ?? data.me?.userId ?? "";
+/** Today in the office: the numbers, the day's stops in order, and the horses that are due. */
+export async function ProDeskPage({ searchParams }: ProQuery) {
+  const query = await searchParams;
   return (
-    <div className="mx-auto grid max-w-[560px] gap-5">
-      <PageHeader title="ProDesk" sub="Client desk for vets, farriers, trainers, and haulers." />
-      {data.failed ? (
-        <ErrorState title="Couldn't load ProDesk" body="Live client rows didn't load. Refresh and try again." />
-      ) : null}
-      <EntityShell
-        entityType="person"
-        entityUuid={entityUuid}
-        title={data.first ? data.first.role_kind : "ProDesk"}
-        role="Owner"
-        claimed={data.first?.claim_status === "claimed"}
-        claimToken={data.claimToken}
-      >
-        {data.clients.length ? (
-          <p className="text-[15px]">Unclaimed clients: {data.open}. Farrier rows: {data.farriers.length}.</p>
-        ) : (
-          <EmptyState title="No clients yet" body="Add a vet, farrier, trainer, or hauler client." />
-        )}
-      </EntityShell>
-      {data.first ? (
-        <EntityChip role={data.first.role_kind === "trainer" ? "Trainer" : "Owner"} label={data.first.client_uuid} claimed={data.first.claim_status === "claimed"} claimToken={data.claimToken} />
-      ) : null}
-      <ClientForm />
-      <ReportBlock targetHref="/pro" />
-    </div>
+    <ProFrame asked={query.page} tab="today" title="ProDesk" sub="Your day, your horses and your visit records." path="/pro">
+      {async ({ page, member }) => {
+        const today = todayIn(await getTz()), day = isYmd(query.day) ? query.day : today, to = (d: string) => `/pro?page=${page.id}&day=${d}`;
+        const [board, stops, horses, due, people, open] = await Promise.all([proBoard(page.id, day), dayStops(page.id, day), proHorses(page.id), proHorses(page.id, true), proPeople(page.id), openVisits(page.id)]);
+        const views = stops.rows.map((s) => stopView(s, horses.rows, people));
+        const booked = new Set(stops.rows.flatMap((s) => s.horse_ids));
+        return (
+          <>
+            {board ? <DayNumbers board={board} page={page.id} /> : <p role="alert" className="error-box">Your numbers didn&rsquo;t load. Reload the page to try again.</p>}
+            <Part id="day" title={day === today ? `Today, ${dayTitle(day)}` : dayTitle(day)}>
+              <nav aria-label="Change day" className="flex flex-wrap gap-2">
+                <ButtonLink size="sm" href={to(addDays(day, -1))} icon="chevronLeft">Day before</ButtonLink>
+                {day !== today && <ButtonLink size="sm" href={to(today)}>Today</ButtonLink>}
+                <ButtonLink size="sm" href={to(addDays(day, 1))}>Day after</ButtonLink>
+              </nav>
+              {stops.state === "ok" ? <DayStops stops={views} page={page.id} day={day} member={member} /> : <p role="alert" className="error-box">This day didn&rsquo;t load. Reload the page to try again.</p>}
+              <AddStop page={page.id} day={day} horses={horses.rows} people={people} stop={stops.rows.find((s) => s.id === query.stop)} />
+              <ButtonLink href={`/pro/visit?page=${page.id}&day=${day}`} icon="pencil" className="justify-self-start">Write a visit</ButtonLink>
+            </Part>
+            <DueList page={page.id} day={day} today={today} state={due.state} horses={due.rows.filter((h) => !booked.has(h.id))} />
+            <OpenVisits page={page.id} state={open.state} visits={open.rows} horses={horses.rows} />
+          </>
+        );
+      }}
+    </ProFrame>
   );
 }

@@ -1348,7 +1348,12 @@
    "user_id",
    "question",
    "status",
-   "created_at"
+   "created_at",
+   "answer",
+   "answered_by",
+   "answered_at",
+   "show_public",
+   "source"
   ],
   "business_enquiries": [
    "id",
@@ -1758,6 +1763,170 @@
    "visibility",
    "created_at"
   ],
+  "club_camp_riders": [
+   "id",
+   "camp_id",
+   "rider_id",
+   "status",
+   "horse",
+   "note",
+   "paid_on",
+   "came_on",
+   "asked_by",
+   "asked_at"
+  ],
+  "club_camps": [
+   "id",
+   "group_id",
+   "title",
+   "about",
+   "place",
+   "from_on",
+   "to_on",
+   "places",
+   "ages",
+   "price_cents",
+   "bring",
+   "status",
+   "created_by",
+   "created_at"
+  ],
+  "club_dues": [
+   "id",
+   "group_id",
+   "rider_id",
+   "what",
+   "amount_cents",
+   "due_on",
+   "paid_on",
+   "how",
+   "created_at"
+  ],
+  "club_entries": [
+   "id",
+   "group_id",
+   "rider_id",
+   "project_id",
+   "kind",
+   "day",
+   "what",
+   "minutes",
+   "cents",
+   "place",
+   "source",
+   "source_id",
+   "checked_by",
+   "checked_name",
+   "checked_at",
+   "refused_at",
+   "created_by",
+   "created_at"
+  ],
+  "club_health": [
+   "id",
+   "rider_id",
+   "allergies",
+   "medicines",
+   "conditions",
+   "doctor",
+   "call_first",
+   "call_next",
+   "care_ok",
+   "filled_by",
+   "updated_at"
+  ],
+  "club_marks": [
+   "id",
+   "meeting_id",
+   "rider_id",
+   "going",
+   "came"
+  ],
+  "club_meetings": [
+   "id",
+   "group_id",
+   "title",
+   "starts_at",
+   "ends_at",
+   "place",
+   "agenda",
+   "minutes",
+   "minutes_at",
+   "called_off",
+   "created_by",
+   "created_at"
+  ],
+  "club_officers": [
+   "id",
+   "group_id",
+   "title",
+   "rider_id",
+   "member_id",
+   "sort",
+   "created_at"
+  ],
+  "club_offices": [
+   "id",
+   "group_id",
+   "kind",
+   "org",
+   "county",
+   "season_from",
+   "season_to",
+   "created_at",
+   "updated_at"
+  ],
+  "club_pickups": [
+   "id",
+   "rider_id",
+   "name",
+   "relation",
+   "phone",
+   "added_by",
+   "created_at"
+  ],
+  "club_projects": [
+   "id",
+   "group_id",
+   "rider_id",
+   "kind",
+   "title",
+   "animal_id",
+   "from_on",
+   "to_on",
+   "goals",
+   "story",
+   "status",
+   "handed_at",
+   "signed_by",
+   "signed_name",
+   "signed_at",
+   "leader_note",
+   "created_at",
+   "updated_at"
+  ],
+  "club_riders": [
+   "id",
+   "group_id",
+   "member_id",
+   "child_id",
+   "guardian_id",
+   "first_name",
+   "last_initial",
+   "school",
+   "grade",
+   "status",
+   "joined_on",
+   "created_at"
+  ],
+  "club_updates": [
+   "id",
+   "group_id",
+   "camp_id",
+   "body",
+   "written_by",
+   "created_at"
+  ],
   "comment_likes": [
    "id",
    "comment_id",
@@ -1872,7 +2041,11 @@
    "channel",
    "body",
    "status",
-   "created_at"
+   "created_at",
+   "title",
+   "link",
+   "reached",
+   "sent_at"
   ],
   "crm_export_audit": [
    "id",
@@ -1903,6 +2076,34 @@
    "owner_crm_id",
    "follow_state",
    "created_at"
+  ],
+  "crm_notes": [
+   "id",
+   "page_id",
+   "person_id",
+   "kind",
+   "body",
+   "created_by",
+   "created_at"
+  ],
+  "crm_people": [
+   "id",
+   "page_id",
+   "member_id",
+   "name",
+   "phone",
+   "email",
+   "stage",
+   "tags",
+   "source",
+   "about",
+   "do_not_contact",
+   "next_on",
+   "next_what",
+   "hidden_at",
+   "created_by",
+   "created_at",
+   "updated_at"
   ],
   "crm_subscriptions": [
    "id",
@@ -4538,6 +4739,35 @@
    "decision_note",
    "created_at"
   ],
+  "page_offer_uses": [
+   "id",
+   "offer_id",
+   "page_id",
+   "user_id",
+   "pass",
+   "saved_at",
+   "used_at",
+   "marked_by"
+  ],
+  "page_offers": [
+   "id",
+   "page_id",
+   "title",
+   "details",
+   "kind",
+   "percent_off",
+   "amount_cents",
+   "code",
+   "starts_on",
+   "ends_on",
+   "max_uses",
+   "per_person",
+   "followers_only",
+   "status",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
   "page_revisions": [
    "id",
    "page_id",
@@ -4991,6 +5221,127 @@
    "new_cents",
    "created_by",
    "created_at"
+  ],
+  "pro_consents": [
+   "id",
+   "page_id",
+   "animal_id",
+   "owner_id",
+   "answer",
+   "asked_at",
+   "answered_at",
+   "ends_on"
+  ],
+  "pro_desks": [
+   "id",
+   "page_id",
+   "trade",
+   "license_no",
+   "home_place",
+   "visit_minutes",
+   "cycle_days",
+   "created_at",
+   "updated_at"
+  ],
+  "pro_horses": [
+   "id",
+   "page_id",
+   "person_id",
+   "animal_id",
+   "name",
+   "about",
+   "place",
+   "cycle_days",
+   "last_on",
+   "next_on",
+   "archived_at",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
+  "pro_papers": [
+   "id",
+   "page_id",
+   "pro_horse_id",
+   "visit_id",
+   "kind",
+   "number",
+   "lab",
+   "result",
+   "issued_on",
+   "expires_on",
+   "created_by",
+   "created_at"
+  ],
+  "pro_stock": [
+   "id",
+   "page_id",
+   "name",
+   "unit",
+   "lot",
+   "expires_on",
+   "controlled",
+   "low_at",
+   "price_cents",
+   "label_text",
+   "archived_at",
+   "created_by",
+   "created_at"
+  ],
+  "pro_stock_moves": [
+   "id",
+   "page_id",
+   "stock_id",
+   "qty",
+   "item",
+   "why",
+   "pro_horse_id",
+   "horse_name",
+   "visit_id",
+   "witness",
+   "note",
+   "left_after",
+   "by_user",
+   "at"
+  ],
+  "pro_stops": [
+   "id",
+   "page_id",
+   "day",
+   "starts_at",
+   "minutes",
+   "sort",
+   "person_id",
+   "horse_ids",
+   "place",
+   "note",
+   "status",
+   "started_at",
+   "done_at",
+   "created_by",
+   "created_at"
+  ],
+  "pro_visits": [
+   "id",
+   "page_id",
+   "stop_id",
+   "pro_horse_id",
+   "visited_on",
+   "owner_said",
+   "found",
+   "means",
+   "plan",
+   "work",
+   "charge_cents",
+   "paid_on",
+   "next_on",
+   "status",
+   "finished_at",
+   "sent",
+   "care_record_id",
+   "created_by",
+   "created_at",
+   "updated_at"
   ],
   "proactive_greetings": [
    "id",
@@ -6153,6 +6504,39 @@
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
   ],
+  "site_leads": [
+   "id",
+   "site_id",
+   "page_id",
+   "name",
+   "phone",
+   "email",
+   "message",
+   "about",
+   "may_contact",
+   "visitor",
+   "status",
+   "person_id",
+   "created_at"
+  ],
+  "site_news": [
+   "id",
+   "site_id",
+   "page_id",
+   "title",
+   "body",
+   "shown",
+   "created_by",
+   "created_at"
+  ],
+  "site_visits": [
+   "id",
+   "site_id",
+   "page_id",
+   "day",
+   "came_from",
+   "visits"
+  ],
   "slo_rules": [
    "id",
    "rule_key",
@@ -6511,7 +6895,13 @@
    "business_id",
    "tier",
    "qr_path",
-   "created_at"
+   "created_at",
+   "headline",
+   "line",
+   "code",
+   "offer_id",
+   "scans",
+   "last_scan_at"
   ],
   "subscriptions": [
    "id",
@@ -7183,7 +7573,24 @@
    "title",
    "stallion_uuid",
    "published",
-   "created_at"
+   "created_at",
+   "page_id",
+   "tagline",
+   "look",
+   "blocks",
+   "phone",
+   "email",
+   "address",
+   "hours",
+   "shows",
+   "contact_form",
+   "domain",
+   "domain_key",
+   "domain_ok_at",
+   "import_day",
+   "import_count",
+   "hidden_at",
+   "updated_at"
   ]
  },
  "functions": {
@@ -12579,6 +12986,14 @@
     ]
    }
   ],
+  "business_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "cache_get": [
    {
     "args": [
@@ -14225,6 +14640,633 @@
     "type": "timestamp with time zone"
    }
   ],
+  "club_autofill": [
+   {
+    "args": [
+     "p_project"
+    ],
+    "required": [
+     "p_project"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "club_board": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "club_came": [
+   {
+    "args": [
+     "p_meeting",
+     "p_riders"
+    ],
+    "required": [
+     "p_meeting",
+     "p_riders"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_camp_fill": [
+   {
+    "args": [
+     "p_camp"
+    ],
+    "required": [
+     "p_camp"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_camp_free": [
+   {
+    "args": [
+     "p_camp"
+    ],
+    "required": [
+     "p_camp"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "club_camp_join": [
+   {
+    "args": [
+     "p_camp",
+     "p_rider",
+     "p_horse",
+     "p_note",
+     "p_leave"
+    ],
+    "required": [
+     "p_camp",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "club_camp_list": [
+   {
+    "args": [
+     "p_camp"
+    ],
+    "required": [
+     "p_camp"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rider_id",
+     "name",
+     "status",
+     "horse",
+     "note",
+     "paid_on",
+     "came_on",
+     "mine",
+     "place_in_line"
+    ]
+   }
+  ],
+  "club_camp_mark": [
+   {
+    "args": [
+     "p_camp",
+     "p_rider",
+     "p_paid",
+     "p_day",
+     "p_here"
+    ],
+    "required": [
+     "p_camp",
+     "p_rider"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_camp_place_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "club_camp_save": [
+   {
+    "args": [
+     "p_group",
+     "p_camp",
+     "p"
+    ],
+    "required": [
+     "p_group",
+     "p_camp",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_child_changed": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "club_dues_add": [
+   {
+    "args": [
+     "p_group",
+     "p_rider",
+     "p_what",
+     "p_cents",
+     "p_due"
+    ],
+    "required": [
+     "p_group",
+     "p_rider",
+     "p_what",
+     "p_cents",
+     "p_due"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "club_dues_mark": [
+   {
+    "args": [
+     "p_due",
+     "p_paid",
+     "p_how",
+     "p_drop"
+    ],
+    "required": [
+     "p_due",
+     "p_paid"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_entry_add": [
+   {
+    "args": [
+     "p_rider",
+     "p_project",
+     "p"
+    ],
+    "required": [
+     "p_rider",
+     "p_project",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_entry_drop": [
+   {
+    "args": [
+     "p_entry"
+    ],
+    "required": [
+     "p_entry"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_export": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rider",
+     "school",
+     "grade",
+     "project",
+     "kind",
+     "status",
+     "signed_by",
+     "signed_on",
+     "hours",
+     "spent_cents",
+     "earned_cents",
+     "service_hours",
+     "meetings_came"
+    ]
+   }
+  ],
+  "club_family_ok": [
+   {
+    "args": [
+     "p_rider"
+    ],
+    "required": [
+     "p_rider"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_family_tell": [
+   {
+    "args": [
+     "p_rider",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "required": [
+     "p_rider",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_going": [
+   {
+    "args": [
+     "p_meeting",
+     "p_rider",
+     "p_going"
+    ],
+    "required": [
+     "p_meeting",
+     "p_rider",
+     "p_going"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_health_save": [
+   {
+    "args": [
+     "p_rider",
+     "p"
+    ],
+    "required": [
+     "p_rider",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_leaders_tell": [
+   {
+    "args": [
+     "p_group",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "required": [
+     "p_group",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_leads": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_meeting_save": [
+   {
+    "args": [
+     "p_group",
+     "p_meeting",
+     "p"
+    ],
+    "required": [
+     "p_group",
+     "p_meeting",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_member_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "club_minutes_save": [
+   {
+    "args": [
+     "p_meeting",
+     "p_minutes"
+    ],
+    "required": [
+     "p_meeting",
+     "p_minutes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_office_save": [
+   {
+    "args": [
+     "p_group",
+     "p_kind",
+     "p_org",
+     "p_county",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_group",
+     "p_kind",
+     "p_org",
+     "p_county",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_officer_list": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "name"
+    ]
+   }
+  ],
+  "club_officer_set": [
+   {
+    "args": [
+     "p_group",
+     "p_title",
+     "p_rider",
+     "p_member",
+     "p_drop"
+    ],
+    "required": [
+     "p_group",
+     "p_title"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_pickup_set": [
+   {
+    "args": [
+     "p_rider",
+     "p_name",
+     "p_relation",
+     "p_phone",
+     "p_drop"
+    ],
+    "required": [
+     "p_rider",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_project_save": [
+   {
+    "args": [
+     "p_rider",
+     "p_project",
+     "p"
+    ],
+    "required": [
+     "p_rider",
+     "p_project",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_project_step": [
+   {
+    "args": [
+     "p_project",
+     "p_step",
+     "p_note"
+    ],
+    "required": [
+     "p_project",
+     "p_step"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_rider_join": [
+   {
+    "args": [
+     "p_group",
+     "p_child",
+     "p_school",
+     "p_grade"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_rider_ok": [
+   {
+    "args": [
+     "p_rider",
+     "p_leaders"
+    ],
+    "required": [
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "club_rider_out": [
+   {
+    "args": [
+     "p_rider"
+    ],
+    "required": [
+     "p_rider"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_rider_people": [
+   {
+    "args": [
+     "p_rider"
+    ],
+    "required": [
+     "p_rider"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "club_rider_set": [
+   {
+    "args": [
+     "p_rider",
+     "p_status"
+    ],
+    "required": [
+     "p_rider",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_roster": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "child",
+     "mine",
+     "status",
+     "school",
+     "grade",
+     "joined_on",
+     "office",
+     "has_health",
+     "owes_cents",
+     "projects",
+     "service_minutes"
+    ]
+   }
+  ],
+  "club_service_check": [
+   {
+    "args": [
+     "p_entry",
+     "p_ok"
+    ],
+    "required": [
+     "p_entry",
+     "p_ok"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "club_tell": [
+   {
+    "args": [
+     "p_group",
+     "p_camp",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_group",
+     "p_camp",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "club_update_send": [
+   {
+    "args": [
+     "p_group",
+     "p_camp",
+     "p_body"
+    ],
+    "required": [
+     "p_group",
+     "p_camp",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "coach_can": [
    {
     "args": [
@@ -14662,12 +15704,208 @@
     ]
    }
   ],
+  "crm_board": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "crm_broadcast": [
+   {
+    "args": [
+     "p_page",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_page",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "crm_broadcast_text_guard": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "crm_digits": [
+   {
+    "args": [
+     "p_phone"
+    ],
+    "required": [
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "crm_drop": [
+   {
+    "args": [
+     "p_person",
+     "p_back"
+    ],
+    "required": [
+     "p_person"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crm_import": [
+   {
+    "args": [
+     "p_page",
+     "p_rows"
+    ],
+    "required": [
+     "p_page",
+     "p_rows"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "added",
+     "already",
+     "unreadable"
+    ]
+   }
+  ],
+  "crm_keep_words": [
+   {
+    "args": [
+     "p_person",
+     "p_page",
+     "p_why",
+     "p_name",
+     "p_phone",
+     "p_email",
+     "p_about"
+    ],
+    "required": [
+     "p_person",
+     "p_page",
+     "p_why",
+     "p_name",
+     "p_phone",
+     "p_email",
+     "p_about"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crm_knows": [
+   {
+    "args": [
+     "p_page",
+     "p_member"
+    ],
+    "required": [
+     "p_page",
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "crm_list": [
+   {
+    "args": [
+     "p_page",
+     "p_q",
+     "p_stage",
+     "p_tag",
+     "p_due",
+     "p_skip",
+     "p_limit"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "member_id",
+     "name",
+     "phone",
+     "email",
+     "stage",
+     "tags",
+     "source",
+     "do_not_contact",
+     "next_on",
+     "next_what",
+     "shares",
+     "texts",
+     "emails",
+     "follows",
+     "since",
+     "total"
+    ]
+   }
+  ],
+  "crm_merge": [
+   {
+    "args": [
+     "p_keep",
+     "p_gone"
+    ],
+    "required": [
+     "p_keep",
+     "p_gone"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crm_note_add": [
+   {
+    "args": [
+     "p_person",
+     "p_kind",
+     "p_body",
+     "p_next_on",
+     "p_next_what"
+    ],
+    "required": [
+     "p_person",
+     "p_kind",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "crm_save": [
+   {
+    "args": [
+     "p_page",
+     "p_person",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_person",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "d_cutoffs": [
@@ -19583,6 +20821,51 @@
     "type": "trigger"
    }
   ],
+  "kit_drop": [
+   {
+    "args": [
+     "p_kit"
+    ],
+    "required": [
+     "p_kit"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "kit_save": [
+   {
+    "args": [
+     "p_page",
+     "p_kit",
+     "p_tier",
+     "p_headline",
+     "p_line",
+     "p_offer"
+    ],
+    "required": [
+     "p_page",
+     "p_kit",
+     "p_tier",
+     "p_headline",
+     "p_line"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "kit_scan": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "knowledge_register_thing": [
    {
     "args": [
@@ -22190,6 +23473,18 @@
     "type": "text"
    }
   ],
+  "member_and_parents": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "member_by_handle": [
    {
     "args": [
@@ -23390,6 +24685,30 @@
     ]
    }
   ],
+  "my_club_riders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "my_clubs_in": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "my_clubs_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "my_connections": [
    {
     "args": [
@@ -23690,6 +25009,14 @@
     ]
    }
   ],
+  "my_led_clubs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "my_listing_alert_count": [
    {
     "args": [],
@@ -23739,6 +25066,14 @@
      "in_app",
      "email"
     ]
+   }
+  ],
+  "my_page_ids": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
    }
   ],
   "my_people": [
@@ -24302,6 +25637,67 @@
     "type": "trigger"
    }
   ],
+  "offer_save": [
+   {
+    "args": [
+     "p_page",
+     "p_offer",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_offer",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "offer_status": [
+   {
+    "args": [
+     "p_offer",
+     "p_status"
+    ],
+    "required": [
+     "p_offer",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "offer_take": [
+   {
+    "args": [
+     "p_offer"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "offer_use": [
+   {
+    "args": [
+     "p_page",
+     "p_pass"
+    ],
+    "required": [
+     "p_page",
+     "p_pass"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "title",
+     "who",
+     "saved_at"
+    ]
+   }
+  ],
   "office_save_run": [
    {
     "args": [
@@ -24511,6 +25907,55 @@
     "type": "uuid"
    }
   ],
+  "page_answer": [
+   {
+    "args": [
+     "p_question",
+     "p_answer",
+     "p_public"
+    ],
+    "required": [
+     "p_question",
+     "p_answer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_answers": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "question",
+     "answer",
+     "answered_at",
+     "mine",
+     "status"
+    ]
+   }
+  ],
+  "page_ask": [
+   {
+    "args": [
+     "p_page",
+     "p_question"
+    ],
+    "required": [
+     "p_page",
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "page_contacts": [
    {
     "args": [
@@ -24560,6 +26005,55 @@
      "intent",
      "campaign",
      "by_staff"
+    ]
+   }
+  ],
+  "page_offers_live": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "details",
+     "kind",
+     "percent_off",
+     "amount_cents",
+     "ends_on",
+     "followers_only",
+     "left_over",
+     "my_pass",
+     "my_used"
+    ]
+   }
+  ],
+  "page_questions": [
+   {
+    "args": [
+     "p_page",
+     "p_status",
+     "p_limit"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "question",
+     "status",
+     "asked_at",
+     "who",
+     "answer",
+     "answered_at",
+     "show_public"
     ]
    }
   ],
@@ -24675,6 +26169,30 @@
      "verified",
      "disambiguation"
     ]
+   }
+  ],
+  "page_team_tell": [
+   {
+    "args": [
+     "p_page",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_page",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref_kind",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "page_update_remove": [
@@ -25682,6 +27200,327 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "pro_board": [
+   {
+    "args": [
+     "p_page",
+     "p_day"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "pro_consent_answer": [
+   {
+    "args": [
+     "p_consent",
+     "p_yes"
+    ],
+    "required": [
+     "p_consent",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "pro_consents_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "page_name",
+     "page_slug",
+     "horse",
+     "answer",
+     "asked_at",
+     "ends_on",
+     "waiting"
+    ]
+   }
+  ],
+  "pro_desk_save": [
+   {
+    "args": [
+     "p_page",
+     "p_trade",
+     "p_license",
+     "p_home",
+     "p_minutes",
+     "p_cycle"
+    ],
+    "required": [
+     "p_page",
+     "p_trade",
+     "p_license",
+     "p_home"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_horse_list": [
+   {
+    "args": [
+     "p_page",
+     "p_due"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "about",
+     "place",
+     "person_id",
+     "person",
+     "phone",
+     "animal_id",
+     "can_write",
+     "cycle_days",
+     "last_on",
+     "next_on",
+     "archived"
+    ]
+   }
+  ],
+  "pro_horse_save": [
+   {
+    "args": [
+     "p_page",
+     "p_horse",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_horse",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_log_locked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "pro_need": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_paper_drop": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_paper_save": [
+   {
+    "args": [
+     "p_page",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_stock_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "unit",
+     "lot",
+     "expires_on",
+     "controlled",
+     "low_at",
+     "price_cents",
+     "label_text",
+     "archived",
+     "on_hand",
+     "last_at"
+    ]
+   }
+  ],
+  "pro_stock_move": [
+   {
+    "args": [
+     "p_stock",
+     "p_id",
+     "p_why",
+     "p_qty",
+     "p_horse",
+     "p_visit",
+     "p_witness",
+     "p_note"
+    ],
+    "required": [
+     "p_stock",
+     "p_id",
+     "p_why",
+     "p_qty"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "pro_stock_save": [
+   {
+    "args": [
+     "p_page",
+     "p_stock",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_stock",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_stop_mark": [
+   {
+    "args": [
+     "p_stop",
+     "p_status",
+     "p_at"
+    ],
+    "required": [
+     "p_stop",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_stop_save": [
+   {
+    "args": [
+     "p_page",
+     "p_stop",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_stop",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_stops_sort": [
+   {
+    "args": [
+     "p_page",
+     "p_day",
+     "p_ids"
+    ],
+    "required": [
+     "p_page",
+     "p_day",
+     "p_ids"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_visit_file": [
+   {
+    "args": [
+     "p_visit"
+    ],
+    "required": [
+     "p_visit"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_visit_paid": [
+   {
+    "args": [
+     "p_visit",
+     "p_on"
+    ],
+    "required": [
+     "p_visit",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "pro_visit_save": [
+   {
+    "args": [
+     "p_page",
+     "p_visit",
+     "p",
+     "p_finish"
+    ],
+    "required": [
+     "p_page",
+     "p_visit",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "pro_visit_send": [
+   {
+    "args": [
+     "p_visit"
+    ],
+    "required": [
+     "p_visit"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "proactive_enqueue": [
@@ -28869,6 +30708,215 @@
     "type": "boolean"
    }
   ],
+  "site_board": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "site_domain_ask": [
+   {
+    "args": [
+     "p_site",
+     "p_domain"
+    ],
+    "required": [
+     "p_site",
+     "p_domain"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "site_domain_ok": [
+   {
+    "args": [
+     "p_site",
+     "p_domain"
+    ],
+    "required": [
+     "p_site",
+     "p_domain"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "site_drop": [
+   {
+    "args": [
+     "p_site"
+    ],
+    "required": [
+     "p_site"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "site_for_domain": [
+   {
+    "args": [
+     "p_domain"
+    ],
+    "required": [
+     "p_domain"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "site_import_take": [
+   {
+    "args": [
+     "p_site"
+    ],
+    "required": [
+     "p_site"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "site_lead_add": [
+   {
+    "args": [
+     "p_slug",
+     "p",
+     "p_visitor"
+    ],
+    "required": [
+     "p_slug",
+     "p",
+     "p_visitor"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "site_lead_set": [
+   {
+    "args": [
+     "p_lead",
+     "p_status"
+    ],
+    "required": [
+     "p_lead",
+     "p_status"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "site_news_save": [
+   {
+    "args": [
+     "p_site",
+     "p_news",
+     "p_title",
+     "p_body",
+     "p_shown",
+     "p_drop"
+    ],
+    "required": [
+     "p_site",
+     "p_news",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "site_page_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "site_public": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "site_publish": [
+   {
+    "args": [
+     "p_site",
+     "p_on"
+    ],
+    "required": [
+     "p_site",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "site_questions": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "site_id",
+     "who",
+     "question",
+     "created_at"
+    ]
+   }
+  ],
+  "site_save": [
+   {
+    "args": [
+     "p_page",
+     "p_site",
+     "p"
+    ],
+    "required": [
+     "p_page",
+     "p_site",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "site_visit": [
+   {
+    "args": [
+     "p_slug",
+     "p_from"
+    ],
+    "required": [
+     "p_slug",
+     "p_from"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "smart_link_hint": [
    {
     "args": [
@@ -29602,6 +31650,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "studio_board": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "studio_create_roadmap_change_request": [
