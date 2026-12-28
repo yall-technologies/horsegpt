@@ -7,8 +7,8 @@ export const BusinessHomePage = () => (
     <Rows label="Tools for your business">
       <DoorRow href="/business/studio" icon="gauge" title="Owner Studio" words="Your page's numbers, offers, questions and signs to print" />
       <DoorRow href="/crm" icon="profiles" title="Contact list" words="Followers who shared, customers you add, notes and follow-ups" />
-      <DoorRow href="/pro" icon="calendar" title="ProDesk" words="For farriers, vets, body workers and trainers: your day, your horses and visit records" />
-      <DoorRow href="/clubs" icon="ribbon" title="ClubBarn" words="For 4-H, Pony Club and drill teams: riders, meetings, dues, record books and camps" />
+      <DoorRow href="/pro" icon="calendar" title="ProDesk" words="For farriers, vets, dentists and body workers: your day, your horses and visit records" />
+      <DoorRow href="/clubs" icon="ribbon" title="ClubBarn" words="For 4-H, FFA, Pony Club and riding clubs: riders, meetings, dues, record books and camps" />
       <DoorRow href="/sites" icon="globe" title="Your own website" words="A public page with your horses, offers and a contact form" />
     </Rows>
   </section>

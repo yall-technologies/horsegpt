@@ -1,7 +1,7 @@
 # Business and club apps: Owner Studio, the contact list, ProDesk, ClubBarn and ranch websites. Six change files, run in this order
 # before the code. They need the social feed's files (follow_contacts, speaks_for_page) in place first. No existing row changes.
 bundle: 20261226_business_pages
-branch: claude/project-thread-cvlrrk
+branch: claude/project-thread-0h2cys
 apply_in_order:
   - file: migrations/20261227060000_horsegpt_business_studio.sql
     does: Offers and passes, questions to a page with answers, printed kits with a counted code. Six Admin settings and four switches. The undo deletes offers, passes and answers.
