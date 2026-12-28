@@ -48,22 +48,27 @@ export type CogginsResult = "negative" | "positive" | "";
 const flat = (v: string | null | undefined) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'");
 /** "Not negative" and "no salió positivo" only say what it isn't, so they count for neither. */
 const TURNED_ROUND = /\b(not|non|no|never|nunca|(is|are|was|were|has|have|had|do|does|did|ca|could|would|should|wo|ai)n'?t)[\s-]+((a|as|really|es|fue|esta|era|ha|sale|salio|salido|da|dio|dado|resulto|resultado|sido|be|been|come|came|back|test|tested)\s+){0,3}(neg|pos)[a-z]*/g;
-const NON_REACTIVE = /\b(?:(?:non|not|un)[\s-]*|no[ \t]+(?:es|fue|esta)\s+)reactiv[eoa]s?\b/g;
+/** "Un" is only English when joined to "reactive": "un reactivo" is Spanish for "one reactive". */
+const NON_REACTIVE = /\b(?:(?:(?:non|not)[\s-]*|no[ \t]+(?:es|fue|esta)\s+)reactiv[eoa]s?|unreactive)\b/g;
 /** "No reactivo" is plain only at the start, or right after "resultado:" or "negativo (". */
 const NO_REACTIVO = /(^|\bresultado:\s*|\bnegativ[oa]\s*[(,/;]\s*)no(?:[ \t]+|-)reactiv[oa]s?\b/g;
 /** Anywhere else "no" can mean "number", as in "Prueba No Reactivo", so it is no result and the paper gets looked at. */
 const TWO_WAYS = /\bno[\s-]+reactiv[oa]s?\b/;
-const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[a-z0-9]{0,2}tiv|positiv[eoa]|\breactiv[eoa]s?\b/;
+const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[a-z0-9]{0,2}tiv|positiv[eoa]|reactiv[eoa]/; // "reactive" warns inside a longer word too: "seroreactive"
+/** Non-reactive stuck to another word, as in "EIAnonreactive" or "noreactivo": it warns of nothing and is not plain either. */
+const STUCK_NON_REACTIVE = /(?:no[nt][\s-]*reactiv[eoa]|noreactiv[oa])s?/g;
 const NEGATIVE = "(?:neg|negativ[eoa])", TEST_NAME = "(?:agid|elisa|eia|coggins)";
 const LEAD = `(?:patient|current|came|back|salio|dio|resulto|resultado|prueba|tests?|tested|results?|${TEST_NAME}|${NEGATIVE})`;
 /** The only ways to say negative, word for word: "AGID: neg", "Patient tested negative", "Negative for EIA antibodies". One word more, such as "preliminary", and it isn't plain. */
 const PLAIN_NEGATIVE = new RegExp(`^(?:(?:${LEAD} )*${NEGATIVE}|(?:${NEGATIVE} ${TEST_NAME} )*${NEGATIVE}(?: for)? ${TEST_NAME}(?: antibod(?:y|ies))?(?: test| result)?|${NEGATIVE} (?:test|result))$`);
-/** Letters and plain punctuation, not trailing off and with no empty box: a "+", "?" or "*" always leaves a result open. */
-const PLAIN_MARKS = /^(?!.*\(\s*\))[a-z\s.,:;()/-]*[a-z)]\.?$/;
-const isPlainNegative = (said: string) => PLAIN_MARKS.test(said) && PLAIN_NEGATIVE.test(said.replace(/[^a-z]+/g, " ").trim());
+/** Letters and plain punctuation, not trailing off: a "+", "?" or "*" always leaves a result open. */
+const PLAIN_MARKS = /^[a-z\s.,:;()/-]*[a-z)]\.?$/;
+/** Brackets with words in them. Any other bracket, on any line, may be a box nobody ticked: "( )", "(.)", "(-)", "( / )". */
+const WORDS_IN_BRACKETS = /\((?=[^()]*[a-z])[^()]*\)/g;
+const isPlainNegative = (said: string) => PLAIN_MARKS.test(said) && !/[()]/.test(said.replace(WORDS_IN_BRACKETS, "")) && PLAIN_NEGATIVE.test(said.replace(/[^a-z]+/g, " ").trim());
 /** The result a paper's words give, in English or Spanish. Negative only for the plain, final wordings above, so an odd wording is no result and the paper gets looked at. A slip such as "positve" or "posative" still counts as positive, and so does an unsure positive: the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
-  const said = flat(v).replace(NON_REACTIVE, "negative").replace(NO_REACTIVO, "$1negative"), t = said.replace(TURNED_ROUND, "");
+  const said = flat(v).replace(NON_REACTIVE, "negative").replace(NO_REACTIVO, "$1negative"), t = said.replace(TURNED_ROUND, "").replace(STUCK_NON_REACTIVE, "");
   if (TWO_WAYS.test(said)) return "";
   if (t === "+") return "positive";
   if (SAYS_POSITIVE.test(t)) return /\bneg\b|negativ[eoa]/.test(t) ? "" : "positive";

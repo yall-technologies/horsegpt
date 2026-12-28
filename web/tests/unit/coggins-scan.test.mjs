@@ -87,6 +87,36 @@ test("a doubtful paper is never good at the gate, read by a scan or typed by han
   for (const v of PLAIN) assert.equal(offScan(v).good, true, v);
 });
 
+// Wordings an outside review found, 28 December: each is kept here as it was tried.
+const ONE_REACTIVE = ["Un reactivo", "un reactiva", "Salió un reactivo", "Dio un reactivo", "Resultado: un reactivo", "Prueba: un reactivo", "Resultado: un\nreactivo", "Un reactive", "un-reactive", "un-reactivo", "unreactivo"];
+const UNTICKED = ["Result:\n( ) Negative", "AGID\n( ) Negative", "Negative\n( )", "Negative test\n( )", "ELISA: Negative\nAGID: ( ) Negative", "( ) Negative", "Negative ( )", "(.) Negative", "( / ) Negative", "(  /  ) Negative", "(-) Negative", "Result:\n(\n) Negative", "( Negative", "Result: (\nNegative"];
+const JOINED = ["Seroreactive", "seroreactivo", "Sero-reactive", "Hyperreactive", "EIAreactive", "XReactive", "1Reactive", "_Reactive_", "Noreactive"];
+const STUCK = ["EIAnonreactive", "Serononreactive", "noreactivo", "noreactiva"];
+
+test("result words: \"un reactivo\" is one reactive, never non-reactive", () => {
+  for (const v of ONE_REACTIVE) assert.equal(cleanResult(v), "positive", v);
+  for (const v of ["unreactive", "Unreactive", "Result: unreactive"]) assert.equal(cleanResult(v), "negative", v);
+});
+
+test("result words: a box nobody ticked, on any line, leaves the result open", () => {
+  for (const v of UNTICKED) assert.equal(cleanResult(v), "", v);
+  for (const v of ["Negative (AGID)", "Negative\n(non-reactive)", "Negativo (no reactivo)", "Result:\nNegative"]) assert.equal(cleanResult(v), "negative", v);
+});
+
+test("result words: \"reactive\" inside a longer word still warns, and non-reactive stuck to one is no result", () => {
+  for (const v of JOINED) assert.equal(cleanResult(v), "positive", v);
+  for (const v of STUCK) assert.equal(cleanResult(v), "", v);
+  assert.equal(cleanResult("EIAnonreactive, positive"), "positive");
+});
+
+test("the review's wordings are never good at the gate, read by a scan or typed by hand", () => {
+  const gate = (result) => gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result }, "2026-12-16");
+  for (const v of [...ONE_REACTIVE, ...UNTICKED, ...JOINED, ...STUCK]) {
+    const scanned = checkCoggins(formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v })), "2026-12-16").result;
+    for (const result of [scanned, v, v.slice(0, 20)]) assert.equal(gate(result).good, false, `${v} as ${result}`);
+  }
+});
+
 test("reading -> form: no printed expiry means 12 months after the test", () => {
   const r = CogginsReading.parse({ is_coggins: true, horse_name: "Dash", test_date: "11/2/2026", expires_on: "", result: "Negative", lab: "Lab", accession_no: "A1", vet_name: "Dr. V", notes: "" });
   const f = formFromReading(r);
