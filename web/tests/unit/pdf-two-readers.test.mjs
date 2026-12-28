@@ -60,6 +60,29 @@ const READ = [
   ["a drawing whose font is named N", [`${top}/X1 Do`], { before: [stream("BT /N 12 Tf 72 600 Td (POSITIVE) Tj ET", "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /N 3 0 R >> >> ")], drawings: "/X1 4 0 R" }],
 ];
 
+// Odd files. An edit is made to the finished file, in the same number of letters so every place in it still holds.
+const edited = (bytes, from, to) => {
+  if (!from) return bytes;
+  const src = Buffer.from(bytes).toString("latin1");
+  assert.ok(src.includes(from) && to.length === from.length);
+  return new Uint8Array(Buffer.from(src.replace(from, to), "latin1"));
+};
+const unlisted = (text) => `BT /F7 12 Tf 72 600 Td ${text} ET`;
+const noFont = (body) => stream(body, "/Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << >> ");
+const letterByLetter = `BT /F1 12 Tf 72 600 Td ${[..."POSITIVE"].map((c) => `(${c}) Tj`).join(" 9 0 Td ")} ET`;
+READ.push(
+  ["a line in a font the page doesn't list", [top + unlisted("(Result: POSITIVE) Tj")]],
+  ["a packed line in a font the page doesn't list", [flate(top + unlisted("(Result: POSITIVE) Tj"))]],
+  ["a line written in number codes", [`${top}BT /F1 12 Tf 72 600 Td <504F534954495645> Tj ET`]],
+  ["a line written in number codes, in a font the page doesn't list", [top + unlisted("<504F534954495645> Tj")]],
+  ["a stamp whose font isn't listed", [top], { before: [noFont("BT /F9 12 Tf 2 4 Td (POSITIVE) Tj ET"), "<< /Type /Annot /Subtype /Stamp /Rect [72 580 272 600] /F 4 /AP << /N 4 0 R >> >>"], notes: "5 0 R" }],
+  ["a form box whose font isn't listed", [top], { before: [noFont("/Tx BMC BT /F9 12 Tf 2 4 Td (POSITIVE) Tj ET EMC"), box("/FT /Tx /T (result) /DA (/F9 12 Tf) /AP << /N 4 0 R >>")], notes: "5 0 R", form: "5 0 R" }],
+  ["words drawn on a link", [top], { before: [typed, "<< /Type /Annot /Subtype /Link /Rect [72 580 272 600] /F 4 /AP << /N 4 0 R >> >>"], notes: "5 0 R" }],
+  ["words past the page's edge", [`${top}BT /F1 12 Tf 72 2600 Td (POSITIVE) Tj ET`]],
+  ["a page whose settings look like a font's", [stream(top + result, "/Length1 5 ")]],
+  ["a line shared by three streams", [[`${top}BT /F1 12 Tf 72 600 Td`, "(POSITIVE)", "Tj ET"]]],
+);
+
 for (const [name, pages, extra] of READ) for (const [fontName, font] of FONTS) {
   test(`every word comes back: ${name} (${fontName})`, async () => {
     for (const [where, settings] of SETTINGS) {
@@ -73,7 +96,6 @@ for (const [name, pages, extra] of READ) for (const [fontName, font] of FONTS) {
 
 // Nobody can be sure of these, so no part of them is handed on.
 const TOLD = [
-  ["a ticked box", [top + show("(Negative) Tj", "(Positive) Tj")], { before: [box("/FT /Btn /T (pos) /V /Yes /AS /Yes /AP << /N << /Yes 5 0 R >> >>"), drawing("0 0 10 10 re f")], notes: "4 0 R", form: "4 0 R" }],
   ["a page packed in two steps and damaged", [top, twoStep(top + result, 0.7)]],
   ["more text than was asked for", Array(20).fill(top), {}, { maxChars: 5_000 }],
 ];
@@ -83,6 +105,65 @@ for (const [name, pages, extra, settings] of TOLD) for (const [fontName, font] o
     const got = await pdfWords(pdf(pages, { ...extra, font }), settings);
     assert.equal(got.incomplete, true);
     assert.equal(got.text, "");
+  });
+}
+
+for (const [fontName, font] of FONTS) test(`every letter of a word drawn letter by letter comes back (${fontName})`, async () => {
+  for (const [where, settings] of SETTINGS) {
+    const got = await pdfWords(pdf([top + letterByLetter], { font }), settings);
+    assert.equal(got.incomplete, undefined, where);
+    assert.match(squash(got.text), /POSITIVE/, where);
+  }
+});
+
+// Files the full reader can't show whole, though it says nothing about it. The quick reader reads the plain ones itself.
+const PATTERN = "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 200 20] /XStep 200 /YStep 20 /Resources << /Font << /F1 3 0 R >> >> ";
+const NOT_SHOWN = [
+  ["a page the page count leaves out", [flate(top), flate(top + result)], {}, ["/Count 2", "/Count 1"]],
+  ["words inside a repeating pattern", [`${top}/Pattern cs /P1 scn 0 0 200 20 re f`], { before: [stream("BT /F1 12 Tf 2 4 Td (POSITIVE) Tj ET", PATTERN)], drawings: ">> /Pattern << /P1 4 0 R" }, []],
+];
+
+for (const [name, pages, extra, [from, to]] of NOT_SHOWN) for (const [fontName, font] of FONTS) {
+  test(`never hands on a part: ${name} (${fontName})`, async () => {
+    for (const [where, settings] of SETTINGS) {
+      const got = await pdfWords(edited(pdf(pages, { ...extra, font }), from, to), settings);
+      if (font === PLAIN_FONT) assert.match(got.text, /POSITIVE/, where);
+      else assert.deepEqual([got.incomplete, got.text], [true, ""], where);
+    }
+  });
+}
+
+for (const [fontName, font] of FONTS) test(`a file saved again gives the newest words only (${fontName})`, async () => {
+  const pending = show("(Pending) Tj");
+  const first = Buffer.from(pdf([top + pending], { font })).toString("latin1");
+  const [, number] = /(\d+) 0 obj\n<< \/Length \d+ >>/.exec(first);
+  const content = top + result;
+  const added = `${number} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`;
+  const [, before] = /startxref\n(\d+)/.exec(first);
+  const again = `${first}${added}xref\n${number} 1\n${String(first.length).padStart(10, "0")} 00000 n \n`
+    + `trailer\n<< /Size ${Number(number) + 2} /Root 1 0 R /Prev ${before} >>\nstartxref\n${first.length + added.length}\n%%EOF\n`;
+  const got = await pdfWords(new Uint8Array(Buffer.from(again, "latin1")), { maxChars: 20_000, enough: 120 });
+  assert.equal(got.incomplete, undefined);
+  assert.match(got.text, /POSITIVE/);
+  assert.doesNotMatch(got.text, /Pending/);
+});
+
+// A tick is a mark, not a word: the rest of the form is read, and the answer says that boxes are ticked.
+const choices = top + show("(Drawn on 11/02/2026) Tj", "(Negative) Tj", "(Positive) Tj");
+const mark = drawing("0 0 10 10 re f");
+const TICKS = [
+  ["a ticked box", { before: [box("/FT /Btn /T (pos) /V /Yes /AS /Yes /AP << /N << /Yes 5 0 R >> >>"), mark], notes: "4 0 R", form: "4 0 R" }, true],
+  ["a ticked round button", { before: [box("/FT /Btn /Ff 32768 /T (pos) /V /Yes /AS /Yes /AP << /N << /Yes 5 0 R >> >>"), mark], notes: "4 0 R", form: "4 0 R" }, true],
+  ["a box ticked in its look only", { before: [box("/FT /Btn /T (pos) /AS /Yes /AP << /N << /Yes 5 0 R >> >>"), mark], notes: "4 0 R", form: "4 0 R" }, true],
+  ["a box that isn't ticked", { before: [box("/FT /Btn /T (pos) /V /Off /AS /Off /AP << /N << /Yes 5 0 R >> >>"), mark], notes: "4 0 R", form: "4 0 R" }, undefined],
+];
+for (const [name, extra, ticked] of TICKS) for (const [fontName, font] of FONTS) {
+  test(`the words come back, with a word about ticks: ${name} (${fontName})`, async () => {
+    for (const [where, settings] of SETTINGS) {
+      const got = await pdfWords(pdf([choices], { ...extra, font }), settings);
+      assert.deepEqual([got.incomplete, got.ticked], [undefined, ticked], where);
+      for (const words of ["11/02/2026", "Negative", "Positive"]) assert.ok(got.text.includes(words), `${where}: ${words}`);
+    }
   });
 }
 

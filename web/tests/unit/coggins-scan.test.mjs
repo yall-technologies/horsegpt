@@ -1,7 +1,7 @@
 // Unit tests for the Coggins scan and gate check (lib/coggins-scan.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCoggins, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
+import { checkCoggins, COGGINS_SAYS, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
 
 test("dates: ISO and US style become YYYY-MM-DD; junk and impossible days are refused", () => {
   assert.equal(cleanDate("2026-03-14"), "2026-03-14");
@@ -27,6 +27,32 @@ test("reading -> form: no printed expiry means 12 months after the test", () => 
   assert.equal(f.result, "negative");
   assert.equal(formFromReading({ test_date: "2026-06-01", expires_on: "2026-12-01" }).expiresOn, "2026-12-01");
   assert.equal(formFromReading(null).testDate, "");
+});
+
+test("a form with ticked boxes: whatever the AI says, the result is left open and the rest is kept", () => {
+  for (const result of ["Negative", "Positive", "NEG", "Non-reactive", "Reactive", "+", "-", ""]) {
+    const f = formFromReading({ test_date: "11/2/2026", result, lab: "TEST Lab", accession_no: "A1", vet_name: "Dr. V" }, true);
+    assert.deepEqual([f.result, f.testDate, f.lab, f.accessionNo, f.vetName], ["", "2026-11-02", "TEST Lab", "A1", "Dr. V"], result);
+    const saved = checkCoggins(f, "2026-12-16");
+    assert.deepEqual([saved.ok, saved.result], [true, ""]);
+    for (const onFile of [saved.result, null]) {
+      const gate = gateCoggins({ testedOn: saved.testDate, expiresOn: saved.expiresOn, result: onFile }, "2026-12-16");
+      assert.deepEqual([gate.state, gate.good], ["unclear", false]);
+    }
+  }
+});
+
+test("messages say what to do next", () => {
+  for (const says of [COGGINS_SAYS.partRead, COGGINS_SAYS.picture]) {
+    assert.match(says, /type the dates/);
+    assert.match(says, /pick the Result/);
+    assert.match(says, /take a photo/);
+  }
+  const form = formFromReading({ test_date: "2026-11-02" }, true);
+  assert.match(COGGINS_SAYS.ticked(form), /pick the Result yourself/);
+  assert.doesNotMatch(COGGINS_SAYS.ticked(form), /scanned picture|type the test date/);
+  assert.match(COGGINS_SAYS.ticked(formFromReading(null, true)), /type the test date/);
+  assert.match(COGGINS_SAYS.savedOpen, /no result yet/);
 });
 
 test("a bad model answer still parses to safe empty fields", () => {
