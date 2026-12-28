@@ -110,6 +110,22 @@ await check("a child's club records follow the child: a new name, a move to thei
   for (const t of ["club_riders", "club_health", "club_officers"]) same(Number(await val(`select count(*) from horsegpt.${t}`)), 0, `${t} gone`);
 });
 
+await check("a child taken out of My kids leaves every club, the next in line gets the camp place, and a teen's own records stay", async () => {
+  const { mom, other, lead, g, rider, child } = await family(); await enter(mom); await db.query("select horsegpt.club_health_save($1, $2)", [rider, { call_first: "Sample Parent" }]); await db.query("select horsegpt.club_pickup_set($1, 'Sample Aunt', 'Aunt', '555 010 0101')", [rider]);
+  const p = await val("select horsegpt.club_project_save($1, null, $2)", [rider, { kind: "horse", title: "My horse year" }]); await db.query("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "hours", day: "2026-01-01", what: "Groomed", minutes: 30 }]);
+  await enter(other); const next = await val("select horsegpt.club_rider_join($1)", [g]); await enter(lead); await db.query("select horsegpt.club_rider_set($1, 'in')", [next]); await db.query("select horsegpt.club_dues_add($1, $2, 'Season dues', 2500, current_date)", [g, rider]);
+  const m = await val("select horsegpt.club_meeting_save($1, null, $2)", [g, { title: "First meeting", starts_at: "2099-02-01T18:00:00Z" }]), camp = await val("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Summer camp", from_on: "2099-06-01", to_on: "2099-06-05", places: 1 }]);
+  await enter(mom); await db.query("select horsegpt.club_going($1, $2, 'yes')", [m, rider]); same(await val("select horsegpt.club_camp_join($1, $2)", [camp, rider]), "in", "the child has the place"); await enter(other); same(await val("select horsegpt.club_camp_join($1, $2)", [camp, next]), "waiting", "next in line");
+  await asOwner(); const teen = await member({ is_18_plus: false, birth_date: birthDate(TEEN_AGE) }); await linkParent(mom, teen); await db.query("insert into horsegpt.group_members (group_id, user_id, role, status, joined_at) values ($1, $2, 'member', 'active', now())", [g, teen]);
+  await enter(teen); const own = await val("select horsegpt.club_rider_join($1)", [g]); await asOwner(); const link = "(select l.link_id from horsegpt_lockbox.links l where l.user_id = $1)";
+  await db.query(`update horsegpt_lockbox.guardian_links set ended_at = now(), end_reason = 'removed' where minor_link = ${link}`, [teen]); same(Number(await val("select count(*) from horsegpt.club_riders where id = $1", [own])), 1, "the teen's own stay");
+  for (const t of FAMILY_TABLES) same(Number(await val(`select count(*) from horsegpt.${t} where ${t === "club_riders" ? "id" : "rider_id"} = $1`, [rider])), 1, `${t} before`);
+  await db.query("update horsegpt_lockbox.guardian_links set ended_at = now(), end_reason = 'removed' where child_id = $1", [child]); same(await val("select first_name from horsegpt_lockbox.child_riders where id = $1", [child]), "Jamie", "only the link ended");
+  for (const t of FAMILY_TABLES) same(Number(await val(`select count(*) from horsegpt.${t} where ${t === "club_riders" ? "id" : "rider_id"} = $1`, [rider])), 0, `${t} gone`);
+  same(await rows("select rider_id, status from horsegpt.club_camp_riders where camp_id = $1", [camp]), [{ rider_id: next, status: "in" }], "the place moved on"); same(Number(await val("select count(*) from horsegpt.notifications where user_id = $1 and kind = 'club_camp' and title like '%has a place at%'", [other])), 1, "and they are told");
+  await enter(lead); same((await rows("select id from horsegpt.club_roster($1)", [g])).some((x) => x.id === rider), false, "off the leader's roster");
+});
+
 await check("a no from a leader leaves the waiting list and the family can read it; the called-off notice goes out once", async () => {
   const { mom, lead, g, rider } = await family(); await enter(mom); const s = await val("select horsegpt.club_entry_add($1, null, $2)", [rider, { kind: "service", day: "2026-01-01", what: "Cleaned the arena", minutes: 90 }]);
   await enter(lead); same((await val("select horsegpt.club_board($1)", [g])).service_waiting, 1, "waiting"); await db.query("select horsegpt.club_service_check($1, false)", [s]); same((await val("select horsegpt.club_board($1)", [g])).service_waiting, 0, "answered");

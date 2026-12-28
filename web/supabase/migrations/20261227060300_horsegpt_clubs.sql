@@ -276,6 +276,14 @@ begin
   return new;
 end $$;
 create trigger club_child_changed after update or delete on horsegpt_lockbox.child_riders for each row execute function horsegpt.club_child_changed();
+-- The end of the parent's own link to the child takes the club's records out too. Links between a parent and a teen's account have no child_id: the teen keeps their own club records.
+create or replace function horsegpt.club_child_taken_out() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from horsegpt.club_riders r where r.child_id = new.child_id;
+  return null;
+end $$;
+create trigger club_child_taken_out after insert or update of end_reason on horsegpt_lockbox.guardian_links for each row when (new.child_id is not null and new.end_reason = 'removed') execute function horsegpt.club_child_taken_out();
 alter table horsegpt.club_offices enable row level security;
 alter table horsegpt.club_offices force row level security;
 alter table horsegpt.club_riders enable row level security;
@@ -848,6 +856,8 @@ revoke all on function horsegpt.club_rider_people(uuid) from public, anon, authe
 grant execute on function horsegpt.club_rider_people(uuid) to service_role;
 revoke all on function horsegpt.club_child_changed() from public, anon, authenticated;
 grant execute on function horsegpt.club_child_changed() to service_role;
+revoke all on function horsegpt.club_child_taken_out() from public, anon, authenticated;
+grant execute on function horsegpt.club_child_taken_out() to service_role;
 revoke all on function horsegpt.club_leaders_tell(uuid, text, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.club_leaders_tell(uuid, text, text, text, text, uuid) to service_role;
 revoke all on function horsegpt.club_family_tell(uuid, text, text, text, text, uuid) from public, anon, authenticated;
