@@ -147,6 +147,7 @@ export function ChoreForm({ barn, people, checklists, today, me }: { barn: strin
 }
 
 export type AssignedRowData = { eventId: string; originalAt: string; title: string; when: string; horse: string | null; assignees: string[]; done: boolean;
+  /** This day was skipped, or changed on its own: nothing is left to do on it. */ skipped?: boolean;
   repeat?: string; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
 
 // One assigned item: who it is for, a Done button, and a way to change who.
@@ -159,25 +160,26 @@ export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false, 
   const [cr, setCr] = useState<Result | null>(null);
   const [claiming, startClaim] = useTransition();
   const [editing, setEditing] = useState(false);
-  const repeating = !!a.repeat && a.repeat !== "none";
+  const repeating = !!a.repeat && a.repeat !== "none", left = !a.done && !a.skipped;
   return (
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-1 text-[17px]">{a.title}</h3>
         {a.done && <Badge tone="ok">Done</Badge>}
+        {a.skipped && <Badge>Skipped</Badge>}
       </div>
       <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}{repeating ? ` · ${repeatWords(a.repeat!, a.byday ?? [])}` : ""}</p>
       <div className="flex flex-wrap gap-2">
-        {mine && !a.done && !asks && (
+        {mine && left && !asks && (
           <form action={action}>
             <input type="hidden" name="event" value={a.eventId} /><input type="hidden" name="at" value={a.originalAt} />
             <Button type="submit" variant="primary" size="sm" icon="check" disabled={pending} aria-label={`Mark done: ${a.title}`}>Done</Button>
           </form>
         )}
-        {canClaim && !mine && !a.done && <Button size="sm" variant="primary" icon="user" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, true)))} aria-label={`Take this chore: ${a.title}`}>{a.assignees.length ? "Take it too" : "Take it"}</Button>}
-        {canClaim && mine && !a.done && <Button size="sm" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, false)))} aria-label={`Give back: ${a.title}`}>Give back</Button>}
+        {canClaim && !mine && left && <Button size="sm" variant="primary" icon="user" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, true)))} aria-label={`Take this chore: ${a.title}`}>{a.assignees.length ? "Take it too" : "Take it"}</Button>}
+        {canClaim && mine && left && <Button size="sm" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, false)))} aria-label={`Give back: ${a.title}`}>Give back</Button>}
         {canAssign && !open && <Button size="sm" icon="user" onClick={() => setOpen(true)} aria-label={`Change who it is for: ${a.title}`}>Change who</Button>}
-        {canAssign && a.date && !editing && <Button size="sm" icon="pencil" onClick={() => setEditing(true)} aria-label={`Edit chore: ${a.title}`}>Edit</Button>}
+        {canAssign && a.date && !editing && !a.skipped && <Button size="sm" icon="pencil" onClick={() => setEditing(true)} aria-label={`Edit chore: ${a.title}`}>Edit</Button>}
       </div>
       {extra}
       <Note r={cr} />

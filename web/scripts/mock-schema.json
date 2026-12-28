@@ -8354,6 +8354,20 @@
     ]
    }
   ],
+  "_chore_bill": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "_data_bump": [
    {
     "args": [],
@@ -8412,17 +8426,39 @@
     "type": "boolean"
    }
   ],
+  "_event_copied": [
+   {
+    "args": [
+     "p_from",
+     "p_to",
+     "p_why",
+     "p_at"
+    ],
+    "required": [
+     "p_from",
+     "p_to",
+     "p_why",
+     "p_at"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "_event_copy": [
    {
     "args": [
      "p_event",
      "p_starts",
-     "p_horses"
+     "p_horses",
+     "p_why",
+     "p_at"
     ],
     "required": [
      "p_event",
      "p_starts",
-     "p_horses"
+     "p_horses",
+     "p_why",
+     "p_at"
     ],
     "returns": "value",
     "type": "uuid"
@@ -16195,6 +16231,14 @@
    }
   ],
   "chore_bills_once": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "chore_date_done": [
    {
     "args": [],
     "required": [],

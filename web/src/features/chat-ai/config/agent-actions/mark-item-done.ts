@@ -19,6 +19,7 @@ export const markItemDoneAction = define({
     if (!item) return { ok: false, error: "That item is already done." };
     const { sb } = await db();
     const { data, error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "done" });
+    if (error?.message.includes("HG_PHOTO")) return { ok: false, error: "That chore needs a photo when it's done. Mark it done in Barn, under Team and chores, and add the photo there." };
     if (error) return { ok: false, error: "That didn't save. Try again, or tap Done on the calendar." };
     const out = (data ?? {}) as { record_id?: string | null; next_event_id?: string | null };
     return { ok: true, summary: `Marked "${item.title}" (${hit.on}) done${out.record_id ? " and logged it on the record" : ""}`,

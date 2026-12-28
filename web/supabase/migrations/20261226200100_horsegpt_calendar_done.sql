@@ -55,9 +55,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
       or horsegpt._still_assigned(p_user, p_created_by, p_barn, p_animal, p_area, p_assignees, p_visibility);
 $$;
 
+-- What an app keeps beside a calendar item goes along when the item is copied. Nothing does yet: 20261226209100 adds what a barn keeps about a chore.
+-- p_why: next (the date its own plan gives), sooner (a day picked by hand that comes before that), rest (the horses not done yet),
+-- one (takes the place of the date p_at) or from (takes the place of p_at and every later date).
+create or replace function horsegpt._event_copied(p_from uuid, p_to uuid, p_why text, p_at timestamptz)
+returns void language plpgsql security definer set search_path = '' as $$ begin end $$;
+
 -- A copy of an item on another date, with its horses and everyone's alerts. People who can no longer be given the job are left off, and so are the
 -- alerts of people who can no longer see it.
-create or replace function horsegpt._event_copy(p_event uuid, p_starts timestamptz, p_horses uuid[])
+create or replace function horsegpt._event_copy(p_event uuid, p_starts timestamptz, p_horses uuid[], p_why text, p_at timestamptz)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
@@ -73,6 +79,7 @@ begin
   select v_id, r.user_id, r.minutes_before, r.channel, r.until_done from horsegpt.event_reminders r join horsegpt.calendar_events n on n.id = v_id
    where r.event_id = p_event and horsegpt._event_still(r.user_id, n.created_by, n.barn_id, n.animal_id, n.area_code, n.assignees, n.visibility)
   on conflict do nothing;
+  perform horsegpt._event_copied(p_event, v_id, p_why, p_at);
   return v_id;
 end $$;
 
@@ -190,12 +197,13 @@ begin
   if e.repeat_freq = 'none' then
     update horsegpt.calendar_events set status = v_status, done_at = now(), done_by = v_me where id = e.id;
     if v_next_on is not null then
-      v_next := horsegpt._event_copy(e.id, (v_next_on + (e.starts_at at time zone e.tz)::time) at time zone e.tz, v_done);
+      v_next := horsegpt._event_copy(e.id, (v_next_on + (e.starts_at at time zone e.tz)::time) at time zone e.tz, v_done,
+        case when nullif(d ->> 'next_on', '') is null or v_next_on >= v_day + e.repeat_after_done_days then 'next' else 'sooner' end, v_at);
     end if;
   end if;
   -- Some horses done, some not: the rest stay due on the same date.
   if v_status = 'done' and cardinality(v_done) < cardinality(v_all) then
-    v_rest := horsegpt._event_copy(e.id, coalesce(o.moved_to, v_at), array(select x from unnest(v_all) x where x <> all (v_done)));
+    v_rest := horsegpt._event_copy(e.id, coalesce(o.moved_to, v_at), array(select x from unnest(v_all) x where x <> all (v_done)), 'rest', v_at);
   end if;
   perform horsegpt._alerts_stop(e.id, v_at, o.moved_to);
   return jsonb_build_object('event_id', e.id, 'occurs_at', v_at, 'status', v_status, 'record_id', v_recs[1], 'record_ids', to_jsonb(v_recs),
@@ -336,10 +344,15 @@ begin
       -- Later dates of the old series that were moved would otherwise stay behind.
       update horsegpt.calendar_occurrences set status = 'skipped', done_by = v_me, done_at = now() where event_id = e.id and occurs_at >= v_at and status = 'open';
     else
+      -- A second save of the same day, from another tab or another person, would leave two items in the place of one.
+      if exists (select 1 from horsegpt.calendar_occurrences o where o.event_id = e.id and o.occurs_at = v_at and o.status = 'skipped' and o.note = 'Changed for this day only')
+         and exists (select 1 from horsegpt.calendar_events c where c.source_table = 'calendar_events' and c.source_id = e.id and c.repeat_freq = 'none' and c.status <> 'cancelled') then
+        raise exception 'HG_CHANGED: this day was already changed on its own, so open that one instead' using errcode = '22023';
+      end if;
       insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at) values (e.id, v_at, 'skipped', 'Changed for this day only', v_me, now())
       on conflict (event_id, occurs_at) do update set status = 'skipped', note = excluded.note, done_by = excluded.done_by, done_at = excluded.done_at;
     end if;
-    v_id := horsegpt._event_copy(e.id, n.starts_at, v_horses);
+    v_id := horsegpt._event_copy(e.id, n.starts_at, v_horses, p_scope, v_at);
   else
     v_id := e.id;
     v_redated := n.starts_at <> e.starts_at or n.repeat_freq <> e.repeat_freq or n.repeat_interval <> e.repeat_interval or n.repeat_byday is distinct from e.repeat_byday;
@@ -427,6 +440,6 @@ begin
 end $$;
 
 revoke all on function horsegpt._record_kind_for(text, text), horsegpt._usual_next(text, date), horsegpt._event_horses(uuid), horsegpt._planned_date(uuid, timestamptz),
-  horsegpt._event_still(uuid, uuid, uuid, uuid, text, uuid[], text), horsegpt._event_copy(uuid, timestamptz, uuid[]), horsegpt._alerts_stop(uuid, timestamptz, timestamptz), horsegpt.calendar_catch_up(uuid, timestamptz),
+  horsegpt._event_still(uuid, uuid, uuid, uuid, text, uuid[], text), horsegpt._event_copy(uuid, timestamptz, uuid[], text, timestamptz), horsegpt._event_copied(uuid, uuid, text, timestamptz), horsegpt._alerts_stop(uuid, timestamptz, timestamptz), horsegpt.calendar_catch_up(uuid, timestamptz),
   horsegpt.calendar_save(uuid, timestamptz, text, jsonb), horsegpt.calendar_item(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function horsegpt.calendar_catch_up(uuid, timestamptz), horsegpt.calendar_save(uuid, timestamptz, text, jsonb), horsegpt.calendar_item(uuid, timestamptz) to authenticated;

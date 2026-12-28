@@ -1,0 +1,45 @@
+-- Undo of 20261226209100_horsegpt_group4_chores.sql: a changed chore no longer takes its price and rules along, and Done on the calendar no longer bills. Bills already made stay.
+drop trigger if exists calendar_occurrences_chore_done on horsegpt.calendar_occurrences;
+drop function if exists horsegpt.chore_date_done(), horsegpt._chore_bill(uuid, timestamptz);
+create or replace function horsegpt._event_copied(p_from uuid, p_to uuid, p_why text, p_at timestamptz)
+returns void language plpgsql security definer set search_path = '' as $$ begin end $$;
+create or replace function horsegpt.chore_report(p_event uuid, p_occurs_at timestamptz, p_state text default 'done', p_count integer default null, p_photo text default null, p_note text default null) returns uuid
+language plpgsql security definer set search_path to '' as $$
+declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; d horsegpt.chore_details%rowtype; v_id uuid; v_photo text := nullif(btrim(coalesce(p_photo, '')), '');
+begin
+  if p_state not in ('doing', 'done') then raise exception 'HG_STATE: started or done' using errcode = '22023'; end if;
+  select * into e from horsegpt.calendar_events c where c.id = p_event;
+  if e.id is null or e.barn_id is null or not horsegpt._event_can(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false) then
+    raise exception 'HG_NOT_FOUND: no such chore' using errcode = '42501';
+  end if;
+  select * into d from horsegpt.chore_details x where x.event_id = p_event;
+  if v_photo is not null and v_photo not like 'barn/' || e.barn_id::text || '/%' then raise exception 'HG_PHOTO: add the photo again' using errcode = '22023'; end if;
+  if p_state = 'done' and d.needs_photo and v_photo is null then raise exception 'HG_PHOTO: this chore needs a photo when it is done' using errcode = '22023'; end if;
+  if p_state = 'done' then perform horsegpt.calendar_complete(p_event, p_occurs_at, 'done', null, p_note);
+  elsif not exists (select 1 from horsegpt._occurrences(e.starts_at, e.ends_at, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until, p_occurs_at, p_occurs_at + interval '1 second') o where o.occurs_at = p_occurs_at) then
+    raise exception 'HG_NO_SUCH_DATE: this chore does not fall on that date' using errcode = '22023';
+  end if;
+  insert into horsegpt.chore_reports (barn_id, event_id, occurs_at, user_id, state, count_done, photo_path, note, points, created_by)
+  values (e.barn_id, p_event, p_occurs_at, v_me, p_state, p_count, v_photo, nullif(left(btrim(coalesce(p_note, '')), 500), ''), 
+    -- The points go once for each time the chore comes up, to whoever finished it first.
+    case when p_state = 'done' and d.for_kids and not exists (select 1 from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = p_occurs_at and r.user_id <> v_me and r.points > 0) then d.points else 0 end, v_me)
+  on conflict (event_id, occurs_at, user_id) do update set state = excluded.state, count_done = coalesce(excluded.count_done, chore_reports.count_done),
+    photo_path = coalesce(excluded.photo_path, chore_reports.photo_path), note = coalesce(excluded.note, chore_reports.note), points = excluded.points
+  returning id into v_id;
+  if p_state = 'done' and d.client_user_id is not null and coalesce(d.charge_cents, 0) > 0
+     and not exists (select 1 from horsegpt.barn_charges c where c.from_id = p_event and c.on_date = p_occurs_at::date) then
+    insert into horsegpt.barn_charges (barn_id, client_user_id, animal_id, description, cents, on_date, from_kind, from_id, created_by)
+    values (e.barn_id, d.client_user_id, d.animal_id, left(e.title, 200), d.charge_cents, p_occurs_at::date, 'chore', p_event, v_me);
+  end if;
+  return v_id;
+end $$;
+create or replace function horsegpt.chore_reopen(p_event uuid, p_occurs_at timestamptz) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  perform horsegpt.calendar_complete(p_event, p_occurs_at, 'reopen');
+  delete from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = p_occurs_at;
+  delete from horsegpt.barn_charges c where c.from_id = p_event and c.invoice_id is null
+    and (c.on_date = p_occurs_at::date
+         or (exists (select 1 from horsegpt.calendar_events e where e.id = p_event and e.repeat_freq = 'none')
+             and not exists (select 1 from horsegpt.barn_charges o where o.from_id = p_event and o.id <> c.id)));
+end $$;

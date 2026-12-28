@@ -146,7 +146,7 @@ async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awai
         ) : (
           <ul className="grid gap-3">
             {items.rows.map((a) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={canAdd} canClaim={powers.team} extra={slots[choreKey(a.eventId, a.originalAt)]?.node} asks={slots[choreKey(a.eventId, a.originalAt)]?.asks} mine={meId ? a.assignees.includes(meId) : false}
-              a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a.occursAt, a.allDay, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done",
+              a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a.occursAt, a.allDay, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done", skipped: a.status === "skipped",
                 repeat: a.repeat, byday: bydays.get(a.eventId) ?? [], time: a.allDay ? null : hmIn(a.occursAt, tz), date: ymdIn(a.occursAt, tz), notes: a.notes, barn: barn.barn_id }} />)}
           </ul>
         )}

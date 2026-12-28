@@ -27,15 +27,17 @@ export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate:
   }
   return write(Promise.resolve({ data, error }), "editChoreSeries");
 }
-/** Change one date only: that date is skipped and a one-time chore with the new details is added. */
+/** Change one date only: the calendar puts a one-time chore in its place, with the horses, price, photo rule and points the chore had. */
 export async function editChoreOnce(eventId: string, at: string, v: SeriesEdit, date: string, barn: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const tz = await getTz();
-  const ins = await sb.from("calendar_events").insert({ barn_id: barn, animal_id: null, area_code: "barn", kind: "chore", title: v.title.slice(0, 200), notes: v.notes, starts_at: zonedToUtc(date, v.time, tz), all_day: !v.time, tz, assignees: v.assignees.slice(0, 20), visibility: "shared", repeat_freq: "none", repeat_interval: 1 }).select("id").single();
-  if (ins.error) return { ok: false, error: friendly(ins.error.message, "That didn't save. You may need edit access at this barn.") };
-  const sk = await sb.rpc("calendar_complete", { p_event: eventId, p_occurs_at: at, p_action: "skip", p_note: "Changed for this day only" });
-  return sk.error ? { ok: false, error: friendly(sk.error.message) } : { ok: true, id: String((ins.data as { id: string }).id) };
+  const was = await sb.rpc("calendar_item", { p_event: eventId, p_at: at });
+  const item = was.data as { area: string; horses: { id: string }[] } | null;
+  if (was.error || !item) return { ok: false, error: was.error ? friendly(was.error.message) : "That chore isn't on the calendar." };
+  const form = { title: v.title.slice(0, 200), notes: v.notes, area_code: item.area, starts_at: zonedToUtc(date, v.time, tz), all_day: !v.time, tz, visibility: "shared", barn_id: barn, assignees: v.assignees.slice(0, 20), horses: item.horses.map((h) => h.id) };
+  const r = await sb.rpc("calendar_save", { p_event: eventId, p_at: at, p_scope: "one", p_new: form });
+  return r.error ? { ok: false, error: friendly(r.error.message, "That didn't save. You may need edit access at this barn.") } : { ok: true, id: String(r.data) };
 }
 export async function skipChoreOnce(eventId: string, at: string): Promise<Saved> {
   const { sb, userId } = await db();

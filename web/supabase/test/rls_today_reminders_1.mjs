@@ -276,7 +276,7 @@ await check("a horse I can't see is not named, stays due when I tap Done, and st
 await check("signed-out visitors and members can't call the inside pieces", async () => {
   await asOwner();
   for (const role of ["anon", "authenticated"]) {
-    for (const q of ["horsegpt._event_copy(gen_random_uuid(), now(), '{}')", "horsegpt._alerts_stop(gen_random_uuid(), now(), null)", "horsegpt._event_horses(gen_random_uuid())",
+    for (const q of ["horsegpt._event_copy(gen_random_uuid(), now(), '{}', 'one', now())", "horsegpt._event_copied(gen_random_uuid(), gen_random_uuid(), 'one', now())", "horsegpt._alerts_stop(gen_random_uuid(), now(), null)", "horsegpt._event_horses(gen_random_uuid())",
       "horsegpt._event_still(gen_random_uuid(), null, null, null, null, '{}', 'shared')", "horsegpt._alert_open(gen_random_uuid(), gen_random_uuid(), now())"]) {
       await as(role, role === "anon" ? null : "00000000-0000-4000-8000-000000000001");
       await mustFail(`select ${q}`, [], /permission denied/);
