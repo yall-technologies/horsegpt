@@ -16,7 +16,7 @@ function Person({ d, eventId, rowId }: { d: Due; eventId: string; rowId: string 
   return (
     <li className={cardClass}>
       <h3 className="text-[18px]">{name ?? "Name to be added"}</h3>
-      <Facts label={`Money for ${name ?? "a person with no name yet"}`} items={[["Won", money(d.won_cents)], ["Handed over", money(d.paid_cents)], ["Left", money(Math.max(left, 0))]]} />
+      <Facts label={`Money for ${name ?? "a person with no name yet"}`} items={[["Won", money(d.won_cents)], ["Handed over", money(d.paid_cents)], ["Left to pay", money(Math.max(left, 0))]]} />
       {left < 0 && <p className="font-semibold text-error">Paid <span className="num">{money(-left)}</span> too much after a correction.</p>}
       {name && left === 0 && <p className="font-semibold">Paid in full.</p>}
       {maybeTwoPeople(d) && <p className="text-[15.5px]">More than one horse under this name. If these are two people, give one of them a different name with <Link className={linkClass} href={`/producer/events/${eventId}?tab=scoring`}>Fix a result</Link> before you pay.</p>}

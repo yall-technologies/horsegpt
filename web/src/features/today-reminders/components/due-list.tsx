@@ -15,6 +15,8 @@ import { ClearMissedButton, DoneButton } from "./item-buttons";
 export type HorseNames = Map<string, string>;
 
 export function whoFor(o: Occurrence, names: HorseNames) {
+  if (o.kind === "stock_care") return "Livestock";
+  if (o.kind === "brand_renewal") return "Brand";
   if (!o.animalIds.length) return o.kind === "personal" ? "Just you" : "Whole barn";
   const nm = o.animalIds.map((id) => names.get(id) ?? "A horse no longer on your list");
   const WHO_SHORT = 3;

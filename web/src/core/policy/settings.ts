@@ -5,6 +5,7 @@ import { EVENTS_SETTINGS } from "./settings-events";
 import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MESSAGES_SETTINGS } from "./settings-messages";
 import { BREEDING_SETTINGS } from "./settings-breeding";
+import { CATTLE_SETTINGS } from "./settings-cattle";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
@@ -26,6 +27,7 @@ export const SETTINGS = {
   ...HORSE_HEALTH_SETTINGS,
   ...MESSAGES_SETTINGS,
   ...BREEDING_SETTINGS,
+  ...CATTLE_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,

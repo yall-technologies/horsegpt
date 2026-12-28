@@ -6,7 +6,7 @@ const pct = (n: number | null) => (n == null ? "Not known yet" : `${n}%`);
 
 export function DeskReportSum({ sum }: { sum: SeasonSum }) {
   const facts = [
-    ["Booked", sum.booked], ["Bred", sum.bred], ["In foal now", sum.inFoal], ["Open", sum.open], ["Lost", sum.lost], ["Foaled", sum.foaled],
+    ["Booked", sum.booked], ["Bred", sum.bred], ["In foal now", sum.inFoal], ["Open", sum.open], ["Losses", sum.lost], ["Foaled", sum.foaled],
     ["Took, of mares checked", pct(sum.tookPct)], ["Live foals, of mares finished", pct(sum.liveFoalPct)], ["Fees still owed", money(sum.owedCents)], ["Fees paid", money(sum.paidCents)],
   ] as const;
   return (

@@ -49,7 +49,7 @@ export function RunFilters({ path, filters: f, choices, keep = {}, dates = false
             {choices.horses && <Pick name="horse" label="Horse" any="Every horse" value={f.horse} choices={choices.horses} />}
             {choices.arenas && <Pick name="arena" label="Arena" any="Every arena" value={f.arena} choices={choices.arenas} />}
             <Pick name="pattern" label="Pattern" any="Every pattern" value={f.pattern} choices={choices.patterns} />
-            <Pick name="tag" label="Tag" any="Any tag" value={f.tag} choices={plain(choices.tags)} />
+            <Pick name="tag" label="Run tag" any="Any tag" value={f.tag} choices={plain(choices.tags)} />
             <Pick name="ground" label="Ground" any="Any ground" value={f.ground} choices={plain(choices.ground)} />
             {dates && <Field label="From day" htmlFor="rf-from"><TextInput id="rf-from" name="from" type="date" defaultValue={f.from} /></Field>}
             {dates && <Field label="To day" htmlFor="rf-to"><TextInput id="rf-to" name="to" type="date" defaultValue={f.to} /></Field>}

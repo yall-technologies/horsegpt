@@ -36,7 +36,7 @@ export function OffspringWall({ parentId, parentName, wall, held, limit, before,
         <h3 className="text-[19px]">Posts</h3>
         {mayTag && <ButtonLink href={`/feed/new?horse=${parentId}`} size="sm" icon="pencil">Post about {parentName}</ButtonLink>}
       </div>
-      <p className="text-[15px] text-muted">Tag {words.them} or {words.their} foal in a post and it shows here.</p>
+      <p className="text-[15px] text-muted">Mention {words.them} or {words.their} foal in a post and it shows here.</p>
       {before && <Link href={href({})} className="inline-flex min-h-12 items-center font-semibold">Back to the newest posts</Link>}
       {wall.state === "error" ? <ErrorState title="The posts can't be read right now" body="Try again in a minute." />
         : !wall.rows.length ? <p className="text-muted">{before ? "No older posts." : "No posts yet."}</p>

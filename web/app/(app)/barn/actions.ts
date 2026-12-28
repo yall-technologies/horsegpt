@@ -120,7 +120,6 @@ export const saveStockAction = async (_: ActionResult | null, f: FormData) => wr
   const r = await saveStock(id || null, { name, kind, unit: str(f, "unit", 20) || null, onHand, usePerDay: use, reorderDays: reorder, notes: str(f, "notes", 500) || null });
   return must(r) ?? done(id ? `Saved changes to "${name}".` : `Added "${name}".`, r.ok ? r.id : undefined);
 });
-export const deleteStockAction = async (id: string) => wrap(async () => (!isUuid(id) ? bad("That item is gone.") : must(await deleteRow("inventory_items", id)) ?? done("Removed.")));
 
 // ---- tack
 export const saveTackAction = async (_: ActionResult | null, f: FormData) => wrap(async () => {

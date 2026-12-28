@@ -9,7 +9,7 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/invites": "/invite",
   "/learn/academy": "/learn/videos",
   "/rescue": "/community/rescue",
-  "/herd": "/stock",
+  "/herd": "/stock/herds",
   "/watch": "/connect/cameras",
   "/today/sheet": "/today",
   "/haul": "/travel/haul",

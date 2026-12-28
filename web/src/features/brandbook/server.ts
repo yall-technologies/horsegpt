@@ -1,3 +1,4 @@
+// Brands: server-only door (pages).
 import "server-only";
-export { HomePage, homeMetadata } from "./components/home-page";
-export { loadHome } from "./services/load-home";
+export { BrandsPage, brandsMetadata } from "./components/brands-page";
+export { BrandPage, brandMetadata } from "./components/brand-page";

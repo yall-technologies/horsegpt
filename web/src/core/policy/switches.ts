@@ -183,4 +183,9 @@ export const SWITCHES = {
   race_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told about their own picks" },
   race_soon_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told before post time" },
   race_morning_line: { table: F, kind: B, owner: "racing-fan", whenOff: "The morning line is hidden; members see the share of picks" },
+  stock_team: { table: F, kind: B, owner: "cattle-stock", whenOff: "Stock shows only to its owner, not the barn team" },
+  stock_to_market: { table: F, kind: B, owner: "cattle-stock", whenOff: "No button that turns stock into an ad" },
+  stock_jobs: { table: F, kind: B, owner: "cattle-stock", whenOff: "No new stock jobs; saved ones can still be read" },
+  stock_offline: { table: F, kind: B, owner: "cattle-stock", whenOff: "A log made with no signal is not kept to send later" },
+  stock_sheet_reader: { table: F, kind: B, owner: "cattle-stock", whenOff: "No photo box on the import page; a file or pasted list still works" },
 } as const satisfies Record<string, PolicySpec>;

@@ -1,0 +1,25 @@
+# The Cattle and Stock app. Six change files, run in this order before the code of this branch.
+# It goes after Horse Health, Messages and Directory are live (20261226190000).
+bundle: 20261226_cattle_stock
+branch: claude/project-thread-zpknbl
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261226230000_horsegpt_stock_rules.sql
+    does: Adds the app's numbers, lists, switches and the tally sheet prompt as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226230000_horsegpt_stock_rules.sql
+  - file: migrations/20261226230100_horsegpt_stock_herds.sql
+    does: Adds more details to stock, the barn team's rights, a member's own words, herds, pasture moves and importing a list. Changes no saved row.
+    undo: undo/UNDO_20261226230100_horsegpt_stock_herds.sql
+  - file: migrations/20261226230200_horsegpt_stock_work.sql
+    does: Adds logging for a whole herd, care with due days and hold times, weights, breeding, head checks, costs and undo. Changes no saved row.
+    undo: undo/UNDO_20261226230200_horsegpt_stock_work.sql
+  - file: migrations/20261226230300_horsegpt_stock_jobs_sales.sql
+    does: Adds stock jobs and ties stock to a Marketplace ad, so a sold ad marks its animals sold. Changes no saved row.
+    undo: undo/UNDO_20261226230300_horsegpt_stock_jobs_sales.sql
+  - file: migrations/20261226230400_horsegpt_brands.sql
+    does: Adds registration, renewal and inspections to brands. Changes no saved row.
+    undo: undo/UNDO_20261226230400_horsegpt_brands.sql
+  - file: migrations/20261226230900_horsegpt_cattle_joined.sql
+    does: When two copies of a horse are put together, its brand and inspections go with it. Puts a member's stock, herds, stock jobs and brands, and what they wrote on another owner's stock, in Download my data. Changes no saved row.
+    undo: undo/UNDO_20261226230900_horsegpt_cattle_joined.sql
+undo_in_order: [20261226230900, 20261226230400, 20261226230300, 20261226230200, 20261226230100, 20261226230000]
