@@ -248,7 +248,7 @@ begin
   if v_on and (not horsegpt.account_active(p_user) or horsegpt.blocked_either(case when v_me = p_user then s.owner_id else p_user end)
      or (v_was is null and not (horsegpt.follows_member(v_me, p_user) or horsegpt.follows_member(p_user, v_me)))) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if v_on and exists (select 1 from (select s.owner_id as id union select w.user_id from horsegpt.post_set_people w where w.set_id = p_set and w.said in ('yes', 'asked')) o
-     where o.id <> p_user and horsegpt.youth_message_rule(o.id, p_user) <> 'ok') then raise exception 'HG_FOLDER_AGE' using errcode = '42501'; end if;
+     where o.id <> p_user and (horsegpt.youth_message_rule(o.id, p_user) <> 'ok' or horsegpt._msg_parent_off(o.id, p_user, false))) then raise exception 'HG_FOLDER_AGE' using errcode = '42501'; end if;
   if v_me = p_user then v_now := case when v_on then 'yes' when v_was = 'asked' then 'no' else 'left' end;
   elsif v_on then
     if v_was = 'no' then raise exception 'HG_LEFT' using errcode = '42501'; end if;

@@ -3,7 +3,7 @@
 # Five change files, run in this order before the code and after 20261226_health_messages_directory. No saved post changes who can see it.
 # Groups for paying members, live from a phone and AI writing help start OFF.
 bundle: 20261226_social_feed_more
-branch: claude/project-thread-wxyuwz
+branch: claude/project-thread-tnnktf
 apply_in_order:
   - file: migrations/20261227010000_horsegpt_social_more_rules.sql
     does: Twenty Admin settings at their starting values and eleven switches.
@@ -18,5 +18,5 @@ apply_in_order:
     does: The functions members write through, each holding its Admin limit, and the notices they send. A post written with somebody asks them when it goes up.
     undo: undo/UNDO_20261227010300_horsegpt_social_more_writing.sql
   - file: migrations/20261227010900_horsegpt_social_joined.sql
-    does: Two functions shared with Messages and Horse Health. A linked parent's list keeps the writer of a post without a name to itself, and Download my data holds what this part keeps. The rest of each is unchanged.
+    does: Five functions shared with Messages and Horse Health. A linked parent's list keeps the writer of a post without a name to itself, Download my data holds what this part keeps, and the chat of a group for paying members closes to whoever stopped paying. The rest of each is unchanged.
     undo: undo/UNDO_20261227010900_horsegpt_social_joined.sql

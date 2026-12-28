@@ -66,7 +66,7 @@ test("a shared results link takes a signed-in member to the whole page", async (
 
 test("ride progress and the hauling form fit their boxes", async ({ page }) => {
   const me = await idOf(await signUpMember(page, "look-fit"));
-  await sql(`insert into horsegpt.training_logs (rider_id, kind, on_date, minutes) values ($1, 'ride', current_date, 45)`, [me]);
+  await sql(`insert into horsegpt.training_logs (rider_id, kind, on_date, minutes) values ($1, 'ride', (now() at time zone 'America/Chicago')::date, 45)`, [me]);
   await page.goto("/ride/progress");
   await expect(page.getByText("Best run time", { exact: true })).toBeVisible();
   expect(await inside(page, "#main", "#main p.num")).toBe(0);

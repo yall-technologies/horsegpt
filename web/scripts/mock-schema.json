@@ -16829,6 +16829,20 @@
     ]
    }
   ],
+  "group_paid": [
+   {
+    "args": [
+     "p_group",
+     "p_user"
+    ],
+    "required": [
+     "p_group",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "group_post_add": [
    {
     "args": [

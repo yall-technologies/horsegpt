@@ -79,13 +79,13 @@ returns text language sql stable security definer set search_path = '' as $$
 $$;
 
 -- A series or podcast is open to every member; a folder only to its owner and the people on it, and its words follow the rule for private messages
--- between an adult and somebody under 18. The posts in it still follow their own rule.
+-- between an adult and somebody under 18, a parent who turned those messages off included. The posts in it still follow their own rule.
 create or replace function horsegpt.set_part(p_set uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select case when not horsegpt.is_member() then null when s.owner_id = (select auth.uid()) then 'mine'
       when not horsegpt.account_active(s.owner_id) or horsegpt.blocked_either(s.owner_id) then null when s.kind <> 'folder' then 'open'
       else (select case w.said when 'yes' then 'open' when 'asked' then 'asked' end from horsegpt.post_set_people w
-             where w.set_id = s.id and w.user_id = (select auth.uid()) and horsegpt.youth_message_rule(s.owner_id, w.user_id) = 'ok') end
+             where w.set_id = s.id and w.user_id = (select auth.uid()) and horsegpt.youth_message_rule(s.owner_id, w.user_id) = 'ok' and not horsegpt._msg_parent_off(s.owner_id, w.user_id, false)) end
     from horsegpt.post_sets s where s.id = p_set;
 $$;
 create or replace function horsegpt.set_open(p_set uuid)
@@ -234,10 +234,10 @@ returns table (id uuid, why text) language sql stable security definer set searc
     select p.*, p as whole, coalesce(p.circle, p.audience) as aud from horsegpt.posts p, me
      where p.kind = 'post' and p.state = 'live' and (p.hidden_at is null or p.author = me.uid)
        and horsegpt.test_row_visible(p.author)
-       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and p.as_profile is null and m.target_id = p.author) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
+       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and p.as_profile is null and m.target_id = p.author and not horsegpt.post_nameless(p.id)) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
        and not exists (select 1 from horsegpt.post_tags t join horsegpt.mutes m on m.muter = me.uid and m.target_kind = 'profile' and m.target_id = t.tag_id where t.post_id = p.id and t.tag_kind = 'profile')
        and not exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice in ('not_for_me', 'snooze', 'hide') and (x.until is null or x.until > now())
-             and x.target = case x.target_kind when 'post' then p.id::text when 'member' then case when p.as_profile is null then p.author::text end when 'profile' then p.as_profile::text end)
+             and x.target = case x.target_kind when 'post' then p.id::text when 'member' then case when p.as_profile is null and not horsegpt.post_nameless(p.id) then p.author::text end when 'profile' then p.as_profile::text end)
   ),
   dated as (
     select p.id, p.created_at as at,
@@ -291,14 +291,14 @@ returns table (id uuid, why text) language sql stable security definer set searc
                                         union all select o.id from horsegpt.posts o where o.share_kind = 'event' and o.share_ref = p_ref))
          when 'sound' then not horsegpt.post_nameless(p_ref) and p.state = 'live' and p.hidden_at is null and p.group_id is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and (x.sound_of = p_ref or p.id = p_ref))
          when 'beside' then not horsegpt.post_nameless(p_ref) and p.state = 'live' and p.hidden_at is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.beside = p_ref)
-         when 'listing' then p.state = 'live' and p.hidden_at is null and p.group_id is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.listing_id = p_ref)
-         when 'recommend' then p.state = 'live' and p.hidden_at is null and p.group_id is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.recommends)
+         when 'listing' then p.state = 'live' and p.hidden_at is null and p.group_id is null and not horsegpt.muted_by_me(case when p.as_profile is null and not horsegpt.post_nameless(p.id) then p.author end, p.as_profile) and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.listing_id = p_ref)
+         when 'recommend' then p.state = 'live' and p.hidden_at is null and p.group_id is null and not horsegpt.muted_by_me(case when p.as_profile is null and not horsegpt.post_nameless(p.id) then p.author end, p.as_profile) and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.recommends)
                       and (p_ref is null or exists (select 1 from horsegpt.post_tags t where t.post_id = p.id and t.tag_kind = 'profile' and t.tag_id = p_ref))
          when 'members' then p.state = 'live' and p.hidden_at is null and p.author = p_ref and p.as_profile is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.members_only)
          when 'set' then p.state = 'live' and p.hidden_at is null and horsegpt.set_open(p_ref) and exists (select 1 from horsegpt.post_set_items i where i.set_id = p_ref and i.post_id = p.id)
          when 'topicof' then p.group_id = p_ref and p.state = 'live' and p.hidden_at is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.topic = p_key)
          when 'files' then p.group_id = p_ref and p.state = 'live' and p.hidden_at is null and exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.file_kind = 'document')
-         when 'lives' then p.state = 'live' and p.hidden_at is null and exists (select 1 from horsegpt.post_lives l where l.post_id = p.id and horsegpt.live_state(l) = p_key
+         when 'lives' then p.state = 'live' and p.hidden_at is null and not horsegpt.muted_by_me(case when p.as_profile is null and not horsegpt.post_nameless(p.id) then p.author end, p.as_profile) and exists (select 1 from horsegpt.post_lives l where l.post_id = p.id and horsegpt.live_state(l) = p_key
                       and (p_key <> 'ended' or l.link is not null or exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.file_path is not null)))
          when 'group' then p.group_id = p_ref and p.state = 'live' and (p.hidden_at is null or p.author = me.uid)
          when 'waiting' then p.group_id = p_ref and p.state = 'waiting' and (horsegpt.group_admin(p_ref) or p.author = me.uid)
@@ -419,7 +419,7 @@ language sql stable security definer set search_path = '' as $$
          greatest(g.created_at,
                   (select max(p.created_at) from horsegpt.group_posts p where p.group_id = g.id and p.hidden_at is null),
                   (select max(gm.created_at) from horsegpt_lockbox.group_messages gm where gm.group_id = g.id and gm.hidden_at is null)),
-         case when m.status = 'active' then
+         case when m.status = 'active' and horsegpt.in_group(g.id) then
            (select count(*)::int from horsegpt_lockbox.group_messages gm
              where gm.group_id = g.id and gm.hidden_at is null and gm.sender_link <> horsegpt_lockbox.my_link()
                and gm.created_at > coalesce(m.chat_read_at, m.joined_at, '-infinity'::timestamptz)
@@ -450,6 +450,7 @@ returns table (id uuid, kind text, name text, about text, owner_id uuid, owner_n
            from horsegpt.post_set_people o where o.set_id = s.id and (o.said = 'yes' or (o.said = 'asked' and w.part = 'mine'))) end
     from horsegpt.post_sets s cross join lateral (select horsegpt.set_part(s.id) as part) w where w.part is not null and case when p_id is not null then s.id = p_id
       else s.kind = p_kind and (p_owner is null and s.kind <> 'folder' or s.owner_id = p_owner or (s.kind = 'folder' and p_owner = (select auth.uid()))) end
+     and (p_id is not null or p_owner is not null or not horsegpt.muted_by_me(s.owner_id))
      and (p_id is not null or w.part = 'mine' or s.kind = 'folder' or exists (select 1 from horsegpt.post_set_items i where i.set_id = s.id and horsegpt.can_see_post(i.post_id)))
    order by s.created_at desc limit 200;
 $$;
@@ -538,7 +539,7 @@ returns table (kind text, id uuid, name text, slug text, lat double precision, l
   (select 'post', (array_agg(p.id order by p.created_at desc))[1], coalesce(max(p.place), 'A check-in'), null::text, r.lat, r.lng, max(p.created_at)::date, count(*)::int
     from horsegpt.post_extras x join horsegpt.posts p on p.id = x.post_id join horsegpt.accounts a on a.user_id = p.author
     cross join lateral (select round(x.lat::numeric, 2)::double precision as lat, round(x.lng::numeric, 2)::double precision as lng) r
-   where horsegpt.is_member() and x.lat between p_south - 1 and p_north + 1 and r.lat between p_south and p_north and r.lng between p_west and p_east and p.kind = 'post' and p.state = 'live' and p.hidden_at is null and p.group_id is null
+   where horsegpt.is_member() and x.lat between p_south - 1 and p_north + 1 and r.lat between p_south and p_north and r.lng between p_west and p_east and p.kind = 'post' and p.state = 'live' and p.hidden_at is null and p.group_id is null and not horsegpt.muted_by_me(case when p.as_profile is null then p.author end, p.as_profile)
      and coalesce(p.circle, p.audience) = 'everyone' and p.created_at > now() - interval '1 day' * horsegpt.setting_int('feed_look_back_days', 30)
      and (p.author = (select auth.uid()) or ((not horsegpt.is_minor_account(p.author) or horsegpt.setting_int('checkin_map_min_age', 18) < 18) and ((a.adult_on is null and not horsegpt.is_minor_account(p.author)) or a.adult_on - interval '18 years' <= current_date - interval '1 year' * horsegpt.setting_int('checkin_map_min_age', 18)))) and horsegpt.test_row_visible(p.author) and horsegpt.post_open(p)
    group by r.lat, r.lng order by max(p.created_at) desc limit 300)
