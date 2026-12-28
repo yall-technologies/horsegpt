@@ -12,9 +12,9 @@ export function AppTiles({ title, apps, onOpen }: { title: string; apps: readonl
       <ul className="flex gap-1 overflow-x-auto pb-1" data-no-swipe>
         {apps.map((a) => (
           <li key={a.key} className="shrink-0">
-            <Link href={a.href} onClick={onOpen} className="flex min-h-[84px] w-[84px] flex-col items-center gap-1.5 rounded-[14px] p-1.5 text-center text-ink no-underline hover:bg-soft">
+            <Link href={a.href} onClick={onOpen} className="flex min-h-[84px] w-[84px] flex-col items-center gap-1.5 rounded-[14px] px-0.5 py-1.5 text-center text-ink no-underline hover:bg-soft">
               <AppIcon icon={a.icon} tone={a.tone} />
-              <span className="w-full truncate text-[13px] font-semibold">{a.name}</span>
+              <span className="line-clamp-2 w-full break-words text-[13px] leading-tight font-semibold">{a.name}</span>
             </Link>
           </li>
         ))}

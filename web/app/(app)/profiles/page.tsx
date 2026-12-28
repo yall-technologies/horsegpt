@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseServer } from "@core/supabase/server";
-import { KINDS, KIND_LABEL, type Kind, type Profile } from "@/lib/profiles";
+import { KINDS, KIND_LABEL, kindLabel, type Kind, type Profile } from "@/lib/profiles";
 import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 
 export const metadata: Metadata = { title: "Farms, riders and businesses" };
@@ -63,7 +63,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold long-text">{p.name}</span>
-                  <span className="block text-[15px] text-muted long-text">{[KIND_LABEL[p.kind], [p.city, p.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-[15px] text-muted long-text">{[kindLabel(p.kind), [p.city, p.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
                   {p.visibility === "private" && <Badge tone="warn" className="mt-1"><Icon name="lock" size={14} />Only you</Badge>}
                 </span>
                 <Icon name="chevronRight" className="text-muted" />

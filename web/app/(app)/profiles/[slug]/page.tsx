@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { KIND_LABEL, type Profile } from "@/lib/profiles";
+import { kindLabel, type Profile } from "@/lib/profiles";
 import { US_STATES } from "@core/config/states";
 import { getFollowing, getPageFollowCount } from "@/lib/data/profiles";
 import { getLines, getPageState } from "@/lib/data/page-people";
@@ -67,7 +67,7 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
         <div className="mt-12 grid gap-4 md:ml-[160px] md:mt-3 md:flex md:items-end md:justify-between">
           <div className="grid min-w-0 gap-1.5">
             <p className="flex flex-wrap gap-2">
-              <Badge>{KIND_LABEL[p.kind]}</Badge>
+              <Badge>{kindLabel(p.kind)}</Badge>
               {p.visibility === "private" && <Badge tone="warn"><Icon name="lock" size={14} />Only you can see this</Badge>}
               {p.hidden_at && <Badge tone="danger">Hidden by an admin</Badge>}
               {!pst.state.claimed && <Badge>Not claimed yet</Badge>}
