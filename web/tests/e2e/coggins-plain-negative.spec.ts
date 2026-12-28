@@ -22,7 +22,7 @@ async function seed(page: Page) {
     const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) values ($1, $2, 'mare') returning id", [me, h.name]);
     ids[h.name] = id;
     for (const [result, ago] of h.papers) {
-      await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_by) values ($1, 'travel', 'coggins', current_date - $2::int, $3, $4)`,
+      await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, expires_on, details, created_by) values ($1, 'travel', 'coggins', current_date - $2::int, current_date - $2::int + 365, $3, $4)`,
         [id, ago, JSON.stringify(result ? { result } : {}), me]);
     }
   }
@@ -33,7 +33,10 @@ const shot = (page: Page, name: string) => page.screenshot({ path: test.info().o
 test("event page: papers check", async ({ page }) => {
   const { me } = await seed(page);
   const slug = `cog-${randomUUID()}`;
-  await sql("insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ($1, 'Sample Show', $2, current_date + 10, 'published')", [me, slug]);
+  const asMe = `begin; select set_config('request.jwt.claims', '{"sub":"${me}","role":"authenticated"}', true);`;
+  await sql(`${asMe} insert into horsegpt.producer_applications (user_id, org_name, status) values ('${me}', 'Sample Producer', 'pending'); commit;`);
+  await sql("update horsegpt.producer_applications set status = 'approved', reviewed_at = now() where user_id = $1", [me]);
+  await sql(`${asMe} insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ('${me}', 'Sample Show', '${slug}', current_date + 10, 'published'); commit;`);
   await page.goto(`/events/${slug}#papers`);
   const horse = (name: Name) => page.getByRole("listitem", { name: `Papers for ${name}` });
   await expect(horse("Sample Pepper")).toContainText("Coggins test: Good. Tested");
