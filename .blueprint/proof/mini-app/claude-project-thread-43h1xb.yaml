@@ -253,4 +253,6 @@ saas_checks:
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52347293309/job/161914802354
   laptop: https://github.com/yall-technologies/horsegpt/actions/runs/52347293309/job/161915440040
-  missing: {}
+  missing:
+    "/health/coggins": []
+    "/uploads": []
