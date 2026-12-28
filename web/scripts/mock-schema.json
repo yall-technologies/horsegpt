@@ -764,7 +764,8 @@
    "invoice_id",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "chore_day"
   ],
   "barn_code_looks": [
    "id",
@@ -8379,6 +8380,22 @@
     "required": [
      "p_event",
      "p_at"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_chore_bill_moved": [
+   {
+    "args": [
+     "p_event",
+     "p_was",
+     "p_now"
+    ],
+    "required": [
+     "p_event",
+     "p_was",
+     "p_now"
     ],
     "returns": "void",
     "type": "void"

@@ -9,7 +9,7 @@ import { fromCalendar } from "../../lib/due-rules.ts";
 const TZ = "America/Chicago";
 const form = (o) => ({ get: (k) => o[k] ?? null, getAll: (k) => (o[k] === undefined ? [] : [o[k]].flat()) });
 // Planned Wednesday Dec 9 at 9 AM, moved to Thursday Dec 10 at 3 PM.
-const item = { moved: true, occursAt: "2026-12-09T15:00:00Z", at: "2026-12-10T21:00:00Z", allDay: false, repeat: { freq: "daily" } };
+const item = { moved: true, status: "open", occursAt: "2026-12-09T15:00:00Z", at: "2026-12-10T21:00:00Z", allDay: false, repeat: { freq: "daily" } };
 const shown = { title: "Clean stalls", date: "2026-12-10", time: "15:00", repeat: "daily", every: "1" };
 const when = (o, scope = "from", i = item) => { const p = parseItemForm(onPlannedDate(form({ ...shown, ...o }), i, scope, TZ), TZ); assert.ok(p.ok, p.message); return [p.value.startsAt, p.value.endsAt].map((x) => x && new Date(x).toISOString()); };
 
@@ -40,7 +40,11 @@ test("a weekly plan on set days doesn't jump a week, and every date keeps its fi
 test("one day on its own, the rest made into a single date, and a day that wasn't moved are taken as typed", () => {
   const typed = ["2026-12-10T21:00:00.000Z", null];
   assert.deepEqual(when({}, "one"), typed);
-  assert.deepEqual(when({ repeat: "none" }), typed);
+  for (const scope of ["from", "all"]) assert.deepEqual(when({ repeat: "none" }, scope), typed);
+  const done = { ...item, status: "done" };
+  assert.deepEqual(when({ repeat: "none" }, "from", done), typed);
+  assert.deepEqual(when({ repeat: "none" }, "all", done), ["2026-12-09T15:00:00.000Z", null], "a done day keeps its planned date");
+  assert.deepEqual(when({ repeat: "none", date: "2026-12-12", time: "15:00" }, "all", done), ["2026-12-12T15:00:00.000Z", null], "another day is as typed");
   assert.deepEqual(when({}, "from", { ...item, moved: false }), typed);
 });
 

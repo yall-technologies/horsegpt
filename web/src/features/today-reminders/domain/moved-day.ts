@@ -13,10 +13,11 @@ const ONCE = ["", "none", "after_done"];
 /** A day and a clock time as a number to count with. It is no real moment, so a clock change doesn't bend it. */
 const wall = (ymd: string, clock: string) => Date.parse(`${ymd}T${clock || "00:00"}:00Z`);
 
-export function onPlannedDate(f: Fields, item: { moved: boolean; at: string; occursAt: string; allDay: boolean; repeat: { freq: string } }, scope: "all" | "from" | "one", tz: string): Fields {
+export function onPlannedDate(f: Fields, item: { moved: boolean; status: string; at: string; occursAt: string; allDay: boolean; repeat: { freq: string } }, scope: "all" | "from" | "one", tz: string): Fields {
   const word = (name: string) => String(f.get(name) ?? "").trim();
-  // One day on its own, or the rest made into a single date, goes where the form shows it.
-  const once = scope === "one" || (scope === "from" && ONCE.includes(word("repeat")));
+  // One day on its own, or a plan made into a single date, goes where the form shows it. Out of the whole plan, a day that is done keeps its planned date, or it
+  // would come up again.
+  const once = scope === "one" || (ONCE.includes(word("repeat")) && (scope === "from" || item.status !== "done"));
   const date = word("date"), time = word("time"), endDate = word("end_date") || date, endTime = word("end_time");
   // A field that doesn't read as a date or a time goes on as typed, and the form says what is wrong with it.
   if (once || !item.moved || item.repeat.freq === "none" || !YMD.test(date) || !YMD.test(endDate) || (time && !CLOCK.test(time)) || (endTime && !CLOCK.test(endTime))) return f;

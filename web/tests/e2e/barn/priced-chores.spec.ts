@@ -195,3 +195,20 @@ test("the whole series changed in Barn, from a later day: it still starts on its
   await form.getByRole("button", { name: "Save for the whole series" }).click();
   await expect.poll(async () => (await sql("select title, to_char(starts_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\".000Z\"') at from horsegpt.calendar_events where id = $1", [id]))[0]).toEqual({ title: next, at: day(-1).at });
 });
+
+test("a daily chore made into one single day after a day was done: the new day can be done from its page, and both are billed", async ({ owner: page, ranch }) => {
+  const t = "Air the tack room", { id, day } = await daily(ranch, t);
+  await page.goto(`/calendar/${id}?at=${encodeURIComponent(day(0).at)}`);
+  await markDone(page);
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Change which dates").selectOption({ value: "all" });
+  await sheet.getByLabel("Day", { exact: true }).fill(day(2).at.slice(0, 10));
+  await sheet.getByLabel("Repeats").selectOption({ value: "none" });
+  await sheet.getByRole("button", { name: "Save changes" }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto(`/calendar/${id}?at=${encodeURIComponent(day(2).at)}`);
+  await markDone(page);
+  expect(await bills(ranch.barn, t)).toBe(2);
+  expect(await marks(id)).toEqual([{ at: day(0).at, status: "done" }, { at: day(2).at, status: "done" }]);
+});
