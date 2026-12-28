@@ -14791,6 +14791,14 @@
     "type": "trigger"
    }
   ],
+  "club_child_taken_out": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "club_dues_add": [
    {
     "args": [
