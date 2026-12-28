@@ -42,6 +42,8 @@ test("a made app opens its own page and a strange picture falls back", () => {
 test("a refused save is said in plain words, never the database's", () => {
   assert.equal(plainAppError("HG_TOO_MANY: pins"), "Your pins are full. Take one off first.");
   assert.equal(plainAppError("HG_BAD_VALUE: fill in Bales"), "Fill in Bales.");
+  assert.match(plainAppError("HG_NEEDS_OTHER: about your own"), /^This is about something of yours/);
+  assert.match(plainAppError("HG_NEEDS_OTHER: your own app"), /^You made this app/);
   assert.doesNotMatch(plainAppError("duplicate key value violates"), /duplicate|HG_/);
 });
 test("pins from a phone keep the ones the account can take, so one bad pin doesn't lose the rest", () => {

@@ -94,10 +94,11 @@ language sql stable security definer set search_path = '' as $$
    order by (r.user_id = (select auth.uid())) desc, r.updated_at desc limit horsegpt.setting_int('app_reviews_shown', 20);
 $$;
 
+-- One average for everybody: a closed account's stars don't count, and blocking a member doesn't change the number.
 create or replace function horsegpt.app_ratings()
 returns table (app_key text, stars numeric, reviews bigint)
 language sql stable security definer set search_path = '' as $$
-  select r.app_key, round(avg(r.stars), 1), count(*) from horsegpt.app_reviews r
+  select r.app_key, round(avg(r.stars), 1), count(*) from horsegpt.app_reviews r join horsegpt.accounts a on a.user_id = r.user_id and a.status = 'active'
    where r.hidden_at is null and horsegpt.is_member() and horsegpt.app_flag('app_reviews') group by r.app_key;
 $$;
 

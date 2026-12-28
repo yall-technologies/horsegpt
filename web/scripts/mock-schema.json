@@ -8370,7 +8370,8 @@
      "stars",
      "reason",
      "note",
-     "created_at"
+     "created_at",
+     "needs_other"
     ]
    }
   ],
@@ -11606,6 +11607,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "app_report_needs_other": [
+   {
+    "args": [
+     "p_review",
+     "p_app"
+    ],
+    "required": [
+     "p_review",
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "app_review_delete": [

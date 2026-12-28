@@ -411,8 +411,8 @@ begin
   return v_id;
 end $$;
 
--- The maker's own controls: pause and open again, go back to the version before (not while staff have it paused), or take it away. An app others kept entries in is
--- taken down, not erased, so those members can still download or delete what is theirs.
+-- The maker's own controls: pause and open again, go back to the version before (not while staff have it paused), or take it away.
+-- An app others kept entries in is taken down, not erased, so those members can still download or delete what is theirs.
 create or replace function horsegpt.mini_app_manage(p_app uuid, p_do text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); m horsegpt.mini_apps%rowtype;
@@ -513,7 +513,9 @@ begin
   if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_BAD_VALUE: reason' using errcode = '22023'; end if;
   select * into m from horsegpt.mini_apps where id = p_app for update;
   if not found then raise exception 'HG_NOT_FOUND: no such app' using errcode = 'P0002'; end if;
-  if p_do = 'rollout' and p_pct between 0 and 100 and m.prior_version is not null then update horsegpt.mini_apps set rollout_pct = p_pct where id = p_app;
+  if p_do = 'rollout' and p_pct between 0 and 100 and m.prior_version is not null then
+    if p_pct > m.rollout_pct and horsegpt.mini_app_needs_other(m.owner_id) then raise exception 'HG_NEEDS_OTHER: your own app' using errcode = '42501'; end if;
+    update horsegpt.mini_apps set rollout_pct = p_pct where id = p_app;
   elsif p_do = 'go_back' and m.prior_version is not null then
     update horsegpt.mini_apps a set live_version = m.prior_version, prior_version = null, rollout_pct = 100, name = v.name, tagline = v.tagline,
            category = v.category, icon = v.icon, tone = v.tone
