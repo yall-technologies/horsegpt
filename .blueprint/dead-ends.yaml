@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 291
+ceiling: 282
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -14,11 +14,8 @@ known:
     - "breeding-stallions"
     - "cattle-stock"
     - "learn"
-    - "riding-training"
     - "test-tooling"
-    - "tools"
     - "travel-hauling"
-    - "video-ai"
   db-function-no-caller:
     - "add_later_set"
     - "admin_ack_alert"
@@ -228,7 +225,6 @@ known:
     - "web/lib/data/producer.ts:classDivisions"
     - "web/lib/data/profiles.ts:getProfilePeople"
     - "web/lib/data/results.ts:resultsForRecord"
-    - "web/lib/data/tools.ts:getDesign"
     - "web/lib/directory-core.ts:PRO_KIND_TO_SERVICE"
     - "web/lib/first-aid.ts:FIRST_AID_SOURCES_NOTE"
     - "web/lib/groups-core.ts:fantasyPoints"
@@ -240,21 +236,11 @@ known:
     - "web/lib/news-core.ts:isDue"
     - "web/lib/nutrients.ts:readNutrients"
     - "web/lib/outbreak.ts:ALERT_SOURCES"
-    - "web/lib/ride-core.ts:distUnit"
     - "web/lib/tack-extra.ts:lentOut"
-    - "web/lib/tools/arena.ts:presetByKey"
-    - "web/lib/tools/calc.ts:ftToMeters"
-    - "web/lib/tools/calc.ts:hennekeFor"
-    - "web/lib/tools/calc.ts:lbToKgExact"
-    - "web/lib/tools/calc.ts:yd3ToM3"
-    - "web/lib/tools/strides.ts:stepsToFeet"
     - "web/lib/units-system.ts:KG_PER_SHORT_TON"
     - "web/lib/units-system.ts:formatWeightKg"
-    - "web/lib/units-system.ts:smallLengthUnit"
     - "web/lib/units-system.ts:unitsOr"
-    - "web/lib/units.ts:METRIC_UNITS"
     - "web/lib/units.ts:convertText"
-    - "web/lib/vision/run-clock.ts:timeRun"
     - "web/lib/vitals.ts:usualNumbers"
     - "web/lib/withdrawal.ts:withdrawalByKey"
     - "web/src/core/access/layers.ts:ACCESS_TABLES_PLANNED"
@@ -284,8 +270,6 @@ known:
     - "web/components/barn/reminders-ui.tsx"
     - "web/components/barn/rounds-today.tsx"
     - "web/components/today/me-today.tsx"
-    - "web/components/tools/arena-editor.tsx"
-    - "web/components/tools/design-row.tsx"
     - "web/lib/data/due.ts"
     - "web/src/core/ui/states.tsx"
     - "web/src/features/admin-support/services/go-to-listing-action.ts"
@@ -302,7 +286,6 @@ known:
     - "/learn/paid"
     - "/print"
     - "/results/rider/[src]/[ref]"
-    - "/tools/arena/new"
   server-function-no-caller:
     - "claim-website-check"
     - "commission-events"

@@ -93,6 +93,19 @@ await check("a story on the copy alone goes to the horse that is kept, in its wr
   assert((await life(copy))?.about === "From the copy" && !(await life(kept)), "the story isn't back on the copy");
 });
 
+await check("a stall card on the copy goes to the horse that is kept and comes back; a card the kept horse already has stays put", async () => {
+  const me = await member(); const kept = await horse(me); const copy = await horse(me);
+  const CARD = `insert into horsegpt.stall_cards (animal_id, notes) values ($1, $2)`;
+  const notes = async (id) => { await asOwner(); return (await one(`select notes from horsegpt.stall_cards where animal_id = $1`, [id]))?.notes; };
+  await as(me); await db.query(CARD, [copy, "From the copy"]);
+  let r = (await one(MERGE, [kept, copy])).r;
+  assert(r.moved === 1 && r.left === 0 && await notes(kept) === "From the copy" && !(await notes(copy)), "the card isn't on the kept horse");
+  await as(me); await db.query(`select horsegpt.horse_unmerge($1)`, [r.id]);
+  assert(await notes(copy) === "From the copy" && !(await notes(kept)), "the card isn't back on the copy");
+  await as(me); await db.query(CARD, [kept, "Mine already"]); r = (await one(MERGE, [kept, copy])).r;
+  assert(r.moved === 0 && r.left === 1 && await notes(kept) === "Mine already" && await notes(copy) === "From the copy", "the kept horse's own card was changed");
+});
+
 await check("someone else's horse, two different horses, and a horse in a sale are all refused", async () => {
   const me = await member(); const other = await member(); const a = await horse(me); const b = await horse(me); const theirs = await horse(other);
   await as(me); assert((await refusal(MERGE, [a, theirs]))?.includes("HG_NOT_ALLOWED"), "took in another member's horse");

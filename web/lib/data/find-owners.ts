@@ -1,5 +1,5 @@
 "use server";
-import type { CoachHit } from "@/app/(app)/coaching/actions";
+import type { CoachHit } from "@features/riding-training";
 import { searchParties } from "@/lib/data/page-people";
 
 // Type-to-search for the owner screens, in the shape PersonPicker shows. The handle is a party id ("u:..." or "p:...").

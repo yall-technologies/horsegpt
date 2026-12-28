@@ -49,4 +49,10 @@ export const EVENTS_SETTINGS = {
   event_timers_per_event: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 100 },
   event_clips_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 5000 },
   event_follows_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 5000 },
+  event_claims_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
+  fan_scores_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 10_000 },
+  fantasy_picks_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 100 },
+  payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
+  new_events_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
+  map_pins_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
 } as const satisfies Record<string, PolicySpec>;

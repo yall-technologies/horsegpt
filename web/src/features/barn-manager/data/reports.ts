@@ -69,7 +69,7 @@ async function repairs(s: Span): Promise<Report> {
 async function fields(s: Span): Promise<Report> {
   const [jobs, options] = await Promise.all([barnRows<{ on_date: string; place_id: string; job_key: string; hours: number | null; cutting: number | null; bales: number | null; done_at: string | null; note: string | null }>("field_jobs", "on_date,place_id,job_key,hours,cutting,bales,done_at,note", s.barn, { from: { on_date: s.from }, to: { on_date: s.to }, order: "on_date" }), optionsFor(s.barn, ["places", "fieldJobs"])]);
   return {
-    columns: ["Day", "Field", "Job", "Hours", "Cutting", "Bales", "Done", "Note"], total: `${amount(jobs.rows.reduce((n, j) => n + Number(j.bales ?? 0), 0))} bales`,
+    columns: ["Day", "Field", "Job", "Hours", "Cutting number", "Bales", "Done", "Note"], total: `${amount(jobs.rows.reduce((n, j) => n + Number(j.bales ?? 0), 0))} bales`,
     rows: jobs.rows.map((j) => [j.on_date, labelOf(options.places, j.place_id), labelOf(options.fieldJobs, j.job_key), j.hours ?? "", j.cutting ?? "", j.bales ?? "", j.done_at ? "Yes" : "No", j.note ?? ""]),
   };
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { listGoals, setGoalDone } from "@/lib/data/ride";
+import { listGoals, setGoalDone } from "@features/riding-training/server";
 import { str, isErr, pickByWords } from "./kit";
 import { define } from "./types";
 

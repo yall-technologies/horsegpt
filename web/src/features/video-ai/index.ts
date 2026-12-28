@@ -1,3 +1,4 @@
-// Video AI: public door, safe to import anywhere (also from screens that run on the phone).
-// Server-only parts go in server.ts. Scaffold: only the manifest until its rebuild phase.
+// Video AI (RunClock): public door, safe to import anywhere (also from screens that run on the phone).
+// Server-only parts (pages, loaders) are in server.ts.
 export { manifest } from "./manifest";
+export { uploadVideo, videoProblem } from "./components/media";

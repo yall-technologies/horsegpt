@@ -1,9 +1,16 @@
 // Run clock (time a barrel run from the video itself): synthetic runs with a known answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraMotion, timeRun, dropRepeats, pastLine } from "../../lib/vision/run-clock.ts";
+import { cameraMotion, dropRepeats, lineCrossing, newTrack, pastLine, trackStep } from "../../src/features/video-ai/domain/run-clock.ts";
 
 const W = 320, H = 180;
+
+/** Follows the horse frame by frame and times both lines, the way the run timer's screen does. */
+function timeRun(frames, w, h, { start, finish }) {
+  const tr = newTrack();
+  for (let i = 1; i < frames.length; i++) trackStep(tr, frames, i, w, h);
+  return { start: lineCrossing(frames, tr, w, start), finish: lineCrossing(frames, tr, w, finish) };
+}
 
 // A textured "arena" bigger than the picture, so the camera can pan across it.
 function world(seed = 7) {
@@ -71,7 +78,7 @@ test("start and finish crossings come within half a frame of the truth while the
   const go = makeRun({ speed: -6, x0: 900, lineX: 700, n: 70 });
   const mf = 25; // the member marks the line in frame 25: arena column 700, two points top and bottom
   const cx = 700 - go.camAt(mf);
-  const marks = { start: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, finish: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, barrels: [] };
+  const marks = { start: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, finish: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } } };
   const r = timeRun(go.frames, W, H, marks);
   assert.ok(r.start.found, "start found");
   assert.ok(Math.abs(r.start.t - go.truth) < 1 / 60, `start ${r.start.t} vs ${go.truth}`);
@@ -82,7 +89,7 @@ test("coming home (other direction) is timed the same way", () => {
   const home = makeRun({ speed: 6, x0: 520, lineX: 700, n: 70, back: false });
   const mf = 30;
   const cx = 700 - home.camAt(mf);
-  const r = timeRun(home.frames, W, H, { start: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, finish: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, barrels: [] });
+  const r = timeRun(home.frames, W, H, { start: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } }, finish: { frame: mf, a: { x: cx, y: 30 }, b: { x: cx, y: 160 } } });
   assert.ok(r.finish.found);
   assert.ok(Math.abs(r.finish.t - home.truth) < 1 / 60, `finish ${r.finish.t} vs ${home.truth}`);
 });
@@ -100,7 +107,7 @@ test("dropRepeats removes the copied frames of a 60 fps screen recording", () =>
 });
 
 test("greyArea averages every source pixel (a proper area shrink, not sampling)", async () => {
-  const { greyArea } = await import("../../lib/vision/run-clock.ts");
+  const { greyArea } = await import("../../src/features/video-ai/domain/run-clock.ts");
   // 8x4 RGBA picture, k = 4 -> 2x1 grey. Left block: a fine checkerboard 0/255 -> about 128 (sampling would give 0 or 255).
   const k = 4, w = 2, h = 1, px = new Uint8ClampedArray(w * k * h * k * 4);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) {

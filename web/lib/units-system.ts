@@ -16,7 +16,6 @@ export const M_PER_FT = 0.3048;
 export const M_PER_MILE = 1609.344;
 export const IN_PER_HAND = 4;
 export const L_PER_GAL = 3.785411784; // US gallon
-export const M3_PER_YD3 = 0.764554857984;
 export const KG_PER_SHORT_TON = 907.18474;
 
 export const lbToKg = (lb: number) => lb * KG_PER_LB;

@@ -9,6 +9,9 @@ import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
 import { PRODUCER_SETTINGS } from "./settings-producer";
 import { RACING_SETTINGS } from "./settings-racing";
+import { RIDING_SETTINGS } from "./settings-riding";
+import { TOOLS_SETTINGS } from "./settings-tools";
+import { VIDEO_SETTINGS } from "./settings-video";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import { TODAY_SETTINGS } from "./settings-today";
 import type { PolicySpec } from "./types";
@@ -26,6 +29,9 @@ export const SETTINGS = {
   ...DIRECTORY_SETTINGS,
   ...PRODUCER_SETTINGS,
   ...RACING_SETTINGS,
+  ...RIDING_SETTINGS,
+  ...TOOLS_SETTINGS,
+  ...VIDEO_SETTINGS,
   ...SOCIAL_SETTINGS,
   ...TODAY_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
@@ -134,7 +140,6 @@ export const SETTINGS = {
   coggins_pdf_enough: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 5_000 },
   uploads_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 10_000 },
   chat_project_people_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
-  fantasy_picks_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 100 },
   upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
@@ -149,12 +154,9 @@ export const SETTINGS = {
   paper_line_sure_percent: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 100 },
   ai_reader_daily_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 500 },
   waitlist_daily_per_visitor: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 100 },
-  vision_daily_limit: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 500 },
-  vision_match_photos: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   max_seats: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 5000 },
   upload_route_mib: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 100 },
   gestation_days: { table: S, kind: "integer", owner: "breeding-stallions", min: 300, max: 400 },
-  payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
   sms_quiet_start_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },
   sms_quiet_end_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },
   default_sms_timezone: { table: S, kind: "timezone", owner: "crm", maxLength: 64 },
@@ -209,21 +211,15 @@ export const SETTINGS = {
   private_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
   chat_documents_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   gift_tries_per_hour: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
-  event_claims_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
-  fan_scores_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 10_000 },
   featured_ad_orders_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 1000 },
-  goals_max: { table: S, kind: "integer", owner: "riding-training", min: 1, max: 5000 },
   new_groups_per_day: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
   group_invites_per_day: { table: S, kind: "integer", owner: "clubs", min: 1, max: 5000 },
   group_join_requests_per_day: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
   data_fixes_per_day: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
-  new_events_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
   hauling_posts_per_day: { table: S, kind: "integer", owner: "travel-hauling", min: 1, max: 1000 },
   new_ads_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 1000 },
   saved_alerts_max: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 1000 },
   travel_stops_per_day: { table: S, kind: "integer", owner: "travel-hauling", min: 1, max: 1000 },
-  map_pins_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
-  video_shares_per_day: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 1000 },
   children_per_parent_max: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 100 },
   learn_items_per_day: { table: S, kind: "integer", owner: "learn", min: 1, max: 1000 },
   course_lessons_max: { table: S, kind: "integer", owner: "learn", min: 1, max: 1000 },

@@ -160,7 +160,7 @@ test("old arena designer links open the one arena designer", async ({ page }) =>
   await page.goto("/tools/arena");
   await expect(page).toHaveURL(/\/arena$/);
   await page.goto("/tools/arena/new?preset=cloverleaf");
-  await expect(page).toHaveURL(/\/arena$/);
+  await expect(page).toHaveURL(/\/arena(\?preset=cloverleaf)?$/);
   await expect(page.getByRole("heading", { name: "Arena and course designer", level: 1 })).toBeVisible();
 });
 

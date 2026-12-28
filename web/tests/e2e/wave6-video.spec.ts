@@ -89,7 +89,7 @@ test("ride video → AI feedback with timestamps → saved to the training log �
   await expect(page).toHaveURL(new RegExp(`/video/${rev.training_log_id}$`));
   await expect(page.getByText("No comments yet.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "AI feedback" })).toBeVisible();
-  const video = page.getByLabel("Ride video");
+  const video = page.getByLabel("Video of the run");
   await expect(video).toBeVisible();
   await video.evaluate(async (v: HTMLVideoElement) => {
     if (v.readyState < 1) await new Promise((r) => v.addEventListener("loadedmetadata", r, { once: true }));
@@ -99,25 +99,25 @@ test("ride video → AI feedback with timestamps → saved to the training log �
   await expect(page.getByText("Comment at 0:01.2")).toBeVisible();
   await page.getByRole("button", { name: "Draw on this frame" }).click();
   await page.getByRole("button", { name: "Arrow" }).click();
-  const box = (await page.getByRole("img", { name: "Drawing area over the paused frame" }).boundingBox())!;
+  const box = (await video.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 5 });
   await page.mouse.up();
-  await expect(page.getByText("1 mark")).toBeVisible();
+  await expect(page.getByText("1 drawn.", { exact: false })).toBeVisible();
   await page.getByLabel(/Comment at 0:01.2/).fill("Eyes up to the next barrel here");
   await checkA11y(page, "coaching");
   await page.getByRole("button", { name: "Add comment" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Comment added." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
-  await expect(page.getByText("You · with a drawing")).toBeVisible();
+  await expect(page.getByText("with a drawing", { exact: true })).toBeVisible();
   const [c] = await sql<{ at_ms: number; body: string; drawing: { strokes: { t: string }[] } }>(
     `select at_ms, body, drawing from horsegpt.video_comments where training_log_id = $1`, [rev.training_log_id]);
   expect(c.at_ms).toBeGreaterThanOrEqual(1100);
   expect(c.at_ms).toBeLessThanOrEqual(1300);
   expect(c.drawing.strokes[0].t).toBe("arrow");
   await page.getByRole("button", { name: /^0:01\.2/ }).click();
-  await expect(page.getByLabel("Coach's drawing", { exact: true })).toBeAttached();
+  await expect(page.getByLabel("Drawing on the picture, 1 mark")).toBeAttached();
   await shot(page, info, "coaching", "video");
 
   await page.goto("/video");

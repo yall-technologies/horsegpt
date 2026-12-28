@@ -21,7 +21,7 @@ export const MEMBERS_READ = [
   // stay hidden until the race closes. What members do see of a typed race is tried in rls_racing_app.mjs.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "event_venue_reviews", "follows",
   "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts",
-  "rehoming_listings", "seller_reviews", "sponsors",
+  "rehoming_listings", "seller_reviews", "sponsors", "trail_reports",
 ];
 
 /** Closed until its owner or an admin opens it: the column and the values that do. */
@@ -53,10 +53,13 @@ export const OPENED_BY = {
   phone_countries: { enabled: [true] },
   posts: { audience: ["everyone"] },
   profiles: { visibility: ["members"] },
+  ride_challenges: { visibility: ["public", "members"] },
+  ride_routes: { visibility: ["public", "members"] },
   sport_result_uploads: { status: ["approved", "disputed"] },
   travel_stops: { status: ["listed"] },
   unclaimed_events: { status: ["unclaimed", "claimed"] },
   uploads: { visibility: ["members"] },
+  video_patterns: { active: [true] },
   waiver_forms: { active: [true] },
   yallsify_sites: { published: [true] },
 };
