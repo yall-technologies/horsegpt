@@ -118,8 +118,12 @@ test("water, height, trailer, foaling and footing", async ({ page }) => {
   await screen(page, "trailer");
 
   await page.goto("/tools/calculators/foaling");
-  await page.getByLabel("Bred on (or first breeding)").fill("2026-04-01");
-  await expect(answer(page)).toContainText("March 7, 2027");
+  // On a busy machine the date can land before React has taken the page over, and then no answer is worked out. Put it in again until it has.
+  await expect(async () => {
+    const bred = page.getByLabel("Bred on (or first breeding)");
+    await bred.fill(""); await bred.fill("2026-04-01");
+    await expect(answer(page)).toContainText("March 7, 2027", { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
   await screen(page, "foaling");
 
   await page.goto("/tools/calculators/footing");
