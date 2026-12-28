@@ -6,7 +6,6 @@ export const KIND_WORDS: Record<string, string> = {
 };
 
 export const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-export const shiftBack = (due: string) => { const d = new Date(`${due}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 340); return d.toISOString().slice(0, 10); };
 
 export type Line = { key: string; on: string; kind: string; title: string; note: string | null };
 export function buildTimeline(b: Breeding, recs: BreedingRecord[]): Line[] {

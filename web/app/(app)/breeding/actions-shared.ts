@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { getBreeding, type Breeding } from "@/lib/data/breeding";
 
-export type BreedingResult = { ok: boolean; message: string } | null;
+export type { BreedingResult } from "@/lib/breeding/result";
 
 export const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 export const num = (f: FormData, k: string, min: number, max: number): number | null => {

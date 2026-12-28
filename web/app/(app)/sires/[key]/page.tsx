@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { rollupSire, trustMix, type Figure } from "@/lib/community-core";
 import { getSire } from "@/lib/data/community";
 import { buttonClass } from "@core/ui/button";
@@ -15,6 +16,7 @@ import { countedProgeny } from "@/lib/data/progeny";
 import { classResults } from "@/lib/run-words";
 import { FollowButton } from "@features/results-standings/server";
 import { ProgenyList } from "@/components/results/progeny-list";
+import { ValueReport } from "@features/breeding-stallions/server";
 
 export const metadata: Metadata = { title: "Sire" };
 
@@ -28,8 +30,10 @@ export default async function SirePage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const r = await getSire(key);
   const sireName = r.sire?.sire_name ?? key;
-  const published = <PublishedResults sire={sireName} r={await countedProgeny(sireName)} />;
-  if (r.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-5"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." />{published}</div>;
+  const progeny = await countedProgeny(sireName);
+  const published = <PublishedResults sire={sireName} r={progeny} />;
+  const report = <Suspense fallback={<p role="status" className="text-muted">Putting the report together…</p>}><ValueReport sire={sireName} progeny={progeny} /></Suspense>;
+  if (r.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-5"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." />{published}{report}</div>;
   if (!r.sire) {
     return (
       <div className="mx-auto grid max-w-[1000px] gap-5">
@@ -38,6 +42,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
         {published}
         <EmptyState icon="horse" title={r.state === "missing" ? "Member-matched sire figures aren't switched on yet" : "No member-matched figures for this sire yet"}
           body="Sire pages fill in as results are matched to sires." action={{ label: "Find a sire", href: "/sires" }} />
+        {report}
       </div>
     );
   }
@@ -117,6 +122,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
         </Card>
       )}
       {published}
+      {report}
       <p className="text-[15px] text-muted">
         {s.coverage_note ?? "Covers published results and member uploads matched to this sire."}
         {s.last_pulled_at ? ` Last updated ${day(s.last_pulled_at)}.` : ""}

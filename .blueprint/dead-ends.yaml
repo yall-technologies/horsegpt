@@ -12,7 +12,6 @@ known:
   app-no-screen:
     - "app-store"
     - "barn-manager"
-    - "breeding-stallions"
     - "cattle-stock"
     - "learn"
     - "producer-office"
@@ -218,9 +217,7 @@ known:
     - "web/lib/barn-shared.ts:leftWords"
     - "web/lib/body-measure.ts:DIVISOR_KG_CM"
     - "web/lib/breeding/color.ts:isBaseColor"
-    - "web/lib/breeding/dates.ts:averageCycle"
     - "web/lib/care-dates.ts:occurrences"
-    - "web/lib/care-report.ts:reportCsv"
     - "web/lib/community.ts:jobKindLabel"
     - "web/lib/community.ts:lookingLabel"
     - "web/lib/data/barn-team.ts:myReminderRules"

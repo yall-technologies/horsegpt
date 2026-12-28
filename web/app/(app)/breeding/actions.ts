@@ -2,8 +2,10 @@
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { checkPlan, dayDiff, dueFrom, isDay, lastBred, nextHeat, plusDays } from "@/lib/breeding/dates";
-import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMethod, isUuid, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
+import { breedingRules } from "@/lib/breeding/settings";
+import { averageCycle, checkPlan, dayDiff, dueFrom, isDay, lastBred, nextHeat, plusDays } from "@/lib/breeding/dates";
+import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMareLike, isMethod, isUuid, listBreedingRecords, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
+import { loadMyStallions } from "@/lib/data/my-stallions";
 import { OFFLINE, isRedirect, mine, num, refresh, str, type BreedingResult } from "./actions-shared";
 
 // Every write from the breeding screens. Each returns a plain-words result the form shows (and reads out).
@@ -17,8 +19,10 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
   const today = todayIn(tz);
   const horses = await myHorses();
   const mareId = str(f, "mare", 40);
-  const mareHorse = horses.rows.find((h) => h.id === mareId) ?? null;
   const mareTyped = str(f, "mare_name", 120);
+  const sameName = (h: { name: string; barn_name: string | null }) => [h.name, h.barn_name].some((n) => n?.trim().toLowerCase() === mareTyped.toLowerCase());
+  // A typed name that is already one of my mares is that mare, so a second try can't add her twice.
+  const mareHorse = horses.rows.find((h) => h.id === mareId) ?? (mareTyped ? horses.rows.find((h) => isMareLike(h) && sameName(h)) : null) ?? null;
   const stallionPick = str(f, "stallion", 160); // "a:<uuid>|name", "d:<uuid>|name", "r:<registry id>|name", or "" (typed)
   const stallionTyped = str(f, "stallion_name", 120);
   const method = str(f, "method", 20);
@@ -43,30 +47,34 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
   const season = Number(str(f, "season", 4)) || Number((dates[0] ?? today).slice(0, 4));
   const recipient = str(f, "recipient_name", 120) || null;
 
-  // A member's directory stallion (not mine): send a booking request through the stallion side.
-  if ((booking === "request" || kind === "d") && stallion_animal_id && !horses.rows.some((h) => h.id === stallion_animal_id)) {
-    let r;
-    try {
-      r = await requestBooking({ stallion: stallion_animal_id, mareAnimal: mareHorse?.id ?? null, mareName: mareHorse?.name ?? mareTyped, mareRegistryId: mareHorse?.registry_ref ?? null,
-        method: (method || null) as Method | null, season, note });
-    } catch { return { ok: false, message: OFFLINE }; }
-    if (!r.ok) return { ok: false, message: r.error };
-    if (isUuid(r.id) && dates.length) {
-      await updateBreeding(r.id, { bred_dates: dates.sort(), status: "bred" }).catch(() => null);
-      await planEvents({ id: r.id, mare_animal_id: mareHorse?.id ?? null, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status: "bred" }, tz, today).catch(() => null);
-    }
-    refresh();
-    redirect(isUuid(r.id) ? `/breeding/${r.id}?requested=1` : "/breeding?requested=1");
-  }
+  // Stallions I own, manage or stand: a booking I add myself, never a request.
+  const works = Boolean(stallion_animal_id) && (await loadMyStallions()).rows.some((h) => h.id === stallion_animal_id);
 
-  // A typed mare with no horse of mine on either side: add her to My horses (private) so checks and the due date have a home.
+  // A typed mare with no stallion of mine: add her to My horses (private) so checks and the due date have a home.
   let mareAnimalId: string | null = mareHorse?.id ?? null;
-  if (!mareHorse && !(stallion_animal_id && horses.rows.some((h) => h.id === stallion_animal_id))) {
+  if (!mareHorse && !works) {
     let added;
     try { added = await addMareAnimal(mareTyped); } catch { return { ok: false, message: OFFLINE }; }
     if (!added.ok) return { ok: false, message: added.error };
     mareAnimalId = added.id;
   }
+
+  // A member's directory stallion (not mine): send a booking request through the stallion side.
+  if ((booking === "request" || kind === "d") && stallion_animal_id && !works) {
+    let r;
+    try {
+      r = await requestBooking({ stallion: stallion_animal_id, mareAnimal: mareAnimalId, mareName: mareHorse?.name ?? mareTyped, mareRegistryId: mareHorse?.registry_ref ?? null,
+        method: (method || null) as Method | null, season, note });
+    } catch { return { ok: false, message: OFFLINE }; }
+    if (!r.ok) return { ok: false, message: r.error };
+    if (isUuid(r.id) && dates.length) {
+      await updateBreeding(r.id, { bred_dates: dates.sort(), status: "bred" }).catch(() => null);
+      await planEvents({ id: r.id, mare_animal_id: mareAnimalId, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status: "bred" }, tz, today).catch(() => null);
+    }
+    refresh();
+    redirect(isUuid(r.id) ? `/breeding/${r.id}?requested=1` : "/breeding?requested=1");
+  }
+
   const status: BreedingStatus = dates.length ? "bred" : "booked";
   let r;
   try {
@@ -113,12 +121,13 @@ export async function addCheckAction(_: BreedingResult, f: FormData): Promise<Br
     if (!isDay(on) || on > plusDays(today, 1)) return { ok: false, message: "Pick the day of the check (today or earlier)." };
     const kindIn = str(f, "kind", 20);
     const kind = kindIn === "ultrasound" ? "ultrasound" : "pregnancy_check";
+    const rules = await breedingRules();
     const lb = lastBred(b.bred_dates);
     const day = lb ? dayDiff(lb, on) : null;
     const vet = str(f, "vet", 120);
     const notes = str(f, "notes", 1000);
     // The next planned check goes on the calendar when she's in foal.
-    const next = lb && RESULT_STATUS[result] === "in_foal" ? checkPlan(lb).filter((c) => c.recordKind !== "vaccine_note").find((c) => c.on > on && c.day - (day ?? 0) > 7) ?? null : null;
+    const next = lb && RESULT_STATUS[result] === "in_foal" ? checkPlan(lb, rules).filter((c) => c.recordKind !== "vaccine_note").find((c) => c.on > on && c.day - (day ?? 0) > 7) ?? null : null;
     const r = await addBreedingRecord({
       animalId: carrier, kind, on, tz,
       title: `${day != null && day > 0 ? `Day ${day} ` : ""}${kind === "ultrasound" ? "ultrasound" : "pregnancy check"}: ${(RESULT_WORDS[result] ?? "").toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()),
@@ -128,7 +137,7 @@ export async function addCheckAction(_: BreedingResult, f: FormData): Promise<Br
     if (!r.ok) return { ok: false, message: r.error };
     const status = RESULT_STATUS[result];
     const patch: Partial<Breeding> = { status, checked_on: on };
-    if (status === "in_foal" && lb && !b.due_on) patch.due_on = dueFrom(lb).due;
+    if (status === "in_foal" && lb && !b.due_on) patch.due_on = dueFrom(lb, rules).due;
     const u = await updateBreeding(b.id, patch);
     if (!u.ok) return { ok: false, message: `The check is saved, but the status didn't change: ${u.error}` };
     if (status === "in_foal") await planEvents({ ...b, ...patch, status }, tz, today).catch(() => null);
@@ -137,7 +146,7 @@ export async function addCheckAction(_: BreedingResult, f: FormData): Promise<Br
     if (str(f, "back", 20) === "/breeding") redirect(`/breeding?checked=${b.id}`);
     const tail = status === "in_foal"
       ? (next ? ` Next: ${next.label.toLowerCase()} on ${next.on}, on the calendar.` : " Due date and foal watch are on the calendar.")
-      : status === "open" ? " She'll likely come back in heat in about 21 days." : "";
+      : status === "open" ? ` She'll likely come back in heat in about ${rules.cycleDays} days.` : "";
     return { ok: true, message: `${RESULT_WORDS[result]}, ${on === today ? "today" : on}.${result === "twins" ? " Call your vet about the twins now: it's easiest to fix early." : ""}${tail}` };
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: OFFLINE }; }
 }
@@ -166,7 +175,7 @@ export async function addBredDateAction(_: BreedingResult, f: FormData): Promise
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
-/** Heat cycle (or teasing / follicle check) on a mare. Next heat in about 21 days goes on the calendar. */
+/** Heat cycle (or teasing / follicle check) on a mare. The next heat, from her own cycle when she has one, goes on the calendar. */
 export async function addHeatAction(_: BreedingResult, f: FormData): Promise<BreedingResult> {
   try {
     const tz = await getTz();
@@ -179,12 +188,14 @@ export async function addHeatAction(_: BreedingResult, f: FormData): Promise<Bre
     if (!isDay(on) || on > plusDays(today, 1)) return { ok: false, message: "Pick the day she came in heat." };
     const follicle = num(f, "follicle_mm", 5, 80);
     if (Number.isNaN(follicle)) return { ok: false, message: "Follicle size is in millimeters, from 5 to 80." };
-    const next = nextHeat(on, on);
+    const [rules, past] = await Promise.all([breedingRules(), listBreedingRecords([mare.id])]);
+    const own = averageCycle([...past.rows.filter((r) => r.kind === "heat_cycle").map((r) => r.occurred_on), on]);
+    const next = nextHeat(on, on, own ?? rules.cycleDays);
     const breedingId = str(f, "breeding", 40);
     const r = await addBreedingRecord({ animalId: mare.id, kind: "heat_cycle", on, tz, title: "Heat cycle",
       details: { follicle_mm: follicle, findings: str(f, "notes", 1000) || null, breeding_id: isUuid(breedingId) ? breedingId : undefined }, nextDueOn: next.on });
     if (!r.ok) return { ok: false, message: r.error };
     refresh(isUuid(breedingId) ? breedingId : undefined);
-    return { ok: true, message: `Heat logged. Next heat is likely around ${next.on} (${next.from} to ${next.to}); it's on the calendar.` };
+    return { ok: true, message: `Heat logged. Next heat is likely around ${next.on} (${next.from} to ${next.to})${own ? `, from her own ${own}-day cycle` : ""}; it's on the calendar.` };
   } catch { return { ok: false, message: OFFLINE }; }
 }

@@ -1,3 +1,7 @@
 import "server-only";
-export { HomePage, homeMetadata } from "./components/home-page";
-export { loadHome } from "./services/load-home";
+import { redirect } from "next/navigation";
+
+/** StallionRow's old address. Its tanks, bookings and season records are part of Breeding and stallions now. */
+export function StallionRowPage() {
+  redirect("/breeding");
+}

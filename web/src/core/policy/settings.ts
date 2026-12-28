@@ -2,6 +2,7 @@
 import { ANSWER_CHECK_SETTINGS } from "./settings-answer-checks";
 import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MESSAGES_SETTINGS } from "./settings-messages";
+import { BREEDING_SETTINGS } from "./settings-breeding";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
@@ -14,6 +15,7 @@ export const SETTINGS = {
   ...ANSWER_CHECK_SETTINGS,
   ...HORSE_HEALTH_SETTINGS,
   ...MESSAGES_SETTINGS,
+  ...BREEDING_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,
@@ -164,7 +166,6 @@ export const SETTINGS = {
   vision_match_photos: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   max_seats: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 5000 },
   upload_route_mib: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 100 },
-  gestation_days: { table: S, kind: "integer", owner: "breeding-stallions", min: 300, max: 400 },
   payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
   sms_quiet_start_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },
   sms_quiet_end_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },
