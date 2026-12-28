@@ -1,4 +1,4 @@
-What was seen for branch claude/project-thread-y8t4of, on code bb3b7ef3. None of it is Verified.
+What was seen for branch claude/project-thread-56gag3, on code 590b2b65. None of it is Verified.
 Lines whose place is a tracker row rest on that row's own latest result, from the copy of the tab taken on 2026-12-28. The item itself was not tested again here.
 SAAS-009: open | where: tracker:SaaS Dept Audit row 31 | saw: the latest result of row 31 is "not proven". The three changed files have no page cache or address setting | no worse: nothing of that kind is in this change, so the open work on "Main pages answer in under 200ms" stays as the row describes it
 SAAS-014: open | where: tracker:SaaS Dept Audit row 36 | saw: the latest result of row 36 is "still fails live". The three changed files have no font, picture or bundle size setting | no worse: nothing of that kind is in this change, so the open work on "Page speed on 4G" stays as the row describes it
@@ -122,11 +122,11 @@ SAAS-213: open | where: tracker:SaaS Dept Audit row 235 | saw: the latest result
 SAAS-214: open | where: tracker:SaaS Dept Audit row 236 | saw: the latest result of row 236 is "fails on the live app". The three changed files have no medicine or offline log | no worse: nothing of that kind is in this change, so the open work on "Offline double-dose warning" stays as the row describes it
 SAAS-215: open | where: tracker:SaaS Dept Audit row 237 | saw: the latest result of row 237 is "fails on the live app". The three changed files have no sitemap or search engine tag | no worse: nothing of that kind is in this change, so the open work on "Sitemap and search data" stays as the row describes it
 SAAS-216: open | where: tracker:SaaS Dept Audit row 238 | saw: the latest result of row 238 is "fails on the live app". The three changed files have no search or plan picker | no worse: nothing of that kind is in this change, so the open work on "Typo-proof search and plan picker" stays as the row describes it
-STEP-01: holds | where: tracker:Kinnon corrections | saw: the whole tab was read on 2026-12-28 at 13:50 UTC, with the owner's message of 2026-12-27 10:01 UTC and the newest Handoffs rows.
-STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: on 2026-12-28 main was eec65eaf, which is inside this branch. This pull request replaces 280. 274 (the Coggins reading) changes the same rule file and must join main again if this goes first.
-STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/282 | saw: the text says what changes for members, what does not and how it is undone.
-STEP-04: holds | where: tracker:Handoffs | saw: the 2026-12-28 14:00 UTC row holds this work.
-STEP-05: holds | where: https://github.com/yall-technologies/horsegpt/pull/282 | saw: the departments are answered line by line above.
+STEP-01: holds | where: tracker:Kinnon corrections | saw: the whole tab was read on 2026-12-28 at 14:45 UTC, with the owner's message of 2026-12-27 10:01 UTC and the newest Handoffs rows.
+STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: on 2026-12-28 main was eec65eaf, which is inside this branch. This pull request replaces 282, which replaced 280. 274 (the Coggins reading) changes the same rule file and must join main again if this goes first.
+STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/289 | saw: the text says what changes for members, what does not and how it is undone.
+STEP-04: holds | where: tracker:Handoffs | saw: the 2026-12-28 15:03 UTC row holds this work.
+STEP-05: holds | where: https://github.com/yall-technologies/horsegpt/pull/289 | saw: the departments are answered line by line above.
 STEP-08: holds | where: tracker:Handoffs | saw: three small files; the last code commit is one fix and its tests.
-STEP-10: holds | where: https://github.com/yall-technologies/horsegpt/pull/282 | saw: the gate and process proof wait for this record, the review, the owner's yes and the roadmap item.
-STEP-12: holds | where: https://github.com/yall-technologies/horsegpt/pull/282 | saw: the changed screens were opened by the browser tests at phone and laptop size on sample data. That is a test copy. The look at the live site comes after the merge.
+STEP-10: holds | where: https://github.com/yall-technologies/horsegpt/pull/289 | saw: the gate and process proof wait for this record, the review, the owner's yes and the roadmap item.
+STEP-12: holds | where: https://github.com/yall-technologies/horsegpt/pull/289 | saw: the changed screens were opened by the browser tests at phone and laptop size on sample data. That is a test copy. The look at the live site comes after the merge.
