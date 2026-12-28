@@ -46,16 +46,26 @@ test("a Coggins is filed as a Coggins however its title names the test", () => {
     "VS Form 10-11", "USDA VS 10-11A", "VS Form No. 10-11",
     "Prueba de Anemia Infecciosa Equina", "ANEMIA INFCCIOSA EQUINA", "Prueba de AIE", "Anémie infectieuse des équidés",
     "Coggins Test and Health Certificate", "Equine Infectious Anemia Test and Health Certificate",
+    "Certificate of Infectious Anemia Test", "Certificado de Anemia Infecciosa Equina", "Equine Infectious Anemia Test, October 11, 2026",
+    "Cornell University Animal Health Diagnostic Center: Equine Infectious Anemia Test", "Smith Laboratories, Swamp Fever Report",
   ]) assert.equal(filedAs(title), "coggins", title);
 });
 
 test("a health paper that only mentions the disease is not a Coggins", () => {
   const want = {
     health_certificate: ["Certificate of Veterinary Inspection, Equine Infectious Anemia test date", "Equine Health Certificate with EIA test date",
-      "Extended Equine CVI, Coggins on file", "Certificado zoosanitario, anemia infecciosa equina", "Health Certificate", "Certificate of Veterinary Inspection"],
+      "Extended Equine CVI, Coggins on file", "Certificado zoosanitario, anemia infecciosa equina", "Health Certificate", "Certificate of Veterinary Inspection",
+      "Export Certificate, Equine Infectious Anemia negative", "Interstate Certificate of Inspection, equine infectious anemia tested", "Certificate of Vet Inspection, Equine Infectious Anemia",
+      "Equine Interstate Movement Certificate, Equine Infectious Anemia", "Export Certificate, EIA negative", "Equine Certificate, Equine Infectious Anemia negative",
+      "State University Laboratory, Equine Infectious Anemia, Export Certificate"],
     vaccine_record: ["Vaccination Record", "Vaccination Record, Equine Infectious Anemia test on file"],
     vet_record: ["Equine Infectious Anemia Fact Sheet", "Notice of Equine Infectious Anemia Exposure", "Invoice: equine infectious anemia test",
-      "Feline Infectious Anemia Test", "Anemia Workup", "Infectious Disease Panel", "Complete Blood Count: anemia, no infection seen", "VS Form 17-140", "Lab report 10-11-2026", "Exam notes"],
+      "Feline Infectious Anemia Test", "Anemia Workup", "Infectious Disease Panel", "Complete Blood Count: anemia, no infection seen", "VS Form 17-140", "Lab report 10-11-2026", "Exam notes",
+      "Pre-Purchase Exam Form 10/11/2026", "Lameness Exam Form 10/11/26", "Health form 10/11", "Vet Visit VS 10/11/2026", // a date is not the form number
+      "Vet bill, equine infectious anemia test", "Statement: equine infectious anemia test fee", "Estimate, equine infectious anemia test", "Equine infectious anemia test order form",
+      "Submission form equine infectious anemia", "Equine infectious anemia information sheet", "Consent form, equine infectious anemia test", "Anemia Infecciosa Equina, recibo",
+      "University Diagnostic Laboratory, bill for equine infectious anemia test", // paperwork for the test
+      "Anemia/Inflammation Panel", "Anemia Inflammatory Profile", "Inflammatory anemia workup", "Anemia, infection ruled out", "Anemia Info Sheet", "Vet exam notes: anemia informed owner", "Anemia, infectious disease panel", "Smith Laboratory: anemia, infectious disease panel"],
   };
   for (const [kind, titles] of Object.entries(want)) for (const title of titles) assert.equal(filedAs(title), kind, title);
 });
