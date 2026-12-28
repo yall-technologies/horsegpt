@@ -38,7 +38,15 @@ function asciiHex(data: Buffer): Buffer {
   return Buffer.from(src.slice(0, end) + (end % 2 ? "0" : ""), "hex");
 }
 
-const STEPS: Record<string, (data: Buffer) => Buffer> = { FlateDecode: inflate, ASCII85Decode: ascii85, ASCIIHexDecode: asciiHex };
+const STEPS: Record<string, (data: Buffer) => Buffer> = {
+  FlateDecode: inflate, ASCII85Decode: ascii85, ASCIIHexDecode: asciiHex, Fl: inflate, A85: ascii85, AHx: asciiHex,
+};
+
+/** Extra settings that change nothing for these ways of packing: none at all, or no rows to put back together. */
+function plainSettings(dict: string): boolean {
+  const parms = /\/(?:DecodeParms|DP)\s*(null\b|\[[^\]]*\]|<<[^>]*>>)/.exec(dict)?.[1];
+  return parms !== undefined && !/\d\s+R\b/.test(parms) && !/\/Predictor\s+(?!1\b)/.test(parms);
+}
 
 /** Unpacks one stream by its dictionary. Null: packed in a way only a full PDF reader knows. Throws Damaged. */
 export function unpack(data: Buffer, dict: string): Buffer | null {
@@ -52,5 +60,5 @@ export function unpack(data: Buffer, dict: string): Buffer | null {
     out = step(out);
   }
   // Unpacked above so that damage is noticed; undoing these extra settings is left to the full reader.
-  return /\/DecodeParms\b/.test(dict) ? null : out;
+  return !/\/(DecodeParms|DP)\b/.test(dict) || plainSettings(dict) ? out : null;
 }

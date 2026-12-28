@@ -52,15 +52,25 @@ export const cleanResult = (v: string | null | undefined): CogginsResult => {
 };
 
 export type CogginsForm = { testDate: string; expiresOn: string; result: CogginsResult; lab: string; accessionNo: string; vetName: string; horseName: string };
-/** Turns the AI's reading into the review form, with the expiry filled as 12 months after the test when none is printed. */
-export function formFromReading(r: Partial<CogginsReading> | null): CogginsForm {
+/** Turns the AI's reading into the review form, with the expiry filled as 12 months after the test when none is printed.
+ *  `ticked`: the paper has ticked boxes, and its words name every result a box could stand for. Whatever the AI made of
+ *  that, the result is left open for the member. */
+export function formFromReading(r: Partial<CogginsReading> | null, ticked = false): CogginsForm {
   const testDate = cleanDate(r?.test_date) ?? "";
   const printed = cleanDate(r?.expires_on);
   return {
-    testDate, expiresOn: printed ?? (testDate ? cogginsExpiry(testDate) : ""), result: cleanResult(r?.result),
+    testDate, expiresOn: printed ?? (testDate ? cogginsExpiry(testDate) : ""), result: ticked ? "" : cleanResult(r?.result),
     lab: (r?.lab ?? "").trim(), accessionNo: (r?.accession_no ?? "").trim(), vetName: (r?.vet_name ?? "").trim(), horseName: (r?.horse_name ?? "").trim(),
   };
 }
+
+/** What the member is told when the AI could read only some of a paper, or none of it: always what to do next. */
+export const COGGINS_SAYS = {
+  partRead: "Saved to the horse's files. The AI couldn't read all of this PDF, so it filled in nothing: type the dates and pick the Result from the paper, or take a photo of the paper instead.",
+  picture: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates and pick the Result below, or take a photo of the paper instead.",
+  ticked: (form: CogginsForm) => `This form has ticked boxes, and the AI can't see which ones. Look at the paper, ${form.testDate ? "" : "type the test date, "}pick the Result yourself, check the rest, then tap Save.`,
+  savedOpen: " It has no result yet, so a show gate will ask to see the paper.",
+} as const;
 
 export type CheckedCoggins = { ok: true; testDate: string; expiresOn: string; result: CogginsResult } | { ok: false; message: string };
 /** Checks what the member is about to save. */

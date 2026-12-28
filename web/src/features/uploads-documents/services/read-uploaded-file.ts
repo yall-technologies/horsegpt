@@ -3,6 +3,7 @@ import type { ModelMessage } from "@core/ai/sdk-types";
 import { NoModelAvailable, readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
+import { TICKED_NOTE } from "../domain/pdf-words-shared";
 import { pdfWords } from "./pdf-words";
 import type { UploadFile } from "../domain/uploads-data-shared";
 import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
@@ -36,15 +37,15 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     content = [intro, { type: "file", data, mediaType: type }];
   } else if (file.kind === "pdf") {
     // Whole report, not just the first pages: Equi-Stat reports run to many pages.
-    const { text, pages: n, incomplete } = await pdfWords(bytes, { maxChars: 1_500_000 });
+    const { text, pages: n, incomplete, ticked } = await pdfWords(bytes, { maxChars: 1_500_000 });
     pages = n || null;
     // A long report is read in pieces side by side (one model answer can't hold hundreds of rows), then joined.
     const chunks = textChunks(text);
-    if (chunks.length > 1) return readInPieces(file, chunks, n, t0);
+    if (chunks.length > 1) return readInPieces(file, ticked ? chunks.map((c) => `${TICKED_NOTE}\n${c}`) : chunks, n, t0);
     // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
     // Text that couldn't be read for sure is not a blank page: the file itself goes to the model then.
     if (!incomplete && !text.trim() && bytes.length < FILE.emptyPdfMaxBytes) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
-    if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
+    if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${ticked ? `${TICKED_NOTE}\n` : ""}${text}` }];
     content = text.replace(/\s+/g, "").length > FILE.pdfTextMinChars && pdfTextOnly
       ? pdfTextOnly
       : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
