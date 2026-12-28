@@ -96,7 +96,7 @@ export async function CareView({ horse, tab, basePath, add, year, all, filter = 
           <h2 id="h-next" className="mb-2.5">Next due</h2>
           {nextDue.length ? (
             <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {nextDue.map((o) => <NextCard key={`${o.id}:${o.on}`} o={o} today={today} />)}
+              {nextDue.map((o) => <NextCard key={`${o.id}:${o.occursAt}`} o={o} today={today} />)}
             </ul>
           ) : (
             <p className="rounded-[16px] border border-line bg-card p-4 text-muted">Nothing on the calendar for {name}. When you save a shot or a farrier visit, the next one shows up here.</p>

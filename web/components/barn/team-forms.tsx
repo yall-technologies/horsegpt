@@ -148,6 +148,7 @@ export function ChoreForm({ barn, people, checklists, today, me }: { barn: strin
 
 export type AssignedRowData = { eventId: string; originalAt: string; title: string; when: string; horse: string | null; assignees: string[]; done: boolean;
   /** This day was skipped, or changed on its own: nothing is left to do on it. */ skipped?: boolean;
+  /** Where the whole series starts, whatever day of it this is. */ first?: { date: string; time: string | null };
   repeat?: string; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
 
 // One assigned item: who it is for, a Done button, and a way to change who.
@@ -215,6 +216,8 @@ function ChoreEdit({ a, people, me, onClose }: { a: AssignedRowData; people: Per
   const [r, run, pending] = useActionState<Result | null, FormData>(choreEditAction, null);
   const [r2, setR2] = useState<Result | null>(null);
   const [skipping, startSkip] = useTransition();
+  // The whole series keeps its own first day and time. Starting it on the day in front of you would drop the days before it, and the planned day of a moved one.
+  const from = scope === "series" && repeating && a.first ? a.first : { date: a.date, time: a.time };
   return (
     <form action={run} className="grid gap-3 border-t border-line pt-3" aria-label={`Edit ${a.title}`}>
       <input type="hidden" name="event" value={a.eventId} /><input type="hidden" name="at" value={a.originalAt} /><input type="hidden" name="barn" value={a.barn ?? ""} />
@@ -230,8 +233,8 @@ function ChoreEdit({ a, people, me, onClose }: { a: AssignedRowData; people: Per
       )}
       <Field label="Chore" htmlFor={`ce-${a.eventId}-t`}><TextInput id={`ce-${a.eventId}-t`} name="title" required maxLength={120} defaultValue={a.title} /></Field>
       <div className="grid gap-3 md:grid-cols-3">
-        <Field label={scope === "series" && repeating ? "First date" : "Date"} htmlFor={`ce-${a.eventId}-d`}><TextInput id={`ce-${a.eventId}-d`} name="date" type="date" required defaultValue={a.date} /></Field>
-        <Field label="Time (optional)" htmlFor={`ce-${a.eventId}-h`}><TextInput id={`ce-${a.eventId}-h`} name="time" type="time" defaultValue={a.time ?? ""} /></Field>
+        <Field label={scope === "series" && repeating ? "First date" : "Date"} htmlFor={`ce-${a.eventId}-d`}><TextInput key={scope} id={`ce-${a.eventId}-d`} name="date" type="date" required defaultValue={from.date} /></Field>
+        <Field label="Time (optional)" htmlFor={`ce-${a.eventId}-h`}><TextInput key={scope} id={`ce-${a.eventId}-h`} name="time" type="time" defaultValue={from.time ?? ""} /></Field>
         {scope === "series" && (
           <Field label="Repeats" htmlFor={`ce-${a.eventId}-r`}>
             <Select id={`ce-${a.eventId}-r`} name="repeat" value={rep} onChange={(e) => setRep(e.target.value)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option></Select>

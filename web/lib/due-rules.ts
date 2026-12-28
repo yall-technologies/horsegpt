@@ -114,7 +114,7 @@ export function fromCalendar(items: CalendarLike[], names: Map<string, string>, 
   for (const o of items) {
     if (!o.next) continue;
     const category = categoryOf(o);
-    out.push({ key: `c:${o.id}:${o.on}`, horseId: o.animalId, horseName: o.animalId ? names.get(o.animalId) ?? "A horse" : null, ...(o.kind === "personal" ? { personal: true } : {}), category, title: o.title, dueOn: o.on,
+    out.push({ key: `c:${o.id}:${o.occursAt}`, horseId: o.animalId, horseName: o.animalId ? names.get(o.animalId) ?? "A horse" : null, ...(o.kind === "personal" ? { personal: true } : {}), category, title: o.title, dueOn: o.on,
       bucket: bucketOf(o.on, today, rules.dueWeekDays), source: "calendar", eventId: o.id, occursAt: o.occursAt, why: null, days: daysBetween(today, o.on) });
   }
   return out;

@@ -41,7 +41,7 @@ export async function dueList(): Promise<{ items: DueRowData[]; failed: boolean;
   const [cal, last, horses] = await Promise.all([listCalendar(today, addDays(today, rules.dueHorizonDays), tz, {}, { includeOverdue: true }), lastRecords(), listHorses()]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const items = buildDueList(cal.rows.map((o) => ({ id: o.id, animalId: o.animalId, area: o.area, kind: o.kind, title: o.title, on: o.on, startsAt: o.startsAt, occursAt: o.occursAt, next: o.next, sourceKind: o.sourceKind, allDay: o.allDay })), last, names, today, rules);
-  const meta = new Map(cal.rows.map((o) => [`c:${o.id}:${o.on}`, o]));
+  const meta = new Map(cal.rows.map((o) => [`c:${o.id}:${o.occursAt}`, o]));
   return { items: items.map((i) => ({ ...i, startsAt: meta.get(i.key)?.startsAt ?? null, allDay: meta.get(i.key)?.allDay ?? true })), failed: cal.failed, today, tz };
 }
 

@@ -15,7 +15,7 @@ export function WeekGrid({ start, today, on, names, tz }: { start: string; today
             <Link href={`/calendar?view=day&d=${x}`} className="text-inherit no-underline hover:underline">{weekdayShort(x)} <span className={cx("num", x === today && "rounded-[6px] bg-teal px-1.5 text-white")}>{Number(x.slice(DAY_SLICE))}</span></Link>{x === today && <span className="sr-only"> (today)</span>}
           </h2>
           <ul className="grid grid-cols-1 gap-1 p-1.5">
-            {on(x).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} tz={tz} />)}
+            {on(x).map((o) => <ItemChip key={`${o.id}:${o.occursAt}`} o={o} names={names} tz={tz} />)}
           </ul>
         </li>
       ))}

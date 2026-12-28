@@ -104,16 +104,36 @@ create trigger calendar_events_days_follow after update of starts_at, tz, repeat
       is distinct from (new.starts_at, new.tz, new.repeat_freq, new.repeat_interval, new.repeat_byday, new.repeat_count, new.repeat_until))
   execute function horsegpt.calendar_days_follow();
 
--- The one place a chore is billed: once for each date it was planned for. A date and the item that took its place count as one.
+-- What counts as one billable day together with this date: a day that was changed on its own and the item that took its place, and, for something that comes up
+-- more than once a day, the item it went on as when it was changed in the middle of a day. No day given: any date of that item.
+create or replace function horsegpt._chore_same_day(p_event uuid, p_at timestamptz)
+returns table (event_id uuid, on_day date) language sql stable security definer set search_path = '' as $$
+  with recursive t (id, d) as (
+    select p_event, horsegpt._chore_day(p_event, p_at)
+    union
+    select x.id, x.d from t cross join lateral (
+      select o.replaced_by as id, case when r.repeat_freq <> 'none' then horsegpt._chore_day(r.id, r.starts_at) end as d
+        from horsegpt.calendar_occurrences o join horsegpt.calendar_events r on r.id = o.replaced_by where o.event_id = t.id and horsegpt._chore_day(t.id, o.occurs_at) = t.d
+      union all
+      select o.event_id, horsegpt._chore_day(o.event_id, o.occurs_at)
+        from horsegpt.calendar_occurrences o join horsegpt.calendar_events m on m.id = o.replaced_by where o.replaced_by = t.id and (m.repeat_freq = 'none' or t.d = horsegpt._chore_day(m.id, m.starts_at))
+      union all
+      select c.id, t.d from horsegpt.calendar_events f join horsegpt.calendar_events c on c.source_table = 'calendar_events' and c.source_id = f.id
+       where f.id = t.id and 'hourly' in (c.repeat_freq, f.repeat_freq) and not exists (select 1 from horsegpt.calendar_occurrences o where o.event_id = f.id and o.replaced_by = c.id)
+      union all
+      select f.id, t.d from horsegpt.calendar_events c join horsegpt.calendar_events f on c.source_table = 'calendar_events' and f.id = c.source_id
+       where c.id = t.id and 'hourly' in (c.repeat_freq, f.repeat_freq) and not exists (select 1 from horsegpt.calendar_occurrences o where o.event_id = f.id and o.replaced_by = c.id)) x)
+  select t.id, t.d from t;
+$$;
+
+-- The one place a chore is billed: once for each day it was planned for.
 create or replace function horsegpt._chore_bill(p_event uuid, p_at timestamptz)
 returns void language sql security definer set search_path = '' as $$
   insert into horsegpt.barn_charges (barn_id, client_user_id, animal_id, description, cents, on_date, from_kind, from_id, created_by)
   select e.barn_id, d.client_user_id, case when horsegpt.animal_in_barn(d.animal_id, e.barn_id) then d.animal_id end, left(e.title, 200), d.charge_cents, horsegpt._chore_day(p_event, p_at), 'chore', e.id, (select auth.uid())
     from horsegpt.chore_details d join horsegpt.calendar_events e on e.id = d.event_id
    where d.event_id = p_event and e.barn_id is not null and d.client_user_id is not null and d.charge_cents > 0
-     and not exists (select 1 from horsegpt.barn_charges c where c.from_id = p_event and c.on_date = horsegpt._chore_day(p_event, p_at)
-       or c.from_id in (select o.replaced_by from horsegpt.calendar_occurrences o where o.event_id = p_event and o.occurs_at = p_at and o.replaced_by is not null)
-       or (c.from_id, c.on_date) in (select o.event_id, horsegpt._chore_day(o.event_id, o.occurs_at) from horsegpt.calendar_occurrences o where o.replaced_by = p_event));
+     and not exists (select 1 from horsegpt.barn_charges c join horsegpt._chore_same_day(p_event, p_at) s on s.event_id = c.from_id and (s.on_day is null or s.on_day = c.on_date));
 $$;
 
 -- A date was marked done, or put back, on any screen.
@@ -139,9 +159,14 @@ begin
   elsif new.status = 'open' and v_was = 'done' then
     delete from horsegpt.chore_reports r where r.event_id = new.event_id and r.occurs_at = new.occurs_at;
     -- A chore that comes up once has one charge, whatever day it was billed on before it was moved.
-    delete from horsegpt.barn_charges c where c.from_id = new.event_id and c.from_kind = 'chore' and c.invoice_id is null
-      and (c.on_date = horsegpt._chore_day(new.event_id, new.occurs_at) or exists (select 1 from horsegpt.calendar_events e where e.id = new.event_id and e.repeat_freq = 'none')
-             and not exists (select 1 from horsegpt.barn_charges o where o.from_id = new.event_id and o.id <> c.id));
+    -- Something that comes up more than once a day has one charge for the day, which stays as long as another time of that day is still done.
+    if not exists (select 1 from horsegpt.calendar_occurrences o join horsegpt._chore_same_day(new.event_id, new.occurs_at) s on s.event_id = o.event_id
+                   where o.status = 'done' and o.id <> new.id and (s.on_day is null or s.on_day = horsegpt._chore_day(o.event_id, o.occurs_at))) then
+      delete from horsegpt.barn_charges c where c.from_kind = 'chore' and c.invoice_id is null
+        and (exists (select 1 from horsegpt._chore_same_day(new.event_id, new.occurs_at) s where s.event_id = c.from_id and (s.on_day is null or s.on_day = c.on_date))
+          or (c.from_id = new.event_id and exists (select 1 from horsegpt.calendar_events e where e.id = new.event_id and e.repeat_freq = 'none')
+              and not exists (select 1 from horsegpt.barn_charges o where o.from_id = new.event_id and o.id <> c.id)));
+    end if;
   end if;
   return null;
 end $$;
@@ -203,4 +228,4 @@ begin
    group by r.user_id, a.first_name order by sum(r.points) desc, a.first_name;
 end $$;
 
-revoke all on function horsegpt._chore_bill(uuid, timestamptz), horsegpt._chore_day(uuid, timestamptz), horsegpt.chore_date_done(), horsegpt.chore_details_tz(), horsegpt.calendar_days_follow() from public, anon, authenticated;
+revoke all on function horsegpt._chore_bill(uuid, timestamptz), horsegpt._chore_same_day(uuid, timestamptz), horsegpt._chore_day(uuid, timestamptz), horsegpt.chore_date_done(), horsegpt.chore_details_tz(), horsegpt.calendar_days_follow() from public, anon, authenticated;

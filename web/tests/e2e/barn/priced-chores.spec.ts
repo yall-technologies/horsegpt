@@ -137,3 +137,61 @@ test("an evening chore that is moved from 5 PM to 7 PM after it was done bills t
   if (await page.getByRole("button", { name: "Mark done" }).count()) await markDone(page);
   expect(await sql("select on_date::text d from horsegpt.barn_charges where from_id = $1", [id])).toEqual([{ d: e!.ymd }]);
 });
+
+/** A daily priced chore for the owner, at 9 AM at the barn, that started yesterday: its id and its planned dates by day from today. */
+async function daily(r: SampleBarn, title: string) {
+  const id = await priced(r, title, false);
+  const days = await sql<{ n: number; t: string; words: string }>("select n, ((d + n + time '09:00') at time zone 'America/Chicago') t, to_char(d + n, 'Dy, Mon FMDD') words from (select (now() at time zone 'America/Chicago')::date d) x, generate_series(-1, 2) n order by n");
+  await sql("update horsegpt.calendar_events set starts_at = $2, assignees = array[$3]::uuid[] where id = $1", [id, days[0]!.t, r.owner]);
+  return { id, day: (n: number) => ({ at: new Date(days[n + 1]!.t).toISOString(), words: days[n + 1]!.words }) };
+}
+const marks = (id: string) => sql<{ at: string; status: string }>("select to_char(occurs_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\".000Z\"') at, status from horsegpt.calendar_occurrences where event_id = $1 order by 1", [id]);
+async function moveToTomorrow(page: Page, id: string, title: string, today: string) {
+  await page.goto(`/calendar?view=day&date=${today.slice(0, 10)}`);
+  await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: /Move to/ }).first().click();
+  await expect.poll(async () => (await sql("select 1 from horsegpt.calendar_occurrences where event_id = $1 and moved_to is not null", [id])).length).toBe(1);
+}
+
+test("a chore moved to the next day at the same time: both of that day can be done, in Barn and from the alert, and each is billed", async ({ owner: page, ranch }) => {
+  const t = "Hand walk", { id, day } = await daily(ranch, t);
+  await moveToTomorrow(page, id, t, day(0).at);
+  const rows = page.getByRole("listitem").filter({ hasText: t }).filter({ hasText: `${day(1).words} at 9:00 AM` }), left = rows.getByRole("button", { name: `Mark done: ${t}` });
+  await page.goto("/barn/team?tab=chores");
+  await expect(left).toHaveCount(2);
+  // The one that was planned for that day all along is done first.
+  await rows.filter({ has: page.locator(`input[name="at"][value^="${day(1).at.slice(0, 16)}"]`) }).getByRole("button", { name: `Mark done: ${t}` }).click();
+  await expect.poll(() => bills(ranch.barn, t)).toBe(1);
+  await page.reload();
+  await expect(left).toHaveCount(1);
+
+  // The alert for that time is now about the one that was moved there, by its own planned date.
+  await sql("insert into horsegpt.care_notifications (user_id, kind, channel, event_id, occurs_at, title, due_at, status) values ($1, 'care_due', 'app', $2, $3, $4, now(), 'due')", [ranch.owner, id, day(1).at, t]);
+  await page.goto("/reminders");
+  const alert = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Dismiss: ${t}` }) });
+  await expect(alert.getByRole("link", { name: t })).toHaveAttribute("href", new RegExp(encodeURIComponent(day(0).at).slice(0, 18)));
+  await alert.getByRole("button", { name: /^Done/ }).click();
+  await expect.poll(() => bills(ranch.barn, t)).toBe(2);
+  expect(await marks(id)).toEqual([{ at: day(0).at, status: "done" }, { at: day(1).at, status: "done" }]);
+});
+
+test("this day and later, changed on a day that was moved: the plan keeps its planned day, the moved one stays moved, and every day is billed", async ({ owner: page, ranch }) => {
+  const t = "Scrub the troughs", next = "Scrub all troughs", { id, day } = await daily(ranch, t);
+  await moveToTomorrow(page, id, t, day(0).at);
+  const now = await change(page, id, day(0).at, "from", next);
+  expect(await sql("select to_char(starts_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\".000Z\"') at from horsegpt.calendar_events where id = $1", [now])).toEqual([{ at: day(0).at }]);
+  expect((await sql<{ n: number }>("select count(*)::int n from horsegpt.calendar_occurrences where event_id = $1 and moved_to = $2", [now, day(1).at]))[0]!.n).toBe(1);
+  for (const n of [0, 1]) { await page.goto(`/calendar/${now}?at=${encodeURIComponent(day(n).at)}`); await markDone(page); }
+  expect(await bills(ranch.barn, next)).toBe(2);
+});
+
+test("the whole series changed in Barn, from a later day: it still starts on its own first day", async ({ owner: page, ranch }) => {
+  const t = "Check the fence", next = "Check every fence", { id, day } = await daily(ranch, t);
+  await page.goto("/barn/team?tab=chores");
+  const row = page.getByRole("listitem").filter({ hasText: t }).filter({ hasText: `${day(1).words} at 9:00 AM` });
+  await row.getByRole("button", { name: `Edit chore: ${t}` }).first().click();
+  const form = page.getByRole("form", { name: `Edit ${t}` });
+  await form.getByLabel("Every time it repeats").check();
+  await form.getByLabel("Chore", { exact: true }).fill(next);
+  await form.getByRole("button", { name: "Save for the whole series" }).click();
+  await expect.poll(async () => (await sql("select title, to_char(starts_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\".000Z\"') at from horsegpt.calendar_events where id = $1", [id]))[0]).toEqual({ title: next, at: day(-1).at });
+});

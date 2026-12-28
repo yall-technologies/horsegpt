@@ -35,7 +35,7 @@ export function MonthGrid({ start, month, today, on, names, more, perCell }: {
                     </p>
                     {items.length > 0 && (
                       <ul className="grid grid-cols-1 gap-1">
-                        {items.slice(0, perCell).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} />)}
+                        {items.slice(0, perCell).map((o) => <ItemChip key={`${o.id}:${o.occursAt}`} o={o} names={names} />)}
                       </ul>
                     )}
                     {items.length > perCell && (

@@ -45,7 +45,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
           <p className="font-bold">My reminders</p>
           <ul className="mt-1 grid gap-1">
             {myItems.map((o) => (
-              <li key={`${o.id}-${o.on}`} className="flex flex-wrap items-center gap-2">
+              <li key={`${o.id}-${o.occursAt}`} className="flex flex-wrap items-center gap-2">
                 <Icon name={o.on < today ? "alert" : "bell"} size={18} className={o.on < today ? "mt-0.5 shrink-0 text-error" : "mt-0.5 shrink-0 text-teal"} />
                 {/* Tapping a reminder opens it, with everything you can do about it. */}
                 <Link href={itemHref(o.id, o.occursAt)} className="long-text min-h-11 min-w-0 flex-1 basis-40 content-center">{o.title} <span className="text-[15px] font-normal text-muted">{o.on < today ? `${isFolded(o) ? `missed ${o.missed} times since` : "was"} ${dayShort(o.on)}` : "today"}</span></Link>
@@ -60,7 +60,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
         <div>
           <p className="font-bold">Jobs for me</p>
           <ul className="mt-1 grid gap-1">
-            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 basis-40 long-text"><Link href={itemHref(a.eventId, a.occursAt)}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</span><DoneButton id={a.eventId} at={a.plannedAt} title={a.title} /></li>)}
+            {jobs.map((a) => <li key={`${a.eventId}-${a.plannedAt}`} className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 basis-40 long-text"><Link href={itemHref(a.eventId, a.plannedAt)}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</span><DoneButton id={a.eventId} at={a.plannedAt} title={a.title} /></li>)}
           </ul>
           <Link href="/barn" className="text-[15px]">Open the barn</Link>
         </div>

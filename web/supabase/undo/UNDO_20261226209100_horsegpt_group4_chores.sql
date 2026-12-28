@@ -2,7 +2,7 @@
 drop trigger if exists calendar_occurrences_chore_done on horsegpt.calendar_occurrences;
 drop trigger if exists calendar_events_days_follow on horsegpt.calendar_events;
 drop trigger if exists chore_details_tz on horsegpt.chore_details;
-drop function if exists horsegpt.chore_date_done(), horsegpt._chore_bill(uuid, timestamptz), horsegpt.calendar_days_follow(), horsegpt.chore_details_tz();
+drop function if exists horsegpt.chore_date_done(), horsegpt._chore_bill(uuid, timestamptz), horsegpt._chore_same_day(uuid, timestamptz), horsegpt.calendar_days_follow(), horsegpt.chore_details_tz();
 create or replace function horsegpt.barn_kid_scores(p_barn uuid) returns table (user_id uuid, first_name text, points bigint, done bigint, last_on date, days date[])
 language plpgsql stable security definer set search_path to '' as $$
 #variable_conflict use_column

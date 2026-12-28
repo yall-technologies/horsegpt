@@ -145,13 +145,15 @@ begin
     -- Undo of a Done made within the last day also takes back what that Done wrote, as long as nobody has worked on it since.
     if o.status = 'done' and o.done_at > now() - interval '1 day' then
       update horsegpt.calendar_occurrences set record_id = null where id = o.id;
+      -- What a Done writes gets the very time of that Done. The date alone doesn't tell: once an item was changed, a record made earlier can carry the date
+      -- that another day of the item is on now. A record keeps the item and the date it was written for.
       delete from horsegpt.care_records r
-       where r.created_by = o.done_by and r.created_at >= o.done_at and r.version = 1 and cardinality(r.file_paths) = 0 and r.details ->> 'from_calendar' = 'true'
-         -- The records keep the item and the date they were written for, also when the item was changed after the Done.
+       where r.created_by = o.done_by and r.created_at = o.done_at and r.version = 1 and cardinality(r.file_paths) = 0 and r.details ->> 'from_calendar' = 'true'
          and (r.calendar_event_id, (r.details ->> 'scheduled_for')::timestamptz) in (
            select e.id, v_at union all select f.calendar_event_id, (f.details ->> 'scheduled_for')::timestamptz from horsegpt.care_records f where f.id = o.record_id);
       update horsegpt.calendar_events n set status = 'cancelled'
-       where n.source_table = 'calendar_events' and n.source_id = e.id and n.status = 'open' and n.version = 1 and n.created_at >= o.done_at;
+       where n.source_table = 'calendar_events' and (n.source_id = e.id or (e.source_table = 'calendar_events' and n.source_id = e.source_id)) and n.id <> e.id
+         and n.status = 'open' and n.version = 1 and n.created_at = o.done_at;
     end if;
     update horsegpt.calendar_occurrences set status = 'open', done_by = null, done_at = null where event_id = e.id and occurs_at = v_at;
     if e.repeat_freq = 'none' then
@@ -360,6 +362,10 @@ begin
 
   if p_scope = 'one' or v_split then
     if v_split then
+      -- Changed in the middle of a day, the earlier times of that day stay with the old item, so it ends after a number of times, and 1,000 is the most it can hold.
+      if e.repeat_freq = 'hourly' and v_no > 1001 and ((v_at - make_interval(hours => e.repeat_interval)) at time zone e.tz)::date = (v_at at time zone e.tz)::date then
+        raise exception 'HG_SPLIT: pick the first one of a day, and change it from there on' using errcode = '22023';
+      end if;
       if n.repeat_count is not null and n.repeat_count = e.repeat_count then n.repeat_count := greatest(1, e.repeat_count - v_no + 1); end if;
     else
       -- A second save of the same day, from another tab or another person, would leave two items in the place of one.
@@ -381,7 +387,8 @@ begin
       if n.starts_at <> v_at or n.repeat_freq <> e.repeat_freq or n.repeat_interval <> e.repeat_interval or n.repeat_byday is distinct from e.repeat_byday then
         delete from horsegpt.calendar_occurrences where event_id = v_id and status = 'open';
       end if;
-      update horsegpt.calendar_events set repeat_until = (v_at at time zone e.tz)::date - 1, repeat_count = null where id = e.id;
+      if e.repeat_freq = 'hourly' and v_no <= 1001 then update horsegpt.calendar_events set repeat_until = null, repeat_count = v_no - 1 where id = e.id;
+      else update horsegpt.calendar_events set repeat_until = (v_at at time zone e.tz)::date - 1, repeat_count = null where id = e.id; end if;
     else
       insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at, replaced_by) values (e.id, v_at, 'skipped', 'Changed for this day only', v_me, now(), v_id)
       on conflict (event_id, occurs_at) do update set status = 'skipped', note = excluded.note, done_by = excluded.done_by, done_at = excluded.done_at, replaced_by = excluded.replaced_by;

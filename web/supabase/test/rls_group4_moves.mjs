@@ -16,11 +16,21 @@ async function start(clock = "09:00", plan = PLAN) {
   return { w, id };
 }
 const list = async ({ w }) => (await call(w.O, "select event_id, occurs_at, original_at, status from horsegpt.calendar_range($1, $2, $3) where title = 'Clean stalls' order by occurs_at, original_at", [await at(1), await at(28), w.barn]));
-const act = ({ w }, id, when, what, to = null) => call(w.O, "select horsegpt.calendar_complete($1, $2, $3, $4)", [id, when, what, to]);
-const done = ({ w }, id, when) => call(w.O, "select horsegpt.chore_report($1, $2, 'done', null, $3)", [id, when, `barn/${w.barn}/sample.jpg`]);
-const back = ({ w }, id, when) => call(w.O, "select horsegpt.chore_reopen($1, $2)", [id, when]);
-const save = async ({ w }, id, when, scope, starts, more = {}) => (await call(w.O, "select horsegpt.calendar_save($1, $2, $3, $4::jsonb) id", [id, when, scope, JSON.stringify({
-  title: "Clean stalls", area_code: "health", starts_at: starts, ends_at: null, all_day: false, tz: TZ, ...PLAN, visibility: "shared", barn_id: w.barn, assignees: [], horses: [w.dash], ...more })]))[0].id;
+// Each check is one transaction, where everything would happen at the very same moment. Between two taps a minute goes by here, as it does for a person.
+async function later({ w }) {
+  await asOwner(); await db.query("set local session_replication_role = replica");
+  const mine = "event_id in (select id from horsegpt.calendar_events where barn_id = $1)";
+  await db.query(`update horsegpt.calendar_occurrences set done_at = done_at - interval '1 minute' where ${mine}`, [w.barn]);
+  await db.query("update horsegpt.calendar_events set created_at = created_at - interval '1 minute', done_at = done_at - interval '1 minute' where barn_id = $1", [w.barn]);
+  await db.query("update horsegpt.care_records set created_at = created_at - interval '1 minute' where animal_id = $1", [w.dash]);
+  await db.query("set local session_replication_role = origin");
+}
+const tap = async (s, sql, params) => { await later(s); return call(s.w.O, sql, params); };
+const act = (s, id, when, what, to = null) => tap(s, "select horsegpt.calendar_complete($1, $2, $3, $4)", [id, when, what, to]);
+const done = (s, id, when) => tap(s, "select horsegpt.chore_report($1, $2, 'done', null, $3)", [id, when, `barn/${s.w.barn}/sample.jpg`]);
+const back = (s, id, when) => tap(s, "select horsegpt.chore_reopen($1, $2)", [id, when]);
+const save = async (s, id, when, scope, starts, more = {}) => (await tap(s, "select horsegpt.calendar_save($1, $2, $3, $4::jsonb) id", [id, when, scope, JSON.stringify({
+  title: "Clean stalls", area_code: "health", starts_at: starts, ends_at: null, all_day: false, tz: TZ, ...PLAN, visibility: "shared", barn_id: s.w.barn, assignees: [], horses: [s.w.dash], ...more })]))[0].id;
 const wrote = async (s) => {
   await asOwner();
   const r = await one(`select (select count(*)::int from horsegpt.barn_charges where barn_id = $1) bills, (select count(*)::int from horsegpt.care_records where animal_id = $2 and kind = 'medication_dose') doses,
@@ -163,8 +173,53 @@ await check("a medication every 8 hours: given doses stay given when the first t
     await finishAll(s);
     const now = (await list(s)).length;
     if (Math.abs(now - all) > 1) throw new Error(`${now} doses on the calendar, ${all} before`);
-    same((await wrote(s)).slice(1), [now, now, now], "doses, points, photos");
-    await back(s, n, await at(D - 1, clock)); same((await wrote(s))[1], now - 1, "one put back");
+    // A chore that comes up more than once a day bills its client once a day.
+    const days = [...new Set((await list(s)).map((x) => new Date(x.original_at).toLocaleDateString("en-CA", { timeZone: TZ })))].length;
+    same(await wrote(s), [days, now, now, now], `bills for each day, then doses, points, photos, ${scope} to ${clock}`);
+    await back(s, n, await at(D - 1, clock)); same(await wrote(s), [days, now - 1, now - 1, now - 1], "one put back: the day still has its bill");
+    const sameDay = (await list(s)).filter((x) => x.status === "done" && x.original_at >= new Date("2026-12-08T06:00:00Z") && x.original_at < new Date("2026-12-09T06:00:00Z"));
+    for (const x of sameDay) await back(s, x.event_id, x.original_at);
+    same((await wrote(s))[0], days - 1, "the whole day put back: no bill for it");
+    await finishAll(s); same(await wrote(s), [days, now, now, now], "done again");
+  }
+});
+
+await check("every 8 hours: changing one time of a day, or from the second one on, leaves the others of that day and its one bill", async () => {
+  const plan = { repeat_freq: "hourly", repeat_interval: 8, repeat_until: "2026-12-08" };
+  for (const scope of ["one", "from"]) for (const first of ["new", "old"]) {
+    const s = await start("01:00", plan), mid = await at(D - 1, "09:00"), all = (await list(s)).length;
+    const n = await save(s, s.id, mid, scope, await at(D - 1, "10:00"), plan);
+    const shown = (await list(s)).filter((x) => x.status === "open");
+    same([shown.length, shown.filter((x) => x.event_id === n).length], [all, scope === "one" ? 1 : 2], `still to do, ${scope}`);
+    if (first === "new") for (const x of shown.filter((y) => y.event_id === n)) await done(s, n, x.original_at);
+    await finishAll(s); same(await wrote(s), [2, all, all, all], `two days, ${scope}, the ${first} item first`);
+    await back(s, n, await at(D - 1, "10:00")); same(await wrote(s), [2, all - 1, all - 1, all - 1], "one put back");
+    await finishAll(s); same(await wrote(s), [2, all, all, all], "done again");
+  }
+});
+
+await check("one time of something that comes up every hour can be put back after a change without taking another one's record", async () => {
+  const plan = { repeat_freq: "hourly", repeat_interval: 8, repeat_until: "2026-12-08" }, s = await start("01:00", plan);
+  await done(s, s.id, await at(FIRST, "09:00"));
+  await save(s, s.id, await at(FIRST, "09:00"), "all", await at(FIRST, "09:00"), plan);
+  await done(s, s.id, await at(FIRST, "09:00")); same((await wrote(s))[1], 2, "two given");
+  await back(s, s.id, await at(FIRST, "17:00")); await asOwner();
+  same((await rows("select details ->> 'scheduled_for' f from horsegpt.care_records where animal_id = $1", [s.w.dash])).length, 1, "records left");
+  same((await rows("select o.occurs_at from horsegpt.calendar_occurrences o join horsegpt.care_records r on r.id = o.record_id where o.event_id = $1 and o.status = 'done'", [s.id])).length, 1, "the one still given has its record");
+});
+
+await check("half the horses done, then the day changed on its own and put back: the rest item goes too, so nobody is dosed or logged twice", async () => {
+  for (const scope of ["one", "from"]) {
+    const s = await start(), day = await at(D);
+    await asOwner(); const pip = (await one("insert into horsegpt.animals (owner_id, name) values ($1, 'Pip') returning id", [s.w.O.id])).id;
+    await db.query("insert into horsegpt.calendar_event_animals (event_id, animal_id) values ($1, $2)", [s.id, pip]);
+    await db.query("update horsegpt.chore_details set needs_photo = false where event_id = $1", [s.id]);
+    const given = async () => { await asOwner(); return (await one("select count(*)::int n from horsegpt.care_records where animal_id = any ($1) and kind = 'medication_dose'", [[s.w.dash, pip]])).n; };
+    await tap(s, "select horsegpt.calendar_complete($1, $2, 'done', null, null, $3::jsonb)", [s.id, day, JSON.stringify({ horses: [s.w.dash] })]);
+    const n = await save(s, s.id, day, scope, day, { horses: [s.w.dash, pip], repeat_freq: "none", repeat_until: null });
+    same(await given(), 1, "one horse done"); await back(s, n, day); same(await given(), 0, "put back");
+    const open = (await list(s)).filter((x) => x.status === "open" && x.original_at.toISOString() === day);
+    same(open.map((x) => x.event_id), [n], "one item for the day");
   }
 });
 

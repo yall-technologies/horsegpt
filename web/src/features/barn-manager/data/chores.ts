@@ -24,7 +24,8 @@ export const stateOf = (status: string, reports: readonly ChoreReport[]): ChoreS
 export async function barnChores(barn: string, tz: string, days = 1): Promise<{ rows: Chore[]; state: "ok" | "missing" | "error" }> {
   const [items, more, prices] = await Promise.all([assignedItems({ onlyMine: false, includeUnassigned: true, barn, days }), barnRows<ChoreMore>("chore_details", MORE, barn), barnPrices(barn, "chore")]);
   const list = items.rows.filter((a) => a.kind !== "shift" && a.status !== "skipped" && a.status !== "cancelled");
-  const first = list[0]?.originalAt.slice(0, DAY_LETTERS);
+  // Reports are kept by planned date, and a chore moved to an earlier day can stand first in the list.
+  const first = list.map((a) => a.originalAt).sort()[0]?.slice(0, DAY_LETTERS);
   const reports = first ? (await barnRows<ChoreReport>("chore_reports", REPORT, barn, { from: { occurs_at: `${first}T00:00:00Z` } })).rows : [];
   const moreOf = (id: string): ChoreMore | null => {
     const row = more.rows.find((m) => m.event_id === id), price = prices.get(id);

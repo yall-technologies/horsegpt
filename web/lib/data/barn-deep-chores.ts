@@ -45,11 +45,11 @@ export async function skipChoreOnce(eventId: string, at: string): Promise<Saved>
   const r = await sb.rpc("calendar_complete", { p_event: eventId, p_occurs_at: at, p_action: "skip" });
   return r.error ? { ok: false, error: friendly(r.error.message) } : { ok: true, id: eventId };
 }
-export type ChoreSeries = { eventId: string; title: string; repeat: string; byday: number[]; interval: number; assignees: string[]; startsAt: string; notes: string | null };
+export type ChoreSeries = { eventId: string; title: string; repeat: string; byday: number[]; interval: number; assignees: string[]; startsAt: string; allDay: boolean; notes: string | null };
 export async function choreSeries(barn: string): Promise<ChoreSeries[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
-  const r = await loadRows<{ id: string; title: string; repeat_freq: string; repeat_byday: number[] | null; repeat_interval: number; assignees: string[] | null; starts_at: string; notes: string | null }>(
-    sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,notes").eq("barn_id", barn).eq("kind", "chore").neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
-  return r.rows.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, notes: x.notes }));
+  const r = await loadRows<{ id: string; title: string; repeat_freq: string; repeat_byday: number[] | null; repeat_interval: number; assignees: string[] | null; starts_at: string; all_day: boolean; notes: string | null }>(
+    sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,all_day,notes").eq("barn_id", barn).eq("kind", "chore").neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
+  return r.rows.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, allDay: x.all_day, notes: x.notes }));
 }

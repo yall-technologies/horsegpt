@@ -39,7 +39,7 @@ export function DueList({ items, names, tz, today, mode, max = DAYSHEET_DEFAULTS
           const target = { id: o.id, at: o.occursAt, title: o.title };
           const when = mode === "time" ? (o.allDay ? "All day" : timeIn(o.startsAt, tz)) : dayShort(o.on, dateLocale(lang));
           return (
-            <li key={`${o.id}:${o.on}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[150px_1fr_auto] md:px-4">
+            <li key={`${o.id}:${o.occursAt}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[150px_1fr_auto] md:px-4">
               <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1 md:row-span-2">
                 <p className="num font-semibold md:w-[150px]">
                   {overdue ? <span className="inline-flex items-center gap-1.5 text-error"><Icon name="alert" size={18} />{dueWords(o.on, today, lang)}</span> : when}

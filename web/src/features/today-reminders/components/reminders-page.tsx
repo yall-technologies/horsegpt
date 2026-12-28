@@ -63,7 +63,7 @@ export async function RemindersPage() {
               <ul className="grid gap-3">
                 {rem.rows.map((r) => (
                   <ReminderRow key={r.id} id={r.id} kind={reminderKind(r.kind)} title={r.title}
-                    eventId={r.event_id} occursAt={r.occurs_at} snoozeMinutes={rules.snoozeMinutes}
+                    eventId={r.event_id} plannedAt={r.planned_at} snoozeMinutes={rules.snoozeMinutes}
                     when={r.occurs_at ? `${dayShort(ymdIn(r.occurs_at, tz))} ${timeIn(r.occurs_at, tz)}` : dayShort(ymdIn(r.due_at, tz))} />
                 ))}
               </ul>

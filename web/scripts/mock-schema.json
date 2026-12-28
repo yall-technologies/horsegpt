@@ -8165,6 +8165,20 @@
     "type": "void"
    }
   ],
+  "_alert_date": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "_alert_open": [
    {
     "args": [
@@ -8382,6 +8396,24 @@
     ],
     "returns": "value",
     "type": "date"
+   }
+  ],
+  "_chore_same_day": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "on_day"
+    ]
    }
   ],
   "_data_bump": [
@@ -14757,6 +14789,14 @@
     "type": "jsonb"
    }
   ],
+  "calendar_days_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "calendar_feed_create": [
    {
     "args": [
@@ -14845,14 +14885,6 @@
     ],
     "returns": "value",
     "type": "jsonb"
-   }
-  ],
-  "calendar_keep_replaced": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
    }
   ],
   "calendar_range": [
@@ -26825,6 +26857,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "my_alert_dates": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "planned_at"
+    ]
    }
   ],
   "my_alert_times": [
