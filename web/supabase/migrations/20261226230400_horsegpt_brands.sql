@@ -22,7 +22,8 @@ begin
   if new.barn_id is not null and (tg_op = 'INSERT' or new.barn_id is distinct from old.barn_id) and (select auth.uid()) is not null and not horsegpt.barn_can(new.barn_id, 'team') then
     raise exception 'HG_NOT_YOURS' using errcode = '42501';
   end if;
-  if new.calendar_event_id is not null and not exists (select 1 from horsegpt.calendar_events c where c.id = new.calendar_event_id and c.source_table = 'brandbook_marks' and c.source_id = new.id) then
+  -- Only a line being set now is checked: when a barn goes, its lines go too, and the brand's barn can be emptied before its line is.
+  if new.calendar_event_id is not null and (tg_op = 'INSERT' or new.calendar_event_id is distinct from old.calendar_event_id) and not exists (select 1 from horsegpt.calendar_events c where c.id = new.calendar_event_id and c.source_table = 'brandbook_marks' and c.source_id = new.id) then
     raise exception 'HG_NOT_FOUND' using errcode = '22023';
   end if;
   return new;
