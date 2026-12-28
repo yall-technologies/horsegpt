@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pdfWords } from "../../services/pdf-words";
@@ -40,7 +40,7 @@ function asLines(words: Word[]): Printed {
 
 const PAPER = { r: 255, g: 255, b: 255 };
 type Grey = { data: Buffer; width: number; height: number };
-const greyOf = async (p: sharp.Sharp): Promise<Grey> => { const { data, info } = await p.greyscale().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
+const greyOf = async (p: Sharp): Promise<Grey> => { const { data, info } = await p.greyscale().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
 const asPicture = (g: Grey) => sharp(g.data, { raw: { width: g.width, height: g.height, channels: 1 } });
 
 /** Evens out shadow: each dot is compared with the paper around it. */

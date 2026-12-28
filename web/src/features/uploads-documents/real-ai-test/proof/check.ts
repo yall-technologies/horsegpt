@@ -70,6 +70,12 @@ export function printedResult(page: Printed): string | null {
 }
 const letters = (v: string) => flat(v).replace(/[^a-z0-9+]/g, "");
 const NAMES_IT = /coggins|\beia\b|infectious an(a)?emia|anemia infecciosa/i;
+const OTHER_PAPER = /veterinary inspection|health certificate|vaccinat|vacunaci|inspeccion veterinaria|certificado (?:de salud|zoosanitario)/;
+const TITLE_WORDS = /coggins|\beia\b|equine|equina|infectious|infecciosa|an(?:a)?emia|laboratory|laboratorio|\blab\b|\btest(?:ing)?\b|report|reporte|informe|certificate|certificado|official|oficial|\bform\b|prueba|\b(?:de|la|for|of|vs)\b/g;
+/** The paper is named after the test, not just mentioning it: nothing much else stands on that line. */
+const titled = (page: Printed) => page.some((l) => NAMES_IT.test(l.text) && !HAS_DATE.test(l.text) && flat(l.text).replace(TITLE_WORDS, "").replace(/[^a-z]/g, "").length <= 10);
+/** Enough was read off the paper to say what is NOT on it. */
+const readable = (page: Printed) => page.reduce((n, l) => n + l.text.replace(/[^\p{L}]/gu, "").length, 0) >= 60;
 
 export type Proven = { kind?: boolean; testDate?: string; end?: string | null; result?: { words: string; means: CogginsResult } };
 
@@ -77,8 +83,9 @@ export type Proven = { kind?: boolean; testDate?: string; end?: string | null; r
 export function proves(seen: Seen, passes: Printed[], missing: Field[], blanks: number, noes: number): Proven {
   const out: Proven = {}, most = (yes: number, no: number) => yes > 0 && yes > no;
   if (missing.includes("kind") && seen.is_coggins !== undefined) {
-    const named = passes.some((p) => p.some((l) => NAMES_IT.test(l.text)));
-    if (seen.is_coggins ? named : !named || noes >= 2) out.kind = seen.is_coggins;
+    // A yes needs the test's name as the title, on no other kind of paper. A no is said twice, never against such a title, and never about a paper that couldn't be read.
+    const named = passes.some(titled), other = passes.some((p) => p.some((l) => OTHER_PAPER.test(flat(l.text))));
+    if (seen.is_coggins ? named && !other : !named && noes >= 2 && passes.some(readable)) out.kind = seen.is_coggins;
   }
   if (missing.includes("dates") && seen.dates) {
     const said = (k: DateKind) => [...new Set(seen.dates!.filter((d) => labelKind(d.label) === k).map((d) => dateOf(d.words)))];

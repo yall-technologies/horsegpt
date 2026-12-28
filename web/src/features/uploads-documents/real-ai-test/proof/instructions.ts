@@ -3,17 +3,20 @@ import { z } from "zod";
 // Test copy only, never merged. The new instructions: copy, prove, look again. Written before the new papers (14 and up) were made.
 // The examples use a made-up receipt-book date that is on none of the papers.
 
-const words = z.string().max(200).nullable().catch(null).transform((v) => (v ?? "").trim());
+// The reply is tidied before it is checked, never after: a transform can't be written into the form the AI is shown.
+const words = z.preprocess((v) => (typeof v === "string" || typeof v === "number" ? String(v).trim().slice(0, 200) : ""), z.string());
+/** A weak AI may write "true" or "yes" in quotes. Anything else counts as not answered, never as a no. */
+const yesNo = z.preprocess((v) => (typeof v === "boolean" ? v : /^(true|yes)$/i.test(String(v)) ? true : /^(false|no)$/i.test(String(v)) ? false : undefined), z.boolean().optional());
 export const DateSeen = z.object({
   label: words.describe("the words printed next to or above this date"),
   words: words.describe("the date, copied letter for letter"),
 });
 const parts = {
   title_words: words.describe("the biggest title on the paper, copied"),
-  is_coggins: z.boolean(),
-  dates: z.array(DateSeen).max(20),
+  is_coggins: yesNo,
+  dates: z.preprocess((v) => (Array.isArray(v) ? v.filter((d) => d && typeof d === "object").slice(0, 20) : []), z.array(DateSeen)),
   result_label: words.describe("the words printed next to the test result, for example the name of that box"),
-  result_words: words.describe("everything printed in the result box, copied; \"\" when the box is empty"),
+  result_words: z.preprocess((v) => (v === undefined ? undefined : typeof v === "string" ? v.trim().slice(0, 200) : ""), z.string().optional()).describe("everything printed in the result box, copied; \"\" when the box is empty"),
   horse_name: words, lab: words, lab_number: words, vet_name: words,
 };
 export const FullForm = z.object(parts);
