@@ -14,6 +14,7 @@ export async function SupportHome() {
     { href: "/help", icon: "help", title: "Help articles", body: "How invites, horses, uploads, plans and safety work." },
     { href: "/safety", icon: "shield", title: "Reports and blocks", body: openReports ? `${openReports} of your reports waiting for review.` : "See what happened to your reports, and who you blocked." },
     { href: "/support/data", icon: "lock", title: "Your data", body: "Download your data, fix something, or delete your account." },
+    { href: "/support/hidden", icon: "shield", title: "Hidden by staff", body: "See anything of yours that staff hid, and ask for a second look." },
   ];
   return (
     <>

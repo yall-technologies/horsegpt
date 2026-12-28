@@ -4,7 +4,7 @@ import { liveNumbers } from "@core/policy/live";
 import { getMe, supabaseServer, type Me } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
-// Admin: the signed-in admin check, overview counts, members, invites and the audit log.
+// Admin: the signed-in admin check, overview counts, members, and invites.
 // Every read returns { rows, state }: "missing" when the table or function isn't built yet (screens show
 // "not switched on yet"), "error" when it exists but failed. Counts are real counts or nothing: never made up.
 //
@@ -16,8 +16,7 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 //       invited_by, invited_by_name, invites_made, reports_against, total_count) (migration 20261216230000_horsegpt_screen_gaps.sql),
 //   admin_set_member_status(p_user, p_status 'active'|'frozen'|'banned', p_reason >= 5 chars) -> int (queued cancels;
 //       writes audit_log 'member.freeze' | 'member.unfreeze' | 'member.ban'),
-//   admin_audit_log(p_action prefix, p_actor, p_limit) -> (id, at, actor, actor_name, action, target_kind, target_id,
-//       before, after, reason). Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
+//   Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
 
 const BARE_7 = 7;
 const BARE_80 = 80;
@@ -186,22 +185,4 @@ export type InviteRow = {
 export async function listInvites(search: string) {
   const sb = await supabaseServer();
   return loadRows<InviteRow>(sb.rpc("invite_list", { p_search: search.trim().slice(0, BARE_80) || null }));
-}
-
-// ---------------------------------------------------------------- audit log
-export type AuditRow = { at: string; actor_name: string; action: string; target_kind: string | null; target_label: string | null; reason: string | null;
-  before: unknown; after: unknown };
-
-export async function auditLog(action: string | null): Promise<Loaded<AuditRow> & { partial: boolean }> {
-  const sb = await supabaseServer();
-  // p_action is a prefix: "report" matches report.hide and report.no_action, "member" matches member.freeze ...
-  const full = await loadRows<{ at: string; actor_name: string; action: string; target_kind: string | null; target_id: string | null;
-    reason: string | null; before: unknown; after: unknown }>(sb.rpc("admin_audit_log", { p_action: action, p_actor: null, p_limit: 300 }));
-  const names = await memberNames(full.rows.filter((r) => r.target_kind === "member").map((r) => r.target_id));
-  const rows: AuditRow[] = full.rows.map((r) => ({
-    at: r.at, actor_name: r.actor_name, action: r.action, target_kind: r.target_kind,
-    target_label: r.target_kind === "member" && r.target_id ? names.get(r.target_id)?.name ?? "Removed member" : r.target_id,
-    reason: r.reason, before: r.before, after: r.after,
-  }));
-  return { rows, state: full.state, partial: false };
 }

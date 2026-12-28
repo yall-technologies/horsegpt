@@ -16,6 +16,8 @@ export type ShellState = {
   // Opens the "Send feedback" sheet; null when this build has no feedback button.
   openFeedback: (() => void) | null;
   user: ShellUser | null;
+  // App switches that are off for this person (feature_flags keys such as app_news).
+  offApps: readonly string[];
 };
 
 export const ShellContext = createContext<ShellState>({
@@ -25,6 +27,7 @@ export const ShellContext = createContext<ShellState>({
   setSidebarCollapsed: () => {},
   openFeedback: null,
   user: null,
+  offApps: [],
 });
 
 export const useShell = () => useContext(ShellContext);

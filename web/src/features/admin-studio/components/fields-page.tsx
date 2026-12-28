@@ -60,7 +60,7 @@ export async function FieldsPage() {
     <>
       <PageHeader title="Dynamic fields" sub="Add a field to any kind of record without a code change. It shows on every matching page, and the record's owner fills it in." />
       <FieldForm />
-      {rows.rows.length === 0 ? <EmptyState icon="clock" title="No fields yet" body="Saved fields show on every matching page." />
+      {rows.rows.length === 0 ? <div className="mt-6"><EmptyState icon="clock" title="No fields yet" body="Saved fields show on every matching page." /></div>
         : (
           <ul className="mt-6 grid gap-2">
             {rows.rows.map((r) => (
@@ -79,7 +79,8 @@ export async function FieldsPage() {
       <StudioReasonForm action={saveFieldValueAction} hidden={{}} submit="Save value">
         <label className="grid gap-1">Record ID<input className="input min-h-12" name="entity" required /></label>
         <label className="grid gap-1">Field
-          <select className="input min-h-12" name="field" required>
+          <select className="input min-h-12" name="field" required defaultValue="">
+            <option value="" disabled>{rows.rows.some((r) => r.active) ? "Pick a field" : "Add a field first"}</option>
             {rows.rows.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{plainName(r.target_entity_type)} · {r.label}</option>)}
           </select>
         </label>

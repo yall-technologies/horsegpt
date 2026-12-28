@@ -56,6 +56,7 @@ const LOCAL_STUDIO = new Set([
   "starter", "roadmap", "asks", "proof", "builder", "registry", "switches", "rules", "rulebook",
   "locks", "pathways", "dlq", "fields", "specialists", "tools", "controls", "evening", "editor",
   "match", "moderation", "open-ag", "proactive", "slo", "view-as", "ai-chats",
+  "suggestions", "help", "staff", "legal", "second-looks", "words", "alerts", "sources", "support-sorting",
 ]);
 
 function adminSegment(path: string): string | null {
@@ -138,7 +139,7 @@ const ADMIN_HOST_OPEN = [
   /^\/api\/studio(\/|$)/,
   // The button on /admin/cash that undoes a sale. Its route checks for staff itself.
   /^\/wallet\/reverse$/,
-  new RegExp(`^/api/admin/${LIVE_NUMBERS}$`),
+  new RegExp(`^/api/admin/(${LIVE_NUMBERS}|history)$`),
 ];
 
 export function adminHostAllows(path: string): boolean {

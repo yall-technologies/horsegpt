@@ -113,4 +113,5 @@ export const SWITCHES = {
   directory_workbooks: { table: F, kind: B, owner: "directory-services", whenOff: "Clients and workbooks are hidden" },
   directory_deals: { table: F, kind: B, owner: "directory-services", whenOff: "Deals are hidden" },
   directory_sponsored: { table: F, kind: B, owner: "directory-services", whenOff: "No sponsored businesses show" },
+  word_list: { table: F, kind: B, owner: "admin-support", whenOff: "No post or comment is checked against the word list" },
 } as const satisfies Record<string, PolicySpec>;

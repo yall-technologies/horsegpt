@@ -17,3 +17,4 @@ export { revokeFeedAction } from "./actions/revoke-feed-action";
 export { checkFaceId } from "./components/face-id-browser";
 export { ProfileForm } from "./components/profile-form";
 export { manifest } from "./manifest";
+export { ROLE_INFO } from "./config/setup-choices";

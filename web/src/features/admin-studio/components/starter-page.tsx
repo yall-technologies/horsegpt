@@ -28,9 +28,9 @@ export async function StarterPage() {
         <Status label="Switches" value={labelFor(status.switches)} />
         <Status label="Rule modes" value={labelFor(status.rules)} />
       </section>
-      <ul className="grid gap-3">
+      <ul className="grid min-w-0 gap-3">
         {status.keys.map((row) => (
-          <li key={row.name} className="rounded-[12px] border border-line p-4">
+          <li key={row.name} className="long-text min-w-0 rounded-[12px] border border-line p-4">
             <p className="font-semibold">{row.name} · {stateWord(row.state)}</p>
             <p className="mt-1 text-[15px] text-muted">{row.group} · {row.why}</p>
           </li>

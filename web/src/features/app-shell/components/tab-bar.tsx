@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { isActive } from "../config/nav";
+import { pathIsOff } from "@core/switches/app-paths";
 import { useShell } from "@core/ui/shell-context";
 import { useLang, useT } from "@core/i18n/client";
 import { navLabel } from "@core/i18n/index";
@@ -42,7 +43,7 @@ export function TabBar({
   centerIcon = "sparkles",
 }: TabBarProps) {
   const path = usePathname();
-  const { openAppsDock } = useShell();
+  const { openAppsDock, offApps } = useShell();
   const t = useT();
   const lang = useLang();
 
@@ -74,7 +75,7 @@ export function TabBar({
       aria-label={t("shell.main")}
       className="flex shrink-0 items-end border-t border-line bg-card/95 px-1.5 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md md:hidden"
     >
-      {LEFT_SLOTS.map(renderSlot)}
+      {LEFT_SLOTS.filter((s) => !pathIsOff(s.href, offApps)).map(renderSlot)}
 
       <Link
         href={centerHref}
@@ -97,7 +98,7 @@ export function TabBar({
         </span>
       </Link>
 
-      {RIGHT_SLOTS.map(renderSlot)}
+      {RIGHT_SLOTS.filter((s) => !pathIsOff(s.href, offApps)).map(renderSlot)}
 
       <button
         type="button"

@@ -81,7 +81,7 @@ export async function rest(req, res, url, body) {
     const { rows, count } = await asCaller(caller, async (c) => {
       const count = countWanted ? Number((await c.query(`select count(*) as n from ${T} t ${whereAll}`, params)).rows[0].n) : null;
       if (req.method === "HEAD") return { rows: [], count };
-      const sql = `select coalesce(json_agg(x.j), '[]'::json) as v from (select json_build_object(${projection(m, schema, table, "t", items)}) as j from ${T} t ${whereAll} ${orderSql(q, "t")} ${page}) x`;
+      const sql = `select coalesce(json_agg(x.j), '[]'::json) as v from (select json_build_object(${projection(m, schema, table, "t", items, q)}) as j from ${T} t ${whereAll} ${orderSql(q, "t")} ${page}) x`;
       return { rows: (await c.query(sql, params)).rows[0].v, count };
     }, { readOnly: true });
     const from = Number(offset ?? 0);

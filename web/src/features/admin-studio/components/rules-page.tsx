@@ -14,7 +14,7 @@ export async function RulesPage({ searchParams }: { searchParams?: Promise<{ q?:
   const rules = await listRules();
   return (
     <>
-      <PageHeader title="Rules" sub="Guard modes and Day-1 controls live as database rows. Search, edit, and undo from here." />
+      <PageHeader title="Rules" sub="What the build checks do, and the list of settings. Change a setting on Rules and settings." />
       {rules.state === "error" ? <ErrorState title="Rules didn't load" body="Reload the page to try again." />
         : rules.state === "missing" || rules.rows.length === 0
           ? <EmptyState icon="clock" title="Rules aren't switched on yet" body="The held change file adds the rule mode rows." />

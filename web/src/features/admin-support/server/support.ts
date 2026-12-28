@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows } from "@core/data/safe";
-import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "../domain/feedback-core";
+import { feedbackBody, feedbackSubject } from "../domain/feedback-core";
 
 // Support and safety for members (and the admin side of tickets and data requests).
 //
@@ -15,8 +15,6 @@ import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "../domain/feedba
 //   support_ticket_create(p_topic, p_subject, p_body, p_error_id, p_page_url, p_screenshot_path, p_conversation, p_about_child)
 //       -> (id, ticket_no, due_at); 10 a day.
 //   support_ticket_reply(p_ticket, p_body) -> uuid (member, reopens); support_ticket_close(p_ticket) (member or admin)
-//   admin_support_tickets(p_status) -> (id, ticket_no, topic, subject, status, via, member_name, member_email, error_id, page_url,
-//       about_child, due_at, overdue, emailed_at, created_at, updated_at, message_count)
 //   admin_support_reply(p_ticket, p_body, p_internal, p_status 'open'|'waiting'|'closed', p_ai_drafted) -> uuid
 //   data_requests (id, user_id, kind see|correct|hide_name|export|delete, details, hide_name_on_results,
 //       status open|in_progress|done|refused, due_at, created_at, done_at, admin_note)
@@ -50,7 +48,7 @@ const TOPIC_CODE: Record<string, string> = { plans: "plan" };
 const topicCode = (t: string) => TOPIC_CODE[t] ?? t;
 
 export type Ticket = { id: string; topic: string; subject: string | null; page: string | null; status: "open" | "waiting" | "closed"; created_at: string; updated_at: string | null };
-export type TicketMessage = { id: string; ticket_id: string; author: "member" | "support"; body: string; created_at: string };
+export type TicketMessage = { id: string; ticket_id: string; author: "member" | "support"; body: string; created_at: string; internal: boolean };
 type TicketRow = Omit<Ticket, "page"> & { page_url: string | null };
 const TICKET_COLS = "id,topic,subject,page_url,status,created_at,updated_at";
 const toTicket = ({ page_url, ...t }: TicketRow): Ticket => ({ ...t, page: page_url });
@@ -76,7 +74,7 @@ export async function getTicket(id: string) {
       sb.from("support_messages").select("id,ticket_id,from_support,internal,body,created_at").eq("ticket_id", id).order("created_at").limit(500)),
   ]);
   const messages: TicketMessage[] = m.rows.map((x) => ({ id: x.id, ticket_id: x.ticket_id, author: x.from_support ? "support" : "member",
-    body: x.internal ? `(Internal note) ${x.body}` : x.body, created_at: x.created_at }));
+    body: x.body, created_at: x.created_at, internal: x.internal }));
   return { ticket: t.rows[0] ? toTicket(t.rows[0]) : null, messages, state: t.state === "ok" ? m.state : t.state };
 }
 
@@ -129,21 +127,10 @@ export async function replyTicket(id: string, body: string): Promise<Saved> {
 }
 
 // ----- admin side of tickets
-export type AdminTicket = Ticket & { member_no: number | null; display_name: string | null; messages: number | null };
-type AdminTicketRow = { id: string; ticket_no: number; topic: string; subject: string; status: Ticket["status"]; member_name: string | null;
-  page_url: string | null; created_at: string; updated_at: string | null; message_count: number | null };
-// status "feedback" = every ticket from the tester "Send feedback" sheet, any status.
-export async function adminTickets(status: string) {
+// Support's reply: the member sees it and the ticket waits on them. An internal note stays with staff and changes no status.
+export async function adminReplyTicket(id: string, body: string, internal = false): Promise<Saved> {
   const sb = await supabaseServer();
-  const r = await loadRows<AdminTicketRow>(sb.rpc("admin_support_tickets", { p_status: status === "all" || status === "feedback" ? null : status }));
-  const rows = status === "feedback" ? r.rows.filter((t) => (t.subject ?? "").startsWith(FEEDBACK_PREFIX)) : r.rows;
-  return { ...r, rows: rows.map((t): AdminTicket => ({ id: t.id, topic: t.topic, subject: t.subject, page: t.page_url, status: t.status,
-    created_at: t.created_at, updated_at: t.updated_at, member_no: null, display_name: t.member_name, messages: t.message_count })) };
-}
-// Support's reply: the member sees it and the ticket waits on them.
-export async function adminReplyTicket(id: string, body: string): Promise<Saved> {
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("admin_support_reply", { p_ticket: id, p_body: body, p_internal: false, p_status: "waiting", p_ai_drafted: false });
+  const { error } = await sb.rpc("admin_support_reply", { p_ticket: id, p_body: body, p_internal: internal, p_status: "waiting", p_ai_drafted: false });
   return error ? saveFailed(error, "Replying") : { ok: true, id };
 }
 // An admin sets Open, Waiting or Closed without replying (admin_set_ticket_status).
