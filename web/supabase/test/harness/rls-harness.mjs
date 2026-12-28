@@ -42,8 +42,10 @@ export async function mustFail(sql, params, pattern) {
   }
   throw new Error(`expected failure but it worked: ${sql}`);
 }
-export async function finish() {
+/** `after` runs once the connection is closed: a test on its own copy of the database takes the copy away there. */
+export async function finish(after) {
   await db.end();
+  await after?.();
   console.log(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length) process.exit(1);
 }
