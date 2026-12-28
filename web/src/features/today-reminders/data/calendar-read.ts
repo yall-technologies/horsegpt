@@ -5,11 +5,11 @@ import { getTz } from "@core/config/tz";
 import { db, type Loaded } from "@core/data/db";
 import { eventDetails, horsesOf, range } from "./calendar-range";
 import {
-  EVENT_COLS, HI_PAD_DAYS, LOOKAHEAD_DAYS, LOOKBACK_DAYS, TIME_SLICE, UUID_RX, areaOf, matchesFilter, planOf, sourceKind, statusOf, toRule,
+  EVENT_COLS, HI_PAD_DAYS, LOOKAHEAD_DAYS, LOOKBACK_DAYS, UUID_RX, areaOf, matchesFilter, planOf, sourceKind, statusOf, toRule,
   type CalendarFilter, type CalendarItem, type EventRow, type Occurrence,
 } from "./calendar-types";
 import { planWords } from "../domain/repeat-plan";
-import { lastDay } from "../domain/when";
+import { byDayThenTime, lastDay } from "../domain/when";
 
 export async function listCalendar(from: string, to: string, tz: string, f: CalendarFilter = {}, opts: { includeOverdue?: boolean; limit?: number } = {}): Promise<Loaded<Occurrence>> {
   const { userId } = await db();
@@ -38,7 +38,7 @@ export async function listCalendar(from: string, to: string, tz: string, f: Cale
       on, next: first, endsOn: lastDay(r.occurs_at, r.ends_at ?? null, tz), planWords: e ? planWords(planOf(e), today) : null, mine: (r.assignees ?? []).includes(userId),
     });
   }
-  out.sort((x, y) => x.on.localeCompare(y.on) || (x.allDay === y.allDay ? x.startsAt.slice(TIME_SLICE).localeCompare(y.startsAt.slice(TIME_SLICE)) : x.allDay ? -1 : 1));
+  out.sort(byDayThenTime);
   return { rows: opts.limit ? out.slice(0, opts.limit) : out, failed: res.failed };
 }
 

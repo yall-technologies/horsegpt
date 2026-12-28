@@ -21,6 +21,13 @@ export function firstOn(ymd: string, days: number[]): string {
   return ymd;
 }
 
+/** Order for a list of days: the member's day first, then all-day items, then the real moment. UTC clock times would put 11 PM above 7 AM. */
+export function byDayThenTime(x: { on: string; allDay: boolean; startsAt: string }, y: { on: string; allDay: boolean; startsAt: string }): number {
+  if (x.on !== y.on) return x.on < y.on ? -1 : 1;
+  if (x.allDay !== y.allDay) return x.allDay ? -1 : 1;
+  return Date.parse(x.startsAt) - Date.parse(y.startsAt);
+}
+
 /** The last calendar day an item touches: its start day when it has no end, or ends at midnight the next day. */
 export function lastDay(startsAt: string, endsAt: string | null, tz: string): string {
   const start = ymdIn(startsAt, tz);

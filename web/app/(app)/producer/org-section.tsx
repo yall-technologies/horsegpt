@@ -32,7 +32,7 @@ export function OrgSection({ app, org, season, year }: { app: { app: ProducerApp
                       <span className="block font-semibold text-ink long-text underline">{e.name}</span>
                       <span className="block text-[15px] text-muted">{[eventDates(e.starts_on, e.ends_on), [e.city, e.state].filter(Boolean).join(", "), e.role === "owner" ? null : `You're ${e.role.replace("_", " ")}`].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <Badge tone={e.status === "draft" ? "neutral" : e.status === "cancelled" ? "danger" : "ok"}>{STATUS_WORDS[e.status] ?? e.status}</Badge>
+                    <Badge tone={e.status === "draft" ? "neutral" : e.status === "cancelled" ? "danger" : "ok"} className="justify-self-start">{STATUS_WORDS[e.status] ?? e.status}</Badge>
                   </Link>
                   <CopyEventRow e={e} />
                 </li>

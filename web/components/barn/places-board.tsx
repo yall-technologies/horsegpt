@@ -72,7 +72,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, elsewhere = 
                   {(() => { const r = rest(p); if (!r) return null; return (
                     <p className="text-[15px]" data-testid="rest">{r.state === "in_use" ? "In use now." : r.state === "never" ? "Not used yet." : `Resting ${r.restDays} ${r.restDays === 1 ? "day" : "days"}.`}{r.target ? ` Your rest target is ${r.target} days.` : ""}{r.ready && <Badge tone="ok" className="ml-2">Rested</Badge>}</p>
                   ); })()}
-                  {here.length === 0 ? <p className="text-[15px] text-muted">Empty</p> : (
+                  {here.length === 0 ? <p className="text-[15px] text-muted">{rest(p)?.state === "in_use" ? "No horse is kept here" : "Empty"}</p> : (
                     <ul className="flex flex-wrap gap-2">{here.map((h) => <li key={h.id}><Badge tone="teal">{h.name}</Badge></li>)}</ul>
                   )}
                   {slots[p.id]}

@@ -45,7 +45,6 @@ export const LOOKBACK_DAYS = 365;
 export const LOOKAHEAD_DAYS = 730;
 export const TITLE_MAX = 200;
 export const REMINDER_MINUTES_MAX = 525_600;
-export const TIME_SLICE = 11;
 export const KIND_RX = /^[a-z_]{2,30}$/;
 export const UUID_RX = /^[0-9a-f-]{36}$/i;
 export const HI_PAD_DAYS = 2;
