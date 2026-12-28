@@ -3335,6 +3335,18 @@
    "permission",
    "status"
   ],
+  "horse_papers": [
+   "id",
+   "animal_id",
+   "code",
+   "facts",
+   "dna_checked",
+   "breed_papers",
+   "for_owner",
+   "created_by",
+   "created_at",
+   "stopped_at"
+  ],
   "horse_quiet_events": [
    "id",
    "animal_id",
@@ -6650,7 +6662,16 @@
    "price_cents",
    "papers_pdf_path",
    "status",
-   "created_at"
+   "created_at",
+   "sire",
+   "dam",
+   "lab_number",
+   "note",
+   "sent_on",
+   "result",
+   "result_on",
+   "stopped_at",
+   "for_owner"
   ],
   "stablebook_dna_prices": [
    "id",
@@ -8409,6 +8430,14 @@
     "type": "trigger"
    }
   ],
+  "acting_user": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "ad_photo_check_on": [
    {
     "args": [],
@@ -8952,6 +8981,48 @@
     "required": [
      "p_dispute",
      "p_how"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_dna_order": [
+   {
+    "args": [
+     "p_order",
+     "p_step",
+     "p_lab_number",
+     "p_note",
+     "p_result",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_step",
+     "p_lab_number",
+     "p_note",
+     "p_result",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_dna_price": [
+   {
+    "args": [
+     "p_lab",
+     "p_label",
+     "p_cents",
+     "p_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_lab",
+     "p_label",
+     "p_cents",
+     "p_on",
+     "p_reason"
     ],
     "returns": "void",
     "type": "void"
@@ -10776,6 +10847,14 @@
    }
   ],
   "animals_add_owner_tie": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "animals_hand_overs_go": [
    {
     "args": [],
     "required": [],
@@ -16336,6 +16415,14 @@
     ]
    }
   ],
+  "dna_orders_over": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "doc_delete": [
    {
     "args": [
@@ -19456,6 +19543,18 @@
     "type": "jsonb"
    }
   ],
+  "horse_card_pedigree": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "horse_card_stands": [
    {
     "args": [
@@ -19488,12 +19587,53 @@
     "type": "trigger"
    }
   ],
+  "horse_dna_ask": [
+   {
+    "args": [
+     "p_animal",
+     "p_lab"
+    ],
+    "required": [
+     "p_animal",
+     "p_lab"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "horse_dna_guard": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_dna_matched": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "horse_dna_step": [
+   {
+    "args": [
+     "p_order",
+     "p_step",
+     "p_day"
+    ],
+    "required": [
+     "p_order",
+     "p_step"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_field_allowed": [
@@ -19722,6 +19862,56 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "horse_papers_facts": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "horse_papers_make": [
+   {
+    "args": [
+     "p_animal",
+     "p_breed_papers"
+    ],
+    "required": [
+     "p_animal",
+     "p_breed_papers"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "horse_papers_open": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "horse_papers_stop": [
+   {
+    "args": [
+     "p_paper"
+    ],
+    "required": [
+     "p_paper"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_person_contact_save": [
@@ -24997,6 +25187,14 @@
     ]
    }
   ],
+  "my_horses_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "my_invite_counts": [
    {
     "args": [],
@@ -29740,6 +29938,62 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "sale_horses_asked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name"
+    ]
+   }
+  ],
+  "sale_parent_said": [
+   {
+    "args": [
+     "p_transfer",
+     "p_yes"
+    ],
+    "required": [
+     "p_transfer",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sale_parent_yes": [
+   {
+    "args": [
+     "p_transfer",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_transfer",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "sale_parents": [
+   {
+    "args": [
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "rows",
+    "type": "uuid"
    }
   ],
   "sale_rules": [

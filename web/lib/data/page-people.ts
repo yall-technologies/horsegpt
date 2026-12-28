@@ -220,6 +220,8 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   ]);
   const horse = (id: string) => animals.rows.find((x) => x.id === id);
   const nm = (id: string | null) => (id ? people.get(id)?.name ?? "A member" : null);
+  const unseen = transfers.rows.some((t) => !horse(t.animal_id));
+  const askedNames = unseen ? await loadRows<{ animal_id: string; name: string }>(sb.rpc("sale_horses_asked")) : { rows: [] };
   const base = { share_pct: null, answer_by: null, for_name: null, subject_name: null, message: null } as const;
   const out: NeedsItem[] = [];
   for (const t of ties.rows) {
@@ -240,7 +242,8 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   const waits = (x: { id: string; buyer_yes_at: string | null }) => x.buyer_yes_at != null && asked.some((s) => s.sale === x.id && !s.said_yes);
   for (const x of transfers.rows) {
     const h = horse(x.animal_id);
-    const page = { page_kind: "animal" as const, page_ref: `a-${x.animal_id}`, page_name: h?.name ?? "A horse" };
+    const nameOnly = h ? undefined : askedNames.rows.find((n) => n.animal_id === x.animal_id)?.name;
+    const page = { page_kind: "animal" as const, page_ref: `a-${x.animal_id}`, page_name: h?.name ?? nameOnly ?? "A horse", name_only: !h };
     if (asked.some((s) => s.sale === x.id && s.signer === uid && !s.said_yes)) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "sale", ...page, from_name: nm(x.from_user), subject_name: nm(x.to_user), role: "owner", access: "Full owner" });
     } else if (x.kind === "offer" && x.to_user === uid && !waits(x)) {

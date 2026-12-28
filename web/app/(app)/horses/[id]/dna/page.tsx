@@ -33,6 +33,7 @@ export default async function DnaPage({ params }: { params: Promise<{ id: string
         {(!record.problem || record.hits.length > 0) && <RecordHint animalId={id} name={horse.name} tied={record.tied} hits={record.hits} />}</section>}
       <section aria-labelledby="dna" className="grid gap-3"><h2 id="dna">DNA tests</h2>
         {access.canEdit && <p>Order the test from the lab itself, then keep track of it here. Put the lab&rsquo;s report under <Link href={`${page}?tab=files`}>Files</Link>.</p>}
+        {canManage && <p><Link href={`${page}/papers`} className="inline-flex min-h-12 items-center underline">Make HorseGPT papers for this horse</Link></p>}
         {tests.state === "error" ? <p role="alert" className="error-box">DNA tests didn&rsquo;t load. Reload the page to try again.</p>
           : <DnaTests animalId={id} tests={tests.rows} canEdit={access.canEdit} lists={rules} today={today} shownFirst={rules.shownFirst} />}</section>
       {access.canEdit && (

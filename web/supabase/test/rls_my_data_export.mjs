@@ -11,16 +11,16 @@ const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "heal
 const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
 // Not in the directory's own list yet: page views, paid sponsors, reports on a review, and which businesses a quote request went to.
 const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261227010000", "20261227019999"], ["20261227060000", "20261227069999"]];
+const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261227000000", "20261227009999"], ["20261227010000", "20261227019999"], ["20261227060000", "20261227069999"], ["20261227090000", "20261227099999"]];
 
-await check("every table the four apps, Horse Health, Messages, Directory, Social and the business apps added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages, Directory, the second half of My Horses, Social and the business apps added is in the download", async () => {
   await asOwner();
   // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.social_my_data()'::regprocedure, 'horsegpt.business_my_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.my_horses_my_data()'::regprocedure, 'horsegpt.social_my_data()'::regprocedure, 'horsegpt.business_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
-  assert(tables.length > 80, `only ${tables.length} tables looked at`);
+  assert(tables.length > 82, `only ${tables.length} tables looked at`);
   const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });

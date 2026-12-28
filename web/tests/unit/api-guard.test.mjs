@@ -35,6 +35,7 @@ const PUBLIC = new Set([
   "app/(app)/id/[uuid]/route.ts",
   "app/q/[code]/route.ts", // a printed code opens a public website or the member page, and names nobody
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
+  "app/card/[token]/pedigree/route.ts", // the same link; only an open card with sire and dam ticked answers
 ]);
 
 const HARDENED = [

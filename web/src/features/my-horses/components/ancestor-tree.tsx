@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { normName } from "@/lib/breeding/inbreeding";
 import { pathLabel, type Ancestor } from "@/lib/registry";
-import { generation } from "../domain/pedigree";
+import { generation, namedPage } from "../domain/pedigree";
 
-type Props = { byPath: Map<string, Ancestor>; links: Map<string, string>; shared: Set<string>; depth: number };
+type Props = { byPath: Map<string, Ancestor>; links: Map<string, string>; shared: Set<string>; depth: number; named: boolean };
 const OPEN_FIRST = 2;
 
-function Name({ path, byPath, links, shared }: Omit<Props, "depth"> & { path: string }) {
+function Name({ path, byPath, links, shared, named }: Omit<Props, "depth"> & { path: string }) {
   const a = byPath.get(path);
   if (!a?.ancestor_name) return <span className="text-muted">Not on file</span>;
   return (
     <>
-      <Link href={links.get(path) ?? `/horses?q=${encodeURIComponent(a.ancestor_name)}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline-offset-2 long-text">{a.ancestor_name}</Link>
+      <Link href={links.get(path) ?? namedPage(a.ancestor_name, named)} className="inline-flex min-h-11 items-center font-semibold text-ink underline-offset-2 long-text">{a.ancestor_name}</Link>
       {a.ancestor_foaled && <span className="text-[14px] text-muted tabular-nums"> {a.ancestor_foaled}</span>}
       {shared.has(normName(a.ancestor_name)) && <span className="ml-1 rounded-[6px] bg-gold-soft px-1.5 text-[14px] font-semibold">both sides</span>}
     </>
