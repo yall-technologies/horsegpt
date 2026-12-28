@@ -4,6 +4,7 @@
 -- 2) "Download my data" holds what the video app keeps about a member (video_my_data).
 -- 3) A filmed run is also a line in the training log, so Riding's shared-ride card, list and boards follow who may open the run.
 -- 4) Only the rider moves the log of a filmed run to another horse. Putting two copies of a horse together still moves it.
+-- 5) A plain ride takes a video from the horse's care files again; a filmed run takes only its rider's own. Video's file addresses follow the plain address rule.
 -- The rest of each function is unchanged. Changes no saved row. Undo: web/supabase/undo/UNDO_20261226235900_horsegpt_video_joined.sql
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
 returns table (place int, home text, line uuid) language sql stable security definer set search_path = '' as $$
@@ -328,3 +329,19 @@ end $$;
 revoke all on function horsegpt.guard_run_horse() from public, anon, authenticated;
 create trigger training_logs_run_horse before update of animal_id on horsegpt.training_logs for each row
   when (new.animal_id is distinct from old.animal_id) execute function horsegpt.guard_run_horse();
+
+-- The ride log's own rule (training_logs_video_attach) already refuses another member's file on any ride, and lets a horse's care files in.
+-- So Video's stricter rule, only the rider's own file, is kept for filmed runs alone.
+create or replace function horsegpt.guard_training_video()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.video_path is not null and new.video_path is distinct from old.video_path and horsegpt.video_log_is_run(old.id)
+     and new.video_path not like new.rider_id::text || '/%' and new.video_path not like 'user/' || new.rider_id::text || '/%' then
+    raise exception 'HG_NOT_YOUR_VIDEO: add a video you sent yourself' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+-- The same plain address rule every other saved file has: no step up a folder.
+alter table horsegpt.video_runs add constraint video_runs_plain_path check (horsegpt.plain_path(poster_path));
+alter table horsegpt.video_comments add constraint video_comments_plain_path check (horsegpt.plain_path(voice_path));

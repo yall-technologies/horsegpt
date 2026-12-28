@@ -2,9 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { SEC_PER_HOUR } from "../domain/measures";
-import { BYTES_PER_MIB } from "@core/config/units";
 
-const VIDEO_MAX_MIB = 500;
 const LINK_SECONDS = SEC_PER_HOUR;
 
 // Remote coaching on ride videos (migration 20261217040000; tables training_logs + video_comments from 20261216130000).
@@ -16,9 +14,8 @@ const LINK_SECONDS = SEC_PER_HOUR;
 // storage rule; the page gets a short-lived signed link.
 
 export const VIDEO_BUCKET = "care-files";
-export const VIDEO_MAX_BYTES = VIDEO_MAX_MIB * BYTES_PER_MIB;
-/** A run saved in the video app keeps its video with the member's own records; a ride shared here is in care-files. */
-const bucketOf = (path: string) => (path.startsWith("user/") ? VIDEO_BUCKET : "records");
+/** A run saved in the video app keeps its video with the member's own records; a ride's video is in care-files, under the member, a horse or a barn. */
+const bucketOf = (path: string) => (/^(user|horse|barn)\//.test(path) ? VIDEO_BUCKET : "records");
 
 export type CoachingRow = {
   log_id: string; role: "rider" | "coach"; on_date: string; what: string | null; horse_name: string | null; other_names: string | null;

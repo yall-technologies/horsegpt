@@ -35046,6 +35046,18 @@
     "type": "boolean"
    }
   ],
+  "video_logs_filmed": [
+   {
+    "args": [
+     "p_logs"
+    ],
+    "required": [
+     "p_logs"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "video_mark_set": [
    {
     "args": [

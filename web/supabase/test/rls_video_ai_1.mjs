@@ -85,7 +85,7 @@ await check("nobody opens another member's video by writing its address on their
   const [rider, thief] = [await grown(), await grown()];
   const row = await saveRow(rider, { audience: "only_me" });
   await as("authenticated", thief);
-  await mustFail(`insert into horsegpt.training_logs (kind, video_path, source) values ('ride', $1, 'manual')`, [row.path], /HG_NOT_YOUR_VIDEO/);
+  await mustFail(`insert into horsegpt.training_logs (kind, video_path, source) values ('ride', $1, 'manual')`, [row.path], /HG_NOT_YOURS/);
   await mustFail(`select horsegpt.video_run_save(jsonb_build_object('video_path', $1::text))`, [row.path], /HG_NO_VIDEO/);
   await mustFail(`select horsegpt.video_run_save(jsonb_build_object('video_path', $1::text, 'poster_path', $2::text, 'video_ms', 1000, 'start_ms', 0, 'finish_ms', 1000))`,
     [`${thief}/video/${randomUUID()}.mp4`, row.path], /HG_NOT_YOUR_VIDEO|check constraint/);

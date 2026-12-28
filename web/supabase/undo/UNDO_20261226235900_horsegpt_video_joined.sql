@@ -1,4 +1,15 @@
 -- Undo of 20261226235900: the shared functions go back to how the files before it left them. No saved row changes.
+alter table horsegpt.video_comments drop constraint video_comments_plain_path;
+alter table horsegpt.video_runs drop constraint video_runs_plain_path;
+create or replace function horsegpt.guard_training_video()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.video_path is not null and (tg_op = 'INSERT' or new.video_path is distinct from old.video_path)
+     and new.video_path not like new.rider_id::text || '/%' and new.video_path not like 'user/' || new.rider_id::text || '/%' then
+    raise exception 'HG_NOT_YOUR_VIDEO: add a video you sent yourself' using errcode = '42501';
+  end if;
+  return new;
+end $$;
 drop trigger if exists training_logs_run_horse on horsegpt.training_logs;
 drop function if exists horsegpt.guard_run_horse();
 create or replace function horsegpt.ride_open(p_log uuid)

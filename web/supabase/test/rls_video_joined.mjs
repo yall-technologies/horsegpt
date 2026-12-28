@@ -1,5 +1,6 @@
 // Where the video app meets the ride log, horse merges and a member's download (migration 20261226235900).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_video_joined.mjs
+import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
 import { admin, assert, linkParent, one, count } from "./harness/profiles_social-helpers.mjs";
@@ -40,20 +41,39 @@ await check("a filmed run's ride line can't be moved to another horse by somebod
   assert((await db.query(move, [log, mine])).rowCount === 1, "the rider can't move their own run");
 });
 
+await check("a filmed run keeps its rider's own video, a plain ride also takes one from the horse's care files, and no address steps up a folder", async () => {
+  const { owner, rider, stranger, animal } = await barn();
+  const log = await save(rider, { animal, audience: "team" });
+  const film = `update horsegpt.training_logs set video_path = $2 where id = $1`;
+  await me(owner);
+  await mustFail(film, [log, `${owner}/video/${randomUUID()}.mp4`], /HG_NOT_YOUR_VIDEO/);
+  await me(rider);
+  assert((await db.query(film, [log, `${rider}/video/${randomUUID()}.mp4`])).rowCount === 1, "the rider can't put in their own video");
+  await mustFail(film, [log, `horse/${animal}/training/${randomUUID()}.mp4`], /HG_NOT_YOUR_VIDEO/);
+  await me(owner);
+  const ride = await plain(owner, animal);
+  assert((await db.query(film, [ride, `horse/${animal}/training/${randomUUID()}.mp4`])).rowCount === 1, "a plain ride doesn't take the horse's own video");
+  await mustFail(film, [ride, `${stranger}/video/${randomUUID()}.mp4`], /HG_NOT_YOURS/);
+  await asOwner();
+  await mustFail(`update horsegpt.video_runs set poster_path = $2 where log_id = $1`, [log, `${rider}/../${stranger}/a.jpg`], /video_runs_plain_path/);
+});
+
 await check("putting two copies of a horse together takes another rider's filmed run and a clip along, and taking it apart puts them back", async () => {
   await asOwner();
   const [owner, rider] = [await grown(), await grown()];
   const [kept, copy] = [await horse(owner), await horse(owner)];
-  for (const a of [kept, copy]) await shareHorse(owner, a, rider);
+  await shareHorse(owner, copy, rider);
   const log = await save(rider, { animal: copy, audience: "team" });
+  // A copy that is still shared can't be put together, so its owner ends the share first. The rider's run stays on it.
   await asOwner();
+  await db.query(`delete from horsegpt.horse_shares where animal_id = $1`, [copy]);
   await db.query(`insert into horsegpt.video_event_sources (event_name, stream_url) values ('Sample Show', 'https://example.test/s')`);
   await db.query(`insert into horsegpt.video_clips (source_id, draw_no, start_s, end_s, claimed_by, claim_state, animal_id, claimed_at)
                   select id, 1, 1, 9, $1, 'claimed', $2, now() from horsegpt.video_event_sources where event_name = 'Sample Show'`, [owner, copy]);
-  const at = async (a) => { await asOwner(); return Promise.all([
-    count(`select count(*) n from horsegpt.training_logs where id = $1 and animal_id = $2`, [log, a]),
-    count(`select count(*) n from horsegpt.video_runs where log_id = $1 and animal_id = $2`, [log, a]),
-    count(`select count(*) n from horsegpt.video_clips where animal_id = $1`, [a])]).then((n) => n.join()); };
+  const at = async (a) => { await asOwner(); return [
+    await count(`select count(*) n from horsegpt.training_logs where id = $1 and animal_id = $2`, [log, a]),
+    await count(`select count(*) n from horsegpt.video_runs where log_id = $1 and animal_id = $2`, [log, a]),
+    await count(`select count(*) n from horsegpt.video_clips where animal_id = $1`, [a])].join(); };
   assert((await at(copy)) === "1,1,1", "they start on the copy");
   await me(owner);
   const { r } = await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy]);
@@ -68,7 +88,7 @@ await check("the ride card, the list of shared rides and the route board follow 
   const log = await save(rider, { animal, audience: "everyone" });
   await shareLine(rider, log);
   await asOwner();
-  const route = (await one(`insert into horsegpt.ride_routes (user_id, name, line, distance_m, visibility) values ($1, 'Sample loop', '{"type":"LineString","coordinates":[[-100,40,0],[-100.01,40,1]]}', 5000, 'members') returning id`, [rider])).id;
+  const route = (await one(`insert into horsegpt.ride_routes (user_id, name, line, distance_m, start_lat, start_lng, visibility) values ($1, 'Sample loop', '{"type":"LineString","coordinates":[[-100,40,0],[-100.01,40,1]]}', 5000, 40, -100, 'members') returning id`, [rider])).id;
   await db.query(`update horsegpt.training_logs set route_id = $2 where id = $1`, [log, route]);
   const onBoard = async (who) => { await me(who); return (await list(`select 1 from horsegpt.ride_route_board($1)`, [route])).length === 1; };
   const seen = async (who) => [await openCard(who, log), await inFeed(who, log), await onBoard(who)].map(Number).join("");
