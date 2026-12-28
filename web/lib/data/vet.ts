@@ -17,14 +17,14 @@ import { loadRows, type Loaded } from "@core/data/safe";
 
 export type Patient = { animalId: string; name: string; ownerId: string; role: string; canEdit: boolean; canSeeHealth: boolean; linked: boolean };
 
-type ShareRow = { animal_id: string; role: string; can_edit: boolean; can_see_health: boolean; expires_at: string | null };
+type ShareRow = { animal_id: string; role: string; can_edit: boolean; can_see_health: boolean; health_until: string | null; expires_at: string | null };
 type CareHorse = { animal_id: string; name: string; barn_name: string | null; owner_id: string; is_mine: boolean; access: string };
 
 /** Horses shared with me by their owners, with what I may do on each. `linked` = the owner also listed me under "my pros" for it. */
 export async function listPatients(): Promise<Loaded<Patient>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
-  const shares = await loadRows<ShareRow>(sb.from("horse_shares").select("animal_id,role,can_edit,can_see_health,expires_at").eq("user_id", userId).is("revoked_at", null).limit(500));
+  const shares = await loadRows<ShareRow>(sb.from("horse_shares").select("animal_id,role,can_edit,can_see_health,health_until,expires_at").eq("user_id", userId).is("revoked_at", null).limit(500));
   if (shares.state !== "ok") return { rows: [], state: shares.state };
   const live = shares.rows.filter((s) => !s.expires_at || new Date(s.expires_at) > new Date());
   if (!live.length) return { rows: [], state: "ok" };
@@ -39,7 +39,7 @@ export async function listPatients(): Promise<Loaded<Patient>> {
   }
   const rows = live.flatMap((s) => {
     const h = by.get(s.animal_id);
-    return h ? [{ animalId: s.animal_id, name: h.barn_name?.trim() || h.name, ownerId: h.owner_id, role: s.role, canEdit: s.can_edit, canSeeHealth: s.can_see_health, linked: linked.has(s.animal_id) }] : [];
+    return h ? [{ animalId: s.animal_id, name: h.barn_name?.trim() || h.name, ownerId: h.owner_id, role: s.role, canEdit: s.can_edit, canSeeHealth: s.can_see_health && !(s.health_until && new Date(s.health_until) <= new Date()), linked: linked.has(s.animal_id) }] : [];
   }).sort((a, b) => a.name.localeCompare(b.name));
   return { rows, state: "ok" };
 }

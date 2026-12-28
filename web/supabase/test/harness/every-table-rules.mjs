@@ -15,7 +15,7 @@ export const MEMBERS_READ = [
   // Public horse, show and money records, with their sources.
   "ancestor_stubs", "data_sources", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
   "known_fact_sources", "known_facts", "lane2_money_once", "lane2_run_dedupe", "lane2_unclaimed_producers",
-  "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
+  "health_lists", "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "follows",
@@ -30,6 +30,7 @@ export const OPENED_BY = {
   ai_presets: { enabled: [true] },
   animals: { visibility: ["members"] },
   auctions: { status: ["live", "closed"] },
+  biz_terms: { state: ["live"] },
   booking_offers: { active: [true] },
   events: { status: ["published", "live", "results_in", "final", "cancelled"] },
   facts: { visibility: ["members"] },
@@ -55,7 +56,6 @@ export const OPENED_BY = {
   unclaimed_events: { status: ["unclaimed", "claimed"] },
   uploads: { visibility: ["members"] },
   waiver_forms: { active: [true] },
-  yallsify_sites: { published: [true] },
 };
 
 /** Readable with no sign-in. */

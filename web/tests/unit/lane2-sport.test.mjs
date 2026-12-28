@@ -4,7 +4,7 @@ import { formatRun, splitDelta } from "../../src/features/runclock/domain/practi
 import { weekMinutes } from "../../src/features/ridelog/domain/drill-log.ts";
 import { assertNoBetting, scorePick } from "../../src/features/posttime/domain/fan-picks.ts";
 import { trailMilesTenths } from "../../src/features/rideout/domain/trail-gps.ts";
-import { clientsForRole, unclaimedCount } from "../../src/features/prodesk/domain/client-desk.ts";
+import { movedIds } from "../../src/features/prodesk/domain/stops.ts";
 import { readFileSync } from "node:fs";
 
 test("RunClock formats a practice run and split", () => {
@@ -26,13 +26,8 @@ test("RideOut GPS track returns a mile estimate", () => {
   assert.equal(tenths > 0, true);
 });
 
-test("ProDesk counts unclaimed clients by role", () => {
-  const rows = [
-    { clientUuid: "a", roleKind: "farrier", claimed: false },
-    { clientUuid: "b", roleKind: "vet", claimed: true },
-  ];
-  assert.equal(clientsForRole(rows, "farrier").length, 1);
-  assert.equal(unclaimedCount(rows), 1);
+test("ProDesk moves a stop one place in the day", () => {
+  assert.deepEqual(movedIds(["a", "b"], 0, 1), ["b", "a"]);
 });
 
 test("Lane 2 manifests declare the graph contract", () => {

@@ -17,7 +17,7 @@ export async function RunVideos({ token, runKey, most }: { token: string; runKey
         <ul className="grid gap-4" data-testid="run-videos">
           {videos.map((v) => (
             <li key={v.id} className="grid gap-2">
-              <PostMedia items={v.media} author={v.author_name} />
+              <PostMedia items={v.media} author={v.author_name} clip={v.more.clip} sound={v.more.sound_url} />
               <p className="text-[15px]"><span className="text-muted">From</span> <strong>{v.author_name}</strong>{v.mine && <> · <span className="text-muted">Seen by:</span> <span>{AUDIENCE_LABEL[v.audience] ?? v.audience}</span></>}</p>
               <p><Link href={`/feed/${v.id}`} className="inline-flex min-h-12 items-center font-semibold underline">{v.mine ? "Open my post" : "Comment or report"}</Link></p>
               {v.mine && <ActionForm action={dropRunVideo} hidden={{ run: token, post: v.id }} submit="Take it off this run" variant="secondary" />}

@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@core/ui/icons";
 import { setChoice } from "../actions/set-choice";
 import { keepPost } from "../actions/keep-post";
 import { postDo } from "../actions/post-do";
+import { mayReuse } from "../domain/reuse";
 import { MenuBox } from "./menu-box";
 import { QuickForm } from "./quick-form";
 
@@ -18,6 +19,19 @@ function Do({ post, what, icon, children, leave }: { post: string; what: string;
 }
 function Choose({ choice, kind, target, said, icon, children }: { choice: string; kind: string; target: string; said: string; icon: IconName; children: ReactNode }) {
   return <QuickForm action={setChoice} hidden={{ choice, kind, target, said }}><button type="submit" className={ROW}><Row icon={icon}>{children}</Row></button></QuickForm>;
+}
+
+/** What can be made from a post, and where it can be put. */
+function UseIt({ post }: { post: FeedPost }) {
+  const video = post.media.some((m) => m.kind === "video") || post.more.file?.kind === "video", open = mayReuse(post);
+  return (
+    <>
+      <Link href={`/feed/${post.id}/keep`} className={ROW}><Row icon="book">Put in a shared folder{post.mine ? ", series or podcast" : ""}</Row></Link>
+      {open && video && <Link href={`/feed/new?beside=${post.id}`} className={ROW}><Row icon="video">Put my video beside it</Row></Link>}
+      {open && video && <Link href={`/feed/${post.id}/beside`} className={ROW}><Row icon="play">Videos put beside it</Row></Link>}
+      {open && post.more.sound_path && <Link href={`/feed/new?sound=${post.more.sound_of?.id ?? post.id}`} className={ROW}><Row icon="speaker">Use this sound</Row></Link>}
+    </>
+  );
 }
 
 function MyChoices({ post, full }: { post: FeedPost; full?: boolean }) {
@@ -38,9 +52,9 @@ function TheirChoices({ post }: { post: FeedPost }) {
   return (
     <>
       <Choose choice="not_for_me" kind="post" target={post.id} said="Hidden. We'll show fewer like it." icon="thumbDown">Not for me</Choose>
-      <Choose choice="snooze" kind={kind} target={who} said={`You won't see ${name} for a while.`} icon="clock">Take a break from {name}</Choose>
-      {!page && <Choose choice="hide" kind="member" target={who} said={`${name} won't show up any more.`} icon="eyeOff">Stop showing me {name}</Choose>}
-      {!page && <Choose choice="restrict" kind="member" target={who} said={`Only ${name} and you see what they comment on your posts.`} icon="shield">Limit {name}&rsquo;s comments on my posts</Choose>}
+      {!post.nameless && <Choose choice="snooze" kind={kind} target={who} said={`You won't see ${name} for a while.`} icon="clock">Take a break from {name}</Choose>}
+      {!page && !post.nameless && <Choose choice="hide" kind="member" target={who} said={`${name} won't show up any more.`} icon="eyeOff">Stop showing me {name}</Choose>}
+      {!page && !post.nameless && <Choose choice="restrict" kind="member" target={who} said={`Only ${name} and you see what they comment on your posts.`} icon="shield">Limit {name}&rsquo;s comments on my posts</Choose>}
       {post.topics.map((t) => <Choose key={t} choice="less_topic" kind="topic" target={t} said={`You'll see less of #${t}.`} icon="filter">See less of #{t}</Choose>)}
     </>
   );
@@ -60,6 +74,7 @@ export function PostMenu({ post, full }: { post: FeedPost; full?: boolean }) {
     <MenuBox label={`More about ${post.mine ? "my" : `${post.author_name}'s`} post`}>
       {post.mine ? <MyChoices post={post} full={full} /> : <TheirChoices post={post} />}
       {!post.mine && post.group?.admin && <GroupChoices post={post} />}
+      {post.state === "live" && post.kind === "post" && <UseIt post={post} />}
       {post.state === "live" && (
         <QuickForm action={keepPost} hidden={{ post: post.id }} className="border-t border-line p-2">
           <label htmlFor={`folder-${post.id}`} className="text-[14.5px] font-semibold">Save to a folder</label>

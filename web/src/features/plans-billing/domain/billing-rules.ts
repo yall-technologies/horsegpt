@@ -124,6 +124,7 @@ export function safeOrigin(requestUrl: string, configured?: string): string {
 // Events the endpoint is subscribed to (Stripe test endpoint we_1Un7Ut2MeX640A0insGKd5J4).
 export const HANDLED_EVENTS = new Set([
   "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",

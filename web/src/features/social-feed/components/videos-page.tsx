@@ -13,8 +13,10 @@ export async function VideosPage({ searchParams }: { searchParams: Promise<{ bef
   const [on, prefs] = await Promise.all([feedSwitches(), mySocialPrefs()]);
   if (!on.videos) return <FeedFrame title="Videos"><EmptyState icon="video" title="Videos are switched off right now" action={{ label: "Back to the feed", href: "/feed" }} /></FeedFrame>;
   const list = await listPosts({ tab: "videos", ...page });
-  const clips = list.rows.flatMap((p) => p.media.map((m, i) => ({ m, alt: p.alts[i] })).filter((x) => x.m.kind === "video" && x.m.url).slice(0, 1)
-    .map(({ m, alt }) => ({ post: p.id, url: m.url ?? "", alt: alt || `Video from ${p.author_name}`, by: p.author_name, body: p.body, comments: p.comment_count })));
+  const clips = list.rows.flatMap((p) => {
+    const at = p.media.findIndex((m) => m.kind === "video" && m.url), url = p.media[at]?.url ?? (p.more.file?.kind === "video" ? p.more.file.url : null);
+    return url ? [{ post: p.id, url, start: p.more.clip?.start ?? 0, end: p.more.clip?.end, speed: p.more.clip?.speed ?? 1, quiet: p.more.clip?.muted === true, sound: p.more.sound_url ?? null, alt: p.alts[at] || `Video from ${p.author_name}`, by: p.author_name, body: p.body, comments: p.comment_count }] : [];
+  });
   return (
     <FeedFrame title="Videos" sub="Runs, rides and barn life from people and pages you can see.">
       {list.state !== "ok" ? <LoadFailed what="the videos" href="/feed/videos" /> : clips.length === 0

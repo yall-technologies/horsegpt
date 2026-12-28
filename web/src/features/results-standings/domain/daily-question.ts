@@ -1,5 +1,6 @@
 // The question of the day: what time won a class at a real show. The day itself decides the show and the choices, so everybody gets the same one.
 import { createHash } from "node:crypto";
+import type { BestRules } from "../../../../lib/best-results.ts";
 import { whatItTook, type ShowLine } from "./event-depth.ts";
 import { isTotal } from "./lines.ts";
 
@@ -17,10 +18,30 @@ export const dayNumber = (day: string, what: string) => parseInt(createHash("sha
 
 const classRound = (l: ShowLine) => [l.class_name, l.go_round && /^\d+$/.test(l.go_round) ? `Go-round ${l.go_round}` : l.go_round].filter(Boolean).join(" · ");
 
+type Show = { name: string; src: string; ref: string };
+type HeldShow = Show & { discipline: string | null; start_date: string | null; results: number | null };
+
+/** The shows of this sport that have run and have results, each once, starting where the day says. */
+export function showsToAsk<T extends HeldShow>(day: string, sport: string, shows: T[]): T[] {
+  const ran = shows.filter((s) => (s.results ?? 0) > 0 && s.start_date !== null && s.start_date <= day && s.discipline?.toLowerCase() === sport.toLowerCase());
+  const held = [...new Map(ran.map((s) => [`${s.src}|${s.ref}`, s])).values()];
+  const start = dayNumber(day, "show") % Math.max(held.length, 1);
+  return [...held.slice(start), ...held.slice(0, start)];
+}
+
+/** A barrel show also runs poles, goats and roping. A class named after another sport in Admin's list, or won in a time this sport can't have, isn't asked. */
+function fitsSport(sport: { name: string; rules: BestRules }) {
+  const own = sport.name.toLowerCase();
+  const others = [...sport.rules.sports.keys()].filter((s) => s !== own).map((s) => s.replace(/s$/, ""));
+  const range = sport.rules.sports.get(own);
+  return (name: string, win: number) => !others.some((s) => name.toLowerCase().includes(s)) && (!range || (win >= range.from && win <= range.to));
+}
+
 /** One round of one class, never an average. Null when the show has no class with a timed winner. The right time can stand anywhere, and it is not always the fastest. */
-export function questionFrom(day: string, show: { name: string; src: string; ref: string }, lines: ShowLine[]): { question: Question; answer: number } | null {
+export function questionFrom(day: string, show: Show, lines: ShowLine[], sport?: { name: string; rules: BestRules }): { question: Question; answer: number } | null {
   const classes = [...Map.groupBy(lines.filter((l) => l.class_name && !isTotal(l)), classRound)].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  const won = classes.map(([name, ls]) => whatItTook([[name, ls]])[0]).find((w) => w !== undefined);
+  const fits = sport ? fitsSport(sport) : () => true;
+  const won = whatItTook(classes).find((w) => fits(w.group, w.win));
   if (!won) return null;
   const answer = dayNumber(day, "spot") % CHOICES;
   const gap = (GAP_LEAST + (dayNumber(day, "gap") % GAP_SPREAD)) / THOUSAND;

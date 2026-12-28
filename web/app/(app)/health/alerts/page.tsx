@@ -12,6 +12,7 @@ import { isAdminNow } from "@features/admin-support/server";
 import { alertsForStates, memberState } from "@/lib/data/health";
 import { DISEASES, FEED_DECISION, checkedWords, diseaseForAlert, forDisease, lastChecked, sortAlerts, statesNear } from "@/lib/outbreak";
 import { US_STATES, isState } from "@core/config/states";
+import { WatchSheet, alertsClose } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Disease outbreak alerts" };
@@ -25,7 +26,8 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const days = [30, 60, 90, 180, 365].includes(Number(sp.days)) ? Number(sp.days) : 90;
   const near = sp.near !== "0";
   const diseaseQ = (sp.disease ?? "").slice(0, 40);
-  const [res, admin, tz] = await Promise.all([alertsForStates(statesNear(state, near), days), isAdminNow(), getTz()]);
+  const [res, admin, tz, close] = await Promise.all([alertsForStates(statesNear(state, near), days), isAdminNow(), getTz(), alertsClose()]);
+  const howFar = new Map(close.rows.map((a) => [a.id, a.where]));
   const sorted = sortAlerts(res.rows, state);
   const rows = DISEASES.some((d) => d.slug === diseaseQ) ? sorted.filter((a) => diseaseForAlert(a.disease)?.slug === diseaseQ) : forDisease(sorted, diseaseQ);
   const checked = lastChecked(res.rows);
@@ -33,7 +35,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const stateName = US_STATES.find(([c]) => c === state)?.[1] ?? state;
   return (
     <>
-      <PageHeader title="Disease outbreak alerts" sub={<>Reports from state veterinarians and animal health groups, in the last {days} days. {mine ? `Showing ${stateName}, your state` : `Showing ${stateName}`}{near ? ", and the states next to it." : "."}{!mine && " Add your state to your profile to see yours first."}</>} />
+      <PageHeader title="Disease outbreak alerts" sub={<>Reports from state veterinarians and animal health groups, in the last {days} days. {mine ? `Showing ${stateName}, your state` : `Showing ${stateName}`}{near ? ", and the states next to it." : "."}{!mine && " Add your state to your profile to see yours first."}{!close.knowsPlace && <> <Link href="/settings#barn">Set your barn&apos;s place</Link> to see how far away each one is.</>}</>} />
       <p className="mb-4 rounded-[12px] border border-line bg-card p-3">{checked ? <>Alert list last checked: <span className="num font-semibold">{longDate(checked)}</span>. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.</> : <>No alerts have been saved for these states yet. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.</>}</p>
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a state">
         <div className="field"><label htmlFor="al-state">State</label>
@@ -63,10 +65,12 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
                     {info ? <Link href={`/health/diseases/${info.slug}`} aria-label={`About ${info.name}`}><Badge tone="danger">{a.disease}</Badge></Link> : <Badge tone="danger">{a.disease}</Badge>}
                     <span className="num text-muted">{longDate(a.reportedOn)}</span>
                     <span className="text-muted">{[a.county ? `${a.county} County` : null, sName].filter(Boolean).join(", ")}</span>
+                    {howFar.has(a.id) && <Badge tone="warn">{howFar.get(a.id)}</Badge>}
                   </div>
                   <h2 className="long-text text-[18px]">{a.title}</h2>
                   <p>Source: {a.sourceName}. <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">Read the report</a></p>
                   <p className="text-[14.5px] text-muted">{checkedWords(a)}{info && <> <Link href={`/health/diseases/${info.slug}`}>About {info.name}</Link>.</>}</p>
+                  <div><WatchSheet alert={{ id: a.id, title: a.title }} /></div>
                   {admin && <div><RemoveAlert id={a.id} title={a.title} /></div>}
                 </Card>
               </li>

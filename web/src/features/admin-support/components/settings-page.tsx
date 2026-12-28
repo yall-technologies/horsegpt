@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { listSettings } from "../services/list-settings";
 import { groupSettings } from "../domain/group-settings";
+import { PromptsEditor } from "./prompts-editor";
 import { SettingsGroup } from "./settings-group";
 import { FlagsEditor } from "./flags-editor";
 
@@ -17,6 +18,7 @@ export async function SettingsPage() {
       {error && <p role="alert" className="error-box">{error}</p>}
       {groupSettings(rows).map(([category, list]) => <SettingsGroup key={category} title={category} rows={list} />)}
       <p className="text-[15px] text-muted">Each plan&apos;s questions a day, AI limits and storage are on the <Link href="/admin/plans">Plans</Link> tab.</p>
+      <PromptsEditor />
       <FlagsEditor />
     </>
   );

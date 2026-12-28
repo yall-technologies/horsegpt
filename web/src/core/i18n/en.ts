@@ -32,6 +32,11 @@ export const en = {
   "chatSearch.failed": "The search didn't work. Try again.",
   "shell.skip": "Skip to content",
 
+  // How a video on a post plays
+  "clip.plays": "Plays from {from} to {to}",
+  "clip.theEnd": "the end",
+  "clip.wordsFrom": "{from} to",
+
   // Account menu
   "account.menu": "Account menu",
   "account.menuLabel": "Account",
@@ -247,6 +252,7 @@ export const en = {
   "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
   ...enAiPapers,
+  "messages.requests": "Requests ({n})",
 } as const;
 
 export type Key = keyof typeof en;

@@ -1,6 +1,7 @@
 import { param, timeOrScore, usd } from "@/components/results/format";
 import { placeLabel } from "@/lib/data/results-read";
 import { readLiveFlag } from "@core/policy/live-flag";
+import { getMe } from "@core/supabase/server";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
 import { Logo } from "@core/ui/logo";
@@ -14,13 +15,14 @@ import { ratesOf } from "../domain/form";
 export async function OpenResultsPage({ params }: { params: Promise<{ what: string; src: string; ref: string }> }) {
   const p = await params;
   const ref = param(p.ref);
-  if (!(await readLiveFlag("results_public_pages"))) redirect("/sign-in");
+  const back = `/results/${encodeURIComponent(p.what)}/${encodeURIComponent(p.src)}/${encodeURIComponent(ref)}`;
+  if (await getMe()) redirect(back); // a member gets the whole page, not the short one for people without an account
+  if (!(await readLiveFlag("results_public_pages"))) redirect(`/sign-in?next=${encodeURIComponent(back)}`);
   const [got, n] = await Promise.all([openRecord(p.what, p.src, ref), resultNumbers(["results_rows_shown"])]);
   if (!got) notFound();
   if (got === "error" || !n) return <ErrorState title="These results didn't load" body="Try again in a minute." />;
   const rates = ratesOf(got.rows);
   const rows = got.rows.slice(0, n.results_rows_shown);
-  const back = `/results/${p.what}/${p.src}/${encodeURIComponent(ref)}`;
   return (
     <>
       <Logo />

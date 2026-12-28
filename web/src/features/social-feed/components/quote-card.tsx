@@ -11,7 +11,7 @@ export function QuoteCard({ quote }: { quote: Quoted }) {
     <div className="grid gap-2 rounded-[14px] border border-line p-3.5">
       <p className="text-[15px] font-semibold">{quote.author_name}</p>
       {quote.body && <p className="whitespace-pre-line long-text">{quote.body.length > SHORT ? `${quote.body.slice(0, SHORT).trimEnd()}…` : quote.body}</p>}
-      <PostMedia items={quote.media} author={quote.author_name} />
+      <PostMedia items={quote.media} author={quote.author_name} clip={quote.clip} sound={quote.sound_url} />
       <Link href={`/feed/${quote.id}`} className="inline-flex min-h-12 items-center justify-self-start font-semibold">Open the first post</Link>
     </div>
   );

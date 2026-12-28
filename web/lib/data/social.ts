@@ -2,6 +2,8 @@ import "server-only";
 import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
+import type { MuteKind } from "@features/trust-safety";
+import { withFiles } from "./post-files";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, type Reaction } from "@/lib/social-core";
 import { stripLocation } from "@core/photos/strip-location";
@@ -36,7 +38,7 @@ export function toPost(r: PostRow): FeedPost {
   const q = r.quote ?? null;
   const str = (k: string) => (typeof snap[k] === "string" ? (snap[k] as string) : null);
   return {
-    id: r.id, author_id: r.author, author_name: r.author_name, author_handle: null, mine: r.mine,
+    id: r.id, author_id: r.author ?? "", author_name: r.author_name, author_handle: null, mine: r.mine,
     body: r.body ?? "", audience: r.audience, team_id: r.team_profile_id, team_name: r.team_name, created_at: r.created_at,
     media: files(r.media), ...extrasOf(r), quote: !q ? null : "gone" in q ? { gone: true } : { ...q, body: q.body ?? "", media: files(q.media) },
     tags: (r.tags ?? []).map(({ member_no: _n, ...t }: Tag & { member_no?: unknown }) => ({ ...t, handle: null })),
@@ -52,7 +54,7 @@ export function toPost(r: PostRow): FeedPost {
 
 async function withHandles(posts: FeedPost[]): Promise<FeedPost[]> {
   const ids = posts.flatMap((p) => [p.author_id, ...p.tags.filter((t) => t.kind === "member").map((t) => t.id)]);
-  const h = await memberHandles(ids);
+  const h = await memberHandles(ids.filter(Boolean));
   return posts.map((p) => ({ ...p, author_handle: h.get(p.author_id) ?? null,
     tags: p.tags.map((t) => (t.kind === "member" ? { ...t, handle: h.get(t.id) ?? null } : t)) }));
 }
@@ -77,7 +79,7 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 }
 
 /** Turns the database's post cards into what a screen shows: names' links and files' addresses added. */
-export const toCards = async (r: Loaded<PostRow>): Promise<Loaded<FeedPost>> => ({ ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) });
+export const toCards = async (r: Loaded<PostRow>): Promise<Loaded<FeedPost>> => ({ ...r, rows: await withFiles(await withLinks(await withHandles(r.rows.map(toPost)))) });
 
 export type FeedAsk = { tab: string; key?: string | null; ref?: string | null; before?: string | null; skip?: number; limit?: number };
 /** Any list of posts, one page at a time (horsegpt.social_feed). */
@@ -151,7 +153,7 @@ export async function listFollows(userId: string, which: "followers" | "followin
   const h = await memberHandles(r.rows.filter((x) => x.kind === "member").map((x) => x.id));
   return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: x.kind === "member" ? h.get(x.id) ?? null : null })) };
 }
-export type MuteRow = { target_kind: "member" | "profile"; target_id: string; name: string; handle: string | null; slug: string | null; created_at: string };
+export type MuteRow = { target_kind: MuteKind; target_id: string; name: string; handle: string | null; slug: string | null; created_at: string };
 export async function listMutes(): Promise<Loaded<MuteRow>> {
   const sb = await supabaseServer();
   const r = await loadRows<MuteRow & { member_no?: unknown }>(sb.rpc("social_my_mutes"));
@@ -246,13 +248,14 @@ export async function setFollowRow(kind: "member" | "profile" | "animal" | "even
   }
   return r;
 }
-export function setMute(kind: "member" | "profile", id: string, on: boolean): Promise<Done> {
+export function setMute(kind: MuteKind, id: string, on: boolean): Promise<Done> {
+  const table = kind === "group" || kind === "chat" ? "muted_places" : "mutes";
   return on
     ? run(async (sb) => {
-        const r = await sb.from("mutes").insert({ target_kind: kind, target_id: id });
+        const r = await sb.from(table).insert({ target_kind: kind, target_id: id });
         return r.error?.code === "23505" ? { data: null, error: null } : r; // already muted
       })
-    : run((sb) => sb.from("mutes").delete().eq("target_kind", kind).eq("target_id", id));
+    : run((sb) => sb.from(table).delete().eq("target_kind", kind).eq("target_id", id));
 }
 export const setNote = (kind: "member" | "profile" | "animal", id: string, note: string) =>
   run((sb) => sb.rpc("note_set", { p_kind: kind, p_id: id, p_note: note }));

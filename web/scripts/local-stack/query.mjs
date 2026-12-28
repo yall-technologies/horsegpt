@@ -160,3 +160,10 @@ export const argValue = (type, v) => {
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
 };
+
+/** Like the live database's web door: never more than this many rows for one question, whatever was asked for. */
+const ROWS_MAX = 1000;
+export function pageSql(q) {
+  const limit = q.get("limit"), offset = q.get("offset");
+  return `limit ${limit ? Math.min(Number(limit), ROWS_MAX) : ROWS_MAX} ${offset ? `offset ${Number(offset)}` : ""}`;
+}

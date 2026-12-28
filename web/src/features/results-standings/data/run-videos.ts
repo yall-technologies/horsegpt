@@ -5,7 +5,7 @@ import { readLiveFlag } from "@core/policy/live-flag";
 import { getPost, type FeedPost } from "@/lib/data/social";
 import { runKey, runName } from "../domain/run-key";
 
-export type RunVideo = Pick<FeedPost, "id" | "author_name" | "author_handle" | "mine" | "audience" | "media" | "created_at">;
+export type RunVideo = Pick<FeedPost, "id" | "author_name" | "author_handle" | "mine" | "audience" | "media" | "more" | "created_at">;
 
 /** The videos on one run that this member may see, newest first. The post decides who sees it. Null when they didn't load. */
 export async function runVideos(key: string, most: number): Promise<RunVideo[] | null> {

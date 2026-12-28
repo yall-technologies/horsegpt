@@ -1,15 +1,21 @@
 import type { ResultCard, WhoComments } from "@/lib/social-card";
+import type { PostFile } from "@/lib/social-more";
+import type { Extras } from "./extras";
 
 type Named = { id: string; name: string };
 /** What the post form starts with: empty for a new post, or everything on the one being changed. */
 export type ComposeStart = {
-  id: string | null; live: boolean; kind: "post" | "story"; body: string; audience: string; files: { path: string; url: string | null; alt: string; video: boolean }[];
+  id: string | null; live: boolean; kind: "post" | "story"; body: string; audience: string; files: { path: string; url: string | null; alt: string; caption: string; video: boolean }[];
   place: string; whoComments: WhoComments; hideCounts: boolean; poll: string[]; pollDays: number; publishAt: string | null; page: string;
   group: Named | null; quote: { id: string; author: string; body: string } | null; horse: string; profile: string; event: string;
+  extras: Extras; file: PostFile | null; sound: string | null;
+  /** My series or podcast the post goes into once it is saved. */
+  set: Named | null;
 };
 export type ComposeChoices = {
   horses: Named[]; profiles: Named[]; events: Named[]; teams: Named[]; lists: Named[]; pages: Named[];
-  schedule: boolean; limits: { length: number; files: number; pollChoices: number; pollDays: number };
+  schedule: boolean; limits: { length: number; files: number; pollChoices: number; pollDays: number; fileMb: number; marks: number };
+  more: { listings: Named[]; people: Named[]; topics: string[]; nameless: boolean; members: boolean; video: boolean; phone: boolean; help: boolean };
 };
 export type ComposeRun = { token: string; label: string };
 export type { ResultCard };

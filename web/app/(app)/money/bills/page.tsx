@@ -40,10 +40,10 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       {sp.paid && <p role="status" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2"><Icon name="check" className="mt-0.5 text-ok" />Thank you. Your payment went through. The bill shows as paid in a moment; reload if it still says waiting.</p>}
       {sp.canceled && <p role="status" className="mb-4 rounded-[12px] border border-line bg-soft px-3 py-2">Payment cancelled. Nothing was charged.</p>}
       {sp.problem && <p role="alert" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"><Icon name="alert" className="mt-0.5 text-error" />{PROBLEM[sp.problem] ?? "That didn't work."}</p>}
-      <Card tone="cream" className="mb-6">
-        <p className="font-semibold">Card payments are in test mode.</p>
-        <p className="text-[15px]">Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Paying barn owners directly needs Stripe Connect, which isn&apos;t built yet.</p>
-      </Card>
+      {online && open.length > 0 && <Card tone="cream" className="mb-6">
+        <p className="font-semibold">Card payments are only for practice right now.</p>
+        <p className="text-[15px]">No real money moves and your barn or vet isn&apos;t paid. Pay them the way you usually do, and they will mark the bill paid.</p>
+      </Card>}
       {bills.state === "missing" ? <NotSwitchedOn what="Bills" /> : bills.state === "error" ? <ErrorState title="Your bills didn't load." body="It may be a weak signal. Reload the page to try again." /> : bills.rows.length === 0 ? (
         <EmptyState icon="doc" title="No bills" body="When a barn or vet sends you a bill, it shows up here, and you can pay it by card." />
       ) : (

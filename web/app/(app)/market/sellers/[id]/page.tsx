@@ -4,6 +4,8 @@ import { getListing, myInquiriesFor, profileName, sellerAds, sellerReviews, sell
 import { isUuid, ratingLabel, sinceLabel } from "@/lib/market/core";
 import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { CardGrid, Failed, ListingCard, Notice, Stars } from "@/components/market/bits";
+import { SellerSafety } from "@/components/market/seller-safety";
+import { ReportForm } from "@features/trust-safety";
 import { ReplyForm, ReviewForm } from "@/components/market/forms";
 
 import { need } from "@core/data/need";
@@ -76,6 +78,12 @@ export default async function SellerPage({ params, searchParams }: { params: Pro
                 city: null, state: null, featured: false, saved: false, photo_url: photo ? urls.get(photo) ?? null : null }} /></li>;
             })}</CardGrid>}
       </section>
+      {!isMe && (
+        <div className="mt-6 grid gap-2 border-t border-line pt-4">
+          <ReportForm kind="member" id={id} what="this seller" />
+          <SellerSafety sellerId={id} back={`/market/sellers/${id}`} />
+        </div>
+      )}
     </div>
   );
 }

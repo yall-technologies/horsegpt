@@ -3,7 +3,8 @@ import { kindLabel, monthName, rideLine, statsLine, type RideCard, type StatsCar
 import { initials, timeAgo } from "@/lib/social-core";
 import type { GroupPost } from "@/lib/data/groups";
 import { Avatar, Badge, Icon } from "@core/ui";
-import { BlockButton } from "@features/trust-safety";
+import { BlockButton, MutedFold } from "@features/trust-safety";
+import { MuteButton } from "@/components/social/toggle-forms";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { buttonClass } from "@core/ui/button";
 import { deletePostAction } from "@/app/(app)/groups/actions";
@@ -52,8 +53,9 @@ export function ShareCard({ kind, snap }: { kind: "ride" | "ride_stats"; snap: R
   );
 }
 
-export function GroupPostCard({ post, slug, now }: { post: GroupPost; slug: string; now: Date }) {
+export function GroupPostCard({ post, slug, now, muted = false }: { post: GroupPost; slug: string; now: Date; muted?: boolean }) {
   return (
+    <MutedFold on={muted} name={post.author_name}>
     <article className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
       <header className="flex items-center gap-3">
         <Avatar initials={initials(post.author_name)} size={40} />
@@ -66,6 +68,7 @@ export function GroupPostCard({ post, slug, now }: { post: GroupPost; slug: stri
       {post.share_kind && post.share_snapshot && <ShareCard kind={post.share_kind} snap={post.share_snapshot} />}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3">
         {!post.mine && <ReportButton kind="group_post" id={post.id} what="this post" compact />}
+        {!post.mine && <MuteButton kind="member" id={post.author} muted={muted} back={`/groups/${slug}`} />}
         {!post.mine && <BlockButton userId={post.author} back={`/groups/${slug}`} label="Block" />}
         {post.can_delete && (
           <form action={deletePostAction}>
@@ -75,6 +78,7 @@ export function GroupPostCard({ post, slug, now }: { post: GroupPost; slug: stri
         )}
       </div>
     </article>
+    </MutedFold>
   );
 }
 

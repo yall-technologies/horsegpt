@@ -1,4 +1,5 @@
 // Test-only stand-ins for the AI model and the horse registry, so the click-through tests are repeatable. Never in production.
+import { eventsAhead } from "./mock-events-ahead.mjs";
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -85,7 +86,7 @@ function resultsRead(fn, b) {
   switch (fn) {
     case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
     case "horsegpt_results_for": return b.p_offset ? [] : b.p_ref === "two-sports-rider" ? TWO_SPORTS_RIDER : b.p_ref === "sample regular" ? REGULAR : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
-    case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
+    case "horsegpt_events_find": return (b.p_discipline === "barrel_racing" && !b.p_year ? eventsAhead(RR.events.find((e) => e.src === "prca")) : RR.events).filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
       && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
     case "horsegpt_event_get": return [...RR.events, ...LONG_SHOWS].filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
     case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
@@ -160,7 +161,7 @@ function streamReply(res, body) {
   const toolMsgs = (body.messages ?? []).filter((m) => m.role === "tool");
   const marked = markedTool(body);
   if (marked && toolMsgs.length) {
-    const words = "Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go".split(/(?<= )/);
+    const words = `Mock reply after ${marked.name}. Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go`.split(/(?<= )/);
     let n = 0;
     const t = setInterval(() => {
       if (n < words.length) { chunk({ content: words[n++] }); return; }

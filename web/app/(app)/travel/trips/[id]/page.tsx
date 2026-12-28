@@ -5,37 +5,24 @@ import { ActionButton } from "@/components/travel/action-button";
 import { Checklist } from "@/components/travel/checklist";
 import { PaperForm } from "@/components/travel/paper-form";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { Badge, Card, Icon, PageHeader } from "@core/ui";
+import { Card, Icon, PageHeader } from "@core/ui";
+import { tripPapers } from "@features/horse-health/server";
 import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
-import { getTrip, latestPapers, listTrailers, tripCalendarEvent, type Paper } from "@/lib/data/travel";
+import { getTrip, listTrailers, tripCalendarEvent } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
-import { APHIS_STATE_RULES_URL, COGGINS_MONTHS, paperStatus } from "@/lib/travel/trip";
 import { deleteTripAction, tripCalendarAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Trip" };
-
-function PaperLine({ label, paper, leaveOn, months }: { label: string; paper?: Paper; leaveOn: string; months: number | null }) {
-  const st = months === null ? (paper ? "ok" : "missing") : paperStatus(paper?.date ?? null, leaveOn, months);
-  return (
-    <li className="flex flex-wrap items-center gap-2">
-      <span className="font-semibold">{label}:</span>
-      {st === "ok" && <Badge tone="ok"><Icon name="check" size={14} />{paper ? `dated ${longDate(paper.date)}` : "on file"}</Badge>}
-      {st === "old" && <Badge tone="danger"><Icon name="alert" size={14} />Older than {months} months ({longDate(paper!.date)})</Badge>}
-      {st === "missing" && <Badge tone="warn"><Icon name="alert" size={14} />None on file</Badge>}
-    </li>
-  );
-}
 
 export default async function TripPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const { id } = await params;
   const { new: isNew } = await searchParams;
   const trip = await getTrip(id);
   if (!trip) notFound();
-  const [horses, trailers, papers, onCalendar] = await Promise.all([listHorses(), listTrailers(), latestPapers(trip.animalIds), tripCalendarEvent(trip.id)]);
+  const [horses, trailers, papers, onCalendar] = await Promise.all([listHorses(), listTrailers(), tripPapers(trip.animalIds, { on: trip.leaveOn, from: trip.fromState, to: trip.toStates }), tripCalendarEvent(trip.id)]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const trailer = trailers.rows.find((t) => t.id === trip.trailerId);
-  const crossesState = trip.toStates.some((s) => s !== trip.fromState);
   const sub = [`${longDate(trip.leaveOn)}${trip.returnOn ? ` to ${longDate(trip.returnOn)}` : ""}`,
     trip.fromState ? `from ${stateName(trip.fromState)}` : null,
     trip.toStates.length ? `to ${trip.toStates.map(stateName).join(", ")}` : null].filter(Boolean).join(" · ");
@@ -62,33 +49,15 @@ export default async function TripPage({ params, searchParams }: { params: Promi
 
       <section aria-labelledby="papers-h" className="grid gap-3">
         <h2 id="papers-h" className="text-[20px]">Papers needed</h2>
-        <Card tone="cream" className="grid gap-2">
-          {crossesState || trip.toStates.length ? (
-            <>
-              <p>For travel across state lines, the general US rule is:</p>
-              <ul className="ml-5 list-disc space-y-1">
-                <li>A <strong>negative Coggins test</strong> (for equine infectious anemia), usually within the last {COGGINS_MONTHS} months. Some states ask for 6 months.</li>
-                <li>A <strong>Certificate of Veterinary Inspection</strong> (health certificate, CVI) from your vet, usually dated within 30 days before you travel.</li>
-              </ul>
-            </>
-          ) : (
-            <p>Pick the states you&rsquo;re going to and we&rsquo;ll show the general rule. Shows and events often ask for a current Coggins even inside your own state.</p>
-          )}
-          <p>Each state sets its own rules and they change. Check every state you&rsquo;ll drive into before you go: <a href={APHIS_STATE_RULES_URL} target="_blank" rel="noopener noreferrer">USDA APHIS: state rules for moving animals between states<span className="sr-only"> (opens in a new tab)</span></a>.</p>
-          {trip.toStates.length > 0 && <p className="text-[15px] text-muted">States on this trip: {trip.toStates.map(stateName).join(", ")}.</p>}
-        </Card>
+        {papers.rules ?? <p>Pick the states you&rsquo;re going to and we&rsquo;ll check each horse against their rules. Shows and events often ask for a current Coggins even inside your own state.</p>}
         {trip.animalIds.length > 0 && (
           <ul className="grid gap-3 md:grid-cols-2">
             {trip.animalIds.map((a) => {
-              const p = papers.byHorse.get(a) ?? {};
               return (
                 <li key={a}>
                   <Card className="grid gap-2">
                     <p className="font-bold long-text">{names.get(a) ?? "Horse"}</p>
-                    <ul className="grid gap-1.5">
-                      <PaperLine label="Coggins" paper={p.coggins} leaveOn={trip.leaveOn} months={COGGINS_MONTHS} />
-                      {crossesState && <PaperLine label="Health certificate" paper={p.cvi} leaveOn={trip.leaveOn} months={1} />}
-                    </ul>
+                    {papers.lines(a)}
                     <PaperForm tripId={trip.id} horseId={a} horseName={names.get(a) ?? "this horse"} />
                   </Card>
                 </li>

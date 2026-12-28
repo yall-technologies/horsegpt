@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { getHorse, callName } from "@/lib/data/care";
 import { isAdminNow } from "@features/admin-support/server";
-import { addAlert, addFootLog, addLaminitisCheck, addReading, createPlan, deleteAlert, deletePlan, deleteReading, tickDose } from "@/lib/data/health";
+import { addAlert, addFootLog, addLaminitisCheck, addReading, deleteAlert, deleteReading } from "@/lib/data/health";
+import { countySpot, healthLists } from "@features/horse-health/server";
 import { isState } from "@core/config/states";
 import { getTz } from "@core/config/tz";
 import { checkVital, readEntered, VITALS, ageGroupFor, callVetNow, examFlags, type VitalKey } from "@/lib/vitals";
@@ -45,10 +46,10 @@ export async function saveVitalsAction(_: ActionResult, f: FormData): Promise<Ac
     if (!saved.ok) return { ok: false, message: saved.error };
     refresh(horse.id);
     // Tell them right away if a number is outside the usual range for this horse's age.
-    const d = read.details;
+    const d = read.details, ranges = (await healthLists()).vitals;
     const flags = ([["temp", d.temp_f], ["pulse", d.pulse], ["resp", d.resp], ["bcs", d.bcs]] as [VitalKey, number | undefined][])
-      .flatMap(([k, v]) => { if (v == null) return []; const c = checkVital(k, v, ageGroup); return c.status === "normal" ? [] : [`${VITALS[k].label} ${v}: ${c.words}`]; });
-    const now = callVetNow({ age: ageGroup, temp: d.temp_f, pulse: d.pulse, resp: d.resp, exam: d.exam });
+      .flatMap(([k, v]) => { if (v == null) return []; const c = checkVital(k, v, ageGroup, ranges); return c.status === "normal" ? [] : [`${VITALS[k].label} ${v}: ${c.words}`]; });
+    const now = callVetNow({ age: ageGroup, temp: d.temp_f, pulse: d.pulse, resp: d.resp, exam: d.exam, ranges });
     const examLines = examFlags(d.exam).map((x) => x.text);
     const lines = now.level === "ok" ? flags : [`${now.title}. ${now.reasons.join(" ")}`];
     return { ok: true, id: saved.id, message: `Saved for ${callName(horse)}. ${(lines.length ? lines : examLines).join(" ") || "Everything you entered is in the usual range."}` };
@@ -61,59 +62,6 @@ export async function deleteVitalsAction(id: string, horseId: string): Promise<A
     if (!r.ok) return { ok: false, message: r.error };
     refresh(horseId);
     return { ok: true, message: "Removed that reading." };
-  } catch { return { ok: false, message: OFFLINE }; }
-}
-
-// ---------------------------------------------------------------- medication plans
-const ROUTES = ["oral", "im", "iv", "sq", "topical", "joint", "eye", "other"];
-
-export async function startPlanAction(_: ActionResult, f: FormData): Promise<ActionResult> {
-  try {
-    const tz = await getTz();
-    const today = todayIn(tz);
-    const horseId = str(f, "horse", 40);
-    const horse = isUuid(horseId) ? await getHorse(horseId) : null;
-    if (!horse) return { ok: false, message: "That horse isn't on your list." };
-    const drug = str(f, "drug", 120);
-    if (!drug) return { ok: false, message: "Say what the medicine is, for example \"Bute paste\"." };
-    const doses = Math.floor(Number(str(f, "doses", 5)));
-    if (!(doses >= 1 && doses <= 1000)) return { ok: false, message: "Give between 1 and 1000 doses." };
-    const every = Number(str(f, "every", 5));
-    if (!(every >= 1 && every <= 720)) return { ok: false, message: "Pick how many hours apart the doses are (1 to 720)." };
-    const date = str(f, "date", 10) || today;
-    const time = str(f, "time", 5) || "07:00";
-    if (!isYmd(date) || !/^\d{2}:\d{2}$/.test(time)) return { ok: false, message: "Pick the day and time of the first dose." };
-    const doseRaw = str(f, "dose", 10).replace(",", ".");
-    const dose = doseRaw ? Number(doseRaw) : null;
-    if (dose != null && !(dose > 0)) return { ok: false, message: "The amount per dose should be more than 0." };
-    const route = str(f, "route", 10);
-    const remind = str(f, "remind", 5);
-    const saved = await createPlan({
-      animalId: horse.id, drug, startsAt: zonedToUtc(date, time, tz), doses, everyHours: Math.round(every), dose,
-      doseUnit: str(f, "unit", 20) || null, route: ROUTES.includes(route) ? route : null, notes: str(f, "notes", 1000) || null,
-      remindMinutes: remind === "" ? null : Math.max(0, Math.min(10080, Math.floor(Number(remind)) || 0)),
-    });
-    if (!saved.ok) return { ok: false, message: saved.error };
-    refresh(horse.id);
-    return { ok: true, id: saved.id, message: `Started: ${drug} for ${callName(horse)}, ${doses} dose${doses === 1 ? "" : "s"}. Each one is on the calendar and below, ready to tick off.` };
-  } catch { return { ok: false, message: OFFLINE }; }
-}
-
-export async function tickDoseAction(eventId: string, originalAt: string, action: "done" | "skip" | "reopen", horseId: string): Promise<ActionResult> {
-  try {
-    const r = await tickDose(eventId, originalAt, action);
-    if (!r.ok) return { ok: false, message: r.error };
-    refresh(horseId);
-    return { ok: true, message: action === "done" ? "Dose marked given." : action === "skip" ? "Dose skipped." : "Dose put back." };
-  } catch { return { ok: false, message: OFFLINE }; }
-}
-
-export async function deletePlanAction(id: string, horseId: string): Promise<ActionResult> {
-  try {
-    const r = await deletePlan(id);
-    if (!r.ok) return { ok: false, message: r.error };
-    refresh(horseId);
-    return { ok: true, message: "Plan removed, and its doses left the calendar." };
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
@@ -130,10 +78,11 @@ export async function addAlertAction(_: ActionResult, f: FormData): Promise<Acti
     if (sourceName.length < 2) return { ok: false, message: "Say who reported it, for example the state veterinarian." };
     if (!/^https:\/\/[^\s]+$/.test(url)) return { ok: false, message: "Paste the web link of the report. It must start with https://." };
     if (!isYmd(date) || date > today) return { ok: false, message: "Pick the day it was reported." };
-    const r = await addAlert({ disease, state, county: str(f, "county", 80) || null, reportedOn: date, title, sourceName, sourceUrl: url });
+    const county = str(f, "county", 80) || null, spot = await countySpot(county, state);
+    const r = await addAlert({ disease, state, county, reportedOn: date, title, sourceName, sourceUrl: url, ...spot });
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
-    return { ok: true, id: r.id, message: `Added: ${title}.` };
+    return { ok: true, id: r.id, message: `Added: ${title}.${county && !spot ? " We couldn't find that county on the map, so nobody sees how far away it is. Check the spelling." : ""}` };
   } catch { return { ok: false, message: OFFLINE }; }
 }
 

@@ -11,6 +11,7 @@ export const IDENTITY = { markKinds: "Other", marksMax: 30, colors: "Bay", paper
 export const FINDING = { bulkMax: 50 } as const;
 export const PEDIGREE = { least: 3, most: 5, first: 4, siblings: 24, compare: 3, stored: 5 } as const;
 export const CARD = { daysFirst: 7, daysMax: 365, viewDays: 30, newsDays: 14, newsRows: 100, photoSeconds: 3600 } as const;
+export const WEEK = { days: 7 } as const;
 export const VIDEO = { first: 12 } as const;
 export const DNA = { kinds: "Other", labs: "", least: 60, deadlineDays: 180 } as const;
 // How much each thing that agrees adds, in percent. Together they stay under 95, so a record is only ever suggested.

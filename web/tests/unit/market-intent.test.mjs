@@ -56,6 +56,11 @@ test("sell: short and long forms", () => {
   assert.deepEqual(p("post an ad for my mare Dobe"), { flow: "sell", horse: "Dobe" });
   assert.deepEqual(p("I want to sell my horse"), { flow: "sell", horse: null });
 });
+test("sell: a second sentence is not part of the name", () => {
+  assert.deepEqual(p("I want to sell Dobe. Where do I start?"), { flow: "sell", horse: "Dobe" });
+  assert.deepEqual(p("sell Dobe how do I start"), { flow: "sell", horse: "Dobe" });
+  assert.deepEqual(p("sell Mr. Sample Bay"), { flow: "sell", horse: "Mr. Sample Bay" });
+});
 test("sell: everyday put/list/post sentences are not an ad (calendar answers showed 'Post an ad')", () => {
   for (const t of ["Put the farrier on next Tuesday for all my horses", "put the vet visit on Friday", "list my horses", "post the feeding schedule", "Put Lucy's shots on the calendar", 'Put "Helper ad check not real" on my calendar on 2026-12-25.']) assert.equal(p(t), null, t);
   assert.deepEqual(p("put Dobe up for sale"), { flow: "sell", horse: "Dobe" });

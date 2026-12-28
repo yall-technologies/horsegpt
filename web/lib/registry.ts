@@ -1,4 +1,5 @@
 import "server-only";
+import { askAgain, RecordsFault } from "@/lib/ask-again";
 import { sharedFetchCache } from "@/lib/shared-cache";
 
 // Read-only horse registry lookups (pedigree data kept in a separate database).
@@ -29,12 +30,12 @@ export async function rpc<T>(fn: string, args: Record<string, string | number | 
     ...sharedFetchCache(fn),
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) throw new RegistryUnavailable(`Horse records did not answer (${res.status}).`);
+  if (!res.ok) throw new RegistryUnavailable(`Horse records did not answer (${res.status}).`, res.status >= 500 ? { cause: new RecordsFault() } : undefined);
   return (await res.json()) as T;
 }
 
-export const searchHorses = (q: string) => rpc<HorseHit[]>("horsegpt_horse_search", { p_q: q.slice(0, 80) });
-export const getPedigree = (horseId: string) => rpc<Ancestor[]>("horsegpt_horse_pedigree", { p_horse_id: horseId.slice(0, 40) });
-export const getFoals = (parent: string) => rpc<Foal[]>("horsegpt_horse_offspring", { p_parent_name: parent.slice(0, 120) });
+export const searchHorses = (q: string) => askAgain(() => rpc<HorseHit[]>("horsegpt_horse_search", { p_q: q.slice(0, 80) }));
+export const getPedigree = (horseId: string) => askAgain(() => rpc<Ancestor[]>("horsegpt_horse_pedigree", { p_horse_id: horseId.slice(0, 40) }));
+export const getFoals = (parent: string) => askAgain(() => rpc<Foal[]>("horsegpt_horse_offspring", { p_parent_name: parent.slice(0, 120) }));
 
 export { pathLabel } from "./registry-words";

@@ -45,7 +45,7 @@ export function LookLangForm({ look, lang }: { look: Look; lang: Lang }) {
         <legend className="mb-2 font-semibold">{t("prefs.language")}</legend>
         <div className="flex flex-wrap gap-1 rounded-[12px] border border-line bg-card p-1">
           {LANGS.map((l) => (
-            <label key={l.code} lang={l.code} className={cx(pill, "text-ink hover:bg-soft has-[:checked]:hover:bg-teal")}>
+            <label key={l.code} lang={l.code} data-no-translate className={cx(pill, "text-ink hover:bg-soft has-[:checked]:hover:bg-teal")}>
               <input type="radio" name="lang" value={l.code} checked={l.code === curLang} className="sr-only"
                 onChange={() => { setLang(l.code); form.current?.requestSubmit(); }} />
               {l.name}

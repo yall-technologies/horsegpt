@@ -1,0 +1,357 @@
+{
+  "/clubs/[id]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_meetings (id, group_id, title, starts_at, place, agenda, created_by) values ('5a3b1e00-0000-4000-8000-000000000007', '5a3b1e00-0000-4000-8000-000000000005', 'Monthly meeting', now() + interval '7 days', 'Sample hall', 'Camp sign-up and dues.', :member) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005'"
+  },
+  "/clubs/[id]/riders": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/riders'"
+  },
+  "/clubs/[id]/rider/[riderId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_dues (id, group_id, rider_id, what, amount_cents, due_on) values ('5a3b1e00-0000-4000-8000-000000000008', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', 'Season dues', 4000, current_date + 14) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/rider/5a3b1e00-0000-4000-8000-000000000006'"
+  },
+  "/clubs/[id]/meetings": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_meetings (id, group_id, title, starts_at, place, agenda, created_by) values ('5a3b1e00-0000-4000-8000-000000000007', '5a3b1e00-0000-4000-8000-000000000005', 'Monthly meeting', now() + interval '7 days', 'Sample hall', 'Camp sign-up and dues.', :member) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/meetings'"
+  },
+  "/clubs/[id]/meetings/[meetingId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_meetings (id, group_id, title, starts_at, place, agenda, created_by) values ('5a3b1e00-0000-4000-8000-000000000007', '5a3b1e00-0000-4000-8000-000000000005', 'Monthly meeting', now() + interval '7 days', 'Sample hall', 'Camp sign-up and dues.', :member) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/meetings/5a3b1e00-0000-4000-8000-000000000007'"
+  },
+  "/clubs/[id]/dues": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_dues (id, group_id, rider_id, what, amount_cents, due_on) values ('5a3b1e00-0000-4000-8000-000000000008', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', 'Season dues', 4000, current_date + 14) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/dues'"
+  },
+  "/clubs/[id]/books/[projectId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_projects (id, group_id, rider_id, kind, title, goals, from_on, to_on) values ('5a3b1e00-0000-4000-8000-000000000009', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', 'horse', 'My horse year', 'Learn to clean feet.', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_entries (id, group_id, rider_id, project_id, kind, day, what, minutes) values ('5a3b1e00-0000-4000-8000-000000000010', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000009', 'hours', current_date - 3, 'Brushed and cleaned feet', 45) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/books/5a3b1e00-0000-4000-8000-000000000009'"
+  },
+  "/clubs/[id]/service": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_entries (id, group_id, rider_id, kind, day, what, minutes) values ('5a3b1e00-0000-4000-8000-000000000011', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', 'service', current_date - 2, 'Set up jumps for the show', 90) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/service'"
+  },
+  "/clubs/[id]/camps": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_camps (id, group_id, title, about, place, from_on, to_on, places, price_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000005', 'Sample summer camp', 'Three days of riding and barn care.', 'Sample arena', current_date + 30, current_date + 32, 10, 5000, 'open', :member) on conflict do nothing",
+      "insert into horsegpt.club_camp_riders (camp_id, rider_id, status, horse) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000006', 'in', 'Sample Biscuit') on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/camps'"
+  },
+  "/clubs/[id]/camps/[campId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_camps (id, group_id, title, about, place, from_on, to_on, places, price_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000005', 'Sample summer camp', 'Three days of riding and barn care.', 'Sample arena', current_date + 30, current_date + 32, 10, 5000, 'open', :member) on conflict do nothing",
+      "insert into horsegpt.club_camp_riders (camp_id, rider_id, status, horse) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000006', 'in', 'Sample Biscuit') on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/camps/5a3b1e00-0000-4000-8000-000000000012'"
+  },
+  "/clubs/[id]/health/[riderId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_health (rider_id, allergies, call_first, care_ok) values ('5a3b1e00-0000-4000-8000-000000000006', 'Bee stings', 'Sample Parent 555 010 0100', true) on conflict do nothing"
+    ],
+    "address": "select '/clubs/5a3b1e00-0000-4000-8000-000000000005/health/5a3b1e00-0000-4000-8000-000000000006'"
+  },
+  "/print/club/book/[projectId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_projects (id, group_id, rider_id, kind, title, goals, from_on, to_on) values ('5a3b1e00-0000-4000-8000-000000000009', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', 'horse', 'My horse year', 'Learn to clean feet.', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_entries (id, group_id, rider_id, project_id, kind, day, what, minutes) values ('5a3b1e00-0000-4000-8000-000000000010', '5a3b1e00-0000-4000-8000-000000000005', '5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000009', 'hours', current_date - 3, 'Brushed and cleaned feet', 45) on conflict do nothing"
+    ],
+    "address": "select '/print/club/book/5a3b1e00-0000-4000-8000-000000000009'"
+  },
+  "/print/club/camp/[campId]": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_camps (id, group_id, title, about, place, from_on, to_on, places, price_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000005', 'Sample summer camp', 'Three days of riding and barn care.', 'Sample arena', current_date + 30, current_date + 32, 10, 5000, 'open', :member) on conflict do nothing",
+      "insert into horsegpt.club_camp_riders (camp_id, rider_id, status, horse) values ('5a3b1e00-0000-4000-8000-000000000012', '5a3b1e00-0000-4000-8000-000000000006', 'in', 'Sample Biscuit') on conflict do nothing"
+    ],
+    "address": "select '/print/club/camp/5a3b1e00-0000-4000-8000-000000000012'"
+  },
+  "/crm/person/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.crm_people (id, page_id, name, phone, tags, stage, created_by) values ('5a3b1e00-0000-4000-8000-000000000013', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sam Sample', '15550100100', array['boarding'], 'talking', :member) on conflict do nothing",
+      "insert into horsegpt.crm_notes (id, person_id, page_id, kind, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000014', '5a3b1e00-0000-4000-8000-000000000013', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'call', 'Wants a stall in June.', :member) on conflict do nothing"
+    ],
+    "address": "select '/crm/person/5a3b1e00-0000-4000-8000-000000000013'"
+  },
+  "/pro/horses/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_visits (id, page_id, pro_horse_id, visited_on, found, plan, work, charge_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000002', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), '5a3b1e00-0000-4000-8000-000000000001', current_date, 'Sound at the trot.', 'Recheck in six weeks.', array['Exam'], 9000, 'finished', :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/horses/5a3b1e00-0000-4000-8000-000000000001'"
+  },
+  "/pro/stock/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/stock/5a3b1e00-0000-4000-8000-000000000003'"
+  },
+  "/print/pro/visit/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_visits (id, page_id, pro_horse_id, visited_on, found, plan, work, charge_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000002', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), '5a3b1e00-0000-4000-8000-000000000001', current_date, 'Sound at the trot.', 'Recheck in six weeks.', array['Exam'], 9000, 'finished', :member) on conflict do nothing"
+    ],
+    "address": "select '/print/pro/visit/5a3b1e00-0000-4000-8000-000000000002'"
+  },
+  "/print/pro/label/[stockId]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
+    ],
+    "address": "select '/print/pro/label/5a3b1e00-0000-4000-8000-000000000003'"
+  },
+  "/print/kit/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.studio_promo_kits (id, business_id, tier, headline, line, code) values ('5a3b1e00-0000-4000-8000-000000000015', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'circuit', 'Trims every Tuesday', 'Scan to see our page', 'samp1e00') on conflict do nothing"
+    ],
+    "address": "select '/print/kit/5a3b1e00-0000-4000-8000-000000000015'"
+  },
+  "/sites/[slug]/edit": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing",
+      "insert into horsegpt.site_news (id, site_id, page_id, title, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000017', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Two stalls open', 'Call us to look around.', :member) on conflict do nothing",
+      "insert into horsegpt.site_leads (id, site_id, page_id, name, phone, message, visitor) values ('5a3b1e00-0000-4000-8000-000000000018', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Visitor', '15550100101', 'Is a stall open in June?', 'sample') on conflict do nothing"
+    ],
+    "address": "select '/sites/sample-oak-farm/edit'"
+  },
+  "/sites/[slug]/news": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing",
+      "insert into horsegpt.site_news (id, site_id, page_id, title, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000017', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Two stalls open', 'Call us to look around.', :member) on conflict do nothing",
+      "insert into horsegpt.site_leads (id, site_id, page_id, name, phone, message, visitor) values ('5a3b1e00-0000-4000-8000-000000000018', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Visitor', '15550100101', 'Is a stall open in June?', 'sample') on conflict do nothing"
+    ],
+    "address": "select '/sites/sample-oak-farm/news'"
+  },
+  "/sites/[slug]/messages": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing",
+      "insert into horsegpt.site_news (id, site_id, page_id, title, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000017', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Two stalls open', 'Call us to look around.', :member) on conflict do nothing",
+      "insert into horsegpt.site_leads (id, site_id, page_id, name, phone, message, visitor) values ('5a3b1e00-0000-4000-8000-000000000018', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Visitor', '15550100101', 'Is a stall open in June?', 'sample') on conflict do nothing"
+    ],
+    "address": "select '/sites/sample-oak-farm/messages'"
+  },
+  "/sites/[slug]/numbers": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing",
+      "insert into horsegpt.site_news (id, site_id, page_id, title, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000017', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Two stalls open', 'Call us to look around.', :member) on conflict do nothing",
+      "insert into horsegpt.site_leads (id, site_id, page_id, name, phone, message, visitor) values ('5a3b1e00-0000-4000-8000-000000000018', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Visitor', '15550100101', 'Is a stall open in June?', 'sample') on conflict do nothing"
+    ],
+    "address": "select '/sites/sample-oak-farm/numbers'"
+  },
+  "/business/studio": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.studio_promo_kits (id, business_id, tier, headline, line, code) values ('5a3b1e00-0000-4000-8000-000000000015', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'circuit', 'Trims every Tuesday', 'Scan to see our page', 'samp1e00') on conflict do nothing"
+    ],
+    "address": "select '/business/studio?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/business/studio/counter": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/business/studio/counter?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/business/studio/kits": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.studio_promo_kits (id, business_id, tier, headline, line, code) values ('5a3b1e00-0000-4000-8000-000000000015', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'circuit', 'Trims every Tuesday', 'Scan to see our page', 'samp1e00') on conflict do nothing"
+    ],
+    "address": "select '/business/studio/kits?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/business/studio/offers": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.page_offers (id, page_id, title, kind, percent_off, code, starts_on, ends_on) values ('5a3b1e00-0000-4000-8000-000000000021', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Ten percent off a trim', 'percent', 10, 'TRIM10', current_date - 1, current_date + 30) on conflict do nothing"
+    ],
+    "address": "select '/business/studio/offers?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/business/studio/questions": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.business_ai_questions (id, business_id, question, user_id) values ('5a3b1e00-0000-4000-8000-000000000022', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Are you open on Sunday?', (select id from auth.users where email = 'e2e.parent@example.test')) on conflict do nothing"
+    ],
+    "address": "select '/business/studio/questions?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/crm": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.crm_people (id, page_id, name, phone, tags, stage, created_by) values ('5a3b1e00-0000-4000-8000-000000000013', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sam Sample', '15550100100', array['boarding'], 'talking', :member) on conflict do nothing",
+      "insert into horsegpt.crm_notes (id, person_id, page_id, kind, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000014', '5a3b1e00-0000-4000-8000-000000000013', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'call', 'Wants a stall in June.', :member) on conflict do nothing"
+    ],
+    "address": "select '/crm?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/crm/new": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/crm/new?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/crm/import": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/crm/import?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/crm/message": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/crm/message?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_visits (id, page_id, pro_horse_id, visited_on, found, plan, work, charge_cents, status, created_by) values ('5a3b1e00-0000-4000-8000-000000000002', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), '5a3b1e00-0000-4000-8000-000000000001', current_date, 'Sound at the trot.', 'Recheck in six weeks.', array['Exam'], 9000, 'finished', :member) on conflict do nothing",
+      "insert into horsegpt.pro_stops (id, page_id, day, minutes, starts_at, horse_ids) values ('5a3b1e00-0000-4000-8000-000000000019', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), (now() at time zone 'America/Chicago')::date, 45, '08:30', array['5a3b1e00-0000-4000-8000-000000000001'::uuid]) on conflict do nothing"
+    ],
+    "address": "select '/pro?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro/horses": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/horses?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro/papers": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_papers (id, page_id, pro_horse_id, kind, number, issued_on, expires_on) values ('5a3b1e00-0000-4000-8000-000000000020', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), '5a3b1e00-0000-4000-8000-000000000001', 'coggins', 'S-100', current_date - 300, current_date + 20) on conflict do nothing"
+    ],
+    "address": "select '/pro/papers?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro/setup": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/setup?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro/stock": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock (id, page_id, name, unit, lot, label_text, created_by) values ('5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer', 'tube', 'S-100', 'One tube by mouth. Sample directions.', :member) on conflict do nothing",
+      "insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, qty, why, left_after, by_user) values ('5a3b1e00-0000-4000-8000-000000000004', '5a3b1e00-0000-4000-8000-000000000003', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample wormer, lot S-100', 12, 'got', 12, :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/stock?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/pro/visit": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.pro_desks (page_id, trade, visit_minutes, cycle_days) values ((select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'vet', 45, 180) on conflict do nothing",
+      "insert into horsegpt.pro_horses (id, page_id, name, place, cycle_days, last_on, next_on, created_by) values ('5a3b1e00-0000-4000-8000-000000000001', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Biscuit', 'North barn', 42, current_date - 40, current_date + 2, :member) on conflict do nothing"
+    ],
+    "address": "select '/pro/visit?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/sites": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-oak-farm', 'Sample Oak Farm', :member) on conflict do nothing",
+      "insert into horsegpt.yallsify_sites (id, owner_id, page_id, slug, title, tagline, blocks, published) values ('5a3b1e00-0000-4000-8000-000000000016', :member, (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'sample-oak-farm', 'Sample Oak Farm', 'Boarding and lessons for all ages', '[{\"title\":\"About us\",\"body\":\"We board horses and teach beginners.\"}]', true) on conflict do nothing",
+      "insert into horsegpt.site_news (id, site_id, page_id, title, body, created_by) values ('5a3b1e00-0000-4000-8000-000000000017', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Two stalls open', 'Call us to look around.', :member) on conflict do nothing",
+      "insert into horsegpt.site_leads (id, site_id, page_id, name, phone, message, visitor) values ('5a3b1e00-0000-4000-8000-000000000018', '5a3b1e00-0000-4000-8000-000000000016', (select id from horsegpt.profiles where slug = 'sample-oak-farm'), 'Sample Visitor', '15550100101', 'Is a stall open in June?', 'sample') on conflict do nothing"
+    ],
+    "address": "select '/sites?page=' || id from horsegpt.profiles where slug = 'sample-oak-farm'"
+  },
+  "/clubs": {
+    "make": [
+      "insert into horsegpt.groups (id, slug, name, about, visibility, owner_id) values ('5a3b1e00-0000-4000-8000-000000000005', 'sample-youth-club', 'Sample youth club', 'A made-up club for young riders.', 'members', :member) on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) values ('5a3b1e00-0000-4000-8000-000000000005', :member, 'owner', 'active') on conflict do nothing",
+      "insert into horsegpt.club_offices (group_id, kind, org, county, season_from, season_to) values ('5a3b1e00-0000-4000-8000-000000000005', 'fourh', 'Sample Extension', 'Sample', current_date - 100, current_date + 200) on conflict do nothing",
+      "insert into horsegpt.club_riders (id, group_id, member_id, first_name, last_initial, status) values ('5a3b1e00-0000-4000-8000-000000000006', '5a3b1e00-0000-4000-8000-000000000005', :member, 'Sample', 'R', 'in') on conflict do nothing",
+      "insert into horsegpt.club_meetings (id, group_id, title, starts_at, place, agenda, created_by) values ('5a3b1e00-0000-4000-8000-000000000007', '5a3b1e00-0000-4000-8000-000000000005', 'Monthly meeting', now() + interval '7 days', 'Sample hall', 'Camp sign-up and dues.', :member) on conflict do nothing"
+    ],
+    "address": "select '/clubs'"
+  }
+}

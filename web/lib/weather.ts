@@ -63,3 +63,22 @@ export async function findPlace(q: string): Promise<{ label: string; lat: number
   const label = zip ? `${query}${town ? ` (${town}${a.state ? `, ${a.state}` : ""})` : ""}` : town ? `${town}${a.state ? `, ${a.state}` : ""}` : (hit.display_name ?? query).split(",").slice(0, 2).join(",");
   return { label: label.slice(0, 120), lat: Number(hit.lat), lon: Number(hit.lon) };
 }
+
+export type WeatherAlert = { id: string; event: string; severe: boolean; headline: string; area: string; until: string | null; advice: string | null };
+type AlertBody = { features?: { id?: string; properties?: { event?: string; severity?: string; status?: string; headline?: string; areaDesc?: string; ends?: string | null; expires?: string | null; instruction?: string | null } }[] };
+const ALERT_CACHE_SECONDS = 300;
+const SEVERE = ["Severe", "Extreme"];
+
+/** Watches and warnings in one US state right now, the worst first. Null when the weather service didn't answer. */
+export async function weatherAlerts(state: string): Promise<WeatherAlert[] | null> {
+  try {
+    const r = await getJson(`${base()}/alerts/active?area=${encodeURIComponent(state.toUpperCase())}`, ALERT_CACHE_SECONDS);
+    if (r.status !== 200) return null;
+    const list = ((r.body as AlertBody | null)?.features ?? []).flatMap(({ id, properties: p }) => (p?.event && (p.status ?? "Actual") === "Actual"
+      ? [{ id: id ?? p.event, event: p.event, severe: SEVERE.includes(p.severity ?? ""), headline: p.headline ?? p.event, area: p.areaDesc ?? "", until: p.ends ?? p.expires ?? null, advice: p.instruction ?? null }] : []));
+    return list.sort((a, b) => Number(b.severe) - Number(a.severe));
+  } catch (e) {
+    console.error("[weather alerts]", e instanceof Error ? e.message : e);
+    return null;
+  }
+}

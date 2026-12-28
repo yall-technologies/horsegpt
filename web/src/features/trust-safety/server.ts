@@ -1,6 +1,9 @@
 // Trust, Privacy and Legal: server-only door (route pages).
 import "server-only";
 
+export { chatWarnings } from "./services/chat-warnings";
+export { mutePlacesOn } from "./services/mute-places-on";
+export { myMutes, type IsMuted } from "./services/my-mutes";
 export { TrustPage } from "./components/record-labels-page";
 export { InstallPage } from "./components/install-page";
 export { HelpPage } from "./components/help-page";

@@ -1,0 +1,104 @@
+{
+  "/feed/lives": {
+    "make": [
+      "with p as (insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample evening lesson: slow work on the pattern.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample evening lesson: slow work on the pattern.') returning id) insert into horsegpt.post_lives (post_id, kind, state, starts_at, started_at) select p.id, 'video', 'live', now(), now() from p",
+      "with p as (insert into horsegpt.posts (author, body, audience) select :member, 'Sample barn talk: ask about hauling.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample barn talk: ask about hauling.') returning id) insert into horsegpt.post_lives (post_id, kind, state, starts_at, started_at) select p.id, 'sound', 'live', now(), now() from p",
+      "with p as (insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample Saturday clinic, live from the sample arena.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample Saturday clinic, live from the sample arena.') returning id) insert into horsegpt.post_lives (post_id, kind, state, starts_at, started_at) select p.id, 'video', 'soon', now() + interval '2 days', null from p"
+    ],
+    "address": "select '/feed/lives'"
+  },
+  "/feed/sets": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode one: getting a colt used to the trailer.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode one: getting a colt used to the trailer.')",
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode two: what we feed before a long haul.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode two: what we feed before a long haul.')",
+      "insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample trail notes from the north pasture.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample trail notes from the north pasture.')",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values (:member, 'podcast', 'Sample Barn Talk', 'Short talks from the sample barn, one topic at a time.') on conflict do nothing",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values ((select id from auth.users where email = 'e2e.parent@example.test'), 'podcast', 'Sample Trail Hour', 'Where we rode and what we learned.') on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode one: getting a colt used to the trailer.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode two: what we feed before a long haul.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Trail Hour' and p.body = 'Sample trail notes from the north pasture.' on conflict do nothing"
+    ],
+    "address": "select '/feed/sets'"
+  },
+  "/feed/sets/[id]": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode one: getting a colt used to the trailer.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode one: getting a colt used to the trailer.')",
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode two: what we feed before a long haul.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode two: what we feed before a long haul.')",
+      "insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample trail notes from the north pasture.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample trail notes from the north pasture.')",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values (:member, 'podcast', 'Sample Barn Talk', 'Short talks from the sample barn, one topic at a time.') on conflict do nothing",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values ((select id from auth.users where email = 'e2e.parent@example.test'), 'podcast', 'Sample Trail Hour', 'Where we rode and what we learned.') on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode one: getting a colt used to the trailer.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode two: what we feed before a long haul.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Trail Hour' and p.body = 'Sample trail notes from the north pasture.' on conflict do nothing"
+    ],
+    "address": "select '/feed/sets/' || id from horsegpt.post_sets where owner_id = :member and name = 'Sample Barn Talk'"
+  },
+  "/feed/sound/[id]": {
+    "make": [
+      "with p as (insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample lope-off call, record your own run over it.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample lope-off call, record your own run over it.') returning id) insert into horsegpt.post_extras (post_id, file_path, file_kind, file_name, file_seconds) select p.id, (select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/call.m4a', 'sound', 'Sample call.m4a', 42 from p",
+      "insert into storage.objects (bucket_id, name) select 'post-files', (select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/call.m4a' where not exists (select 1 from storage.objects where bucket_id = 'post-files' and name = (select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/call.m4a')",
+      "with p as (insert into horsegpt.posts (author, body, audience) select :member, 'Sample practice run with that call. Better start today.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample practice run with that call. Better start today.') returning id) insert into horsegpt.post_extras (post_id, sound_of) select p.id, (select id from horsegpt.posts where body = 'Sample lope-off call, record your own run over it.' limit 1) from p",
+      "with p as (insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample colt heard it and stood quiet. Good day.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample colt heard it and stood quiet. Good day.') returning id) insert into horsegpt.post_extras (post_id, sound_of) select p.id, (select id from horsegpt.posts where body = 'Sample lope-off call, record your own run over it.' limit 1) from p"
+    ],
+    "address": "select '/feed/sound/' || (select id from horsegpt.posts where body = 'Sample lope-off call, record your own run over it.' limit 1)"
+  },
+  "/feed/[id]/keep": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode one: getting a colt used to the trailer.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode one: getting a colt used to the trailer.')",
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample episode two: what we feed before a long haul.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample episode two: what we feed before a long haul.')",
+      "insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample trail notes from the north pasture.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample trail notes from the north pasture.')",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values (:member, 'podcast', 'Sample Barn Talk', 'Short talks from the sample barn, one topic at a time.') on conflict do nothing",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values ((select id from auth.users where email = 'e2e.parent@example.test'), 'podcast', 'Sample Trail Hour', 'Where we rode and what we learned.') on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode one: getting a colt used to the trailer.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Barn Talk' and p.body = 'Sample episode two: what we feed before a long haul.' on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Trail Hour' and p.body = 'Sample trail notes from the north pasture.' on conflict do nothing",
+      "insert into horsegpt.posts (author, body, audience) select :member, 'Sample photo day: the whole barn lined up.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample photo day: the whole barn lined up.')",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values (:member, 'folder', 'Sample Trailer Ideas', 'Things to look at before the next haul.') on conflict do nothing",
+      "insert into horsegpt.post_sets (owner_id, kind, name, about) values (:member, 'series', 'Sample Colt Diary', 'The first year, one post at a time.') on conflict do nothing",
+      "insert into horsegpt.post_set_items (set_id, post_id) select s.id, p.id from horsegpt.post_sets s, horsegpt.posts p where s.name = 'Sample Colt Diary' and p.body = 'Sample photo day: the whole barn lined up.' on conflict do nothing"
+    ],
+    "address": "select '/feed/' || (select id from horsegpt.posts where body = 'Sample photo day: the whole barn lined up.' limit 1) || '/keep'"
+  },
+  "/feed/[id]/beside": {
+    "make": [
+      "insert into storage.objects (bucket_id, name) select 'post-media', (select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/run.mp4' where not exists (select 1 from storage.objects where bucket_id = 'post-media' and name = (select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/run.mp4')",
+      "insert into storage.objects (bucket_id, name) select 'post-media', :member::text || '/sample/run.mp4' where not exists (select 1 from storage.objects where bucket_id = 'post-media' and name = :member::text || '/sample/run.mp4')",
+      "insert into horsegpt.posts (author, body, audience, media) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample run to put yours beside: first barrel at home.', 'everyone', array[(select id from auth.users where email = 'e2e.parent@example.test')::text || '/sample/run.mp4'] where not exists (select 1 from horsegpt.posts where body = 'Sample run to put yours beside: first barrel at home.')",
+      "with p as (insert into horsegpt.posts (author, body, audience, media) select :member, 'Sample answer run, side by side with theirs.', 'everyone', array[:member::text || '/sample/run.mp4'] where not exists (select 1 from horsegpt.posts where body = 'Sample answer run, side by side with theirs.') returning id) insert into horsegpt.post_extras (post_id, beside, beside_how) select p.id, (select id from horsegpt.posts where body = 'Sample run to put yours beside: first barrel at home.' limit 1), 'side' from p"
+    ],
+    "address": "select '/feed/' || (select id from horsegpt.posts where body = 'Sample run to put yours beside: first barrel at home.' limit 1) || '/beside'"
+  },
+  "/feed/map": {
+    "make": [
+      "with p as (insert into horsegpt.posts (author, body, audience, place) select :member, 'Sample check-in: warm-up pen is in good shape.', 'everyone', 'Sample Arena North' where not exists (select 1 from horsegpt.posts where body = 'Sample check-in: warm-up pen is in good shape.') returning id) insert into horsegpt.post_extras (post_id, lat, lng) select p.id, 40.55, -101.9 from p",
+      "with p as (insert into horsegpt.posts (author, body, audience, place) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Sample check-in: water is on at the stalls.', 'everyone', 'Sample Fairgrounds' where not exists (select 1 from horsegpt.posts where body = 'Sample check-in: water is on at the stalls.') returning id) insert into horsegpt.post_extras (post_id, lat, lng) select p.id, 37.7, -97.3 from p",
+      "with p as (insert into horsegpt.posts (author, body, audience, place) select :member, 'Sample check-in: new footing at the sample indoor.', 'everyone', 'Sample Indoor Arena' where not exists (select 1 from horsegpt.posts where body = 'Sample check-in: new footing at the sample indoor.') returning id) insert into horsegpt.post_extras (post_id, lat, lng) select p.id, 41.2, -96.0 from p",
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who) insert into horsegpt.events (owner_id, name, slug, starts_on, city, state, lat, lng, status) select :member, 'Sample Map Show', 'sample-map-show', current_date + 10, 'Salina', 'KS', 38.84, -97.61, 'draft' from me where who is not null on conflict do nothing"
+    ],
+    "address": "select '/feed/map'"
+  },
+  "/feed/alerts": {
+    "make": [
+      "insert into horsegpt.outbreak_alerts (disease, state, county, reported_on, title, source_name, source_url) values ('Strangles', 'UT', 'Sample County', current_date - 3, 'One sample barn under watch after a positive test', 'Sample State Vet Office', 'https://example.com/sample-report-3') on conflict do nothing",
+      "insert into horsegpt.outbreak_alerts (disease, state, county, reported_on, title, source_name, source_url) values ('Equine influenza', 'ID', 'Sample Valley County', current_date - 9, 'Two sample horses tested positive and are kept apart', 'Sample State Vet Office', 'https://example.com/sample-report-9') on conflict do nothing"
+    ],
+    "address": "select '/feed/alerts'"
+  },
+  "/feed/ask": {
+    "address": "select '/feed/ask'"
+  },
+  "/feed/recommended": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-farrier-shop', 'Sample Farrier Shop', (select id from auth.users where email = 'e2e.parent@example.test')) on conflict do nothing",
+      "with p as (insert into horsegpt.posts (author, body, audience) select :member, 'Sample Farrier Shop came on time and our gelding walked off sound. Recommend them.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Sample Farrier Shop came on time and our gelding walked off sound. Recommend them.') returning id) insert into horsegpt.post_extras (post_id, recommends) select p.id, true from p",
+      "insert into horsegpt.post_tags (post_id, tag_kind, tag_id) select p.id, 'profile', f.id from horsegpt.posts p, horsegpt.profiles f where p.body = 'Sample Farrier Shop came on time and our gelding walked off sound. Recommend them.' and f.slug = 'sample-farrier-shop' on conflict do nothing",
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-haulers', 'Sample Haulers', (select id from auth.users where email = 'e2e.parent@example.test')) on conflict do nothing",
+      "with p as (insert into horsegpt.posts (author, body, audience) select (select id from auth.users where email = 'e2e.parent@example.test'), 'Used Sample Haulers for a two day trip. Calm driver, good updates.', 'everyone' where not exists (select 1 from horsegpt.posts where body = 'Used Sample Haulers for a two day trip. Calm driver, good updates.') returning id) insert into horsegpt.post_extras (post_id, recommends) select p.id, true from p",
+      "insert into horsegpt.post_tags (post_id, tag_kind, tag_id) select p.id, 'profile', f.id from horsegpt.posts p, horsegpt.profiles f where p.body = 'Used Sample Haulers for a two day trip. Calm driver, good updates.' and f.slug = 'sample-haulers' on conflict do nothing"
+    ],
+    "address": "select '/feed/recommended'"
+  },
+  "/learn/paid": {
+    "address": "select '/learn/paid?back=/learn'"
+  }
+}

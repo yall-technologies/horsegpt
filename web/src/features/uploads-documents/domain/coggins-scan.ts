@@ -2,6 +2,7 @@
 // unit-tested in tests/unit/coggins-scan.test.mjs. The member always checks the fields and taps Save: nothing is
 // saved from the AI alone.
 import { z } from "zod";
+import { cleanResult, type CogginsResult } from "../../../../lib/coggins-words.ts";
 import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 import { FIELD } from "../config/limits.ts";
 import { MS_PER_DAY } from "../../../core/config/units.ts";
@@ -43,13 +44,7 @@ export function cleanDate(v: string | null | undefined): string | null {
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-export type CogginsResult = "negative" | "positive" | "";
-export const cleanResult = (v: string | null | undefined): CogginsResult => {
-  const t = String(v ?? "").trim().toLowerCase();
-  if (/^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(t)) return "negative";
-  if (/^pos|positive|^\+$|reactive/.test(t)) return "positive";
-  return "";
-};
+export { cleanResult, type CogginsResult };
 
 export type CogginsForm = { testDate: string; expiresOn: string; result: CogginsResult; lab: string; accessionNo: string; vetName: string; horseName: string };
 /** Turns the AI's reading into the review form, with the expiry filled as 12 months after the test when none is printed. */
@@ -78,12 +73,16 @@ export function checkCoggins(f: { testDate: string; expiresOn: string; result: s
 const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(possib|presum)|\bnon[\s-]?(neg|pos)|neg.*pos|pos.*neg/i;
 /** gate_coggins hands over this many letters of a result at most, so one this long may have lost its end. */
 const RESULT_CUT = 20;
-/** The gate's stricter reading: positive first, and negative only when nothing in it, or cut off it, could say otherwise. */
+/** The gate's own short list of words, kept apart from cleanResult so that reading more wordings off a paper never opens the gate. */
+const GATE_NEGATIVE = /^neg|negative|^-$/, GATE_POSITIVE = /^pos|positive|^\+$|reactive/;
+/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, and nothing in it, or cut off it, could say otherwise. */
 function gateResult(v: string | null): CogginsResult {
-  const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive");
-  if (/^\s*(positive|pos\b|\+)/i.test(text)) return "positive";
-  const result = UNSETTLED.test(text) ? "" : cleanResult(text);
-  return result === "negative" && (v ?? "").length >= RESULT_CUT ? "" : result;
+  const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive").trim().toLowerCase();
+  if (/^(positive|pos\b|\+)/.test(text)) return "positive";
+  if (UNSETTLED.test(text)) return "";
+  const read = cleanResult(text), negative = GATE_NEGATIVE.test(text);
+  if (read === "positive" || (!negative && GATE_POSITIVE.test(text))) return "positive";
+  return negative && read === "negative" && (v ?? "").length < RESULT_CUT ? "negative" : "";
 }
 
 /** Coggins state for a gate or a horse page. Only a negative result still in date is good; note: what the gate staff do about anything else. */

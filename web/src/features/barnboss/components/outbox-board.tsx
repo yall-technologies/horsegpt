@@ -166,7 +166,7 @@ export function OutboxBoard() {
             placeholder={lang === "es" ? "Ej. 2 medidas de grano, heno AM" : "e.g. 2 scoops grain, AM hay"}
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => setLang("en")}>English</Button>
+            <Button type="button" data-no-translate onClick={() => setLang("en")}>English</Button>
             <Button type="button" onClick={() => setLang("es")}>Español</Button>
             <Button type="button" variant="primary" onClick={() => void queueFeed()}>
               {lang === "es" ? "Anotar alimento" : "Log feed"}

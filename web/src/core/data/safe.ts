@@ -1,4 +1,5 @@
 import "server-only";
+import { readBatches } from "./batches";
 
 // Results from a table or database function that may not exist yet (another thread is building the backend).
 // "missing" = the table/function isn't there: screens show their empty state, never an error.
@@ -24,3 +25,7 @@ export async function loadRows<T>(call: PromiseLike<PgResult>): Promise<Loaded<T
     return { rows: [], state: "error" };
   }
 }
+
+/** Every row of a list that can grow past what one answer holds. Order it down to a column that never repeats, so no row is missed between two batches. */
+export const loadAll = <T>(call: (from: number, to: number) => PromiseLike<PgResult>): Promise<Loaded<T>> =>
+  readBatches<T>((from, to) => loadRows<T>(call(from, to)));
