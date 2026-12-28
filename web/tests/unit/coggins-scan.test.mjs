@@ -1,6 +1,7 @@
 // Unit tests for the Coggins scan and gate check (lib/coggins-scan.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { cogginsLines } from "../../src/features/uploads-documents/domain/coggins-lines.ts";
 import { checkCoggins, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
 
 test("dates: ISO and US style become YYYY-MM-DD; junk and impossible days are refused", () => {
@@ -20,7 +21,7 @@ test("result words", () => {
 });
 
 test("result words: every way to write non-reactive is negative, and unsure or two-sided words are no result", () => {
-  for (const v of ["Non reactive", "Not reactive", "NONREACTIVE", "non-reactive", "Non - Reactive", "neg.", "-", "Negative (non-reactive)", "AGID: NEG"]) assert.equal(cleanResult(v), "negative", v);
+  for (const v of ["Non reactive", "Not reactive", "NONREACTIVE", "non-reactive", "Non - Reactive", "neg.", "Negative (non-reactive)", "AGID: NEG"]) assert.equal(cleanResult(v), "negative", v);
   for (const v of ["Reactive", "POSITIVE (reactive)", "pos.", "+", "weakly reactive", "Seropositive", "Suspect positive, retest", "Positive, not negative"]) assert.equal(cleanResult(v), "positive", v);
   for (const v of ["Inconclusive, not negative", "Not negative", "non-negative", "not positive", "Positive / Negative", "Equivocal", "Inconclusive, negative", "Negative, pending", "No result", "not tested", "possible", "", null]) assert.equal(cleanResult(v), "", String(v));
 });
@@ -42,6 +43,37 @@ test("result words: turned round, hoped for or still waited on is never negative
   for (const v of ["No salió positivo", "No dio positivo", "Isn't positive", "Isn't pos, neg", "Not positive, negative", "No salió positivo, negativo"]) assert.equal(cleanResult(v), "", v);
   for (const v of ["posative", "Posotive", "Salió positivo", "Dio positivo", "Should be positive", "Tal vez positivo", "Patient tested positive", "Current test positive", "Agent positive", "Recent test: pos", "Patient test came back positive"]) assert.equal(cleanResult(v), "positive", v);
   for (const v of ["Salió negativo", "Dio negativo", "Resultó negativa", "Test: neg", "Came back negative", "Patient tested negative", "Current test negative"]) assert.equal(cleanResult(v), "negative", v);
+});
+
+const PLAIN = ["Negative", "neg.", "Negativo", "Negativa", "Non-reactive", "Not reactive", "No reactivo", "AGID: NEG", "EIA/AGID: Negative", "Coggins test: negative", "Result: Negative", "Resultado: negativo", "Negative (AGID)", "Negative ELISA", "Negative AGID test", "Negative test", "ELISA negative, AGID negative", "Negative ELISA, negative AGID", "Negative for EIA", "Negative for EIA antibodies", "Tested negative"];
+const DOUBTFUL = ["Preliminary negative", "Unconfirmed negative", "Negative, not final", "Unknown, neg", "I guess neg", "Almost neg", "Negative +", "Neg/+", "+ negative", "Unsure, negative", "False negative", "Weak negative",
+  "Provisional negative", "Negative (draft)", "Negative subject to confirmation", "Negative, see note", "Negative*", "Negative?", "Neg...", "Negative ( )", "Negative:", "( ) Negative", "[ ] Negative", "~neg", "Low negative", "Borderline negative", "Negative last year", "Previously negative", "Was negative", "Neg 2019",
+  "Not non-reactive", "Not reactive yet", "ELISA negative, AGID", "Negative ELISA; AGID", "Negative ELISA; AGID not done", "Negative control", "nor negative", "sin negativo", "Negativo provisional", "Casi negativo", "Negativo, falta confirmar", "Negativo por ahora", "-", "--", "n/a"];
+
+test("result words: only a plain, final wording is negative; any other word or mark leaves it open", () => {
+  for (const v of PLAIN) assert.equal(cleanResult(v), "negative", v);
+  for (const v of DOUBTFUL) assert.equal(cleanResult(v), "", v);
+  // Any word nobody thought of, on either side of a plain negative.
+  for (const w of ["zyx", "x", "7", "maybe", "partly", "casi"]) for (const v of PLAIN) for (const odd of [`${w} ${v}`, `${v} ${w}`, `${v}, ${w}`]) assert.equal(cleanResult(odd), "", odd);
+});
+
+test("a doubtful paper is never good at the gate, read off a waiting paper or typed by hand", () => {
+  const gate = (result) => gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result }, "2026-12-16");
+  const offPaper = (result) => {
+    const lines = cogginsLines(CogginsReading.parse({ test_date: "11/2/2026", result }));
+    const line = lines.find((l) => l.field === "care.result");
+    const saved = checkCoggins({ testDate: "2026-11-02", expiresOn: "", result: line.value ?? "" }, "2026-12-16");
+    return { line, gate: gate(saved.result) };
+  };
+  for (const v of DOUBTFUL) {
+    const got = offPaper(v);
+    assert.deepEqual([got.line.value, got.line.unknown, got.line.quote, got.gate.good], [null, true, v, false], v);
+    assert.equal(gate(v).good, false, `typed: ${v}`);
+    assert.equal(gate(v.slice(0, 20)).good, false, `typed and cut: ${v}`);
+  }
+  const long = "POSITIVE. Reactive on AGID, confirmed by the national laboratory on a second sample";
+  assert.equal(offPaper(long).gate.state, "positive", "a long result keeps its warning");
+  for (const v of PLAIN) assert.deepEqual([offPaper(v).line.quote, offPaper(v).gate.good], [undefined, true], v);
 });
 
 test("reading -> form: no printed expiry means 12 months after the test", () => {
@@ -94,5 +126,5 @@ test("gate check: a result typed by hand is never read more loosely than its pla
   // Words the gate has never taken as good stay that way, even where a paper's reading takes them.
   for (const r of ["AGID: NEG", "No reactivo", "Salió negativo", "Test neg"]) assert.equal(says(r), "unclear", r);
   for (const r of ["posative", "Posotive", "Positivo", "Salió positivo", "Dio positivo", "Reactivo", "Weakly reactive"]) assert.equal(says(r), "positive", r);
-  for (const r of ["Negativo", "Negativa", "NEGATIVO", "neg", "Neg.", "-", " Negative ", "Neg (AGID)"]) assert.equal(says(r), "ok", r);
+  for (const r of ["Negativo", "Negativa", "NEGATIVO", "neg", "Neg.", " Negative ", "Neg (AGID)"]) assert.equal(says(r), "ok", r);
 });

@@ -54,6 +54,7 @@ export const enAiPapers = {
   "lab.cogginsOf": "Coggins tested {date}",
   "lab.cogginsNoDate": "Coggins, test date not read",
   "lab.noResult": "The result couldn't be read on this paper. Look at the paper itself.",
+  "lab.notPlain": "That isn't a plain negative or positive, so it doesn't count as a result. Look at the paper itself.",
   "lab.positive": "This reads POSITIVE. Call your vet now. A positive horse can't travel or show.",
   "lab.noRecord": "No Coggins record or reminder goes with this paper yet. Type its test date here:",
   "lab.recordNegative": "Your Coggins record for this day says negative. Look at both papers. If this one is right, use its result.",

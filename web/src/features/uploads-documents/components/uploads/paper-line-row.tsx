@@ -16,7 +16,9 @@ export function PaperLineRow({ line, typed, skipped, onType, onSkip }: { line: P
   const quote = line.quote && line.quote.toLowerCase() !== line.value?.toLowerCase() ? line.quote : null;
   const word = labKey(line.field);
   const label = word ? `${t(word)}${line.label?.includes(WORKED_OUT) ? ` (${t("lab.workedOut")})` : ""}` : lineLabel(line.field, line.label);
-  const positive = line.field === "care.result" && !skipped && cleanResult(typed ?? line.value) === "positive";
+  const said = line.field === "care.result" && !skipped ? (typed ?? line.value ?? "").trim() : "";
+  const positive = cleanResult(said) === "positive";
+  const open = said !== "" && !cleanResult(said);
   return (
     <li className="grid gap-1.5 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -30,6 +32,7 @@ export function PaperLineRow({ line, typed, skipped, onType, onSkip }: { line: P
       </div>
       {quote && <p id={`${id}-q`} className="text-[14.5px] text-muted long-text">{t("lines.paperSays")} “{quote}”</p>}
       {positive && <p role="alert" className="error-box">{t("lab.positive")}</p>}
+      {open && <p role="status" className="text-[14.5px] text-muted long-text">{t("lab.notPlain")}</p>}
     </li>
   );
 }

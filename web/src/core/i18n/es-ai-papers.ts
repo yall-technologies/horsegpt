@@ -56,6 +56,7 @@ export const esAiPapers: Record<keyof typeof enAiPapers, string> = {
   "lab.cogginsOf": "Coggins del {date}",
   "lab.cogginsNoDate": "Coggins, no se leyó la fecha de la prueba",
   "lab.noResult": "No se pudo leer el resultado en este papel. Mira el papel mismo.",
+  "lab.notPlain": "Eso no es un negativo o positivo claro, así que no cuenta como resultado. Mira el papel mismo.",
   "lab.positive": "Aquí dice POSITIVO. Llama a tu veterinario ahora. Un caballo positivo no puede viajar ni competir.",
   "lab.noRecord": "Este papel todavía no tiene registro de Coggins ni recordatorio. Escribe la fecha de la prueba aquí:",
   "lab.recordNegative": "Tu registro de Coggins de ese día dice negativo. Mira los dos papeles. Si este es el correcto, usa su resultado.",

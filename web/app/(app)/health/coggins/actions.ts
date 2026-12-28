@@ -49,6 +49,7 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
     const output = await askCoggins(content, userId);
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
     const form = formFromReading(output);
+    if (form.testDate && !form.result && output.result.trim()) return { ok: true, form, read: true, message: `The paper's result reads "${output.result.trim()}". That isn't a plain negative or positive, so look at the paper before you save.` };
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
   } catch (e) {
     console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));

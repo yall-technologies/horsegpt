@@ -105,3 +105,21 @@ test("two papers of one test day: a better photo fills the result in, and one th
   expect(await kept()).toEqual([{ result: "positive", lab: "TEST Lab" }]);
   await expect(page.getByText("Your Coggins record for this day says POSITIVE")).toBeVisible();
 });
+
+test("a doubtful result is never saved as negative: the member sees the paper's words, and typing them is no result either", async ({ page }) => {
+  const email = await signUpMember(page, "cogdoubt");
+  const name = "TEST Doubt";
+  const [horse] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'mare' from auth.users where email = $1 returning id`, [email, name]);
+  const read = lines({ date: "2026-11-02", result: null, until: "2027-11-02" }).map((l) => (l.field === "care.result" ? { ...l, quote: "Preliminary negative" } : l));
+  const id = await waitingPaper(email, "doubt.pdf", read);
+  await page.goto(`/uploads/${id}`);
+  await expect(page.getByText("Preliminary negative")).toBeVisible();
+  const result = page.getByLabel("Result", { exact: true });
+  const hint = page.getByText("That isn't a plain negative or positive");
+  await expect(async () => { await result.fill("Unconfirmed negative"); await expect(hint).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
+  await checkA11y(page, "a doubtful result");
+  await page.getByLabel("Which horse are these papers for?").selectOption({ label: name });
+  await page.getByRole("button", { name: /^Save \d+ lines$/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/horses/a-${horse.id}`), { timeout: 20_000 });
+  expect(await sql(`select details->>'result' as result from horsegpt.care_records where animal_id = $1 and kind = 'coggins'`, [horse.id])).toEqual([{ result: null }]);
+});
