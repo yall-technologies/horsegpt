@@ -1,0 +1,218 @@
+# Live look at PR 139, taken on horsegpt.com and admin.horsegpt.com after it was merged. Look only: nothing was pressed or saved.
+# Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-139-live-look
+roadmap_item: S-1-01-09
+status: backfill
+live_screens:
+  of: claude-timed-jobs-live
+  looked_by: session_016NssW6ij6nyDrq1DmjZbxZ
+  seen:
+    "/":
+      phone: cdc6897a03449ddf725f90ff5c7debb27f5601afd99daabb9e9876f7008c0126
+      laptop: 1bdc9c1cb5e71a281c753e971b9d7d58dd1941d2caf7df9d5bf76ff40d06e358
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["forwards to horsegpt.com/chat", "no question was asked, so an answer was not tried"]
+    "/admin":
+      phone: e991ad2abc4db6936cbbe4fad4b5f3fb81859df8b2e2e06ec90dd7598718e64d
+      laptop: 525fb14514133aec84e1bf4627ad1fa8c151e509bb200edb4a1b3b0032224763
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Open asks 0", "Payments records 0", "Code changes: 70 waiting, newest 5: checks failed", "on a laptop the live numbers still said Loading on the first try; they were there on a second look, which is the picture kept", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/admin/ingestion":
+      phone: afff61502239255fd0686687ec34afc2eb4855f045bd741e4a5d230db32fa1cc
+      laptop: d8e6d669b8992ccf2cac4fe49c6aa81b3b3774e6b8d7b1b9421ac756022eb923
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Rulebook watch pages, Results feed and Directory refresh are each On but have never run", "on a laptop the side menu goes on below this picture"]
+    "/admin/settings":
+      phone: d3d2dc6f2c5d5fac0fc59048e1f4a588de42a95e9c942c98b4b58a3bffc6ad63
+      laptop: 9e172cf75cd684dec57684683e916fe9418802df4f89975a426f7ab4ef926338
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["the groups were closed; none was opened and no setting was changed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/ai":
+      phone: f506a0de5fe81382d4701f37d97d4fc89aaf7ddc41b455945f1ff5e76948db9f
+      laptop: 464de2fb6760db7275698763d9607347b08c51abdf9eb624c29f650394afddfa
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["opens another screen: /ai/activity", "Undo and Open were not pressed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/audit":
+      phone: f2bda7a3c855bca14479d3a2cbcab7bbac5113c7c10104c31a6b825865c8b337
+      laptop: 2d6263a2c2da79567e6769406b09040f434a86580f716d44469c63e58582ea39
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Nothing to check right now"]
+    "/calendar":
+      phone: 26f9e3e9c644b111409e3d621f283b10a9a49a97e9d2ba86919168a0b5c52f7e
+      laptop: b434650d598ed4bf73b1a1e90ea7cb3622fbcf7a7a97887da6273eec574f0394
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["on a laptop the Ask AI button covers part of the last day shown", "no date was added", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/chat":
+      phone: e26f0caa2049487909439c9ed2fc410b0ad9dc015bc23c8c54cb1c9d3f2b7127
+      laptop: 1bdc9c1cb5e71a281c753e971b9d7d58dd1941d2caf7df9d5bf76ff40d06e358
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no question was asked, so an answer was not tried"]
+    "/crm":
+      phone: 89ed50eac257b723981672a9fae68a15ed2a056aad2dbd1f4d020a24aa693083
+      laptop: 36e9e92578a655e088b0373548a920c88f7e8672c3121e761176aa4493366133
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No follows yet", "Follow and Follower contacts were not pressed"]
+    "/health/coggins":
+      phone: fd06aa0f89e77b46022e3b08bff61486d37117b67dd04997ebe983129ca7056d
+      laptop: 990078ef44f31c7213bab140de66540fe972ea3bf30f03d297228d63fe7135c7
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["nothing was scanned or typed, so the reading of a paper was not tried"]
+    "/horses":
+      phone: 2e71a972a59f391cafde7d6395c5caaa36baa87951e8e7071d52119b9df387a5
+      laptop: d0853b102a40ddaba65f029fb63f49622e7ad895ffe2b2912916d871f3e9777a
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["several horses say No details yet", "no search was tried", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/invite":
+      phone: 8c8463b6eb52ead388a878d482fa930780d9000c1a91a3e5f92cdb03ccd19390
+      laptop: 34a9ff433f89e6981a213255f4b13c71986d6f861f9538a9369612e524cf2fde
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no invite was made or sent", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/join/[code]":
+      phone: 07e1ce3db3bab32e43ea1908d5b81b513f763f4dea6542f5e75588228de5f370
+      laptop: 78ff6b4d3bc642950fcd1645a6da5d63684e0383bd21dccd970d1b1afbd69bef
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["opened with a made-up code, so only the refusal was seen; the sign-up form was not"]
+    "/log":
+      phone: e6cd792eb71fc7038ef7d6930d177f409b8a59b2f40ed8383a9bf79406ed5af8
+      laptop: f5d136ef884f8eee876e792ec9bbf435a99656061df0eef7c3a6f07a228f1ba3
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["nothing was typed, so a log was not tried"]
+    "/market":
+      phone: 991b72dbae603bf634fa26512a8b934fc130d94fa94d29912149e1a2b1cdb866
+      laptop: f0948ac00004774d8300b6f8dae9a9632f8baa7ccfa54e9478da2f84888b1b4d
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["two of the three ads have no photo", "on a laptop the Ask AI button covers part of an ad", "no search was tried", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/market/[id]":
+      phone: e3eba75f0a7315a861bb6d0d9647a0f2da739844840de474c2ccf6a0d1e7cd02
+      laptop: 00839b47abf8504569d7f659a251475319a96340a05123d878f71cc0866a093b
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No photo yet", "No reviews yet", "Ask seller, Make an offer and Set up a visit were not pressed", "the screen goes on below the phone picture; that part was not looked at"]
+    "/market/[id]/edit":
+      phone: 27cf3488767601997b6d7ebde2c7748805687bb5321d3003bb9b4954eb9e41db
+      laptop: 1805ec944febe0b50eb8ccae7894320876447e979493dff4137e3d5c6efe0c36
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["opened on someone else's ad, so only the refusal was seen; the edit form was not"]
+    "/market/mine":
+      phone: 88f86291b085012dae00d61d83d6661f6ad3705efa882505c6b8b6c8539c6c40
+      laptop: 2c49f7416340132d90a01da8693537358dcaff5f613c11d03f143bb1f03d26ed
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["You haven't posted an ad yet"]
+    "/market/new":
+      phone: ca233027a3711a4733decdd1df8093a4019f229172fcb7850032643065c86835
+      laptop: 9ced90a360610603902a6522e5be56966d6a83c30b5a54fe714ee4b51525cab0
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no kind of ad was picked, so the form after it was not seen", "the screen goes on below the phone picture; that part was not looked at"]
+    "/market/saved":
+      phone: 02c1b631cdc8240cd365bd2da11774e54af8663dd6786d7f86da1dcfe16fac8e
+      laptop: 65967939d31ee1f221e4660b43ff35ed851ba6462ed7ec0f3d53fc14d4bbc1ea
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No saved searches yet", "No saved ads yet", "the screen goes on below the phone picture; that part was not looked at"]
+    "/market/sellers/[id]":
+      phone: 4afa34d0ac14b60f2625889de1f6145ae0085f671f1453e33a602ac69c77a503
+      laptop: 71995ba37b34f0db0a20941d8890208f9af26eca30b1e95795d5fe4780900d75
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No reviews yet", "the ads have no photo", "the screen goes on below the phone picture; that part was not looked at"]
+    "/notifications/settings":
+      phone: 48047a9f88b1114056448c910997af463bc2cfd81bfca8be0dd5e52d1f929f0c
+      laptop: 4ef2ddc297ee9b003bfed4f76c934f2a6ed4115c53d78ea461da3c28d6450409
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no box was changed, and no notice or email was sent to try them", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/reminders":
+      phone: ea5107a8906e84a2e303d7289ab628d8fb188361ace475942bb56f91226abf8d
+      laptop: 98343d9e5f81f594c7f6f33a4fc1cd22c3202e77470a0473c1b292926b30e2c8
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No reminders have fired", "3 overdue", "Done and Snooze were not pressed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio":
+      phone: 94beba65a0dbfa296b22cfba63dc3c581b8e97695031d90fad32570705f305de
+      laptop: d0b91cb43463c3c7752ca8e94432487c59d1a75e4440c4b83cc625fe1739c333
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Open asks 0", "Payments records 0", "Code changes: 70 waiting, newest 5: checks failed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/asks":
+      phone: 50f030916bcb36ea88872ccc362832fb288d8b30caad04f8e05663cf5af592e9
+      laptop: 3e4bc5dd332f961bbf931dc5abaf6fe04f4f76b160214cd7309ddd598149009b
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No asks yet", "on a laptop the side menu goes on below this picture"]
+    "/studio/builder":
+      phone: 2080c6294c730c6fbdceef09695f3bd282b1df49c0c22553e671073a897485c7
+      laptop: dac58c1b04de01b97830095c40c25095a18430ce18215dbdd796dc795104a759
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No builder runs yet", "on a laptop the side menu goes on below this picture"]
+    "/studio/dlq":
+      phone: 74d7435889e5f71d69a9cffe37ebb4a8db5584cadf3d47393a110ba7f02c7722
+      laptop: 783343c070621dfca2523c278a6cdeb9f3fe1764f2ddda95e904c935aea54715
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Nothing has failed", "No timed job has been checked yet; the schedule was not on when this was looked at", "on a laptop the side menu goes on below this picture"]
+    "/studio/evening":
+      phone: d6a61f172594fd0710960b67d0938b7cac370072515f8dc37735d5b4fa3ba7b9
+      laptop: 17e378dd597678994bcce4015ecdd6ce3d8853a1651f76d9af12cc6cb07046e6
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Evening Report and Speed & Uptime open the same screen", "on a laptop the side menu goes on below this picture"]
+    "/studio/fields":
+      phone: 956d019df2cecaa2c6723f0bd69bfd56b5ef5f67484fc71fd74c0189754b4294
+      laptop: 94d35d4ea003e8e7d2d4022ad2df8922b28b92a000cb438f7f4a020c4deba6cf
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no field was added", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/ingestion":
+      phone: afff61502239255fd0686687ec34afc2eb4855f045bd741e4a5d230db32fa1cc
+      laptop: d8e6d669b8992ccf2cac4fe49c6aa81b3b3774e6b8d7b1b9421ac756022eb923
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Rulebook watch pages, Results feed and Directory refresh are each On but have never run", "on a laptop the side menu goes on below this picture"]
+    "/studio/open-ag":
+      phone: 9c362f6ca04a17675fac8598e67370a9a769bc61db0d53399fd252e8c88f44e1
+      laptop: efbd301adf37e835bda08ddc6797a033c779e5f85a1c642d0f33c7dd90203fb5
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No partner has a key yet", "No active connection-string circles yet", "No verified HTTPS web finds recorded yet", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/pathways":
+      phone: 8d14d8abdec90d0e7acc032ec5d114156224fd58c3878419a1b0f946809e3d55
+      laptop: 8ffa8678e6c71329446070c13d18d1fd8cf082bc85c1fd77a6db25ecf96d07be
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no pathway was looked up or turned on or off", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/roadmap":
+      phone: 517d76d9839bb4fdc2d1d41045b58f57d51067e673e58436e8f8fbb646e789ee
+      laptop: e9e216f3844c75aeb213ff4ced86880df54b8fe2d3b5992f81fe5f5b0fcb5c59
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["only the Overview was opened, not the phases", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/rules":
+      phone: 444895dd42e56172ea3fd4ed277876d5131bbc497e19fe52e8f23eb3a666ab0c
+      laptop: 196def8dabf8729c9ad2650d4be166b4b64bd582b9c603790d33ffa3cdc4a99e
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no rule was changed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/settings":
+      phone: d3d2dc6f2c5d5fac0fc59048e1f4a588de42a95e9c942c98b4b58a3bffc6ad63
+      laptop: 9e172cf75cd684dec57684683e916fe9418802df4f89975a426f7ab4ef926338
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["the groups were closed; none was opened and no setting was changed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/slo":
+      phone: d6a61f172594fd0710960b67d0938b7cac370072515f8dc37735d5b4fa3ba7b9
+      laptop: e82cce5784740535b7696b74e5c92c5d199fda538377f2fd9c2d2adb0e3ef565
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Evening Report and Speed & Uptime open the same screen", "on a laptop the side menu goes on below this picture"]
+    "/studio/starter":
+      phone: 07b8f53e187c02deef55276ecb78e4cc017a51b4a596720367da6bca28f4549d
+      laptop: 3f113d2d6685c3f0c1a472f7619183c8839b1be1460c3c252b6b44380ce4733d
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["none of the steps was run", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/studio/switches":
+      phone: c1c9a8aa1509f654a462e95f551cab3ad458700e6e8410f5c3e340426ab646fc
+      laptop: 252c1eb6fc817274c5b88640c59f150f52f8cb0fb86fa8510895aa7b7f714222
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["no switch was changed", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/today":
+      phone: 1c5ea03fcb2fc4590594cf9b51254f48682bbb642e4986e7826eef19cad35374
+      laptop: 78b54781aa2ea0f034b6707decfd4ef191fce26ab41492d8e0925ce061e17450
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["Goals: none set", "several overdue lines", "nothing was ticked or logged", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/travel/haul":
+      phone: 05c5427e1bc5f8245ad5eaef69acb6c6dc28747b116d5b3fef18b3a2c668d860
+      laptop: 80251b162319945369520a0da52e1afb7fed313529782302e86940a5f1ca253a
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["No open posts yet", "on a laptop the Ask AI button covers part of the Post a haul form", "nothing was posted", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
+    "/uploads":
+      phone: 428ae66169234585392fa25a180a98c787869df322b037f62e94088cab20450a
+      laptop: 615de4a57a677afa83dc435b2c7b4154ed065aac14e97bda0da52d6304e08dc7
+      kept: MacBook, dev/live-looks/2026-12-28-pr139
+      missing: ["three files say Needs your review and are not linked to anything", "no file was added", "the screen goes on below the phone and laptop pictures; that part was not looked at"]
