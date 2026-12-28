@@ -254,6 +254,6 @@ screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52403158344/job/162104180616
   laptop: https://github.com/yall-technologies/horsegpt/actions/runs/52403158344/job/162104838420
   missing:
-    "/horses/[id]": []
+    "/horses/[id]": ["No foals on record under this name.", "No incentive programs saved for Sample yet.", "No numbers yet. Add the registration, microchip, tattoo or brand.", "No pedigree on file", "No posts yet."]
     "/uploads": []
-    "/uploads/[id]": []
+    "/uploads/[id]": ["Not on your horse list yet?"]
