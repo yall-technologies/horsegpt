@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { REASON_LABEL } from "@features/trust-safety";
 import { Badge, Card, ErrorState } from "@core/ui";
 import { reportedBody } from "../server/admin-moderation";
@@ -8,10 +9,10 @@ import { REPORTED_KIND } from "../domain/reported-kind";
 import { Section, when } from "./bits";
 import { ReasonForm } from "./reason-form";
 
-/** Members who say staff hid something by mistake, longest waiting first. */
-export async function SecondLooks() {
+/** Members who say staff hid something by mistake, longest waiting first. With none waiting it shows `empty`. */
+export async function SecondLooks({ empty = null }: { empty?: ReactNode }) {
   const list = await secondLooks();
-  if (list.state === "missing" || (list.state === "ok" && list.rows.length === 0)) return null;
+  if (list.state === "missing" || (list.state === "ok" && list.rows.length === 0)) return empty;
   const bodies = new Map(await Promise.all(list.rows.map(async (r) => [r.id, await reportedBody({ id: r.report_id, target_kind: r.target_kind })] as const)));
   return (
     <Section id="second-looks" title="Second looks" sub="Members who think something was hidden by mistake. The oldest is first.">

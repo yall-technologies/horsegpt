@@ -2,7 +2,8 @@
 const WORDS: readonly (readonly [string, string])[] = [
   ["HG_ADMIN_ONLY", "Only an admin can do that. Sign in again."],
   ["HG_OWNER_ONLY", "Only the Owner can do that."],
-  ["HG_MONEY_ON", "Only the Owner can turn this on, by pressing Save twice on the switch's own page. It can't be planned or asked for."],
+  ["HG_MONEY_ON", "Only the Owner can let money move, by pressing Save twice on the switch's own page. It can't be planned or asked for."],
+  ["HG_MONEY_STOP", "A stop on money can't be lifted this way. The Owner turns it off on its own page, by pressing Save twice."],
   ["HG_REASON", "Write a longer reason. It goes in the audit log."],
   ["HG_CHANGED", "Somebody else changed this while you had it open. Reload to see the new value, then try again."],
   ["HG_NOT_FOUND", "That isn't here anymore. Reload the page."],

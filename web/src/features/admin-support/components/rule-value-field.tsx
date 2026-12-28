@@ -1,12 +1,15 @@
-import { alwaysOn, ruleBoxText, ruleName, ruleRange, type DeskRule } from "../domain/rule-desk";
+import { placesIn } from "../domain/check-prompt";
+import { alwaysOn, isMoneyStop, ruleBoxText, ruleName, ruleRange, type DeskRule } from "../domain/rule-desk";
 
 const PROMPT_ROWS = 14;
 const JSON_ROWS = 4;
 
 /** The box for one rule's value, by its kind, with what it does and its range under it. */
 export function RuleValueField({ rule, id }: { rule: DeskRule; id: string }) {
+  const places = rule.source === "prompt" ? placesIn(ruleBoxText(rule)) : [];
   const hint = [rule.about, ruleRange(rule), rule.owner_only ? "Only the Owner can change this." : null,
-    rule.money ? "It touches money, so only the Owner can turn it on." : null].filter(Boolean).join(" ");
+    isMoneyStop(rule) ? "It stops money. Any staff person can turn it on, and only the Owner can turn it off." : rule.money ? "It touches money, so only the Owner can turn it on." : null,
+    places.length > 0 ? `Keep ${places.map((p) => `{{${p}}}`).join(", ")}: the app fills it in.` : null].filter(Boolean).join(" ");
   const about = { "aria-describedby": `${id}-about` };
   const text = ruleBoxText(rule);
   const number = rule.kind === "integer" || rule.kind === "number";

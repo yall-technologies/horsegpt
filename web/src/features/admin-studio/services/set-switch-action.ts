@@ -13,8 +13,9 @@ export async function setSwitchAction(_: { error?: string; done?: string }, f: F
   const min = await readAuditReasonMin();
   if (!reasonOk(reason, min)) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("admin_set_flag", { p_key: key, p_enabled: enabled, p_note: reason });
+  const { data, error } = await sb.rpc("admin_set_flag", { p_key: key, p_enabled: enabled, p_note: reason });
   if (error) return { error: "The switch didn't save. Try again." };
+  if (data === "confirm_needed") return { error: "This touches money. Press the button again within 10 minutes." };
   revalidatePath("/admin/switches");
   revalidatePath("/studio/switches");
   return { done: "Switch saved." };

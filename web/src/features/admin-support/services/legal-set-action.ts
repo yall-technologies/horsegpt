@@ -1,6 +1,6 @@
 "use server";
 import type { FormState } from "../components/reason-form";
-import { isRowId } from "../domain/hidden-reason";
+import { isUuid } from "../domain/member-look-words";
 import { adminReason } from "./admin-reason";
 import { staffSave } from "./staff-save";
 
@@ -17,6 +17,6 @@ export async function legalSetAction(_: FormState, f: FormData): Promise<FormSta
   const id = String(f.get("id") ?? "");
   const status = String(f.get("action") ?? "");
   const done = DONE[status];
-  if (!isRowId(id) || !done) return { error: "Reload the page and try again." };
+  if (!isUuid(id) || !done) return { error: "Reload the page and try again." };
   return staffSave("admin_legal_set", { p_id: id, p_status: status, p_note: r.reason }, { path: "/admin/legal", done });
 }

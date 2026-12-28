@@ -8,6 +8,8 @@ export type DeskRule = {
   source: RuleSource; rule_key: string; label: string | null; about: string | null; category: string; kind: RuleKind; value: unknown;
   min_value: number | null; max_value: number | null; max_length: number | null; nullable: boolean; unit: string | null; choices: string[];
   owner_only: boolean; money: boolean; changed_at: string | null; changed_by_name: string | null;
+  /** For a money switch, the value that lets money move: on for most, off for a stop on money. Null for every other rule. */
+  money_opens: boolean | null;
 };
 const SOURCES: readonly string[] = ["setting", "switch", "feature", "ai", "commerce", "show", "rate", "health", "rulebook", "refresh", "visibility", "prompt"];
 const KEY = /^[A-Za-z0-9_.:\-/ ]{2,80}$/;
@@ -22,8 +24,10 @@ export function readRuleId(raw: string): { source: RuleSource; key: string } | n
 export const ruleId = (r: Pick<DeskRule, "source" | "rule_key">) => `${r.source}:${r.rule_key}`;
 export const ruleHref = (r: Pick<DeskRule, "source" | "rule_key">) => `/admin/settings?rule=${encodeURIComponent(ruleId(r))}`;
 
-/** A money switch that is off: only the Owner's two presses turn it on, so there is nothing to plan or ask for. */
-export const onByPressesOnly = (r: Pick<DeskRule, "source" | "money" | "value">) => r.source === "switch" && r.money && r.value !== true;
+/** A money switch that holds money still: only the Owner's two presses let it move, so there is nothing to plan or ask for. */
+export const onByPressesOnly = (r: Pick<DeskRule, "source" | "money" | "value" | "money_opens">) => r.source === "switch" && r.money && r.value !== r.money_opens;
+/** A switch that stops money while it is on. Any staff person may turn it on; only the Owner lifts it. */
+export const isMoneyStop = (r: Pick<DeskRule, "source" | "money" | "money_opens">) => r.source === "switch" && r.money && r.money_opens === false;
 
 /** The name staff read. A rule without one gets its key in plain words. */
 export function ruleName(r: Pick<DeskRule, "label" | "rule_key">): string {

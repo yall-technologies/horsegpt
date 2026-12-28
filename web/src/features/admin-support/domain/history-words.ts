@@ -19,7 +19,7 @@ const ACTION: Record<string, string> = {
   "member.freeze": "Put an account on hold", "member.ban": "Banned an account", "member.unfreeze": "Restored an account",
   "impersonation.start": "Opened a member's view", "impersonation.look": "Looked at a member's view", "impersonation.end": "Closed a member's view",
   "report.hide": "Hid a reported item", "report.no_action": "Left a reported item up",
-  "report.put_back": "Put a hidden item back", "report.kept": "Kept an item hidden after a second look",
+  "second_look.restore": "Put a hidden item back", "second_look.keep": "Kept an item hidden after a second look",
   "legal.in_review": "Started on a legal letter", "legal.done": "Finished a legal letter", "legal.refused": "Refused a legal letter",
   "legal.spam": "Marked a legal letter as junk",
   "words.stop": "Set words to be stopped", "words.flag": "Set words to be flagged", "words.remove": "Removed words from the list",
@@ -69,7 +69,7 @@ export const isId = (v: unknown): boolean => typeof v === "string" && UUID.test(
 const THING: Record<string, string> = {
   rule_plan: "Rule", setting: "Setting", switch: "Switch", switch_audience: "Switch", ticket: "Help ticket", support_rule: "Sorting rule",
   support_reply: "Saved reply", suggestion: "Suggestion", help_article: "Help article", member: "Member", report: "Report",
-  legal_request: "Legal letter", word_list: "Words", puller: "Automatic puller", source: "Named source", alert: "Alert", audit_log: "History",
+  legal_request: "Legal letter", hidden_item: "Hidden item", word_list: "Words", puller: "Automatic puller", source: "Named source", alert: "Alert", audit_log: "History",
 };
 const NAMED_BY_KEY = new Set(["rule_plan", "setting", "switch", "switch_audience", "help_article"]);
 
@@ -88,7 +88,7 @@ export function targetWords(kind: string | null, id: string | null, names: Reado
 const FIELD: Record<string, string> = {
   running: "Running", minutes_between: "Minutes between pulls", a_minute: "Requests a minute", shown: "Shown to members", ai_reads: "Read by the AI",
   assigned_to: "Given to", refund_limit_cents: "Refund limit", run_at: "Takes effect", app: "App", same_as: "Joined with", does: "What happens",
-  second_look: "Second look", from: "From", to: "To",
+  from: "From", to: "To",
 };
 // A data source is stored under other names than the change that was asked for.
 const SOURCE_ROW: Record<string, string> = {

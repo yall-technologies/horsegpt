@@ -1,10 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
-import type { HelpArticle } from "@core/help";
+import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@core/ui";
 
 const BARE_3 = 3;
-export type Article = HelpArticle;
+export type Article = { id: string; group: string; title: string; words: string; body: ReactNode };
 
 // Help articles grouped by topic, with a search box that narrows the list as you type.
 export function HelpCenter({ articles, groups }: { articles: Article[]; groups: string[] }) {

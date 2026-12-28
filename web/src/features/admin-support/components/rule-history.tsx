@@ -1,6 +1,6 @@
 import { EmptyState, ErrorState } from "@core/ui";
 import type { Loaded } from "@core/data/safe";
-import { ruleId, ruleValueWords, type DeskRule } from "../domain/rule-desk";
+import { isMoneyStop, ruleId, ruleValueWords, type DeskRule } from "../domain/rule-desk";
 import type { RuleChange } from "../server/rules";
 import { rulePutBackAction } from "../services/rule-put-back-action";
 import { when } from "./bits";
@@ -17,7 +17,7 @@ export function RuleHistory({ rule, list }: { rule: DeskRule; list: Loaded<RuleC
           <p className="text-[14px] text-muted">{when(c.at)}, {c.by_name}</p>
           <p className="long-text"><span className="font-semibold">{ruleValueWords(c.was, rule.unit)}</span> to <span className="font-semibold">{ruleValueWords(c.became, rule.unit)}</span></p>
           {c.reason && <p className="text-[15px] long-text">{c.reason}</p>}
-          {c.was !== null && (
+          {c.was !== null && !(isMoneyStop(rule) && c.was === false) && (
             <details>
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Put this older value back</summary>
               <ReasonForm action={rulePutBackAction} hidden={{ rule: ruleId(rule), change: String(c.id) }} idPrefix={`back-${c.id}`} rows={1}

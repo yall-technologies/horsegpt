@@ -1,13 +1,21 @@
 import Link from "next/link";
 import { ROLE_INFO } from "@features/accounts-signin";
 import { PageHeader } from "@core/ui";
-import { alwaysOn, onByPressesOnly, ruleName, ruleValueWords, type DeskRule } from "../domain/rule-desk";
+import { alwaysOn, isMoneyStop, onByPressesOnly, ruleName, ruleValueWords, type DeskRule } from "../domain/rule-desk";
 import { appAudience, planChoices, ruleHistory } from "../server/rules";
 import { AppAudienceForm } from "./app-audience-form";
 import { Section, when } from "./bits";
 import { RuleForm } from "./rule-form";
 import { RuleHistory } from "./rule-history";
 import { RuleLaterForm } from "./rule-later-form";
+
+/** Why a switch that holds money still has no "later" form. */
+function heldWords(stop: boolean, isOwner: boolean): string {
+  if (stop) return isOwner ? "This stops money. You turn it off above, by pressing Save twice. It can\u2019t be planned for later."
+    : "This stops money. Only the Owner can turn it off, so it can\u2019t be planned or asked for here.";
+  return isOwner ? "This touches money. You turn it on above, by pressing Save twice. It can\u2019t be planned for later."
+    : "This touches money. Only the Owner can turn it on, so it can\u2019t be planned or asked for here.";
+}
 
 /** One rule by itself: change it now, change it later, who sees the app, and every older value. */
 export async function RulePage({ rule, isOwner }: { rule: DeskRule; isOwner: boolean }) {
@@ -20,11 +28,10 @@ export async function RulePage({ rule, isOwner }: { rule: DeskRule; isOwner: boo
     <>
       <PageHeader title={ruleName(rule)} sub={`Now: ${ruleValueWords(rule.value, rule.unit)}. ${changed}`} />
       <p className="mb-4"><Link href="/admin/settings" className="inline-flex min-h-11 items-center font-semibold">All rules and settings</Link></p>
-      {/* Owner-only rules can't be saved by a helper; a money switch can still be turned off by one, in an emergency. */}
+      {/* Owner-only rules can't be saved by a helper; one can still stop money in an emergency. */}
       {!(rule.owner_only && !isOwner) && <Section id="now" title="Change it now"><RuleForm rule={rule} /></Section>}
       {onByPressesOnly(rule) ? (
-        <p className="notice mb-6">{isOwner ? "This touches money. You turn it on above, by pressing Save twice. It can\u2019t be planned for later."
-          : "This touches money. Only the Owner can turn it on, so it can\u2019t be planned or asked for here."}</p>
+        <p className="notice mb-6">{heldWords(isMoneyStop(rule), isOwner)}</p>
       ) : !alwaysOn(rule) && (
         <Section id="later" title={locked ? "Ask the Owner" : "Change it later"}><RuleLaterForm rule={rule} askOwner={locked} /></Section>
       )}

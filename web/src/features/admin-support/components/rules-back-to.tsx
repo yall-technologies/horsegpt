@@ -37,7 +37,7 @@ export async function RulesBackTo({ at, rules, isOwner }: { at: string; rules: r
           </ul>
           {isOwner && (
             <ReasonForm action={rulesBackToAction} hidden={{ at }} idPrefix="back-to" rows={1}
-              reasonHint="A switch that lets money move is never turned on this way. Turn it on by itself."
+              reasonHint="Nothing that lets money move is changed this way. Change that by itself."
               buttons={[{ value: "back", label: "Put them all back", variant: "danger", confirm: "Tap again to put them all back" }]} />
           )}
         </>

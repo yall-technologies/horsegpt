@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BODY_MAX, HELP_GROUPS, PATH_MAX, SORT_MAX, SORT_START, TITLE_MAX, TITLE_MIN } from "../domain/help-article";
+import { BODY_MAX, FIND_MAX, HELP_GROUPS, PATH_MAX, SORT_MAX, SORT_START, TITLE_MAX, TITLE_MIN } from "../domain/help-article";
 import type { HelpAdminRow } from "../server/help-articles";
 import { helpSaveAction } from "../services/help-save-action";
 import { HelpBody } from "./help-body";
@@ -34,6 +34,11 @@ export function HelpEditor({ article }: { article?: HelpAdminRow }) {
         <p className="long-text text-[17px] font-semibold">{title || "No title yet"}</p>
         {body.trim() ? <HelpBody body={body} /> : <p className="text-muted">Nothing written yet.</p>}
       </section>
+      <div className="field">
+        <label htmlFor="help-find">Words people search for (optional)</label>
+        <input id="help-find" name="search_words" className="input" maxLength={FIND_MAX} defaultValue={article?.search_words ?? ""} aria-describedby="help-find-hint" />
+        <span id="help-find-hint" className="hint">Other words for the same thing, with spaces between. The help search and the AI chat use them to find this article.</span>
+      </div>
       <div className="field">
         <label htmlFor="help-screen">Screen it is about (optional)</label>
         <input id="help-screen" name="screen_path" className="input" maxLength={PATH_MAX} defaultValue={article?.screen_path ?? ""} placeholder="/horses" autoCapitalize="none" />

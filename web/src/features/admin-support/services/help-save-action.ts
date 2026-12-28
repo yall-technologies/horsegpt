@@ -15,7 +15,7 @@ export async function helpSaveAction(_: FormState, f: FormData): Promise<FormSta
   if (id && !isId(id)) return { error: "Reload the page and try again." };
   // An article keeps its address for good; only a new one gets it from the title.
   const article = { slug: id ? read("slug") : slugFrom(read("title")), title: read("title"), body: read("body"), area: read("area"),
-    screen_path: read("screen_path"), sort: read("sort"), published: f.get("published") === "on" };
+    screen_path: read("screen_path"), sort: read("sort"), published: f.get("published") === "on", search_words: read("search_words") };
   const bad = checkArticle(article);
   if (bad) return { error: bad };
   if (!id) {

@@ -118,7 +118,7 @@ end $$;
 revoke all on function horsegpt.suggestion_limit(), horsegpt.suggestion_board(text, text, boolean, integer), horsegpt.admin_suggestion_answer(uuid, text, text, text, uuid, text),
   horsegpt.help_list(), horsegpt.admin_help_save(uuid, jsonb, text) from public, anon, authenticated;
 grant execute on function horsegpt.suggestion_board(text, text, boolean, integer), horsegpt.admin_suggestion_answer(uuid, text, text, text, uuid, text), horsegpt.admin_help_save(uuid, jsonb, text) to authenticated;
-grant execute on function horsegpt.help_list() to anon, authenticated;
+grant execute on function horsegpt.help_list() to anon, authenticated, service_role;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
@@ -165,4 +165,5 @@ See what happened to your reports in **Help and support**, then **Reports and bl
 
 [Step-by-step install guide](/help/install)'),
   ('offline', 'phone', 170, true, null, 'No signal', 'offline signal internet barn', 'With no signal, pages you opened recently still open: your horses and their records, Today, recent chats, the tools and roadside help. Other pages show a plain "No signal" page until you''re back online. A message you were writing to support is kept on your phone until it sends.')
-on conflict (slug) do nothing;
+-- After an undo the articles are still there without their search words; words staff changed since stay as they are.
+on conflict (slug) do update set search_words = excluded.search_words where help_articles.search_words = '';

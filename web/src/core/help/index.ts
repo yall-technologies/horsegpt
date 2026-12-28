@@ -1,3 +1,2 @@
-export { HELP_ARTICLES, HELP_GROUPS, type HelpArticle } from "./help-articles";
-export { articleText } from "./article-text";
+export { articleForAi, helpWords, parseHelp, safeHref, type Block, type Inline } from "./help-text";
 export { matchArticles } from "./match-articles";

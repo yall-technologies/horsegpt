@@ -51,7 +51,6 @@ export { MemberLook, memberLookMetadata } from "./components/member-look-page";
 export { AdminLegal, adminLegalMetadata } from "./components/admin-legal-page";
 export { AdminSecondLooks, adminSecondLooksMetadata } from "./components/admin-second-looks-page";
 export { AdminWords, adminWordsMetadata } from "./components/admin-words-page";
-export { MyHidden, myHiddenMetadata } from "./components/my-hidden-page";
 export { AdminAlerts, adminAlertsMetadata } from "./components/admin-alerts-page";
 export { EveningReport, eveningReportMetadata } from "./components/evening-report-page";
 export { AdminSources, adminSourcesMetadata } from "./components/admin-sources-page";

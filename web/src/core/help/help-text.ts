@@ -46,6 +46,14 @@ export function parseHelp(body: string): Block[] {
 
 const flat = (parts: Inline[]): string => parts.map((p) => (p.kind === "bold" ? flat(p.parts) : p.text)).join("");
 
+const joined = (body: string, say: (parts: Inline[]) => string) =>
+  parseHelp(body).map((b) => (b.kind === "list" ? b.items.map(say).join(" ") : say(b.parts))).join(" ");
+
 /** The words alone, for search. */
-export const helpWords = (body: string) =>
-  parseHelp(body).map((b) => (b.kind === "list" ? b.items.map(flat).join(" ") : flat(b.parts))).join(" ");
+export const helpWords = (body: string) => joined(body, flat);
+
+const flatWithPaths = (parts: Inline[]): string => parts.map((p) =>
+  p.kind === "bold" ? flatWithPaths(p.parts) : p.kind === "link" && p.href.startsWith("/") ? `${p.text} (${p.href})` : p.text).join("");
+
+/** The words with each screen's address after its link, so the AI can name the right screen. */
+export const articleForAi = (body: string) => joined(body, flatWithPaths);

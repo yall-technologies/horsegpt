@@ -307,7 +307,6 @@ export const SETTINGS = {
   support_rating_days: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 365 },
   suggestions_per_day: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 500 },
   view_as_minutes: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 30 },
-  second_look_days: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 365 },
   legal_answer_hours: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 720 },
   evening_report_hour: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 23 },
   staff_time_zone: { table: S, kind: "text", owner: "admin-support", maxLength: 60 },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { parseHelp, type Inline } from "../domain/help-text";
+import { parseHelp, type Inline } from "@core/help";
 
 function Parts({ parts }: { parts: Inline[] }) {
   return parts.map((p, i) => {

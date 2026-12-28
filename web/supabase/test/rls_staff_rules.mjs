@@ -1,14 +1,15 @@
 // The rules page: who may read and change a rule, its range, plans, putting values back, and turning an app off.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_staff_rules.mjs
 import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { admin, asService, expect, member, one, rows, staffFunctions, WHY } from "./harness/staff-helpers.mjs";
+import { admin, asService, expect, member, one, promptWith, rows, staffFunctions, WHY } from "./harness/staff-helpers.mjs";
 
 const set = `select horsegpt.admin_rule_set($1, $2, $3::jsonb, $4, $5::jsonb) r`;
 const change = async (source, key, value, was = null) => (await one(set, [source, key, JSON.stringify(value), WHY, was === null ? null : JSON.stringify(was)])).r;
+const MAIN = await promptWith("chat.system", "New main words."), AGENT = await promptWith("chat.agent", "New agent words.");
 const rule = async (source, key) => (await rows(`select * from horsegpt.admin_rules() where source = $1 and rule_key = $2`, [source, key]))[0];
 
 await check("a member and a visitor can't run one staff function", async () => {
-  const fns = await staffFunctions(); expect(fns.length === 39, `found ${fns.length}`);
+  const fns = await staffFunctions(); expect(fns.length === 38, `found ${fns.length}`);
   const m = await member();
   for (const f of fns) {
     await as("authenticated", m); await mustFail(`select * from horsegpt.${f.name}(${f.args ?? ""})`, [], /HG_ADMIN_ONLY|HG_OWNER_ONLY/);
@@ -17,7 +18,7 @@ await check("a member and a visitor can't run one staff function", async () => {
 });
 await check("nobody reads the staff tables straight, staff neither", async () => {
   const h = await admin();
-  for (const who of [["anon", null], ["authenticated", h]]) for (const t of ["rule_facts", "rule_plans", "support_desk", "support_sort_rules", "suggestion_answers", "staff_notes", "second_looks", "word_list"]) {
+  for (const who of [["anon", null], ["authenticated", h]]) for (const t of ["rule_facts", "rule_plans", "support_desk", "support_sort_rules", "suggestion_answers", "staff_notes", "word_list"]) {
     await as(...who); await mustFail(`select * from horsegpt.${t}`, [], /permission denied/);
   }
 });
@@ -60,7 +61,7 @@ await check("a helper can't change an Owner's rule, can stop a money switch, and
   await asOwner(); const money = (await one(`select key from horsegpt.feature_flags where touches_money order by key limit 1`)).key;
   await db.query(`update horsegpt.feature_flags set enabled = true where key = $1`, [money]);
   await as("authenticated", await admin("helper"));
-  await mustFail(set, ["prompt", "chat.system", '"Some other words for the helper to say."', WHY, null], /HG_OWNER_ONLY/);
+  await mustFail(set, ["prompt", "chat.system", JSON.stringify(MAIN), WHY, null], /HG_OWNER_ONLY/);
   await change("switch", money, false);
   await mustFail(set, ["switch", money, "true", WHY, null], /Owner/);
   await as("authenticated", await admin("owner"));
@@ -70,13 +71,13 @@ await check("a helper can't change an Owner's rule, can stop a money switch, and
 await check("a helper's ask waits for the Owner; a yes makes the change and a no doesn't", async () => {
   const h = await admin("helper"), o = await admin("owner"); await as("authenticated", h);
   const ask = `select horsegpt.admin_rule_plan('prompt', $1, $2::jsonb, $3) s`;
-  expect((await one(ask, ["chat.system", '"New main words, long enough to keep."', WHY])).s === "waiting", "didn't wait");
-  expect((await one(ask, ["chat.agent", '"New agent words, long enough to keep."', WHY])).s === "waiting", "didn't wait");
+  expect((await one(ask, ["chat.system", JSON.stringify(MAIN), WHY])).s === "waiting", "didn't wait");
+  expect((await one(ask, ["chat.agent", JSON.stringify(AGENT), WHY])).s === "waiting", "didn't wait");
   const plans = await rows(`select * from horsegpt.admin_rule_plans()`), id = (k) => plans.find((p) => p.rule_key === k).id;
   await mustFail(`select horsegpt.admin_rule_decide($1, 'yes')`, [id("chat.system")], /HG_OWNER_ONLY/);
   await as("authenticated", o); await db.query(`select horsegpt.admin_rule_decide($1, 'yes')`, [id("chat.system")]); await db.query(`select horsegpt.admin_rule_decide($1, 'no')`, [id("chat.agent")]);
-  expect((await rule("prompt", "chat.system")).value === "New main words, long enough to keep.", "yes didn't change it");
-  expect((await rule("prompt", "chat.agent")).value !== "New agent words, long enough to keep.", "no changed it");
+  expect((await rule("prompt", "chat.system")).value === MAIN, "yes didn't change it");
+  expect((await rule("prompt", "chat.agent")).value !== AGENT, "no changed it");
   await mustFail(`select horsegpt.admin_rule_decide($1, 'yes')`, [id("chat.agent")], /HG_NOT_OPEN/);
 });
 await check("a planned change is made at its time and not before, and another helper can't call it off", async () => {
@@ -110,17 +111,17 @@ await check("no plan, ask or yes ever turns a money switch on; a plan can turn o
 });
 await check("taking somebody off staff calls off what they planned and asked for, and leaves what the Owner said yes to", async () => {
   const h = await admin("helper"), o = await admin("owner"); await as("authenticated", h);
-  await plan("switch", "maintenance_mode", true, IN_AN_HOUR()); await plan("prompt", "chat.agent", "New agent words, long enough to keep.", null); await plan("prompt", "chat.system", "New main words, long enough to keep.", IN_AN_HOUR());
+  await plan("switch", "maintenance_mode", true, IN_AN_HOUR()); await plan("prompt", "chat.agent", AGENT, null); await plan("prompt", "chat.system", MAIN, IN_AN_HOUR());
   await as("authenticated", o); const yes = (await rows(`select * from horsegpt.admin_rule_plans()`)).find((p) => p.rule_key === "chat.system");
   await db.query(`select horsegpt.admin_rule_decide($1, 'yes')`, [yes.id]); await db.query(`select horsegpt.admin_staff_remove($1, $2)`, [h, WHY]);
   const by = Object.fromEntries((await plansNow()).map((p) => [p.rule_key, p.status]));
   expect(by.maintenance_mode === "cancelled" && by["chat.agent"] === "cancelled" && by["chat.system"] === "planned", JSON.stringify(by));
   expect((await runPlans()) === 1, "the wrong plans ran"); await as("authenticated", o);
-  expect((await rule("switch", "maintenance_mode")).value === false && (await rule("prompt", "chat.system")).value === "New main words, long enough to keep.", "not as decided");
+  expect((await rule("switch", "maintenance_mode")).value === false && (await rule("prompt", "chat.system")).value === MAIN, "not as decided");
 });
 await check("a plan asks at its time if the person may still change the rule", async () => {
   const h = await admin("helper"), was = await admin("owner"); await as("authenticated", h); await plan("switch", "maintenance_mode", true, IN_AN_HOUR());
-  await as("authenticated", was); await plan("prompt", "chat.agent", "New agent words, long enough to keep.", IN_AN_HOUR());
+  await as("authenticated", was); await plan("prompt", "chat.agent", AGENT, IN_AN_HOUR());
   // Gone or made a helper without the staff page, so nothing was called off.
   await asOwner(); await db.query(`delete from horsegpt.admins where user_id = $1`, [h]); await db.query(`update horsegpt.admins set role = 'helper' where user_id = $1`, [was]);
   expect((await runPlans()) === 0, "it ran"); const after = await plansNow();

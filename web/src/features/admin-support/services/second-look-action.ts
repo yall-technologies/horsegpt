@@ -15,6 +15,7 @@ export async function secondLookAction(_: FormState, f: FormData): Promise<FormS
   const problem = await decideSecondLook(String(f.get("id") ?? ""), action, reason);
   if (problem) return { error: problem };
   revalidatePath("/admin/reports");
+  revalidatePath("/admin/second-looks");
   revalidatePath("/studio/moderation");
   return { done: action === "restore" ? "It's back. The member was told." : "It stays hidden. The member was told." };
 }
