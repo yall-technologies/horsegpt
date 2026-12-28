@@ -115,7 +115,8 @@ create table if not exists horsegpt.friend_asks (
   from_id uuid not null references auth.users (id) on delete cascade,
   to_id uuid not null references auth.users (id) on delete cascade,
   asked_at timestamptz not null default now(),
-  answered text check (answered in ('yes', 'no')),
+  -- 'taken_back' keeps the row, so a request taken back still counts toward the day's limit.
+  answered text check (answered in ('yes', 'no', 'taken_back')),
   unique (from_id, to_id),
   check (from_id <> to_id)
 );

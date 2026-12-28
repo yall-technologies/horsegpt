@@ -16,13 +16,17 @@ export function useAttachment(start: (SentFile & { url?: string | null }) | null
   async function take(file: Blob, name: string, seconds?: number) {
     const url = URL.createObjectURL(file), kind = kindOfFile(file.type);
     made.current.push(url);
-    setHeld({ kind, name, url, file, path: null, seconds: seconds ?? await secondsOf(url, kind) });
+    // Held right away: a post sent before its length is known still carries it.
+    setHeld({ kind, name, url, file, path: null, seconds: seconds ?? null });
+    if (seconds !== undefined) return;
+    const length = await secondsOf(url, kind);
+    setHeld((h) => (h?.url === url ? { ...h, seconds: length } : h));
   }
   async function sendUp(post: string, home: string): Promise<SentFile | null> {
     if (!held) return null;
     const path = held.path ? await rehome(POST_FILES_BUCKET, held.path, home, post) : held.file ? await sendPostFile(`${home}/${post}`, held.file, held.name, maxMb) : null;
     if (!path) return null;
-    setHeld({ ...held, path });
+    setHeld((h) => (h?.url === held.url ? { ...h, path } : h));
     return { path, kind: held.kind, name: held.name, seconds: held.seconds };
   }
   return { held, take, sendUp, clear: () => setHeld(null) };

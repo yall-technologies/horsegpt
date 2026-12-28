@@ -120,8 +120,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'sound_path', coalesce(x.sound_path, (select coalesce(sx.sound_path, case when sx.file_kind = 'sound' then sx.file_path end) from horsegpt.post_extras sx where sx.post_id = x.sound_of and horsegpt.can_see_post(sx.post_id) and not horsegpt.post_nameless(sx.post_id))),
     'sound_of', (select jsonb_build_object('id', sp.id, 'author_name', coalesce(horsegpt.display_name(sp.author), 'Member')) from horsegpt.posts sp where sp.id = x.sound_of and horsegpt.post_open(sp) and sp.as_profile is null and not horsegpt.post_nameless(sp.id)),
     'beside', case when x.beside is not null then coalesce((select jsonb_build_object('id', b.id, 'how', x.beside_how, 'author_name', coalesce((select bp.name from horsegpt.profiles bp where bp.id = b.as_profile), horsegpt.display_name(b.author), 'Member'),
-      'path', coalesce(bx.file_path, (select m from unnest(b.media) m where m ~* '\.(mp4|mov|m4v|webm)$' limit 1)), 'long', bx.file_path is not null, 'clip', bx.clip)
-      from horsegpt.posts b left join horsegpt.post_extras bx on bx.post_id = b.id and bx.file_kind = 'video' where b.id = x.beside and b.state = 'live' and horsegpt.post_open(b) and not horsegpt.post_nameless(b.id)), '{"gone": true}'::jsonb) end,
+      'path', coalesce(case when bx.file_kind = 'video' then bx.file_path end, (select m from unnest(b.media) m where m ~* '\.(mp4|mov|m4v|webm)$' limit 1)), 'long', coalesce(bx.file_kind = 'video', false), 'clip', bx.clip,
+      'sound_path', coalesce(bx.sound_path, (select coalesce(sx.sound_path, case when sx.file_kind = 'sound' then sx.file_path end) from horsegpt.post_extras sx where sx.post_id = bx.sound_of and horsegpt.can_see_post(sx.post_id) and not horsegpt.post_nameless(sx.post_id))))
+      from horsegpt.posts b left join horsegpt.post_extras bx on bx.post_id = b.id where b.id = x.beside and b.state = 'live' and horsegpt.post_open(b) and not horsegpt.post_nameless(b.id)), '{"gone": true}'::jsonb) end,
     'listing', (select jsonb_build_object('id', l.id, 'title', l.title) from horsegpt.listings l where l.id = x.listing_id and horsegpt.can_view_listing(l.id) and l.status = 'active'),
     'paid_with', coalesce((select pr.name from horsegpt.profiles pr where pr.id = x.paid_with_page), x.paid_with),
     'paid_with_slug', (select pr.slug from horsegpt.profiles pr where pr.id = x.paid_with_page and horsegpt.social_page_visible(pr.id)),
@@ -479,7 +480,7 @@ begin
     select y.kind, y.at, y.ref, left(y.detail, 1200) from (
      select x.*, row_number() over (partition by x.kind order by x.at desc) as nth from (
       select case when a.from_id = p_teen then 'friend_request' else 'friend_request_received' end as kind, a.asked_at as at, a.id as ref,
-             horsegpt.safe_name(case when a.from_id = p_teen then a.to_id else a.from_id end) || case a.answered when 'yes' then ' (said yes)' when 'no' then ' (said no)' else ' (no answer yet)' end as detail
+             horsegpt.safe_name(case when a.from_id = p_teen then a.to_id else a.from_id end) || case a.answered when 'yes' then ' (said yes)' when 'no' then ' (said no)' when 'taken_back' then ' (taken back)' else ' (no answer yet)' end as detail
         from horsegpt.friend_asks a where p_teen in (a.from_id, a.to_id)
       union all
       select 'folder', w.added_at, s.id, horsegpt.safe_name(w.user_id) || ': ' || s.name || coalesce('. ' || s.about, '')

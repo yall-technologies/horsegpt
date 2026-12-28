@@ -18,6 +18,7 @@ function pinOf(ml: Ml, s: Shown): Marker {
   pin.type = "button";
   pin.setAttribute("aria-label", `${s.kind === "event" ? "Show" : "Check-in"}: ${s.name}`);
   pin.style.cssText = `width:${PIN}px;height:${PIN}px;border-radius:50%;border:3px solid #fff;background:${s.kind === "event" ? "#0B6E66" : "#F2C14E"};box-shadow:0 0 0 1.5px #14201F`;
+  pin.addEventListener("keypress", (e) => e.stopImmediatePropagation()); // Enter already clicks a button; the map would open and close the card in one go
   link.href = s.kind === "event" ? (s.slug ? `/events/${s.slug}` : "/events") : `/feed/${s.id}`;
   link.textContent = s.name;
   link.className = "font-bold";
@@ -38,6 +39,7 @@ export function SpotMap({ mine }: { mine: boolean }) {
       map = m;
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new ml.GeolocateControl({ fitBoundsOptions: { maxZoom: NEAR } }), "top-right");
+      box.current.querySelector(".maplibregl-ctrl-geolocate")?.setAttribute("aria-label", "Find my location"); // the map names it only after asking the browser
       const load = async () => {
         const b = m.getBounds(), q = new URLSearchParams(mine ? { mine: "1" } : { s: `${b.getSouth()}`, w: `${Math.max(-WORLD_EDGE, b.getWest())}`, n: `${b.getNorth()}`, e: `${Math.min(WORLD_EDGE, b.getEast())}` });
         try {
@@ -51,7 +53,7 @@ export function SpotMap({ mine }: { mine: boolean }) {
       };
       if (!mine) m.on("moveend", () => { clearTimeout(timer); timer = setTimeout(() => void load(), WAIT_MS); });
       void load();
-    })();
+    })().catch(() => { if (!gone) setSaid("The map can't be shown in this browser right now. Reload the page to try again."); });
     return () => { gone = true; clearTimeout(timer); map?.remove(); };
   }, [mine]);
   return (

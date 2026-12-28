@@ -8,7 +8,7 @@ import type { ComposeStart } from "../domain/compose";
 import { rehome, sentBefore } from "../domain/post-home";
 import { withLook, type Look } from "../domain/photo-look";
 
-export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; caption: string; shape: CropShape; look: Look; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File };
+export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; caption: string; shape: CropShape; look: Look; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File; sendAs?: string };
 const BUCKET = "post-media";
 const KEY_LENGTH = 8;
 const NAME_LENGTH = 80;
@@ -38,7 +38,7 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
       const { shape = cur.shape, look = cur.look } = turn ? {} : what;
       const original = turn ? await rotatePhoto(cur.original) : cur.original;
       const file = await withLook(await cropPhoto(original, shape), look);
-      patch(key, { file, original, shape, look, url: show(file), path: undefined });
+      patch(key, { file, original, shape, look, url: show(file), path: undefined, sendAs: crypto.randomUUID() }); // a changed photo is a new file: the one that went up before isn't it
       setProblem(null);
     } catch (e) { setProblem(e instanceof Error ? e.message : "That photo can't be edited here."); }
   }
@@ -47,7 +47,7 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
     if (f.path) return rehome(BUCKET, f.path, home, post);
     if (!f.file) return "";
     patch(f.key, { state: "sending" });
-    const path = `${home}/${post}/${f.key.slice(0, KEY_LENGTH)}-${f.name.replace(/[^\w.-]+/g, "_").slice(-NAME_LENGTH)}`;
+    const path = `${home}/${post}/${(f.sendAs ?? f.key).slice(0, KEY_LENGTH)}-${f.name.replace(/[^\w.-]+/g, "_").slice(-NAME_LENGTH)}`;
     const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, await withoutLocation(f.file), { contentType: f.file.type, upsert: false });
     if (error && !sentBefore(error.message)) {
       patch(f.key, { state: "failed" });

@@ -36,8 +36,8 @@ export async function liveRoute(req: Request) {
       return gone.ok ? NextResponse.json({ ok: true }) : no(gone.error);
     }
   }
-  const r = b.what === "replay" ? await send("live_replay_set", { p_post: b.post, p_path: b.path, p_seconds: b.seconds }) : await send("live_do", { p_post: b.post, p_what: b.what });
+  const r = b.what === "replay" ? await send<string | null>("live_replay_set", { p_post: b.post, p_path: b.path, p_seconds: b.seconds }) : await send<string | null>("live_do", { p_post: b.post, p_what: b.what });
   if (!r.ok) return no(r.error);
   postsChanged();
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, waiting: r.data === "waiting" });
 }

@@ -5,16 +5,19 @@ import { playLive } from "../domain/web-rtc";
 
 /** One person's camera or voice on a live, as it happens. Sound starts with a tap: phones don't allow it before. */
 export function WatchLive({ url, name, soundOnly }: { url: string; name: string; soundOnly: boolean }) {
-  const el = useRef<HTMLVideoElement>(null), line = useRef<RTCPeerConnection | null>(null);
+  const el = useRef<HTMLVideoElement>(null), line = useRef<RTCPeerConnection | null>(null), turn = useRef(0);
   const [state, setState] = useState<"idle" | "joining" | "on" | "failed">("idle");
-  useEffect(() => () => line.current?.close(), [url]);
+  useEffect(() => () => { turn.current += 1; line.current?.close(); }, [url]);
   async function join() {
+    const mine = ++turn.current;
     setState("joining");
     try {
-      line.current = await playLive(url, soundOnly, (s) => { if (el.current) { el.current.srcObject = s; void el.current.play().catch(() => undefined); } });
-      line.current.onconnectionstatechange = () => { if (line.current?.connectionState === "failed") setState("failed"); };
+      const made = await playLive(url, soundOnly, (s) => { if (mine === turn.current && el.current) { el.current.srcObject = s; void el.current.play().catch(() => undefined); } });
+      if (mine !== turn.current) return made.close(); // they left, or it is another stream now
+      line.current = made;
+      made.onconnectionstatechange = () => { if (made.connectionState === "failed") setState("failed"); };
       setState("on");
-    } catch { setState("failed"); }
+    } catch { if (mine === turn.current) setState("failed"); }
   }
   return (
     <div className="grid gap-2">

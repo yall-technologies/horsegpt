@@ -12,6 +12,7 @@ import { myExtras } from "../data/extras";
 import { groupMore } from "../data/groups";
 import { membershipCard } from "../data/memberships";
 import { moreSwitches } from "../data/more-switches";
+import { setCard } from "../data/sets";
 import { feedSwitches } from "../data/switches";
 import { NO_EXTRAS, type Extras } from "../domain/extras";
 import { waitingPollDays, type ComposeRun, type ComposeStart } from "../domain/compose";
@@ -35,10 +36,10 @@ type Query = Record<string, string | undefined>;
 export async function ComposePage({ q, run }: { q: Query; run: ComposeRun | null }) {
   const me = await getMe();
   const one = async (id: string | undefined) => (isUuid(id) ? (await getPost(id)).rows[0] ?? null : null);
-  const [tags, show, result, editing, quoted, group, lists, pages, prefs, on, n, newer, people, ads, sound, beside] = await Promise.all([
+  const [tags, show, result, editing, quoted, group, lists, pages, prefs, on, n, newer, people, ads, sound, beside, set] = await Promise.all([
     tagOptions(me?.userId ?? ""), isUuid(q.event) ? getEventCard(q.event) : null, isUuid(q.result) ? getResultCard(q.result) : null, one(q.edit), isUuid(q.quote) ? getPostLine(q.quote) : null, isUuid(q.group) ? getGroupById(q.group) : null, myLists(), myPages(), mySocialPrefs(), feedSwitches(),
     liveNumbers(["post_length", "post_photos_max", "poll_choices_max", "poll_days_max", "post_file_mb", "post_clip_marks_max"]),
-    moreSwitches(), myPeople(), myListings(), one(q.sound), one(q.beside),
+    moreSwitches(), myPeople(), myListings(), one(q.sound), one(q.beside), isUuid(q.set) ? setCard(q.set) : null,
   ]);
   const at = group ?? editing?.group ?? null;
   const [plan, groupSet, old] = await Promise.all([me && newer.members ? membershipCard(me.userId) : null, at ? groupMore(at.id) : null, editing ? myExtras(editing) : null]);
@@ -55,7 +56,7 @@ export async function ComposePage({ q, run }: { q: Query; run: ComposeRun | null
   const start: ComposeStart = {
     id: null, live: false, kind: story ? "story" : "post", body: (q.text ?? run?.label ?? "").slice(0, TEXT_START), audience: prefs.audience, files: [], place: "", whoComments: prefs.who_comments, hideCounts: prefs.hide_counts,
     poll: [], pollDays: 1, publishAt: null, page: on.pagePosts ? pick(q.page, pages) : "", group, quote: quoted ? { id: quoted.id, author: quoted.author_name, body: quoted.body ?? "" } : null,
-    horse: pick(q.horse, tags.horses), profile: pick(q.profile, tags.profiles), event: pick(q.event, tags.events), extras, file: null, sound: null, ...(editing ? fromPost(editing) : null),
+    horse: pick(q.horse, tags.horses), profile: pick(q.profile, tags.profiles), event: pick(q.event, tags.events), extras, file: null, sound: null, set: !editing && !story && !group && set?.mine && set.kind !== "folder" ? { id: set.id, name: set.name } : null, ...(editing ? fromPost(editing) : null),
   };
   const title = editing ? (editing.kind === "story" ? "Change your story" : "Change your post") : run ? "Add a video of this run" : story ? "New story" : live ? "New live" : beside ? "Add your video to theirs" : quoted ? "Repost" : "New post";
   const sub = run ? "It goes up as a post, and plays on the run's page for whoever you pick." : editing ? "People who saw it can see that it changed, and what it said before." : story ? "A photo, a short video or a few words that show for a short time." : "Share a ride, a result, a new horse or barn news.";

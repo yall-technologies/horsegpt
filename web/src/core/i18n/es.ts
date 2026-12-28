@@ -31,6 +31,9 @@ export const es: Dict = {
   "chatSearch.failed": "La búsqueda no funcionó. Inténtalo de nuevo.",
   "shell.skip": "Ir al contenido",
 
+  "clip.plays": "Se ve desde {from} hasta {to}",
+  "clip.theEnd": "el final",
+  "clip.wordsFrom": "{from} hasta",
   "account.menu": "Menú de la cuenta",
   "account.menuLabel": "Cuenta",
   "account.profile": "Tu perfil",

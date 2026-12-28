@@ -26,7 +26,7 @@ function Pair({ post }: { post: FeedPost }) {
   const mine = post.media.find((m) => m.kind === "video")?.url ?? (post.more.file?.kind === "video" ? post.more.file.url : null);
   return (
     <div className="grid gap-1">
-      {mine ? <TwoRuns how={b.how} first={{ url: b.url, label: b.author_name, start: b.clip?.start ?? 0 }} second={{ url: mine, label: post.author_name, start: post.more.clip?.start ?? 0 }} /> : <ClipPlayer url={b.url} clip={b.clip} label={`Video from ${b.author_name}`} className="aspect-video" />}
+      {mine ? <TwoRuns how={b.how} first={{ url: b.url, label: b.author_name, clip: b.clip, sound: b.sound_url }} second={{ url: mine, label: post.author_name, clip: post.more.clip, sound: post.more.sound_url }} /> : <ClipPlayer url={b.url} clip={b.clip} sound={b.sound_url} label={`Video from ${b.author_name}`} className="aspect-video" />}
       <Link href={`/feed/${b.id}`} className={LINE}>See {b.author_name}&rsquo;s post</Link>
     </div>
   );

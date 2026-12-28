@@ -21761,8 +21761,20 @@
      "p_path",
      "p_seconds"
     ],
-    "returns": "void",
-    "type": "void"
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "live_shown": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "live_state": [

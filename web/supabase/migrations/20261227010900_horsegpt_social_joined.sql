@@ -100,7 +100,7 @@ begin
     'post_sets', coalesce((select jsonb_agg(to_jsonb(x) - 'owner_id' || jsonb_build_object('posts', (select jsonb_agg(i.post_id) from horsegpt.post_set_items i where i.set_id = x.id))) from horsegpt.post_sets x where x.owner_id = v_me), '[]'),
     'shared_folders_joined', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.post_set_people x where x.user_id = v_me), '[]'),
     'post_parts', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.post_people x where x.user_id = v_me), '[]'),
-    'friend_requests', coalesce((select jsonb_agg(jsonb_build_object('by_me', x.from_id = v_me, 'other', horsegpt.display_name(case when x.from_id = v_me then x.to_id else x.from_id end), 'at', x.asked_at, 'answered', case when x.answered = 'yes' or x.to_id = v_me then x.answered end)) from horsegpt.friend_asks x where v_me in (x.from_id, x.to_id)), '[]'),
+    'friend_requests', coalesce((select jsonb_agg(jsonb_build_object('by_me', x.from_id = v_me, 'other', horsegpt.display_name(case when x.from_id = v_me then x.to_id else x.from_id end), 'at', x.asked_at, 'answered', case when x.answered in ('yes', 'taken_back') or x.to_id = v_me then x.answered end)) from horsegpt.friend_asks x where v_me in (x.from_id, x.to_id)), '[]'),
     'post_notes', coalesce((select jsonb_agg(to_jsonb(x) - 'author') from horsegpt.post_notes x where x.author = v_me), '[]'),
     'post_note_votes', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.post_note_votes x where x.user_id = v_me), '[]'),
     'post_boosts', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.post_boosts x where x.user_id = v_me), '[]'),

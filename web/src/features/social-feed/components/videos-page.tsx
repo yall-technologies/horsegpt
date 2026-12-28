@@ -15,7 +15,7 @@ export async function VideosPage({ searchParams }: { searchParams: Promise<{ bef
   const list = await listPosts({ tab: "videos", ...page });
   const clips = list.rows.flatMap((p) => {
     const at = p.media.findIndex((m) => m.kind === "video" && m.url), url = p.media[at]?.url ?? (p.more.file?.kind === "video" ? p.more.file.url : null);
-    return url ? [{ post: p.id, url, start: p.more.clip?.start ?? 0, end: p.more.clip?.end, speed: p.more.clip?.speed ?? 1, alt: p.alts[at] || `Video from ${p.author_name}`, by: p.author_name, body: p.body, comments: p.comment_count }] : [];
+    return url ? [{ post: p.id, url, start: p.more.clip?.start ?? 0, end: p.more.clip?.end, speed: p.more.clip?.speed ?? 1, quiet: p.more.clip?.muted === true, sound: p.more.sound_url ?? null, alt: p.alts[at] || `Video from ${p.author_name}`, by: p.author_name, body: p.body, comments: p.comment_count }] : [];
   });
   return (
     <FeedFrame title="Videos" sub="Runs, rides and barn life from people and pages you can see.">

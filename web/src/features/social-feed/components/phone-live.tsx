@@ -24,20 +24,22 @@ export function PhoneLive({ post, page, soundOnly, host, state: now }: { post: s
   const view = useRef<HTMLVideoElement>(null), line = useRef<RTCPeerConnection | null>(null), mine = useRef<MediaStream | null>(null);
   const [state, setState] = useState<"off" | "starting" | "on" | "saving">("off");
   const [error, setError] = useState<string | null>(null);
+  const [waits, setWaits] = useState(false), gone = useRef(false);
   const hangUp = () => { line.current?.close(); line.current = null; mine.current?.getTracks().forEach((t) => t.stop()); mine.current = null; };
   async function keep(r: Recording) {
     hangUp();
-    try { await tell({ what: "replay", post, path: await sendPostFile(`${await postHome({ page })}/${post}`, r.blob, r.name, REPLAY_MB), seconds: r.seconds }); } catch (e) { setError(`The replay wasn't saved. ${e instanceof Error ? e.message : ""}`); }
+    try { const { waiting } = await tell<{ waiting?: boolean }>({ what: "replay", post, path: await sendPostFile(`${await postHome({ page })}/${post}`, r.blob, r.name, REPLAY_MB), seconds: r.seconds }); setWaits(waiting === true); } catch (e) { setError(`The replay wasn't saved. ${e instanceof Error ? e.message : ""}`); }
     setState("off");
     router.refresh();
   }
   const rec = useRecorder((r) => void keep(r), LONGEST);
-  useEffect(() => hangUp, []);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; hangUp(); }; }, []);
 
   async function start() {
     setState("starting"); setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: soundOnly ? false : { facingMode: "environment" } }).catch(() => { throw new Error(NO_CAMERA); });
+      if (gone.current) return stream.getTracks().forEach((t) => t.stop()); // they left while the browser asked
       mine.current = stream;
       if (!soundOnly && !stream.getVideoTracks().length) throw new Error(NO_CAMERA); // a browser may hand back sound alone when the camera is blocked
       if (view.current) view.current.srcObject = stream;
@@ -59,6 +61,7 @@ export function PhoneLive({ post, page, soundOnly, host, state: now }: { post: s
       {state === "saving" ? <p role="status">Saving the replay. Keep this page open.</p>
         : state === "on" ? <Button variant="danger" icon="stop" onClick={() => void end()} className="justify-self-start">{host ? "End the live" : "Stop talking"}</Button>
         : now !== "ended" && <Button variant="primary" icon={soundOnly ? "mic" : "video"} disabled={state === "starting"} onClick={() => void start()} className="justify-self-start">{state === "starting" ? "Starting…" : host ? "Go live from this phone" : "Join with this phone"}</Button>}
+      {waits && <p role="status">Sent. A group admin puts it up after a look.</p>}
       {error && <p role="alert" className="error-box">{error}</p>}
     </div>
   );

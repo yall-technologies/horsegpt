@@ -2,6 +2,7 @@ import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { getPost } from "@/lib/data/social";
 import { isUuid } from "@/lib/social-core";
+import { mayReuse } from "../domain/reuse";
 import { FeedFrame } from "./feed-frame";
 import { PostResults } from "./post-results";
 
@@ -14,7 +15,7 @@ export async function SoundPage({ params, searchParams }: { params: Promise<{ id
   return (
     <FeedFrame title={`Sound from ${post.author_name}`}>
       {url && <audio src={url} controls className="w-full" aria-label={`Sound from ${post.author_name}`} />}
-      {(post.mine || !post.more.no_remix) && <ButtonLink href={`/feed/new?sound=${id}`} variant="primary" icon="plus" className="justify-self-start">Use this sound</ButtonLink>}
+      {mayReuse(post) && <ButtonLink href={`/feed/new?sound=${id}`} variant="primary" icon="plus" className="justify-self-start">Use this sound</ButtonLink>}
       <PostResults ask={{ tab: "sound", ref: id }} base={`/feed/sound/${id}`} q={q} what="these posts" empty={none} />
     </FeedFrame>
   );

@@ -9,17 +9,18 @@ export type Recording = { blob: Blob; name: string; seconds: number };
 /** Records sound (or the picture and sound of a stream handed in) on this phone. Nothing leaves it until it is sent. */
 export function useRecorder(onDone: (r: Recording) => void, mostSeconds: number) {
   const rec = useRef<MediaRecorder | null>(null);
-  const own = useRef<MediaStream | null>(null);
+  const own = useRef<MediaStream | null>(null), gone = useRef(false);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const stop = () => { if (rec.current?.state === "recording") rec.current.stop(); };
-  useEffect(() => () => { rec.current = null; own.current?.getTracks().forEach((t) => t.stop()); }, []);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; rec.current = null; own.current?.getTracks().forEach((t) => t.stop()); }; }, []);
 
   async function start(given?: MediaStream) {
     setProblem(null);
     if (typeof MediaRecorder === "undefined" || (!given && !navigator.mediaDevices?.getUserMedia)) return setProblem("This browser can't record. Pick a file instead.");
     try {
       const stream = given ?? await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (gone.current) { if (!given) stream.getTracks().forEach((t) => t.stop()); return; } // they left while the browser asked
       if (!given) own.current = stream;
       const type = KINDS[stream.getVideoTracks().length ? "video" : "sound"].find((t) => MediaRecorder.isTypeSupported(t));
       const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined), parts: Blob[] = [], from = Date.now();

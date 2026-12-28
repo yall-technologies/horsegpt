@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@core/ui/icons";
 import { setChoice } from "../actions/set-choice";
 import { keepPost } from "../actions/keep-post";
 import { postDo } from "../actions/post-do";
+import { mayReuse } from "../domain/reuse";
 import { MenuBox } from "./menu-box";
 import { QuickForm } from "./quick-form";
 
@@ -22,7 +23,7 @@ function Choose({ choice, kind, target, said, icon, children }: { choice: string
 
 /** What can be made from a post, and where it can be put. */
 function UseIt({ post }: { post: FeedPost }) {
-  const video = post.media.some((m) => m.kind === "video") || post.more.file?.kind === "video", open = !post.more.no_remix && (post.mine || (post.audience === "everyone" && !post.more.members_only));
+  const video = post.media.some((m) => m.kind === "video") || post.more.file?.kind === "video", open = mayReuse(post);
   return (
     <>
       <Link href={`/feed/${post.id}/keep`} className={ROW}><Row icon="book">Put in a shared folder{post.mine ? ", series or podcast" : ""}</Row></Link>

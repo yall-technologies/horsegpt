@@ -41,7 +41,7 @@ export async function SetPage({ params, searchParams }: { params: Promise<{ id: 
   return (
     <FeedFrame title={set.name} sub={set.mine ? SET_LABEL[set.kind] : `${SET_LABEL[set.kind]} from ${set.owner_name}`} back={back}>
       {set.about && <p className="whitespace-pre-line long-text">{set.about}</p>}
-      {set.mine && !folder && <ButtonLink href="/feed/new" size="sm" icon="plus" className="justify-self-start">Write a post for it</ButtonLink>}
+      {set.mine && !folder && <ButtonLink href={`/feed/new?set=${set.id}`} size="sm" icon="plus" className="justify-self-start">Write a post for it</ButtonLink>}
       {set.mine && (
         <details className="rounded-[14px] border border-line bg-card px-4"><summary className="flex min-h-12 cursor-pointer items-center font-semibold">{folder ? "Share, change or delete it" : "Change or delete it"}</summary>
           <div className="grid gap-5 pb-4">{folder && <SharedWith set={set} />}<SetForm kinds={[set.kind]} set={set} />

@@ -10,7 +10,7 @@ export type Live = {
   kind: LiveKind; state: LiveState; link?: string; questions: boolean; starts_at: string; ended_at?: string; watching: number; reminded: boolean;
   my_part?: "host" | "speaker" | "moderator"; my_said?: "asked" | "yes"; helps: boolean; talking: { name: string; watch?: string; host: boolean; me: boolean }[];
 };
-export type Beside = { id: string; how: "side" | "after"; author_name: string; path?: string; long: boolean; clip?: Clip; url?: string | null } | { gone: true };
+export type Beside = { id: string; how: "side" | "after"; author_name: string; path?: string; long: boolean; clip?: Clip; url?: string | null; sound_path?: string; sound_url?: string | null } | { gone: true };
 export type Tone = "sand" | "teal" | "gold" | "ink";
 export type SetKind = "series" | "podcast" | "folder";
 

@@ -18,7 +18,7 @@ export async function MapPage({ searchParams }: { searchParams: Promise<{ show?:
       <Tabs label="Which places" current={mine ? "mine" : "all"} items={[{ key: "all", label: "Everybody", href: "/feed/map" }, { key: "mine", label: "My places", href: "/feed/map?show=mine" }]} />
       <SpotMap key={mine ? "mine" : "all"} mine={mine} />
       {mine && (places.length ? <ul aria-label="My places" className="divide-y divide-line rounded-[16px] border border-line bg-card">{places.slice(0, LISTED).map((p) => <li key={`${p.kind}-${p.id}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2"><span className="long-text font-semibold">{p.name}</span><span className="shrink-0 text-[14.5px] text-muted"><LocalDay day={p.on_day} /></span></li>)}</ul>
-        : <EmptyState icon="pin" title="No places yet" body="Check in on a post, or add a result from a show with a place." action={{ label: "Check in", href: "/feed/new" }} />)}
+        : <EmptyState icon="pin" title="No places yet" body="Check in on a post, or add a result from a show with a place." action={{ label: "Add a check-in", href: "/feed/new" }} />)}
     </FeedFrame>
   );
 }

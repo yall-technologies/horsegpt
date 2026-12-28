@@ -13,6 +13,7 @@ import { canTalk, isQuestion } from "../../src/features/social-feed/domain/live.
 import { momentLink, momentWords } from "../../src/features/social-feed/domain/moments.ts";
 import { paint } from "../../src/features/social-feed/domain/photo-look.ts";
 import { problemText } from "../../src/features/social-feed/domain/problems.ts";
+import { mayReuse } from "../../src/features/social-feed/domain/reuse.ts";
 
 const NO_FILES = { file: null, sound: null, captions: [] };
 
@@ -98,4 +99,15 @@ test("every choice in a list sends its own value, not its words, which change in
   const dir = new URL("../../src/features/social-feed/components/", import.meta.url);
   const bare = readdirSync(dir).filter((f) => (readFileSync(new URL(f, dir), "utf8").match(/<option\b[^>]*>/g) ?? []).some((o) => !o.includes("value=")));
   assert.deepEqual(bare, []);
+});
+
+test("a sound or video is offered to others only when everybody sees the post and its writer left that on", () => {
+  const p = (mine, audience, more = {}) => mayReuse({ mine, audience, more });
+  assert.deepEqual([p(false, "everyone"), p(true, "friends")], [true, true]);
+  assert.deepEqual([p(false, "friends"), p(false, "group"), p(false, "everyone", { members_only: true }), p(false, "everyone", { no_remix: true }), p(true, "everyone", { no_remix: true })], [false, false, false, false, false]);
+});
+
+test("the Spanish list, which every screen shares, leaves alone the short words that mean something else on other screens", () => {
+  const list = JSON.parse(readFileSync(new URL("../../src/core/i18n/es-ui.json", import.meta.url), "utf8")), words = list.exact ?? list;
+  assert.deepEqual(["to", "Check in"].filter((w) => w in words), []);
 });
