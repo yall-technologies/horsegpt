@@ -9,6 +9,8 @@ export type NeedsItem = {
   id: string; kind: "invite" | "business_invite" | "share_change" | "parent" | "access_request" | "sale" | "business_link";
   page_kind: PageKind; page_ref: string; page_name: string; from_name: string | null; subject_name: string | null; for_name: string | null;
   role: Role | null; access: Access | null; share_pct: number | null; message: string | null; answer_by: string | null;
+  /** A horse I may only know the name of, so its page has no link. */
+  name_only?: boolean;
 };
 // ---------------------------------------------------------------- word maps
 export const TIE_ROLE_IN: Record<string, Role> = {

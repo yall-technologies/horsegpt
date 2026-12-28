@@ -50,11 +50,13 @@ export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> 
   ]);
   const party = (l: { party_profile_id: string | null }) => (l.party_profile_id ? "business" : "person");
   const nameOf = (user: string, page: string | null) => (page ? pages.get(page)?.name ?? "A business" : people.get(user)?.name ?? "Member");
+  // The buyer sees a seller whose parent hasn't answered as still waiting, never who the parent is.
+  const sellerWaits = (x: { id: string; from_user: string | null }) => signers.some((s) => s.sale === x.id && s.signer === x.from_user && !s.said_yes);
   const rows: ChangeLine[] = r.rows.flatMap((x) => {
     const common = { change_id: x.id, kind: "sale", date_of_sale: x.sale_date, status: x.status, sold_pct: 100, party_kind: "person" as const, share_before: null, share_after: null };
     return [
-      { ...common, name: (x.from_user && people.get(x.from_user)?.name) || "Owner", side: "seller" as const, must_sign: true, decision: "yes" as const },
-      ...signers.filter((s) => s.sale === x.id).map((s) => ({ ...common, party_kind: party(s) as ChangeLine["party_kind"], share_before: s.share_pct, name: nameOf(s.signer, s.party_profile_id),
+      { ...common, name: (x.from_user && people.get(x.from_user)?.name) || "Owner", side: "seller" as const, must_sign: true, decision: sellerWaits(x) ? null : "yes" as const },
+      ...signers.filter((s) => s.sale === x.id && s.signer !== x.from_user).map((s) => ({ ...common, party_kind: party(s) as ChangeLine["party_kind"], share_before: s.share_pct, name: nameOf(s.signer, s.party_profile_id),
         side: "seller" as const, must_sign: true, decision: s.said_yes ? "yes" as const : null })),
       { ...common, name: (x.to_user && people.get(x.to_user)?.name) || "Anyone with the code", side: "buyer" as const, must_sign: true, decision: x.buyer_yes_at ? "yes" as const : null },
     ];

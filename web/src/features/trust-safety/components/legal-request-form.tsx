@@ -8,7 +8,7 @@ import { Button } from "@core/ui";
 const SENT: Record<RequestKind, string> = {
   privacy: "We got your request. We'll email you to confirm it's you, then tell you what we did. If you asked us to hide or delete, we start hiding your name while we check.",
   copyright: "We got your copyright notice. We'll review it and email you what we did.",
-  correction: "We got your correction. The record will show it's being checked, and we'll email you the outcome. You can appeal once within 10 days.",
+  correction: "We got your correction. The record will show it's being checked, and we'll email you the outcome. You can appeal once.",
   parent: "We got your request. We'll email you to confirm, then send you the steps to set up your child's account. Nothing about your child is saved until you finish.",
 };
 

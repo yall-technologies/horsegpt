@@ -16,6 +16,7 @@ export const PRODUCT_ADMIN_PATHS = [
   "invites",
   "reports",
   "claims",
+  "dna",
   "same-names",
   "support",
   "support-replies",

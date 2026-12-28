@@ -92,6 +92,7 @@ export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hi
 
 export const REASON_MAX = 280;
 export const VOTES_PER_DAY = 30;
+// Used only if the Admin setting can't be read. The days in force are the claim_appeal_days row.
 export const APPEAL_DAYS = 10;
 
 export type ClaimRule = { type: ClaimType; open: boolean; deadline: string | null; evidenceRequired: boolean; note: string };
@@ -144,9 +145,9 @@ export function claimSteps(s: ClaimStatus): TrackStep[] {
   return steps;
 }
 
-export function canAppeal(s: ClaimStatus, decidedAt: string | null, appealedBefore: boolean, now = new Date()) {
+export function canAppeal(s: ClaimStatus, decidedAt: string | null, appealedBefore: boolean, now = new Date(), days = APPEAL_DAYS) {
   if (!isDecided(s) || appealedBefore || !decidedAt) return false;
-  return now.getTime() <= Date.parse(decidedAt) + APPEAL_DAYS * DAY;
+  return now.getTime() <= Date.parse(decidedAt) + days * DAY;
 }
 
 // ---------- Earned rights (plan section 8) ----------
