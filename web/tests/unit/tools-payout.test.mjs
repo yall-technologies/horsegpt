@@ -8,14 +8,14 @@ import { TOOLS_DEFAULTS } from "../../src/features/tools/config/tools-defaults.t
 
 const total = (xs) => xs.reduce((a, b) => a + b, 0);
 
-test("payout: 80 entries x $50 + $2,000 added, 4D usual split, 40/30/20/10", () => {
+test("payout: 80 entries x $50 + $2,000 added, the show office's usual 4D split of 35/30/20/15", () => {
   const r = barrelPayout({ entries: 80, entryFee: 50, addedMoney: 2000, divisions: 4, placePcts: [40, 30, 20, 10] });
   assert.ok(!("error" in r));
   assert.equal(r.purseCents, 600000);
-  assert.deepEqual(r.divisions.map((d) => d.totalCents), [240000, 180000, 120000, 60000]);
-  assert.deepEqual(r.divisions[0].places.map((p) => p.cents), [96000, 72000, 48000, 24000]);
+  assert.deepEqual(r.divisions.map((d) => d.totalCents), [210000, 180000, 120000, 90000]);
+  assert.deepEqual(r.divisions[0].places.map((p) => p.cents), [84000, 63000, 42000, 21000]);
   assert.ok(r.assumptions.some((a) => /100%/.test(a)));
-  assert.ok(r.assumptions.some((a) => /40\/30\/20\/10 for 4 divisions/.test(a)));
+  assert.ok(r.assumptions.some((a) => /35\/30\/20\/15 for 4 divisions/.test(a)));
   assert.equal(total(r.divisions.flatMap((d) => d.places).map((p) => p.cents)), r.purseCents);
 });
 
