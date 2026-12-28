@@ -7,10 +7,19 @@ import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(a
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
 import { Button, ButtonLink } from "@core/ui/button";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was sent: try again." };
 type Person = { user_id: string; display_name: string; why: string };
+
+// React empties a form after each send. If the check-in didn't start, the picks on screen must still be the ones sent next.
+// React's own onReset is switched off at that moment, so this listens on the form itself.
+const keep = (e: Event) => e.preventDefault();
+function keepPicks(form: HTMLFormElement) {
+  form.addEventListener("reset", keep);
+  return () => form.removeEventListener("reset", keep);
+}
 
 export function SafetyStart({ people, horses }: { people: Person[]; horses: { id: string; name: string }[] }) {
   const router = useRouter();
@@ -24,7 +33,7 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
   const [inH, setInH] = useState("2");
   const id = useId();
   return (
-    <form action={action} className="grid gap-5">
+    <form ref={keepPicks} action={action} className="grid gap-5">
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">When will you be back?</legend>
         <div className="flex flex-wrap gap-2">
@@ -96,14 +105,17 @@ export function SafetyActive({ backAt, late }: { backAt: string; late: boolean }
     if (!("geolocation" in navigator)) { void send(null, null); return; }
     navigator.geolocation.getCurrentPosition((p) => void send(p.coords.latitude, p.coords.longitude), () => void send(null, null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 });
   };
+  // The rider's own clock. The server can't know it, and a time written twice makes React rebuild the page and lose a tap.
+  const backBy = useBrowserValue(() => new Date(backAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }), "");
   return (
     <div className="grid gap-4">
       <p className="text-[18px]">
-        <span className="font-semibold">Check-in is on.</span> Back by {new Date(backAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.
+        <span className="font-semibold">Check-in is on.</span>{backBy && ` Back by ${backBy}.`}
         {late && <span className="font-semibold text-error"> You&apos;re past your time: your watchers have been told.</span>}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button variant="danger" className="min-h-20 text-[22px]" onClick={help} disabled={sending}>{sending ? "Sending…" : "I need help"}</Button>
+        {/* A form, not a plain button: a tap made before the page's scripts arrive is kept and sent once they do. */}
+        <form action={help} className="grid"><Button type="submit" variant="danger" className="min-h-20 text-[22px]" disabled={sending}>{sending ? "Sending…" : "I need help"}</Button></form>
         <form action={doneAction} className="grid"><Button type="submit" variant="primary" className="min-h-20 text-[20px]" disabled={ending}>{ending ? "Finishing…" : "I'm back safe"}</Button></form>
       </div>
       <SentNote result={alert} />
