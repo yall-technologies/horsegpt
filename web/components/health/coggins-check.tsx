@@ -63,7 +63,7 @@ export function CogginsCheck({ horse, filePath, form, onChange, onSaved }: {
       <Button type="submit" variant="primary" icon={done && !saving ? "check" : undefined} disabled={saving || done} aria-busy={saving}>
         {saving ? "Saving…" : done ? "Saved" : kept ? "Save again" : "Save Coggins"}</Button>
       {otherHorse && <p className="hint">This paper was saved for another horse. Scan or type this horse&apos;s own paper.</p>}
-      {kept && !done && <p className="hint">Not saved yet. Saving again adds a second record; the first stays in the horse&apos;s history.</p>}
+      {kept && !done && <p className="hint">Your change isn&apos;t saved yet. Saving again adds a second record; the first stays in the horse&apos;s history.</p>}
       {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-3 text-[16px] font-semibold">{error}</p>}
       {kept && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", kept.positive ? "border-[#E7B8B1] bg-error-soft" : "border-[#B9D8BF] bg-ok-soft")}>{kept.message}</p>}
     </form>
