@@ -77,14 +77,20 @@ const readResult = (v: string | null | undefined): CogginsResult => {
 const OTHER_NEGATIVE = /\b(?:was|prev|previously|prior|earlier|formerly|before|last|old|antes|anterior|anteriormente|previo|(?:neg\w* )?control|ctrl)[\s:.-]+neg(?:ativ[eoa])?\b|\bneg(?:ativ[eoa])?[\s.-]+(?:ctrl|control)\b/g;
 /** The first, short reading: what it warned about keeps its warning, so a new wording rule above can't drop one by accident. */
 const WARNED = (said: string) => !/^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(said) && /^pos|positive|^\+$|reactive/.test(said);
-/** The only warnings let go: "not reactive" however it is spaced, a "positive" turned round by not, never or n't, a word that only says possible or posted, and a form's two printed choices, "Positive / Negative". "No" is not here: it can mean "number". */
-const NOT_A_WARNING = /\b(?:non|not)[\s-]*reactive\b|(?:\b(?:not|never|nunca)|n't)[\s-]+(?:(?:a|as|really|be|been|come|came|back|test|tested)\s+){0,3}pos[a-z]*|\b(?:possibl[ey]|posiblemente|posibles?|posted)\b|^(?:result(?:ado)?:?\s*)?pos(?:itiv[eoa])?\s*\/\s*neg(?:ativ[eoa])?\.?$/g;
+/** The only warnings let go: "not reactive" however it is spaced; a "positive" turned round by not, never or n't on the same line; the word "posted"; a wording that is only "possible", alone or with negative, pending or retest; and a form's two printed choices, "Positive / Negative". "No" is not here: it can mean "number". */
+const NOT_A_WARNING = /\b(?:non|not)[\s-]*reactiv[eoa]s?\b|(?:\b(?:not|never|nunca)|n't)[ \t-]+(?:(?:a|as|really|be|been|come|came|back|test|tested)[ \t]+){0,3}pos[a-z]*|\bposted\b|^(?:possibl[ey]|posiblemente|posibles?)(?:[\s,.;:-]+(?:neg(?:ativ[eoa])?|pend(?:ing|iente)|retest))?\.?$|^(?:result(?:ado)?:?\s*)?pos(?:itiv[eoa])?\s*\/\s*neg(?:ativ[eoa])?\.?$/g;
+/** What still says positive once those are taken out, wherever it stands, as in "Not reactive, pos". */
+const STILL_POSITIVE = new RegExp(`${SAYS_POSITIVE.source}|\\+`);
+/** "No reactivo" left over is a negative's words, not a positive's. */
+const SPANISH_NEGATIVE = /\bno[\s-]+reactiv[oa]s?\b/g;
 /** The result a paper's words give, in English or Spanish. Negative only for the plain, final wordings above, so an odd wording is no result and the paper gets looked at. A slip such as "positve" or "posative" still counts as positive, and so does an unsure positive: the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
   const read = readResult(v);
   if (read) return read;
   const said = String(v ?? "").trim().toLowerCase().replace(/’/g, "'");
-  return WARNED(said) && WARNED(said.replace(NOT_A_WARNING, " ").trim()) ? "positive" : "";
+  if (!WARNED(said)) return "";
+  const left = said.replace(NOT_A_WARNING, " ").trim();
+  return WARNED(left) || STILL_POSITIVE.test(flat(left).replace(SPANISH_NEGATIVE, " ")) ? "positive" : "";
 };
 
 export type CogginsForm = { testDate: string; expiresOn: string; result: CogginsResult; lab: string; accessionNo: string; vetName: string; horseName: string };

@@ -184,21 +184,29 @@ test("gate check: a result typed by hand is never read more loosely than its pla
 
 // The first, short reading of a paper's words, as it was before these rules. It is kept here so a new rule can't quietly drop one of its warnings.
 const oldReading = (v) => { const t = String(v ?? "").trim().toLowerCase().replace(/’/g, "'"); return /^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(t) ? "negative" : /^pos|positive|^\+$|reactive/.test(t) ? "positive" : ""; };
-// Every warning that may be let go, each with why. A wording is excused only if nothing is left to warn about once these are taken out.
+// Every warning that may be let go, each with why.
 const LET_GO = [
-  ["\"not reactive\" is the usual negative, however it is spaced", /\b(?:non|not)[\s-]*reactive\b/g],
-  ["\"positive\" turned round by not, never or n't says it isn't one", /(?:\b(?:not|never|nunca)|n['’]t)[\s-]+(?:(?:a|as|really|be|been|come|came|back|test|tested)\s+){0,3}pos[a-z]*/g],
-  ["possible and posted only happen to start with pos", /\b(?:possibl[ey]|posiblemente|posibles?|posted)\b/g],
+  ["\"not reactive\" is the usual negative, however it is spaced", /\b(?:non|not)[\s-]*reactiv[eoa]s?\b/g],
+  ["\"positive\" turned round by not, never or n't on the same line says it isn't one", /(?:\b(?:not|never|nunca)|n['’]t)[ \t-]+(?:(?:a|as|really|be|been|come|came|back|test|tested)[ \t]+){0,3}pos[a-z]*/g],
+  ["\"posted\" is not a result", /\bposted\b/g],
+  ["a wording that is only \"possible\", alone or with negative, pending or retest", /^(?:possibl[ey]|posiblemente|posibles?)(?:[\s,.;:-]+(?:neg(?:ativ[eoa])?|pend(?:ing|iente)|retest))?\.?$/g],
   ["a form's two printed choices, nothing else", /^(?:result(?:ado)?:?\s*)?pos(?:itiv[eoa])?\s*\/\s*neg(?:ativ[eoa])?\.?$/g],
 ];
-const excused = (v) => oldReading(LET_GO.reduce((t, [, re]) => t.replace(re, " "), v.toLowerCase().replace(/’/g, "'")).trim()) !== "positive";
+// Judged on its own, not by the first reading: once those are taken out, nothing anywhere in what is left may still say positive.
+const SIGNS = [/\bpos\b/, /\bposit/, /positiv/, /\bpos[a-z0-9]{0,2}tiv/, /reactiv[eoa]/, /\+/];
+const excused = (v) => {
+  const taken = LET_GO.reduce((t, [, re]) => t.replace(re, " "), v.trim().toLowerCase().replace(/’/g, "'"));
+  const left = taken.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\bno[\s-]+reactiv[oa]s?\b/g, " ").trim();
+  // "possib..." left at the start was warned about too: an unsure positive.
+  return taken !== v.trim().toLowerCase().replace(/’/g, "'") && !SIGNS.some((re) => re.test(left)) && oldReading(left) !== "positive";
+};
 // The only words a wording may be made of if it reads negative here and did not before.
 const NEGATIVE_WORDS = new Set("no es fue esta non not neg negative negativo negativa resultado result results agid elisa eia coggins prueba patient current came back salio dio resulto test tests tested for antibody antibodies".split(" "));
 const plainWords = (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
 
 function madeUp() {
-  const around = ["", "Test", "Test No", "Lab No", "Tube No", "Accession No", "Lab", "Result", "Resultado", "Prueba", "AGID", "ELISA neg", "EIA neg", "Was neg", "Prev neg", "previously negative", "neg ctrl", "No", "Not", "Non", "Never", "No es", "Vernon", "Moreno", "Dr. Shannon", "possible", "suspect", "pending", "retest", "( )", "(x)", "[ ]", "(neg)", "(was neg)", "seen", "-", "?"];
-  const words = ["positive", "Positive", "POSITIVE", "pos", "pos.", "positve", "postive", "posative", "positivo", "positiva", "reactive", "REACTIVE", "reactivo", "reactiva", "seroreactive", "nonreactive", "non-reactive", "negative", "neg", "negativo", "+", "possible", "posted"];
+  const around = ["", "Test", "Test No", "Lab No", "Tube No", "Accession No", "Lab", "Result", "Resultado", "Prueba", "AGID", "ELISA neg", "EIA neg", "Was neg", "Prev neg", "previously negative", "neg ctrl", "No", "Not", "Non", "Never", "No es", "Vernon", "Moreno", "Dr. Shannon", "possible", "suspect", "pending", "retest", "( )", "(x)", "[ ]", "(neg)", "(was neg)", "seen", "-", "?", "Not reactive", "Non - reactive", "Not tested", "Not back", "Not a test", "Possible", "Possible neg", "Possible weak", "Posted", "AGID"];
+  const words = ["positive", "Positive", "POSITIVE", "pos", "pos.", "positve", "postive", "posative", "positivo", "positiva", "reactive", "REACTIVE", "reactivo", "reactiva", "seroreactive", "nonreactive", "non-reactive", "negative", "neg", "negativo", "+", "possible", "posted", "AGID +", "infection", "infected", "EIA", "carrier", "exposure"];
   const between = ["", " ", "\n", " - ", "-", ": ", ", ", ". ", " / ", "/", " (", "\n\n", " -- "];
   const out = [];
   for (const w of words) {
@@ -233,6 +241,17 @@ test("result words: a \"No\" label or an earlier or control negative never takes
   for (const v of [...NO_IS_A_LABEL, ...OTHER_TEST_NEGATIVE]) {
     assert.equal(cleanResult(v), "positive", v);
     const form = formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v }));
+    assert.equal(gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result: checkCoggins(form, "2026-12-16").result }, "2026-12-16").state, "positive", v);
+  }
+});
+
+// A fourth outside review, 28 December: a positive left beside a let-go wording, and "possible" with something else, lost the warning.
+const STILL_THERE = ["Not reactive, pos", "Not reactive; pos", "Not reactive/pos", "Not reactive (pos)", "Not reactive, pos.", "Not reactive, AGID +", "Not reactive + pos", "Not reactive, HIV pos", "Not positive, pos", "Non - reactive, pos", "Isn't positive; pos", "Possible neg, pos", "Possible neg/positive", "Posible neg, positive", "Possible AGID +", "Possible weak +", "Posted, AGID +", "Not tested\nPositive", "Not back\nPositive", "Not a test\nPositive"];
+const UNSURE_POSITIVE = ["Possible infection", "Possibly infected", "Possible EIA", "Possible exposure", "Possible carrier", "Possible case", "Possible EIA +", "Possible 1:4", "Possible false neg"];
+test("result words: a positive left beside a let-go wording, or an unsure one, keeps the warning", () => {
+  for (const v of [...STILL_THERE, ...UNSURE_POSITIVE]) {
+    const form = formFromReading(CogginsReading.parse({ test_date: "11/2/2026", result: v }));
+    assert.equal(cleanResult(v), "positive", v);
     assert.equal(gateCoggins({ testedOn: "2026-11-02", expiresOn: "2027-11-02", result: checkCoggins(form, "2026-12-16").result }, "2026-12-16").state, "positive", v);
   }
 });
