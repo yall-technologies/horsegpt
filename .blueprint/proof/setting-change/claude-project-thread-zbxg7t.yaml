@@ -1,0 +1,9 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-zbxg7t
+roadmap_item: S-1-04-06
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings-safety.ts"}, {"kind": "commit", "ref": "web/src/core/policy/switches.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 442 database keys, 0 problems. 16 new numbers, each with lowest, highest, label, group and unit in its change file, and 4 new switches with what happens when off"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The new rows were not opened by hand in Admin. Three of the four switches are turned off and on by a click test; second_look has a database test only"}]}
