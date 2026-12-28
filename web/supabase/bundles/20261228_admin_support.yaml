@@ -4,7 +4,7 @@
 # The watch does nothing until web/vercel.json lists /api/cron/admin (a change of its own) and CRON_SECRET is set in Vercel.
 # From then on it makes planned rule changes, closes quiet tickets, raises alerts on the alerts page and writes the evening report.
 bundle: 20261228_admin_support
-branch: claude/project-thread-6hihzy
+branch: claude/project-thread-955kwl
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261228000000_horsegpt_rule_desk.sql
