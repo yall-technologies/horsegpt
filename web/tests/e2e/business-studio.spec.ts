@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { look, sendForm, shop } from "./business-seed";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { look, rpc, sendForm, shop, type Shop } from "./business-seed";
 import { another, follow } from "./social-seed";
 import { pageAlert, sql } from "./helpers";
 
@@ -112,5 +112,48 @@ test("the contact list: add, note, bring in a file, join two, and message follow
   const file = await page.request.get(`/crm/file?page=${me.pageId}`);
   expect(await file.text()).toContain("Sample Two");
   expect((await fan.page.request.get(`/crm/file?page=${me.pageId}`)).status()).not.toBe(200);
+  await fan.close();
+});
+
+/** Starts an offer the way the studio does. */
+const offerOf = (me: Shop, p: object) => rpc(me.id, `horsegpt.offer_save('${me.pageId}', null, $1)`, [JSON.stringify(p)]);
+/** A page with one printed kit, and its open change box. */
+async function kitBox(page: Page, me: Shop, offer: string | null) {
+  const kit = await rpc(me.id, `horsegpt.kit_save('${me.pageId}', null, 'circuit', 'Trims every Tuesday', null, $1)`, [offer]);
+  if (offer) await rpc(me.id, "horsegpt.offer_status($1, 'paused')", [offer]);
+  await page.goto(`/business/studio/kits?page=${me.pageId}`);
+  await page.getByText("Change it", { exact: true }).click();
+  const box = page.locator("details").filter({ hasText: "Change it" });
+  await box.getByLabel("Big words").fill("Trims every Friday");
+  return { box, row: async () => (await sql<{ headline: string; offer_id: string | null }>("select headline, offer_id from horsegpt.studio_promo_kits where id = $1", [kit]))[0] };
+}
+
+test("changing a kit's words leaves its paused offer on it", async ({ page }) => {
+  const me = await shop(page, "kitkeep"), offer = await offerOf(me, { title: "Free first look", kind: "free", code: "LOOK1" }), { box, row } = await kitBox(page, me, offer);
+  await box.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(async () => (await row())?.headline).toBe("Trims every Friday");
+  expect((await row())?.offer_id).toBe(offer);
+});
+
+test("a form sent with no signal says so and keeps the words typed", async ({ page }) => {
+  const me = await shop(page, "kitlost"), { box, row } = await kitBox(page, me, null);
+  const stop = (r: Route) => (r.request().method() === "POST" ? r.abort() : r.continue());
+  await page.route("**/*", stop);
+  await box.getByRole("button", { name: "Save changes" }).click();
+  await expect(pageAlert(page).first()).toContainText(/try again/i);
+  await expect(box.getByLabel("Big words")).toHaveValue("Trims every Friday");
+  await page.unroute("**/*", stop);
+  await box.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(async () => (await row())?.headline).toBe("Trims every Friday");
+});
+
+test("an offer each person may use twice can be saved again after the first use", async ({ page, browser }) => {
+  const me = await shop(page, "twice"), fan = await another(browser, "twicefan"), offer = await offerOf(me, { title: "Two free baths", kind: "free", code: "BATH2", per_person: 2 });
+  await fan.page.goto(`/profiles/${me.slug}`);
+  await sendForm(fan.page, "Save this offer", "Show this when you pay");
+  await sql("update horsegpt.page_offer_uses set used_at = now() where offer_id = $1", [offer]);
+  await fan.page.reload();
+  await fan.page.getByRole("button", { name: "Save it again" }).click();
+  await expect.poll(async () => (await sql("select 1 from horsegpt.page_offer_uses where offer_id = $1", [offer])).length).toBe(2);
   await fan.close();
 });

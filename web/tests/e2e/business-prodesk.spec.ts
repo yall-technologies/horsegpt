@@ -103,3 +103,26 @@ test("stock: a controlled drug needs a horse and a witness, and can't go below z
   await sendForm(page, "Save this paper", /Saved/i);
   await look(page, "pro-papers");
 });
+
+test("a recount that matches is a line in the log, and a long log says what it shows and downloads whole", async ({ page }) => {
+  const me = await shop(page, "recount");
+  await rpc(me.id, `horsegpt.pro_desk_save('${me.pageId}', 'vet', null, null)`);
+  const item = await rpc(me.id, `horsegpt.pro_stock_save('${me.pageId}', null, '{"name":"Sample sedative","unit":"ml","controlled":true}')`);
+  await rpc(me.id, `horsegpt.pro_stock_move('${item}', gen_random_uuid(), 'got', 10)`);
+  await page.goto(`/pro/stock?page=${me.pageId}`);
+  await page.getByText("Count Sample sedative in or out").click();
+  await page.getByLabel("What happened").selectOption("counted");
+  await page.getByLabel(/How many/).fill("10");
+  await page.getByRole("textbox", { name: "Witness" }).last().fill("Sample Witness");
+  await sendForm(page, "Write it down", "Written down. 10 on hand now.");
+  await page.goto(`/pro/stock/${item}`);
+  await expect(page.getByText("Recount: matched. 10 left.")).toBeVisible();
+  await expect(page.getByText("Witness: Sample Witness")).toBeVisible();
+
+  // More lines than one read of the database gives back.
+  await sql("insert into horsegpt.pro_stock_moves (id, stock_id, page_id, item, why, qty, left_after, at, by_user) select gen_random_uuid(), m.stock_id, m.page_id, m.item, 'got', 1, 10, m.at - n * interval '1 minute', m.by_user from horsegpt.pro_stock_moves m, generate_series(1, 1200) n where m.stock_id = $1 and m.why = 'got'", [item]);
+  await page.reload();
+  await expect(page.getByText("These are the newest 500 lines. The spreadsheet has every line.")).toBeVisible();
+  const file = await (await page.request.get(`/pro/stock/${item}/file`)).text();
+  expect(file.trim().split("\n").filter((l) => l.includes("Sample sedative"))).toHaveLength(1202);
+});
