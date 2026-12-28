@@ -21,9 +21,9 @@ test("the week shows what happened and what is due, and counts the quiet horse",
   const me = await member(page, "week");
   const id = await horse(me, "Sample Dusty Echo");
   await horse(me, "Sample Quiet One");
-  await sql(`update horsegpt.animals set foaled_on = (current_date + 4 - interval '5 years')::date where id = $1`, [id]);
-  await sql(`insert into horsegpt.horse_milestones (animal_id, happened_on, kind, title, created_by) values ($1, current_date, 'Other', 'Sample first ribbon', $2)`, [id, me]);
-  await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, next_due_on, created_by) values ($1, 'travel', 'coggins', current_date - 100, 'Sample farrier visit', current_date + 3, $2)`, [id, me]);
+  await sql(`update horsegpt.animals set foaled_on = ((now() at time zone 'America/Chicago')::date + 4 - interval '5 years')::date where id = $1`, [id]);
+  await sql(`insert into horsegpt.horse_milestones (animal_id, happened_on, kind, title, created_by) values ($1, (now() at time zone 'America/Chicago')::date, 'Other', 'Sample first ribbon', $2)`, [id, me]);
+  await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, next_due_on, created_by) values ($1, 'travel', 'coggins', (now() at time zone 'America/Chicago')::date - 100, 'Sample farrier visit', (now() at time zone 'America/Chicago')::date + 3, $2)`, [id, me]);
 
   await open(page, "/horses");
   await page.getByRole("link", { name: "Your horses this week" }).click();
