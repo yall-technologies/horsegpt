@@ -20,7 +20,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683905"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507553/job/161141683034"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52120180105/job/161619835727"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683905"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
@@ -115,7 +115,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507553/job/161141683034"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52120180105/job/161619835727"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558"}
@@ -244,7 +244,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683905", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161142948738", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161142948683", "https://github.com/yall-technologies/horsegpt/actions/runs/52113502717/job/161141668487", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507553/job/161141683034", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507553/job/161141682686", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507573/job/161141683213"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683558", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161141683905", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161142948738", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161142948683", "https://github.com/yall-technologies/horsegpt/actions/runs/52113502717/job/161141668487", "https://github.com/yall-technologies/horsegpt/actions/runs/52120180105/job/161619835727", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507553/job/161141682686", "https://github.com/yall-technologies/horsegpt/actions/runs/52113507573/job/161141683213"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-live-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52113507593/job/161142948738
@@ -276,7 +276,7 @@ screens:
     "/studio": ["Updates every 15 seconds. Last checked 7:21:17 AM. No fresh answer from GitHub yet.", "Not connected, records: 0"]
     "/studio/asks": ["No asks yet"]
     "/studio/builder": ["No builder runs yet."]
-    "/studio/dlq": ["Nothing has failed", "No timed job has been checked yet."]
+    "/studio/dlq": ["Nothing has failed", "No timed job has been checked yet.", "No timed job has fallen behind.", "Nothing is waiting."]
     "/studio/evening": []
     "/studio/fields": ["Switched on", "No fields yet"]
     "/studio/ingestion": ["On the test copy no import has a last run to show: each says \"Has never run\""]
