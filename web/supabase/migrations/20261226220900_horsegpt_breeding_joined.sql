@@ -94,7 +94,7 @@ begin
   select coalesce(array_agg(b.id), '{}') into v_runs from horsegpt.breedings b left join horsegpt.animals an on an.id = b.mare_animal_id
    where b.id = any (v_ids) and (an.owner_id = v_me or (b.mare_animal_id is null and b.created_by = v_me));
   return jsonb_build_object(
-    'breedings', coalesce((select jsonb_agg(to_jsonb(x) - who - case when x.created_by = v_me then '' else 'notes' end || jsonb_build_object('written_by', horsegpt.display_name(x.created_by))) from horsegpt.breedings x where x.id = any (v_ids)), '[]'),
+    'breedings', coalesce((select jsonb_agg(to_jsonb(x) - who - case when x.created_by = v_me then '' else 'notes' end || jsonb_build_object('written_by', horsegpt.display_name_safe(x.created_by))) from horsegpt.breedings x where x.id = any (v_ids)), '[]'),
     'planned_crosses', coalesce((select jsonb_agg(to_jsonb(x) - who) from horsegpt.planned_crosses x where x.owner_id = v_me), '[]'),
     'stallion_details', coalesce((select jsonb_agg(to_jsonb(x)) from horsegpt.stallion_details x join horsegpt.animals an on an.id = x.animal_id and an.owner_id = v_me), '[]'),
     'stallion_semen_log', coalesce((select jsonb_agg(to_jsonb(x) - who) from horsegpt.stallion_semen_log x where x.owner_id = v_me), '[]'),
@@ -106,10 +106,10 @@ begin
     'breeding_contract_templates', coalesce((select jsonb_agg(to_jsonb(x) - who) from horsegpt.breeding_contract_templates x where not v_hidden and (x.saved_by = v_me or exists (select 1 from horsegpt.animals an where an.id = x.stallion_animal_id and an.owner_id = v_me))), '[]'),
     'breeding_contracts', coalesce((select jsonb_agg(to_jsonb(x) - who - case when v_hidden then array['body', 'done_note'] else '{}'::text[] end || jsonb_build_object(
         'signatures', (select jsonb_agg(jsonb_build_object('side', s.side, 'typed_name', s.typed_name, 'for_minor', s.for_minor, 'signed_at', s.signed_at)) from horsegpt.breeding_contract_signatures s where s.contract_id = x.id)))
-      from horsegpt.breeding_contracts x where x.breeding_id = any (v_ids) or x.sent_by = v_me), '[]'),
+      from horsegpt.breeding_contracts x where x.breeding_id = any (v_ids) or x.sent_by = v_me or exists (select 1 from horsegpt.breeding_contract_signatures g where g.contract_id = x.id and g.signer = v_me)), '[]'),
     'breeding_certificates', coalesce((select jsonb_agg(to_jsonb(x) - who) from horsegpt.breeding_certificates x where x.breeding_id = any (v_ids) or x.signed_by = v_me), '[]'),
-    'semen_orders', coalesce((select jsonb_agg(to_jsonb(x) - who || jsonb_build_object('asked_by', horsegpt.display_name(x.asked_by))) from horsegpt.semen_orders x where x.breeding_id = any (v_ids) or x.asked_by = v_me), '[]'),
-    'foal_watch_people', coalesce((select jsonb_agg(to_jsonb(x) - who || jsonb_build_object('person', horsegpt.display_name(x.user_id))) from horsegpt.foal_watch_people x where x.breeding_id = any (v_runs) or v_me in (x.user_id, x.added_by)), '[]'),
+    'semen_orders', coalesce((select jsonb_agg(to_jsonb(x) - who || jsonb_build_object('asked_by', horsegpt.display_name_safe(x.asked_by))) from horsegpt.semen_orders x where x.breeding_id = any (v_ids) or x.asked_by = v_me), '[]'),
+    'foal_watch_people', coalesce((select jsonb_agg(to_jsonb(x) - who || jsonb_build_object('person', horsegpt.display_name_safe(x.user_id))) from horsegpt.foal_watch_people x where x.breeding_id = any (v_runs) or v_me in (x.user_id, x.added_by)), '[]'),
     'foal_alarms', coalesce((select jsonb_agg(to_jsonb(x) - who - case when x.raised_by is distinct from v_me and horsegpt.blocks_between(x.raised_by, v_me) then 'note' else '' end) from horsegpt.foal_alarms x where x.breeding_id = any (v_runs) or v_me in (x.raised_by, x.taken_by, x.ended_by)), '[]'),
     'foal_devices', coalesce((select jsonb_agg(to_jsonb(x) - 'token') from horsegpt_lockbox.foal_devices x where x.breeding_id = any (v_runs)), '[]'),
     'offspring_choices', coalesce((select jsonb_agg(to_jsonb(x) - who) from horsegpt.offspring_choices x where x.decided_by = v_me or exists (select 1 from horsegpt.animals an where an.id = x.parent_animal_id and an.owner_id = v_me)), '[]'));

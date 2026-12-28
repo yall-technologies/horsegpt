@@ -90,4 +90,18 @@ await check("Download my data: both sides get their breeding, a stranger gets no
   for (const other of [mareOwner, friend]) same(text.includes(other), false, "another member's id");
 });
 
+await check("Download my data: a parent who signs for their child gets that contract, and the other side sees the child as initials", async () => {
+  const [stud, girl] = [await person(), await teen()]; const mom = await parentOf(girl);
+  const id = await ask(girl, await stallion(stud), await horse(girl, "Sample Elm", "mare")); await answer(stud, id, "accepted");
+  await enter(stud); await val(SEND, [id]);
+  same((await mine(mom)).breeding_contracts, [], "not hers before she signs");
+  const [c] = await rows("select id from horsegpt.breeding_contract_list($1)", [id]);
+  await val("select horsegpt.breeding_contract_sign($1, 'Sample Parent')", [c.id]);
+  same((await mine(mom)).breeding_contracts.map((x) => [x.id, x.state, x.body, x.signatures.some((s) => s.typed_name === "Sample Parent" && s.for_minor)]), [[c.id, "signed", WORDS, true]], "the one she signed");
+  same((await mine(await person())).breeding_contracts, [], "a stranger");
+  const his = await mine(stud); await asOwner();
+  const [full, safe] = [await val("select horsegpt.display_name($1)", [girl]), await val("select horsegpt.display_name_safe($1)", [girl])];
+  same([full === safe, his.breedings[0].written_by], [false, safe], "initials, as on the screens");
+});
+
 await finish();

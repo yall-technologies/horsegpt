@@ -2,7 +2,7 @@
 # offspring pages and a fuller stallion search. Seven change files, run in this order before the code. None changes a saved row.
 # It goes after Horse Health, Messages and Directory are live (20261226190000).
 bundle: 20261226_breeding_app
-branch: claude/project-thread-vb5v65
+branch: claude/project-thread-ttikia
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226220000_horsegpt_breeding_rules.sql
