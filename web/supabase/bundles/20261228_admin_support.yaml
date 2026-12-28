@@ -8,7 +8,7 @@ branch: claude/project-thread-6hihzy
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261228000000_horsegpt_rule_desk.sql
-    does: Adds two tables (plain words for each rule, planned changes), fourteen functions and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value. The stop on payouts is now the right way round: any staff person can put it on, and only the Owner lifts it, with two presses.
+    does: Adds two tables (plain words for each rule, planned changes), fourteen functions and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value. The stop on payouts is now the right way round. Any staff person can put it on, and only the Owner lifts it, with two presses.
     undo: undo/UNDO_20261228000000_horsegpt_rule_desk.sql
   - file: migrations/20261228000100_horsegpt_app_switches.sql
     does: Adds six functions, one setting (the note while the site is closed) and four triggers, so an app that is switched off closes for members and the main stop switches also stop imports and payouts. Every switch keeps the value it has.
