@@ -8,6 +8,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { getTz } from "@core/config/tz";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
+import { filmedRuns } from "@/lib/data/video-log";
 import { listRuns } from "../../data/runs";
 import { groupRuns, patternLabel, runStats } from "../../domain/runs";
 import { loadToolsRules } from "../../services/load-tools-rules";
@@ -28,6 +29,7 @@ export async function RunsPage({ searchParams }: { searchParams: Promise<{ horse
   const shown = horse ? all.filter((r) => (horse === "none" ? !r.horseId : r.horseId === horse)) : all;
   const groups = [...groupRuns(shown).entries()].sort((a, b) => b[1].length - a[1].length);
   const best = shown.length ? Math.min(...shown.map((r) => r.ms)) : null;
+  const filmed = await filmedRuns(shown.filter((r) => r.source === "video").map((r) => r.id));
   const horseOptions = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
   const used = [...new Set(all.map((r) => r.horseId ?? "none"))];
   const filters = [{ id: "", name: "All horses" }, ...used.map((h) => ({ id: h, name: h === "none" ? "No horse" : names.get(h) ?? "A horse not on your list" }))];
@@ -69,7 +71,7 @@ export async function RunsPage({ searchParams }: { searchParams: Promise<{ horse
               </section>
               <section aria-labelledby="all-runs" className="grid gap-2">
                 <h2 id="all-runs">All runs</h2>
-                <RunList runs={shown} names={names} best={best} />
+                <RunList runs={shown} names={names} best={best} filmed={filmed} />
               </section>
             </>
           )}

@@ -7,8 +7,8 @@ import { DeleteButton } from "./delete-button";
 
 const HOW: Record<string, string> = { timer: "Timed here", video: "Timed from video" };
 
-/** Every saved run, newest first, each with Edit and a two-tap Delete. */
-export function RunList({ runs, names, best }: { runs: SavedRun[]; names: Map<string, string>; best: number | null }) {
+/** Every saved run, newest first, each with Edit and a two-tap Delete. A filmed run is changed on its own page. */
+export function RunList({ runs, names, best, filmed }: { runs: SavedRun[]; names: Map<string, string>; best: number | null; filmed: Set<string> }) {
   return (
     <ul className="grid gap-2" data-testid="run-list">
       {runs.map((r) => {
@@ -25,7 +25,8 @@ export function RunList({ runs, names, best }: { runs: SavedRun[]; names: Map<st
               {r.notes && <span className="text-[14px] text-muted">{r.notes}</span>}
             </span>
             <span className="flex flex-wrap items-start gap-2">
-              <ButtonLink href={`/tools/runs/${r.id}`} size="sm" aria-label={`Edit ${spoken}`}>Edit</ButtonLink>
+              {filmed.has(r.id) ? <ButtonLink href={`/video/${r.id}`} size="sm" aria-label={`Open the video of ${spoken}`}>Open the video</ButtonLink>
+                : <ButtonLink href={`/tools/runs/${r.id}`} size="sm" aria-label={`Edit ${spoken}`}>Edit</ButtonLink>}
               <DeleteButton action={deleteRunAction} id={r.id} label="Delete" confirmLabel="Tap again to delete" name={spoken} />
             </span>
           </li>

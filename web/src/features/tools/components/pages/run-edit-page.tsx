@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -6,6 +7,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { getTz } from "@core/config/tz";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
+import { filmedRuns } from "@/lib/data/video-log";
 import { getRun } from "../../data/runs";
 import { BackLink } from "../back-link";
 import { RunForm } from "../run-forms";
@@ -15,6 +17,8 @@ export const runEditMetadata: Metadata = { title: "Edit a run" };
 export async function RunEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [{ run, failed }, horses, tz] = await Promise.all([getRun(id), listHorses(), getTz()]);
+  // A filmed run is changed on its own page, so its time and its video stay together.
+  if (run?.source === "video" && (await filmedRuns([run.id])).has(run.id)) redirect(`/video/${run.id}`);
   return (
     <>
       <BackLink href="/tools/runs" label="Run log" />

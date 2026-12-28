@@ -17,6 +17,8 @@ const LINK_SECONDS = SEC_PER_HOUR;
 
 export const VIDEO_BUCKET = "care-files";
 export const VIDEO_MAX_BYTES = VIDEO_MAX_MIB * BYTES_PER_MIB;
+/** A run saved in the video app keeps its video with the member's own records; a ride shared here is in care-files. */
+const bucketOf = (path: string) => (path.startsWith("user/") ? VIDEO_BUCKET : "records");
 
 export type CoachingRow = {
   log_id: string; role: "rider" | "coach"; on_date: string; what: string | null; horse_name: string | null; other_names: string | null;
@@ -41,7 +43,7 @@ export async function coachingLog(id: string): Promise<{ log: CoachingLog | null
   let videoUrl: string | null = null;
   if (log?.video_path) {
     try {
-      const { data } = await sb.storage.from(VIDEO_BUCKET).createSignedUrl(log.video_path, LINK_SECONDS);
+      const { data } = await sb.storage.from(bucketOf(log.video_path)).createSignedUrl(log.video_path, LINK_SECONDS);
       videoUrl = data?.signedUrl ?? null;
     } catch {
       videoUrl = null;

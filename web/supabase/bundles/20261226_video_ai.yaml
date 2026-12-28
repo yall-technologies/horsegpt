@@ -1,0 +1,25 @@
+# The video app: runs filmed on a phone, timed, kept, compared, shared and talked about; and what staff needs to run it.
+# Six change files, run in this order before the code of this branch, and after the Riding app. Not run live. Waits for its turn and the owner's go.
+bundle: 20261226_video_ai
+branch: claude/project-thread-c080ku
+after_live_entry: "20261226215900"
+apply_in_order:
+  - file: migrations/20261226235000_horsegpt_video_rules.sql
+    does: Adds the video app's settings, switches and AI instructions at their starting values. AI notes, asking about a picture and event clips start off. Changes no saved row.
+    undo: undo/UNDO_20261226235000_horsegpt_video_rules.sql
+  - file: migrations/20261226235100_horsegpt_video_tables.sql
+    does: Adds nine tables (runs, crossings, who moved a crossing, AI notes, reports, patterns, video models, event videos, event clips) and three columns for replies and voice notes on comments. Changes no saved row.
+    undo: undo/UNDO_20261226235100_horsegpt_video_tables.sql
+  - file: migrations/20261226235200_horsegpt_video_reading.sql
+    does: Says who can open a run, its video and its comments, who may write under it, and adds the lists the screens read. A run its rider keeps closed stays out of the horse team's training log too, and an invited coach loses a run staff took down (coach_can is rewritten; the undo puts the old one back). Changes no saved row.
+    undo: undo/UNDO_20261226235200_horsegpt_video_reading.sql
+  - file: migrations/20261226235300_horsegpt_video_writing.sql
+    does: Saves and changes runs, guards comments and voice notes, refuses another member's video on a training log, and lets the private records storage take phone recordings (webm) and voice notes. Changes no saved row.
+    undo: undo/UNDO_20261226235300_horsegpt_video_writing.sql
+  - file: migrations/20261226235400_horsegpt_video_staff.sql
+    does: Adds what staff needs, with every change written to the audit log. Changes no saved row.
+    undo: undo/UNDO_20261226235400_horsegpt_video_staff.sql
+  - file: migrations/20261226235900_horsegpt_video_joined.sql
+    does: "Video together with the apps before it: filmed runs and event clips go with a horse when an owner puts two copies of it together, Download my data holds what the video app keeps, Riding's shared rides and boards follow who may open a filmed run, and only its rider moves a filmed run to another horse. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226235900_horsegpt_video_joined.sql
+undo_in_order: [20261226235900, 20261226235400, 20261226235300, 20261226235200, 20261226235100, 20261226235000]

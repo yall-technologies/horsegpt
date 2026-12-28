@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
-import { addLookToCare } from "@/lib/data/vision";
+import { addLookToCare } from "@/lib/data/care-looks";
 import { getTz } from "@core/config/tz";
 import { LONGEST, OFFLINE, type ToolResult, uuidOrNull } from "../domain/form";
 

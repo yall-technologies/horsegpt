@@ -18,7 +18,6 @@ known:
     - "racing-fan"
     - "test-tooling"
     - "travel-hauling"
-    - "video-ai"
   db-function-no-caller:
     - "add_later_set"
     - "admin_ack_alert"
@@ -247,7 +246,6 @@ known:
     - "web/lib/units-system.ts:formatWeightKg"
     - "web/lib/units-system.ts:unitsOr"
     - "web/lib/units.ts:convertText"
-    - "web/lib/vision/run-clock.ts:timeRun"
     - "web/lib/vitals.ts:usualNumbers"
     - "web/lib/withdrawal.ts:withdrawalByKey"
     - "web/src/core/access/layers.ts:ACCESS_TABLES_PLANNED"
