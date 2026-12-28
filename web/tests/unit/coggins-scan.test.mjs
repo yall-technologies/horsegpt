@@ -44,6 +44,12 @@ test("result words: turned round, hoped for or still waited on is never negative
   for (const v of ["Salió negativo", "Dio negativo", "Resultó negativa", "Test: neg", "Came back negative", "Patient tested negative", "Current test negative"]) assert.equal(cleanResult(v), "negative", v);
 });
 
+test("result words: a number sign or an empty box before reactive never hides it, and more slips in positive keep the warning", () => {
+  for (const v of ["No - Reactive", "Test No - Reactive", "Test No Reactive", "Test No\nReactive", "ELISA: No - Reactive", "Prueba No - Reactivo", "Prueba No\nReactivo", "Possitive", "possitivo", "Posltive", "Pos1tive", "Postitive"]) assert.equal(cleanResult(v), "positive", v);
+  for (const v of ["Negative: No - Reactive", "Negative: No Reactive", "Negative: No\nReactive"]) assert.equal(cleanResult(v), "", v);
+  for (const v of ["No reactivo", "No-reactivo", "No fue reactivo", "Prueba: no reactiva", "Not reactive", "Non - Reactive", "Test non reactive"]) assert.equal(cleanResult(v), "negative", v);
+});
+
 const PLAIN = ["Negative", "neg.", "Negativo", "Negativa", "Non-reactive", "Not reactive", "No reactivo", "AGID: NEG", "EIA/AGID: Negative", "Coggins test: negative", "Result: Negative", "Resultado: negativo", "Negative (AGID)", "Negative ELISA", "Negative AGID test", "Negative test", "ELISA negative, AGID negative", "Negative ELISA, negative AGID", "Negative for EIA", "Negative for EIA antibodies", "Tested negative"];
 const DOUBTFUL = ["Preliminary negative", "Unconfirmed negative", "Negative, not final", "Unknown, neg", "I guess neg", "Almost neg", "Negative +", "Neg/+", "+ negative", "Unsure, negative", "False negative", "Weak negative",
   "Provisional negative", "Negative (draft)", "Negative subject to confirmation", "Negative, see note", "Negative*", "Negative?", "Neg...", "Negative ( )", "Negative:", "( ) Negative", "[ ] Negative", "~neg", "Low negative", "Borderline negative", "Negative last year", "Previously negative", "Was negative", "Neg 2019",

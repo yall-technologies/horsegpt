@@ -48,8 +48,9 @@ export type CogginsResult = "negative" | "positive" | "";
 const flat = (v: string | null | undefined) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'");
 /** "Not negative" and "no salió positivo" only say what it isn't, so they count for neither. */
 const TURNED_ROUND = /\b(not|non|no|never|nunca|(is|are|was|were|has|have|had|do|does|did|ca|could|would|should|wo|ai)n'?t)[\s-]+((a|as|really|es|fue|esta|era|ha|sale|salio|salido|da|dio|dado|resulto|resultado|sido|be|been|come|came|back|test|tested)\s+){0,3}(neg|pos)[a-z]*/g;
-const NON_REACTIVE = /\b(non|not|no|un)[\s-]*((es|fue|esta)\s+)?reactiv[eoa]s?\b/g;
-const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[aeo]?tiv|positiv[eoa]|\breactiv[eoa]s?\b/;
+/** "No" counts only right before the Spanish word: in "Test No - Reactive" it means "number", and the result is reactive. */
+const NON_REACTIVE = /\b(?:(?:non|not|un)[\s-]*reactiv[eoa]s?|no(?:[ \t]+|-)(?:(?:es|fue|esta)\s+)?reactiv[oa]s?)\b/g;
+const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[a-z0-9]{0,2}tiv|positiv[eoa]|\breactiv[eoa]s?\b/;
 const NEGATIVE = "(?:neg|negativ[eoa])", TEST_NAME = "(?:agid|elisa|eia|coggins)";
 const LEAD = `(?:patient|current|came|back|salio|dio|resulto|resultado|prueba|tests?|tested|results?|${TEST_NAME}|${NEGATIVE})`;
 /** The only ways to say negative, word for word: "AGID: neg", "Patient tested negative", "Negative for EIA antibodies". One word more, such as "preliminary", and it isn't plain. */
