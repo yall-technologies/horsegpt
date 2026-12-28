@@ -76,7 +76,7 @@ export function CommandPalette() {
         className="flex min-h-12 w-full items-center justify-between rounded-[12px] border border-line bg-card px-3 text-left text-[14px] text-muted hover:text-ink"
       >
         <span>Find a screen</span>
-        <kbd className="rounded border border-line px-1.5 py-0.5 text-[12px] font-semibold text-ink">Cmd+K</kbd>
+        <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[12px] font-semibold text-ink md:inline">Cmd+K</kbd>
       </button>
       {open ? (
         <div

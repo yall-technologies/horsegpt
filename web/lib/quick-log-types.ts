@@ -1,9 +1,9 @@
-import { type VitalDetails, type VitalKey, type VitalStatus } from "./vitals.ts";
+import { type VitalDetails, type VitalKey, type VitalRanges, type VitalStatus } from "./vitals.ts";
 
 // ---------------------------------------------------------------- types
 export type QHorse = { id: string; name: string; callName?: string | null };
 export type QClient = { id: string; name: string };
-export type QContext = { horses: QHorse[]; clients?: QClient[]; today: string; tz?: string };
+export type QContext = { horses: QHorse[]; clients?: QClient[]; today: string; tz?: string; /** The usual ranges Admin set. */ ranges?: VitalRanges };
 
 export type VitalFlag = { key: VitalKey; label: string; value: string; status: Exclude<VitalStatus, "normal" | "none">; words: string };
 export type VitalsDraft = { type: "vitals"; horseId: string; horseName: string; date: string; details: VitalDetails; flags: VitalFlag[] };

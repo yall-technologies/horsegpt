@@ -4,6 +4,7 @@ import { z } from "zod";
 import { listHorses, callName } from "@/lib/data/care";
 import { searchEvents, getEventPage } from "@/lib/data/events";
 import { AGENT_ACTIONS } from "../config/agent-actions";
+import { entryCents } from "../domain/entry-price";
 import { cardHref } from "./card-href";
 import { propose } from "./propose";
 
@@ -45,7 +46,7 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
           event: e.name, event_slug: e.slug, starts_on: e.starts_on, place: [e.venue, e.city, e.state].filter(Boolean).join(", "),
           entries_close_at: e.entries_close_at, status: e.status_tag, note_if_no_classes: "No class is open for entries right now.",
           classes: (pages[i]?.page?.classes ?? []).filter((c) => c.status === "open").slice(0, BARE_25)
-            .map((c) => ({ class_id: c.id, name: c.name, entry_fee: (c.entry_fee_cents + c.office_fee_cents) / 100 })),
+            .map((c) => ({ class_id: c.id, name: c.name, entry_fee: entryCents(c) / 100 })),
         }));
       },
     }),

@@ -1,9 +1,10 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { liveNumbers } from "@core/policy/live";
 import { getMe, supabaseServer, type Me } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
-// Admin: the signed-in admin check, overview counts, members, invites and the audit log.
+// Admin: the signed-in admin check, overview counts, members, and invites.
 // Every read returns { rows, state }: "missing" when the table or function isn't built yet (screens show
 // "not switched on yet"), "error" when it exists but failed. Counts are real counts or nothing: never made up.
 //
@@ -15,11 +16,9 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 //       invited_by, invited_by_name, invites_made, reports_against, total_count) (migration 20261216230000_horsegpt_screen_gaps.sql),
 //   admin_set_member_status(p_user, p_status 'active'|'frozen'|'banned', p_reason >= 5 chars) -> int (queued cancels;
 //       writes audit_log 'member.freeze' | 'member.unfreeze' | 'member.ban'),
-//   admin_audit_log(p_action prefix, p_actor, p_limit) -> (id, at, actor, actor_name, action, target_kind, target_id,
-//       before, after, reason). Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
+//   Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
 
 const BARE_7 = 7;
-const BARE_50 = 50;
 const BARE_80 = 80;
 const BARE_86_400_000 = 86_400_000;
 export async function requireAdmin(): Promise<Me> {
@@ -125,16 +124,20 @@ export async function invitesMadeBy(userId: string) {
     .eq("created_by", userId).order("created_at", { ascending: false }).limit(100));
 }
 
+type ReportRow = ReportAbout & { exact_kind: string | null };
+const ABOUT = "id,target_kind,exact_kind,reason,note,status,created_at";
+// An ad is saved as a post with the exact word beside it.
+const exact = (r: Loaded<ReportRow>): Loaded<ReportAbout> => ({ ...r, rows: r.rows.map((x) => ({ ...x, target_kind: x.exact_kind ?? x.target_kind })) });
 export type ReportAbout = { id: string; target_kind: string; reason: string; note: string | null; status: string; created_at: string };
 export async function reportsAbout(userId: string) {
-  const sb = await supabaseServer();
-  return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(BARE_50));
+  const [sb, { member_reports_rows: most }] = await Promise.all([supabaseServer(), liveNumbers(["member_reports_rows"])]);
+  return exact(await loadRows<ReportRow>(sb.from("reports").select(ABOUT)
+    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(most)));
 }
 export async function reportsBy(userId: string) {
-  const sb = await supabaseServer();
-  return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("reporter", userId).order("created_at", { ascending: false }).limit(BARE_50));
+  const [sb, { member_reports_rows: most }] = await Promise.all([supabaseServer(), liveNumbers(["member_reports_rows"])]);
+  return exact(await loadRows<ReportRow>(sb.from("reports").select(ABOUT)
+    .eq("reporter", userId).order("created_at", { ascending: false }).limit(most)));
 }
 
 // Names and numbers for a set of members (for "who used this invite", "who added this").
@@ -182,22 +185,4 @@ export type InviteRow = {
 export async function listInvites(search: string) {
   const sb = await supabaseServer();
   return loadRows<InviteRow>(sb.rpc("invite_list", { p_search: search.trim().slice(0, BARE_80) || null }));
-}
-
-// ---------------------------------------------------------------- audit log
-export type AuditRow = { at: string; actor_name: string; action: string; target_kind: string | null; target_label: string | null; reason: string | null;
-  before: unknown; after: unknown };
-
-export async function auditLog(action: string | null): Promise<Loaded<AuditRow> & { partial: boolean }> {
-  const sb = await supabaseServer();
-  // p_action is a prefix: "report" matches report.hide and report.no_action, "member" matches member.freeze ...
-  const full = await loadRows<{ at: string; actor_name: string; action: string; target_kind: string | null; target_id: string | null;
-    reason: string | null; before: unknown; after: unknown }>(sb.rpc("admin_audit_log", { p_action: action, p_actor: null, p_limit: 300 }));
-  const names = await memberNames(full.rows.filter((r) => r.target_kind === "member").map((r) => r.target_id));
-  const rows: AuditRow[] = full.rows.map((r) => ({
-    at: r.at, actor_name: r.actor_name, action: r.action, target_kind: r.target_kind,
-    target_label: r.target_kind === "member" && r.target_id ? names.get(r.target_id)?.name ?? "Removed member" : r.target_id,
-    reason: r.reason, before: r.before, after: r.after,
-  }));
-  return { rows, state: full.state, partial: false };
 }

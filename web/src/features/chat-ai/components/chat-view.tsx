@@ -34,13 +34,14 @@ const TOOL_STATUS: Record<string, string> = {
   horse_timeline: "Reading the horse's story",
   explain_pedigree: "Reading the pedigree",
   search_member_pages: "Searching member pages",
+  check_answer: "Checking the answer against its sources",
   search_rules_and_results: "Checking rulebooks and results",
 };
 
 
 export function ChatView({ conversationId, title, initial, labels, draft, switches, paused, maxChars }: {
   conversationId: string | null; title?: string; initial: Msg[]; labels: PresetLabels;
-  switches?: ComposerSwitches; paused?: boolean; maxChars: number;
+  switches?: ComposerSwitches; paused?: string | null; maxChars: number;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
 }) {
@@ -173,12 +174,14 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const reviewing = review && review.state && !review.state.done ? review : null;
   const showAdds = review && !review.state?.saved && review.proposal.steps.length ? review : null;
   const empty = messages.length === 0 && !busy;
+  // A new chat moves to its own page once it is saved, and a menu opened before that would close by itself. After an error it stays.
+  const menuId = conversationId ?? (error ? convId : null);
   const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
 
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
       model={model} onModel={setModel} labels={labels} autoFocus big={empty}
-      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
+      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ?? null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (
@@ -197,7 +200,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
             <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
               <Icon name="newChat" size={24} />
             </Link>
-            {convId && <ChatOptions id={convId} title={title ?? t("shell.newChat")} />}
+            {menuId && <ChatOptions id={menuId} title={title ?? t("shell.newChat")} />}
           </>
         )}
       </TopBar>

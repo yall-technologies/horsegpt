@@ -1,15 +1,20 @@
 "use client";
 import { useEffect } from "react";
 import { useLang } from "@core/i18n/client";
+import { waitingList } from "../domain/waits-for-react";
 
 // Spanish for every screen. Screens are written in English; when the member picks Español, this swaps each
 // piece of screen text (and placeholder, label, title and alt text) for its Spanish version from
 // src/core/i18n/es-ui.json, which holds every fixed text found in app/, components/ and lib/.
 // Text the member typed, horse names and AI answers are never in that list, so they stay as they are.
 // The list loads only for Spanish, so English pages don't download it.
+// A piece of the page React hasn't taken over yet is left alone until it has: changing its words first makes React throw the piece
+// away and draw it again, and whatever the member had typed in it goes with it.
 
 const ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
 const SKIP = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "NOSCRIPT"]);
+const LOOK_AGAIN_MS = 100;
+const GIVE_UP_MS = 15_000; // never leave a piece in English for good
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 // What each node said before, so switching back to English puts it back without a reload.
 const textBefore = new Map<Text, string>();
@@ -39,7 +44,7 @@ function swapAttrs(el: Element, dict: Record<string, string>) {
   }
 }
 
-function walk(root: Node, dict: Record<string, string>) {
+function walk(root: Node, dict: Record<string, string>, later: (el: Element) => boolean) {
   if (root.nodeType === Node.TEXT_NODE) {
     const p = root.parentElement;
     if (p && !SKIP.has(p.tagName) && !p.closest("[data-no-translate],[contenteditable=true]")) swapText(root as Text, dict);
@@ -47,13 +52,13 @@ function walk(root: Node, dict: Record<string, string>) {
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
-  if (SKIP.has(el.tagName) || el.closest("[data-no-translate]")) return;
+  if (SKIP.has(el.tagName) || el.closest("[data-no-translate]") || later(el)) return;
   swapAttrs(el, dict);
   const tw = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => {
       if (n.nodeType === Node.ELEMENT_NODE) {
         const e = n as Element;
-        if (SKIP.has(e.tagName) || e.hasAttribute("data-no-translate") || e.getAttribute("contenteditable") === "true") return NodeFilter.FILTER_REJECT;
+        if (SKIP.has(e.tagName) || e.hasAttribute("data-no-translate") || e.getAttribute("contenteditable") === "true" || later(e)) return NodeFilter.FILTER_REJECT;
       }
       return NodeFilter.FILTER_ACCEPT;
     },
@@ -70,22 +75,37 @@ export function DomTranslate() {
     if (lang !== "es") return;
     let stop = false;
     let obs: MutationObserver | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waiting = waitingList(GIVE_UP_MS);
     import("@core/i18n/es-ui.json").then((m) => {
       if (stop) return;
       const dict = (m.default ?? m) as Record<string, string>;
-      walk(document.body, dict);
+      const put = (n: Node) => walk(n, dict, waiting.later);
+      const lookAgain = () => {
+        for (const el of waiting.ready()) put(el);
+        if (waiting.any()) timer = setTimeout(lookAgain, LOOK_AGAIN_MS);
+      };
+      const start = (nodes: Iterable<Node>) => {
+        for (const n of nodes) put(n);
+        clearTimeout(timer);
+        if (waiting.any()) timer = setTimeout(lookAgain, LOOK_AGAIN_MS);
+      };
+      start([document.body]);
       obs = new MutationObserver((list) => {
+        const changed: Node[] = [];
         for (const r of list) {
-          if (r.type === "characterData") walk(r.target, dict);
+          if (r.type === "characterData") changed.push(r.target);
           else if (r.type === "attributes" && r.target.nodeType === Node.ELEMENT_NODE) swapAttrs(r.target as Element, dict);
-          else r.addedNodes.forEach((n) => walk(n, dict));
+          else changed.push(...r.addedNodes);
         }
+        start(changed);
       });
       obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
     }).catch(() => {});
     return () => {
       stop = true;
       obs?.disconnect();
+      clearTimeout(timer);
       textBefore.forEach((v, n) => { if (n.isConnected) n.nodeValue = v; });
       attrBefore.forEach((m, el) => { if (el.isConnected) for (const [a, v] of Object.entries(m)) el.setAttribute(a, v); });
       textBefore.clear();

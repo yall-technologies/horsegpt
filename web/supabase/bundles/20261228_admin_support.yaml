@@ -1,0 +1,34 @@
+# Admin and Support, with Admin Studio (place 3.3): rules in one place, turning an app off for everyone, the support desk,
+# suggestions and help articles, the staff list, the list of answered second looks, and the watch that raises alerts.
+# Not run live. Waits for the owner's go by name. Goes after the timed jobs, and before the code that calls these functions.
+# The watch does nothing until web/vercel.json lists /api/cron/admin (a change of its own) and CRON_SECRET is set in Vercel.
+# From then on it makes planned rule changes, closes quiet tickets, raises alerts on the alerts page and writes the evening report.
+bundle: 20261228_admin_support
+branch: claude/project-thread-f3oek8
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261228000000_horsegpt_rule_desk.sql
+    does: Adds two tables (plain words for each rule, planned changes), fifteen functions, one trigger and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value. Rules marked for the Owner are kept for the Owner everywhere they can be changed. The stop on payouts is now the right way round. Any staff person can put it on, and only the Owner lifts it, with two presses.
+    undo: undo/UNDO_20261228000000_horsegpt_rule_desk.sql
+  - file: migrations/20261228000100_horsegpt_app_switches.sql
+    does: Adds six functions, one setting (the note while the site is closed) and four triggers, so an app that is switched off closes for members and the main stop switches also stop imports and payouts. Every switch keeps the value it has, but one. The switch for Meet goes from off to on, as the owner decided, because Meet is open to members today and switches count from now on. If somebody has set it by hand it is left alone.
+    undo: undo/UNDO_20261228000100_horsegpt_app_switches.sql
+  - file: migrations/20261228000200_horsegpt_support_desk.sql
+    does: Adds two tables (who has a ticket, sorting rules), eleven functions, four settings and one trigger. New help tickets are sorted as they come in. Tickets already there are not changed, but once the watch is on, one that has waited on the member 14 days closes by itself and the member is told, unless it is about safety or a child.
+    undo: undo/UNDO_20261228000200_horsegpt_support_desk.sql
+  - file: migrations/20261228000300_horsegpt_suggestions_help.sql
+    does: Adds one table (staff answers to suggestions), five functions, one setting and one trigger that limits suggestions a day. Moves today's help articles, with the words people search for, into the table that was already there for them.
+    undo: undo/UNDO_20261228000300_horsegpt_suggestions_help.sql
+  - file: migrations/20261228000400_horsegpt_staff_people.sql
+    does: Adds one table (private staff notes), seven functions and one setting, for the staff list, notes, and looking at an account after the member says yes.
+    undo: undo/UNDO_20261228000400_horsegpt_staff_people.sql
+  - file: migrations/20261228000500_horsegpt_fair_decisions.sql
+    does: Adds one table (the word list), six functions, one setting and one switch. Asking for a second look and answering one stay as they are; staff can now read the answered ones. The word list starts off, so no post is checked.
+    undo: undo/UNDO_20261228000500_horsegpt_fair_decisions.sql
+  - file: migrations/20261228000600_horsegpt_staff_watch.sql
+    does: Adds eight functions, two settings and four alert limits, for alerts, the evening report, the searchable history and the data sources page.
+    undo: undo/UNDO_20261228000600_horsegpt_staff_watch.sql
+  - file: migrations/20261228000900_horsegpt_admin_support_joined.sql
+    does: Adds three lists to Download my data (how I rated the help, what staff said about my suggestions, what staff hid of mine). Every list it had before stays the same.
+    undo: undo/UNDO_20261228000900_horsegpt_admin_support_joined.sql
+undo_in_order: [20261228000900, 20261228000600, 20261228000500, 20261228000400, 20261228000300, 20261228000200, 20261228000100, 20261228000000]

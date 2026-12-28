@@ -207,6 +207,8 @@ function parseNominate(text: string): Intent | null {
   return { flow: "nominate", horse: cap(horse, 120), program: program ? cap(program, 120) : null };
 }
 
+// Where the horse's name is over: a new sentence, or a question tacked on ("Sell Dusty. Where do I start?").
+const AFTER_NAME = /(?<!\b(?:mr|mrs|ms|dr|st|jr|sr))[.!?]\s.*$|\s(?:where|how|what|when|who)\s+(?:do|does|can|should|would|is|are|to)\b.*$/i;
 const SELL_VERB = /^(?:please\s+)?(?:(?:i\s+(?:want|need|would\s+like)\s+to|help\s+me|let'?s|can\s+you\s+help\s+me)\s+)?(?:sell|selling|list|post|advertise|put)\b/i;
 function parseSell(text: string): Intent | null {
   if (!SELL_VERB.test(text)) return null;
@@ -216,7 +218,7 @@ function parseSell(text: string): Intent | null {
   // Words inside quotes are a name ("Put \"Helper ad check\" on Friday"), not the ask.
   const unquoted = text.replace(/["“][^"”]*["”]/g, " ");
   if (["list", "post", "put"].includes(verb) && !/\b(?:ad|ads|listing|advert\w*|for\s+(?:sale|lease)|sell|selling|on\s+(?:the\s+)?market(?:place)?)\b/i.test(unquoted)) return null;
-  let rest = text.replace(SELL_VERB, " ");
+  let rest = text.replace(SELL_VERB, " ").replace(AFTER_NAME, " ");
   rest = rest.replace(/\b(?:an?\s+)?(?:ad|ads|listing|advertisement)\b/gi, " ").replace(/\b(?:up\s+)?for\s+sale\b/gi, " ").replace(/\b(?:up\s+)?(?:on\s+)?(?:the\s+)?(?:market(?:place)?)\b/gi, " ");
   rest = rest.replace(/^\s*(?:for|of|on)\s+/i, " ");
   rest = rest.replace(/\b(?:my|our|the|a|an)\b/gi, " ").replace(/\b(?:horse|mare|gelding|stallion|filly|colt|pony|foal|yearling|named|called)\b/gi, " ");

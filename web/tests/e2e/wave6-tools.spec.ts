@@ -156,11 +156,13 @@ test("time a run with splits, save it, then see it in the analysis", async ({ pa
 test("old arena designer links open the one arena designer", async ({ page }) => {
   // PRD gap fix Dec 16: /tools/arena and /arena were two designers saving to different tables. /arena is the one
   // (its full flow is tested in d.spec.ts); old links redirect there.
+  // The old address ends in "/arena" too, so the whole path is checked; the next step waits until the redirect is done.
+  const landed = (url: URL) => url.pathname === "/arena";
   await signUpMember(page, "tools-arena");
   await page.goto("/tools/arena");
-  await expect(page).toHaveURL(/\/arena$/);
+  await expect(page).toHaveURL(landed);
   await page.goto("/tools/arena/new?preset=cloverleaf");
-  await expect(page).toHaveURL(/\/arena$/);
+  await expect(page).toHaveURL(landed);
   await expect(page.getByRole("heading", { name: "Arena and course designer", level: 1 })).toBeVisible();
 });
 

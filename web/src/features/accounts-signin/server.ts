@@ -21,5 +21,5 @@ export { MemberCardPage } from "./components/member-card-page";
 export { ParentHomePage } from "./components/parent-home-page";
 export { KidsPage } from "./components/kids-page";
 export { MyTeenPage } from "./components/my-teen-page";
-export { TeenThreadPage } from "./components/teen-thread-page";
 export { SettingsPage } from "./components/settings-page";
+export { myTeens } from "./services/my-teens";

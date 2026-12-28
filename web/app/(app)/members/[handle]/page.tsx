@@ -6,10 +6,11 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "@/lib/data/handles";
 import { getMemberProfile, getNote, getRelation, type MemberProfile } from "@/lib/data/social";
 import { messageBlockedReason } from "@/lib/social-core";
-import { KIND_LABEL, type Kind } from "@/lib/profiles";
+import { kindLabel } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { ButtonLink, DynamicFields, Icon } from "@core/ui";
+import { MemberApps } from "@features/app-store/server";
 import { MemberPosts } from "@features/social-feed/server";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
@@ -88,9 +89,11 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <section className="grid gap-2" aria-labelledby="pages-h">
         <h2 id="pages-h">Pages</h2>
         {pages.length === 0 ? <p className="text-muted">{blocked ? "Hidden because you blocked this member." : "No pages yet."}</p> : (
-          <ul className="grid gap-1">{pages.map((x) => <li key={x.slug}><Link href={`/profiles/${x.slug}`} className="inline-flex min-h-11 items-center underline">{x.name}</Link> <span className="tag">{KIND_LABEL[x.kind as Kind]}</span></li>)}</ul>
+          <ul className="grid gap-1">{pages.map((x) => <li key={x.slug}><Link href={`/profiles/${x.slug}`} className="inline-flex min-h-11 items-center underline">{x.name}</Link> <span className="tag">{kindLabel(x.kind)}</span></li>)}</ul>
         )}
       </section>
+
+      {!blocked && <MemberApps userId={userId} />}
 
       {!blocked && <MemberPosts userId={userId} base={back} self={self} q={await searchParams} />}
 

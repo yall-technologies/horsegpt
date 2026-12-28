@@ -24,9 +24,9 @@ export async function openOffers(kind?: BookingKind): Promise<Loaded<OpenOffer>>
   const sb = await supabaseServer();
   return loadRows<OpenOffer>(sb.rpc("booking_offers_open", { p_kind: kind ?? null }));
 }
-export async function offerSlots(offerId: string, days = 14): Promise<Loaded<Slot>> {
+export async function offerSlots(offerId: string, days = 14, from?: string): Promise<Loaded<Slot>> {
   const sb = await supabaseServer();
-  return loadRows<Slot>(sb.rpc("booking_open_slots", { p_offer: offerId, p_days: days }));
+  return loadRows<Slot>(sb.rpc("booking_open_slots", { p_offer: offerId, p_days: days, ...(from ? { p_from: from } : {}) }));
 }
 export async function myBookings(): Promise<Loaded<MyBooking>> {
   const sb = await supabaseServer();

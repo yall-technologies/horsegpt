@@ -8,14 +8,14 @@ export const MEMBERS_READ = [
   "lane3_app_homes", "lane3_circles", "management_areas", "match_coverage_register", "open_ag_tools",
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
-  "visibility_defaults",
+  "visibility_defaults", "app_catalog",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
   // Public horse, show and money records, with their sources.
   "ancestor_stubs", "data_sources", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
   "known_fact_sources", "known_facts", "lane2_money_once", "lane2_run_dedupe", "lane2_unclaimed_producers",
-  "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
+  "health_lists", "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "follows",
@@ -30,6 +30,7 @@ export const OPENED_BY = {
   ai_presets: { enabled: [true] },
   animals: { visibility: ["members"] },
   auctions: { status: ["live", "closed"] },
+  biz_terms: { state: ["live"] },
   booking_offers: { active: [true] },
   events: { status: ["published", "live", "results_in", "final", "cancelled"] },
   facts: { visibility: ["members"] },

@@ -16,7 +16,6 @@ export { SourceChip, SourceList, sourceDomain, type Source } from "@core/ui/sour
 export { Photo } from "@core/ui/photo";
 export { OfflinePill } from "@core/ui/offline-pill";
 export { ReportBlock } from "@core/ui/report-block";
-export { RecordPicker, type PickRow } from "@core/ui/record-picker";
 export { EntityChip } from "@core/ui/entity-chip";
 export { DynamicFields } from "@core/ui/dynamic-fields";
 export { EntityShell } from "@core/ui/entity-shell";

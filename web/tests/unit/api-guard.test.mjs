@@ -29,6 +29,7 @@ const PUBLIC = new Set([
   "app/api/cron/rulebook/route.ts",
   "app/api/cron/papers/route.ts",
   "app/api/cron/jobs/route.ts",
+  "app/api/cron/admin/route.ts",
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
   "app/auth/callback/route.ts",
@@ -68,7 +69,7 @@ test("every route handler is public on purpose or checks the signed-in member", 
     const src = readFileSync(file, "utf8");
     if (PUBLIC.has(rel)) continue;
     const guarded = /getMe\(|requireApiMember\(|requireApiAdmin\(|requireAdmin\(|\bme\(/.test(src)
-      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport/.test(src);
+      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|adminHistoryExport|supportDataExport|madeAppExportGet/.test(src);
     assert.equal(guarded, true, `${rel} has no auth check`);
   }
 });

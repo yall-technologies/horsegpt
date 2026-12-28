@@ -1,0 +1,13 @@
+{
+  "/apps/[key]": { "address": "select '/apps/money'" },
+  "/apps/made/[id]": {
+    "make": [
+      "insert into horsegpt.mini_apps (owner_id, name, tagline, category, icon, tone, state, live_version) select :member, 'Sample hay log', 'What came in and what it cost', 'Barn & Care', 'farm', 'gold', 'live', 1 where not exists (select 1 from horsegpt.mini_apps where name = 'Sample hay log')",
+      "insert into horsegpt.mini_app_versions (mini_app_id, version_no, name, tagline, description, category, icon, tone, blocks, state) select m.id, 1, m.name, m.tagline, 'Write down each load of hay when it comes in.', m.category, m.icon, m.tone, '[{\"type\":\"field\",\"key\":\"from\",\"label\":\"Who it came from\",\"kind\":\"text\"},{\"type\":\"field\",\"key\":\"bales\",\"label\":\"Number of bales\",\"kind\":\"number\",\"required\":true},{\"type\":\"total\",\"label\":\"Bales bought\",\"how\":\"sum\",\"field\":\"bales\"},{\"type\":\"history\"}]'::jsonb, 'approved' from horsegpt.mini_apps m where m.name = 'Sample hay log' and not exists (select 1 from horsegpt.mini_app_versions v where v.mini_app_id = m.id)",
+      "insert into horsegpt.mini_app_entries (mini_app_id, user_id, data) select m.id, :member, '{\"from\":\"Sample Hay Farm\",\"bales\":40}'::jsonb from horsegpt.mini_apps m where m.name = 'Sample hay log' and not exists (select 1 from horsegpt.mini_app_entries e where e.mini_app_id = m.id)"
+    ],
+    "address": "select '/apps/made/' || id from horsegpt.mini_apps where name = 'Sample hay log'"
+  },
+  "/apps/made/[id]/edit": { "under": "/apps/made/[id]" },
+  "/studio/apps/[key]": { "address": "select '/studio/apps/money'" }
+}

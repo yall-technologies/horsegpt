@@ -6,7 +6,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 test("the Apps page fits the screen, so its search box and every pin can be reached", async ({ page }) => {
   await signUpMember(page, "apps-width");
   await page.goto("/apps");
-  const search = page.getByRole("searchbox", { name: "Filter apps" });
+  const search = page.getByRole("searchbox", { name: "Find an app" });
   await expect(search).toBeVisible();
   const pins = page.getByRole("button", { name: /^(Pin|Unpin) / });
   expect(await pins.count()).toBeGreaterThan(5);

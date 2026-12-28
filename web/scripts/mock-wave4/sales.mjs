@@ -31,6 +31,7 @@ const has = (v, q) => !q || String(v ?? "").toUpperCase().includes(String(q).toU
 const med = (a) => { const v = [...a].sort((x, y) => x - y); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const soldOf = (rows) => rows.filter((r) => r.result_status === "Sold" && r.price);
 function saleResults(b) {
+  if (![b.p_q, b.p_sire, b.p_sale, b.p_year, b.p_platform].some(Boolean)) return []; // the real lookup answers nothing without a search
   let rows = RESULTS.filter((r) => has(r.horse, b.p_q) && has(r.sire, b.p_sire) && has(r.sale_name, b.p_sale)
     && (!b.p_year || r.sale_date.startsWith(String(b.p_year))) && (!b.p_platform || r.source_platform === b.p_platform));
   rows = [...rows].sort(b.p_sort === "price" ? (x, y) => (y.price ?? -1) - (x.price ?? -1) : (x, y) => y.sale_date.localeCompare(x.sale_date) || Number(x.hip) - Number(y.hip));

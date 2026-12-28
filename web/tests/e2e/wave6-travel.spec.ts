@@ -36,7 +36,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await expect(page.getByRole("heading", { name: "Fort Worth futurity" })).toBeVisible();
   await expect(page.getByText("Trip saved.")).toBeVisible();
   await expect(page.getByText("3-horse slant")).toBeVisible();
-  await expect(page.getByText(/Older than 12 months/)).toBeVisible();
+  await expect(page.getByText(/^Ran out /)).toBeVisible();
   await expect(page.getByRole("link", { name: /USDA APHIS/ })).toHaveAttribute("href", /aphis\.usda\.gov/);
   await checkA11y(page, "trip");
   await noSideScroll(page);
@@ -65,7 +65,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await page.getByRole("button", { name: "Save date" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/Older than 12 months/)).toHaveCount(0);
+  await expect(page.getByText(/^Ran out /)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Put leave day on my calendar" }).click();
   await expect(page.getByText(/On your calendar: leave for Fort Worth futurity/)).toBeVisible();

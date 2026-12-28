@@ -40,9 +40,12 @@ export const CONSOLIDATED_STUDIO_PATHS = new Set(["audit", "ingestion", "knowled
 // Live Numbers and Yalls Cash have no studio twin: their pages are only in the app tree.
 const LIVE_NUMBERS = "command-center";
 const CASH = "cash";
+// Health lists: one page in the app tree, no studio twin.
+const HEALTH_LISTS = "health-lists";
 const NATIVE_ADMIN_APP_PATHS = new Set<string>([
   ...PRODUCT_ADMIN_PATHS.filter((segment) => !CONSOLIDATED_STUDIO_PATHS.has(segment)),
   LIVE_NUMBERS,
+  HEALTH_LISTS,
   CASH,
 ]);
 
@@ -53,6 +56,7 @@ const LOCAL_STUDIO = new Set([
   "starter", "roadmap", "asks", "proof", "builder", "registry", "switches", "rules", "rulebook",
   "locks", "pathways", "dlq", "fields", "specialists", "tools", "controls", "evening", "editor",
   "match", "moderation", "open-ag", "proactive", "slo", "view-as", "ai-chats",
+  "suggestions", "help", "staff", "legal", "second-looks", "words", "alerts", "sources", "support-sorting", "apps",
 ]);
 
 function adminSegment(path: string): string | null {
@@ -135,7 +139,7 @@ const ADMIN_HOST_OPEN = [
   /^\/api\/studio(\/|$)/,
   // The button on /admin/cash that undoes a sale. Its route checks for staff itself.
   /^\/wallet\/reverse$/,
-  new RegExp(`^/api/admin/${LIVE_NUMBERS}$`),
+  new RegExp(`^/api/admin/(${LIVE_NUMBERS}|history)$`),
 ];
 
 export function adminHostAllows(path: string): boolean {

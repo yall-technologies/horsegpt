@@ -6,6 +6,7 @@ import { findAppHorses } from "@features/uploads-documents/server";
 import { horsePath } from "@features/uploads-documents/server";
 import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
+import { countParts } from "@/lib/run-words";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { searchEvents, type EventHit } from "@/lib/data/events";
 import { NAV } from "@features/app-shell";
@@ -32,7 +33,7 @@ function Group({ title, hits, more }: { title: string; hits: Hit[]; more?: { hre
             <Link href={h.href} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline hover:bg-soft">
               <span className="grid min-w-0 flex-1">
                 <span className="truncate font-semibold">{h.name}</span>
-                {h.sub && <span className="truncate text-[14.5px] text-muted">{h.sub}</span>}
+                {h.sub && <span className="break-words text-[14.5px] text-muted">{h.sub}</span>}
               </span>
               <Icon name="chevronRight" size={18} className="text-muted" />
             </Link>
@@ -67,7 +68,7 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
   const myHorses: Hit[] = (mine ?? []).map((h: AppHorse) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
   const recordHits: Hit[] = (records?.rows ?? []).map((e: EntityHit) => ({
     href: entityHref(e.kind, e.slug), name: e.name,
-    sub: join(kindName(e.kind), e.detail, e.results ? `${e.results} results` : null, money(e.money)),
+    sub: join(kindName(e.kind), e.detail, ...(e.results || e.both ? countParts(e.results, e.both) : []), money(e.money)),
   }));
   const members: FoundMember[] = people?.members.state === "ok" ? people.members.rows.filter((m) => m.handle).slice(0, BARE_8) : [];
   const pages: FoundPage[] = people?.pages.state === "ok" ? people.pages.rows.slice(0, BARE_8) : [];

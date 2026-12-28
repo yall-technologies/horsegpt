@@ -7,7 +7,7 @@ export async function PayPage() {
   const me = await getMe();
   return (
     <div className="grid gap-4">
-      <PageHeader title="Yalls Pay" sub="One-tap checkout for plans, entries, marketplace, and barn bills. Every charge carries an Idempotency-Key." />
+      <PageHeader title="Pay" sub="One-tap checkout for plans, entries, marketplace, and barn bills. Tapping twice never charges you twice." />
       <EntityShell entityType="financial_ledger_entry" entityUuid={me?.userId ?? ""} title={me?.handle ?? "Member"} role="Owner" claimed={Boolean(me)}>
         <Card>
           <p className="mb-3">Sellers can list and sell immediately. Payouts stay held until Gate 2.</p>

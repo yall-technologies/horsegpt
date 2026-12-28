@@ -57,8 +57,8 @@ test("client: pay a bill by card on Stripe Checkout (test mode); the webhook mar
   await signedInAs(page, "client");
   await page.goto("/money/bills");
   await expect(page.getByRole("heading", { name: "Bills", level: 1 })).toBeVisible();
-  await expect(page.getByText("Card payments are in test mode.")).toBeVisible();
-  await expect(page.getByText(/not to your barn's bank/)).toBeVisible();
+  await expect(page.getByText("Card payments are only for practice right now.")).toBeVisible();
+  await expect(page.getByText(/your barn or vet isn't paid/)).toBeVisible();
   const bill = page.getByTestId("bill");
   await expect(bill).toHaveCount(1); // the draft is not shown
   await expect(bill).toContainText("Sample Barn");

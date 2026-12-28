@@ -1,6 +1,5 @@
 // Admin and support: public door. Pure pieces and phone-safe UI.
 export { parseSetting } from "./domain/parse-setting";
-export { groupSettings } from "./domain/group-settings";
 export type { SettingRow, SettingKind } from "./domain/setting-row";
 export { parsePlanLimits } from "./domain/parse-plan-limits";
 export { PLAN_LIMIT_FIELDS, PRIORITY_CHOICES } from "./domain/plan-limit-fields";
@@ -23,4 +22,5 @@ export { ReturnVisit } from "./components/return-visit";
 export { FeedbackSheet } from "./components/feedback-sheet";
 export { HelpCenter } from "./components/help-center";
 export type { Article } from "./components/help-center";
+export { ruleHref } from "./domain/rule-desk";
 export { ReasonMinProvider, useReasonMin } from "./components/reason-min";

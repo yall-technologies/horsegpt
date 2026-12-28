@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useRef, type TouchEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { pathIsOff } from "@core/switches/app-paths";
 
 const MOBILE_MAX_WIDTH_PX = 768;
 const SWIPE_MIN_DISTANCE_PX = 56;
@@ -49,7 +50,8 @@ function isInteractiveOrHorizontallyScrollable(target: EventTarget | null): bool
 
 // Zero-dependency horizontal touch swipe hook for mobile primary tabs.
 // Yields immediately to vertical scrolling, form inputs, and horizontally scrollable containers.
-export function useSwipeNav() {
+// A screen whose app is switched off is stepped over.
+export function useSwipeNav(off: readonly string[] = []) {
   const path = usePathname();
   const router = useRouter();
   const trackRef = useRef<SwipeTrack | null>(null);
@@ -106,11 +108,10 @@ export function useSwipeNav() {
 
     const currentIdx = activeSwipeIndex(path);
     if (currentIdx === -1) return;
-    const nextIdx = dx < 0 ? currentIdx + 1 : currentIdx - 1;
-    if (nextIdx < 0 || nextIdx >= SWIPE_ROUTES.length) return;
-    const nextRoute = SWIPE_ROUTES[nextIdx];
+    const ahead = dx < 0 ? SWIPE_ROUTES.slice(currentIdx + 1) : SWIPE_ROUTES.slice(0, currentIdx).reverse();
+    const nextRoute = ahead.find((route) => !pathIsOff(route, off));
     if (nextRoute) router.push(nextRoute);
-  }, [path, router]);
+  }, [path, router, off]);
 
   return { onTouchStart, onTouchMove, onTouchEnd };
 }

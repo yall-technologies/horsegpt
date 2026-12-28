@@ -3,12 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MOVED_SCREENS, hasMoved } from "../../src/core/config/moved-screens.ts";
+import { MOVED_SCREENS, movedTo } from "../../src/core/config/moved-screens.ts";
 import { NAV } from "../../src/features/app-shell/config/nav.ts";
-import { currentPins } from "../../src/features/app-shell/config/current-pins.ts";
+import { currentPins } from "../../src/features/app-store/domain/current-pins.ts";
 import { STORE } from "../../src/features/catalog.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
+const hasMoved = (path) => movedTo(path) !== undefined;
 const page = (path) => existsSync(join(root, "app/(app)", path, "page.tsx"));
 const files = (dir) => readdirSync(join(root, dir), { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(dir, f));
 

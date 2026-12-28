@@ -35,3 +35,12 @@ test("no records at all", () => {
   assert.equal(s.coggins, null); assert.equal(s.fec, null);
   assert.ok(s.vaccines.every((v) => v.state === "never"));
 });
+
+test("the shots view shows a positive still waiting to be confirmed, not the older negative under it", () => {
+  const seen = (result) => shotsFor("h1", [rec("coggins", "2026-12-01", { result }), rec("coggins", "2026-06-01", { result: "Negative" })], T, { ageYears: 9 }).coggins;
+  for (const result of ["Positive, confirmation pending", "Positivo, pending", "Positivo, pendiente de confirmar", "Reactive, waiting on the state lab"])
+    assert.deepEqual([seen(result).testedOn, seen(result).result, seen(result).status.state], ["2026-12-01", result, "positive"], result);
+  for (const result of ["Negativo, positivo, pending", "+, pending", "Suspect, pending"]) assert.deepEqual([seen(result).testedOn, seen(result).status.state], ["2026-12-01", "unclear"], result);
+  // A test with no answer yet still leaves the last answer standing.
+  assert.deepEqual([seen("Waiting on the lab").testedOn, seen("Waiting on the lab").status.state], ["2026-06-01", "ok"]);
+});

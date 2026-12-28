@@ -118,12 +118,7 @@ export async function storeEventImage(userId: string, eventId: string, kind: "fl
   return error ? { ok: false, error: "The picture didn't upload. Try again." } : ok(path);
 }
 
-export async function signedImage(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const sb = await supabaseServer();
-  const { data } = await sb.storage.from("photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
-}
+export { eventFileUrl as signedImage } from "./events-shared";
 
 /** Gate Coggins check: latest Coggins per live entry of this event (horsegpt.gate_coggins, event staff only). */
 export type GateCogginsRow = { entry_id: string; tested_on: string; expires_on: string; result: string | null };

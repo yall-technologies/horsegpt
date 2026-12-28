@@ -3,19 +3,16 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 312
+ceiling: 299
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
 known:
   api-no-caller: []
   app-no-screen:
-    - "app-store"
     - "barn-manager"
     - "breeding-stallions"
     - "cattle-stock"
-    - "directory-services"
-    - "horse-health"
     - "learn"
     - "producer-office"
     - "racing-fan"
@@ -26,7 +23,6 @@ known:
     - "video-ai"
   db-function-no-caller:
     - "add_later_set"
-    - "admin_ack_alert"
     - "admin_claims"
     - "admin_data_request_log"
     - "admin_decide_claim"
@@ -37,9 +33,6 @@ known:
     - "admin_failed_uploads"
     - "admin_hide_event"
     - "admin_home"
-    - "admin_impersonation_end"
-    - "admin_impersonation_start"
-    - "admin_list_admins"
     - "admin_member_detail"
     - "admin_plan_counts"
     - "admin_publish_brand"
@@ -91,9 +84,7 @@ known:
     - "confirm_upload_rights"
     - "contract_sign"
     - "create_team_invite"
-    - "dm_answer_request"
     - "dm_requests"
-    - "dm_thread_seen"
     - "doc_delete"
     - "doc_get"
     - "doc_list"
@@ -138,9 +129,7 @@ known:
     - "project_share"
     - "project_unshare"
     - "project_update"
-    - "prompt_activate"
     - "prompt_get"
-    - "prompt_publish"
     - "public_event_page"
     - "public_horse_results"
     - "public_settings"
@@ -204,7 +193,6 @@ known:
     - "web/app/(app)/barn/actions.ts:savePlaceAction"
     - "web/app/(app)/barn/actions.ts:saveStockAction"
     - "web/app/(app)/barn/actions.ts:saveTackAction"
-    - "web/app/(app)/health/actions.ts:startPlanAction"
     - "web/app/(app)/sales/actions.ts:deleteNoteAction"
     - "web/components/barn/kit.tsx:useDo"
     - "web/components/entities/bits.tsx:UnclaimedBadge"
@@ -215,7 +203,6 @@ known:
     - "web/lib/auction.ts:checkBid"
     - "web/lib/auction.ts:lotProblems"
     - "web/lib/auction.ts:quickBids"
-    - "web/lib/auction.ts:timeLeft"
     - "web/lib/barn-hours.ts:plannedHours"
     - "web/lib/barn-hours.ts:weekOf"
     - "web/lib/barn-map.ts:dowOf"
@@ -234,7 +221,6 @@ known:
     - "web/lib/data/barn.ts:listTack"
     - "web/lib/data/barn.ts:tickedOn"
     - "web/lib/data/events-extra.ts:myEvents"
-    - "web/lib/data/handles.ts:memberHandle"
     - "web/lib/data/health.ts:alertsNear"
     - "web/lib/data/people.ts:addLien"
     - "web/lib/data/people.ts:endLease"
@@ -275,7 +261,6 @@ known:
     - "web/lib/withdrawal.ts:withdrawalByKey"
     - "web/src/core/access/layers.ts:ACCESS_TABLES_PLANNED"
     - "web/src/core/ai/port/fits-context.ts:fitsContext"
-    - "web/src/core/ai/prompts.ts:forgetPrompts"
     - "web/src/core/email/send.ts:sendReceiptEmail"
     - "web/src/core/plans/replaces.ts:coveredItems"
     - "web/src/core/plans/replaces.ts:monthlyDifferenceCents"
@@ -287,13 +272,10 @@ known:
     - "web/src/features/accounts-signin/domain/training-scrub.ts:FREE_TEXT"
     - "web/src/features/accounts-signin/domain/training-scrub.ts:scrubForTraining"
     - "web/src/features/admin-studio/server/admin-host.ts:isStudioRequest"
-    - "web/src/features/admin-support/domain/feedback-core.ts:isFeedbackSubject"
     - "web/src/features/catalog.ts:BACK_END"
     - "web/src/features/catalog.ts:CATALOG"
     - "web/src/features/chat-ai/domain/chat-limit.ts:questionCheck"
     - "web/src/features/chat-ai/domain/wiki-core.ts:trustName"
-    - "web/src/features/index.ts:APPS"
-    - "web/src/features/plans-billing/domain/billing-rules.ts:signForTest"
     - "web/src/features/plans-billing/services/get-my-plan.ts:getMyPlan"
     - "web/src/features/plans-billing/services/plan-allows.ts:planAllows"
   file-no-screen:
@@ -315,11 +297,8 @@ known:
     - "web/src/features/uploads-documents/services/find-same-file.ts"
     - "web/src/features/uploads-documents/services/is-empty-pdf-read.ts"
   page-no-link:
-    - "/ai"
     - "/businesses/claim/[code]"
     - "/community/games"
-    - "/community/jobs"
-    - "/community/meet"
     - "/learn/paid"
     - "/print"
     - "/results/rider/[src]/[ref]"

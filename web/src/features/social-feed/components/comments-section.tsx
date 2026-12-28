@@ -3,6 +3,7 @@ import { LoadFailed } from "@/components/social/states";
 import type { FeedPost } from "@/lib/social-card";
 import { liveNumbers } from "@core/policy/live";
 import { cx } from "@core/ui/cx";
+import { myMutes } from "@features/trust-safety/server";
 import { listComments, type CommentSort } from "../data/comments";
 import { CommentForm } from "./comment-form";
 import { CommentRow } from "./comment-row";
@@ -18,9 +19,9 @@ const CLOSED: Record<string, string> = {
 export async function CommentsSection({ post, now, q }: { post: FeedPost; now: Date; q: { c?: string; sort?: string } }) {
   const sort = SORTS.find((s) => s.key === q.sort)?.key ?? "oldest";
   const limit = Math.min(MOST, Math.max(STEP, Number(q.c) || STEP));
-  const [list, { comment_length: max }] = await Promise.all([listComments(post.id, sort, limit), liveNumbers(["comment_length"])]);
+  const [list, { comment_length: max }, isMuted] = await Promise.all([listComments(post.id, sort, limit), liveNumbers(["comment_length"]), myMutes()]);
   const at = (s: CommentSort, c = limit) => `/feed/${post.id}?sort=${s}&c=${c}#comments`;
-  const setting = { postId: post.id, myPost: post.mine, canReply: post.can_comment, max, now };
+  const setting = { postId: post.id, myPost: post.mine, canReply: post.can_comment, max, now, isMuted };
   return (
     <section id="comments" aria-labelledby="comments-h" className="grid gap-3">
       <h2 id="comments-h">Comments{post.comment_count > 0 ? ` (${post.comment_count})` : ""}</h2>

@@ -24,6 +24,12 @@
   "/horses/[id]/people/shares": {
     "under": "/horses/[id]"
   },
+  "/profiles/[slug]/people": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/people' from horsegpt.profiles where slug = 'sample-rescue'"
+  },
   "/profiles/[slug]/people/new": {
     "make": [
       "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
