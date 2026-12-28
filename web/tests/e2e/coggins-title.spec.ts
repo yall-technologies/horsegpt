@@ -21,6 +21,8 @@ function paperPdf(title: string) {
 
 /** Adds the paper as a member does, and waits until the reading queue has filed it. */
 async function addPaper(page: Page, email: string, name: string, title: string) {
+  // Each run of the queue reads only a few papers, oldest first: papers other tests left waiting step aside.
+  await sql("update horsegpt.extraction_jobs set run_after = now() + interval '1 hour' where status = 'queued'");
   await page.goto("/add-results?how=pdf");
   const picked = page.getByRole("list", { name: "Picked files" });
   await expect(async () => {
@@ -30,16 +32,18 @@ async function addPaper(page: Page, email: string, name: string, title: string) 
   await page.locator("form", { has: picked }).locator("button[type=submit]").click();
   const filed = () => sql<{ id: string; kind: string }>(
     `select u.id, u.kind_detected as kind from horsegpt.uploads u join auth.users m on m.id = u.owner_id where m.email = lower($1) and u.file_name = $2 and u.kind_detected is not null`, [email, name]);
-  await expect.poll(async () => (await filed()).length, { timeout: 40_000 }).toBe(1);
+  await expect.poll(async () => (await filed()).length, { timeout: 20_000 }).toBe(1);
   return (await filed())[0];
 }
 
 test("an uploaded paper is filed by what its title says it is", async ({ page }) => {
+  test.slow(); // two uploads, each read by the queue
   const email = await signUpMember(page, "cogtitle");
   const [horse] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex) select id, 'TEST Title Bay', 'mare' from auth.users where email = lower($1) returning id`, [email]);
   const lab = await addPaper(page, email, "lab-paper.pdf", "EQUINE INFECTIOUS ANEMIA LABORATORY TEST");
   expect(lab.kind).toBe("coggins");
   const travel = await addPaper(page, email, "travel-paper.pdf", "Certificate of Veterinary Inspection, EIA test date");
+  await checkA11y(page, "an added paper");
   expect(travel.kind).toBe("health_certificate");
 
   await sql("update horsegpt.uploads set animal_id = $1 where id = any($2::uuid[])", [horse.id, [lab.id, travel.id]]);
@@ -47,5 +51,4 @@ test("an uploaded paper is filed by what its title says it is", async ({ page })
   const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await expect(row("lab-paper.pdf").first()).toContainText("Coggins");
   await expect(row("travel-paper.pdf").first()).toContainText("Health certificate");
-  await checkA11y(page, "a horse's files");
 });
