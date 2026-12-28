@@ -28,7 +28,7 @@ export function MadeOwner({ app, checked }: { app: MadeApp; checked: boolean }) 
         {app.open_version && !waiting && <Button size="sm" variant="primary" disabled={busy} onClick={() => send(true)}>{app.live_version ? "Share the change" : "Share it with everyone"}</Button>}
         {app.state === "live" && <Button size="sm" disabled={busy} onClick={() => step("pause")}>Stop sharing</Button>}
         {app.state === "private" && app.live_version !== null && <Button size="sm" disabled={busy} onClick={() => step("resume")}>Share again</Button>}
-        {app.prior_version !== null && <SureButton label="Go back to the version before" sure="Tap again to go back" variant="secondary" busy={busy} onSure={() => step("go_back")} />}
+        {app.prior_version !== null && app.state !== "paused" && <SureButton label="Go back to the version before" sure="Tap again to go back" variant="secondary" busy={busy} onSure={() => step("go_back")} />}
         <SureButton label="Delete this app" sure="Tap again: it and your entries go" busy={busy} onSure={() => step("delete")} />
       </div>
     </section>

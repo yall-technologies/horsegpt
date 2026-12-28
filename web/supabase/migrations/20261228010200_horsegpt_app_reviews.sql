@@ -18,7 +18,8 @@ alter table horsegpt.app_reviews enable row level security;
 alter table horsegpt.app_reviews force row level security;
 create policy app_reviews_mine on horsegpt.app_reviews for select to authenticated using (user_id = (select auth.uid()) or (select horsegpt.is_admin()));
 revoke all on horsegpt.app_reviews from public, anon, authenticated;
-grant select on horsegpt.app_reviews to authenticated;
+-- Everything but who on staff hid it.
+grant select (id, app_key, user_id, stars, words, hidden_at, created_at, updated_at) on horsegpt.app_reviews to authenticated;
 grant select, insert, update, delete on horsegpt.app_reviews to service_role;
 comment on table horsegpt.app_reviews is 'One review per member per app. Others read them only through app_reviews_for, which shows a safe name and leaves out blocked members.';
 
@@ -44,7 +45,8 @@ alter table horsegpt.app_reports enable row level security;
 alter table horsegpt.app_reports force row level security;
 create policy app_reports_mine on horsegpt.app_reports for select to authenticated using (reporter = (select auth.uid()) or (select horsegpt.is_admin()));
 revoke all on horsegpt.app_reports from public, anon, authenticated;
-grant select on horsegpt.app_reports to authenticated;
+-- Everything but who on staff settled it.
+grant select (id, reporter, review_id, mini_app_id, reason, note, status, resolved_at, created_at) on horsegpt.app_reports to authenticated;
 grant select, insert, update, delete on horsegpt.app_reports to service_role;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
@@ -113,13 +115,23 @@ begin
   end if;
 end $$;
 
+-- The report is about something of this staff member's own (an app they made, a review they wrote or one of their app), and somebody
+-- else on staff could settle it.
+create or replace function horsegpt.app_report_needs_other(p_review uuid, p_app uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.mini_apps m where m.id = p_app and horsegpt.mini_app_needs_other(m.owner_id))
+      or exists (select 1 from horsegpt.app_reviews r left join horsegpt.mini_apps m on 'mini-' || m.id = r.app_key
+                  where r.id = p_review and (horsegpt.mini_app_needs_other(r.user_id) or horsegpt.mini_app_needs_other(m.owner_id)));
+$$;
+
 create or replace function horsegpt.admin_app_reports()
-returns table (id uuid, kind text, about text, words text, stars integer, reason text, note text, created_at timestamptz)
+returns table (id uuid, kind text, about text, words text, stars integer, reason text, note text, created_at timestamptz, needs_other boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   return query
-    select p.id, case when p.review_id is null then 'mini_app' else 'review' end, coalesce(m.name, a.name, rm.name, r.app_key), r.words, r.stars, p.reason, p.note, p.created_at
+    select p.id, case when p.review_id is null then 'mini_app' else 'review' end, coalesce(m.name, a.name, rm.name, r.app_key), r.words, r.stars, p.reason, p.note, p.created_at,
+           horsegpt.app_report_needs_other(p.review_id, p.mini_app_id)
       from horsegpt.app_reports p
       left join horsegpt.mini_apps m on m.id = p.mini_app_id
       left join horsegpt.app_reviews r on r.id = p.review_id
@@ -137,6 +149,7 @@ begin
   if p_hide is null or char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_BAD_VALUE: reason' using errcode = '22023'; end if;
   select * into p from horsegpt.app_reports where id = p_report and status = 'open' for update;
   if not found then raise exception 'HG_NOT_OPEN: already closed' using errcode = 'P0002'; end if;
+  if horsegpt.app_report_needs_other(p.review_id, p.mini_app_id) then raise exception 'HG_NEEDS_OTHER: about your own' using errcode = '42501'; end if;
   if p_hide and p.review_id is not null then
     update horsegpt.app_reviews set hidden_at = now(), hidden_by = (select auth.uid()) where id = p.review_id;
   elsif p_hide and exists (select 1 from horsegpt.mini_apps where id = p.mini_app_id and state <> 'removed') then
@@ -149,7 +162,8 @@ begin
 end $$;
 
 revoke all on function horsegpt.app_review_save(text, integer, text), horsegpt.app_review_delete(text), horsegpt.app_reviews_for(text), horsegpt.app_ratings(),
-  horsegpt.app_report(text, uuid, text, text), horsegpt.admin_app_reports(), horsegpt.admin_app_report_close(uuid, boolean, text) from public, anon, authenticated;
+  horsegpt.app_report(text, uuid, text, text), horsegpt.admin_app_reports(), horsegpt.admin_app_report_close(uuid, boolean, text),
+  horsegpt.app_report_needs_other(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.app_review_save(text, integer, text), horsegpt.app_review_delete(text), horsegpt.app_reviews_for(text), horsegpt.app_ratings(),
   horsegpt.app_report(text, uuid, text, text), horsegpt.admin_app_reports(), horsegpt.admin_app_report_close(uuid, boolean, text) to authenticated;
 

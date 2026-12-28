@@ -5,7 +5,7 @@ import { Button } from "@core/ui/button";
 import { deleteMadeEntry } from "../actions/made-entry-delete";
 import { saveMadeEntry } from "../actions/made-entry-save";
 import type { Block, Entry, HorseAnswer } from "../domain/blocks";
-import { entryFrom, rawFrom, type RawAnswers } from "../domain/made-entry";
+import { entryFrom, forChanging, rawFrom, type RawAnswers } from "../domain/made-entry";
 import { MadeHistory } from "./made-history";
 import { MadeParts } from "./made-parts";
 import { useAppCall } from "./use-app-call";
@@ -15,17 +15,18 @@ export function MadeRun({ app, blocks, entries, horses }: { app: string; blocks:
   const router = useRouter();
   const top = useRef<HTMLFormElement>(null);
   const [raw, setRaw] = useState<RawAnswers>({});
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const boxes = editing ? forChanging(blocks, horses, editing.data) : { blocks, horses };
   const [said, setSaid] = useState("");
   const { error, busy, run, setError } = useAppCall();
   const done = (words: string) => { setSaid(words); setRaw({}); setEditing(null); router.refresh(); };
   const save = () => {
     setSaid("");
-    const { data, problem } = entryFrom(blocks, raw, horses);
+    const { data, problem } = entryFrom(boxes.blocks, raw, boxes.horses);
     if (problem) setError(problem);
-    else run(() => saveMadeEntry(app, editing, data), () => done(editing ? "Changed." : "Saved."));
+    else run(() => saveMadeEntry(app, editing?.id ?? null, data), () => done(editing ? "Changed." : "Saved."));
   };
-  const change = (e: Entry) => { setRaw(rawFrom(e.data)); setEditing(e.id); setSaid(""); setError(null); top.current?.scrollIntoView({ block: "start" }); };
+  const change = (e: Entry) => { setRaw(rawFrom(e.data)); setEditing(e); setSaid(""); setError(null); top.current?.scrollIntoView({ block: "start" }); };
   const saveRow = (
     <div className="grid gap-2">
       {error && <p role="alert" className="error-box">{error}</p>}
@@ -38,7 +39,7 @@ export function MadeRun({ app, blocks, entries, horses }: { app: string; blocks:
   );
   return (
     <form ref={top} className="grid grid-cols-1 gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <MadeParts blocks={blocks} raw={raw} horses={horses} entries={entries} put={(key, value) => setRaw((r) => ({ ...r, [key]: value }))} save={saveRow}
+      <MadeParts blocks={boxes.blocks} raw={raw} horses={boxes.horses} entries={entries} put={(key, value) => setRaw((r) => ({ ...r, [key]: value }))} save={saveRow}
         history={<MadeHistory blocks={blocks} entries={entries} busy={busy} onChange={change} onDelete={(e) => run(() => deleteMadeEntry(app, e.id), () => done("Deleted."))} />} />
     </form>
   );

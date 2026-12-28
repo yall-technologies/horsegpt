@@ -44,6 +44,22 @@ export function entryFrom(blocks: readonly Block[], raw: RawAnswers, horses: rea
   return { data, problem: null };
 }
 
+const joined = (now: readonly string[], kept: readonly string[]) => [...now, ...kept.filter((k) => !now.includes(k))];
+
+/** The boxes and horses for changing a saved entry: what it already holds can still be picked, even if the app or the barn has lost it since. */
+export function forChanging(blocks: readonly Block[], horses: readonly HorseAnswer[], data: EntryData): { blocks: Block[]; horses: HorseAnswer[] } {
+  const named: HorseAnswer[] = [];
+  const kept = blocks.map((b): Block => {
+    if (b.type !== "field" && b.type !== "checklist") return b;
+    const a = data[b.key];
+    if (b.type === "checklist") return Array.isArray(a) ? { ...b, items: joined(b.items, a) } : b;
+    if (b.kind === "choice" && typeof a === "string") return { ...b, options: joined(b.options ?? [], [a]) };
+    if (b.kind === "horse" && a !== undefined && isHorse(a) && ![...horses, ...named].some((h) => h.id === a.id)) named.push(a);
+    return b;
+  });
+  return { blocks: kept, horses: [...horses, ...named] };
+}
+
 /** A saved entry put back into the boxes, to change it. */
 export function rawFrom(data: EntryData): RawAnswers {
   return Object.fromEntries(Object.entries(data).map(([key, a]) => {

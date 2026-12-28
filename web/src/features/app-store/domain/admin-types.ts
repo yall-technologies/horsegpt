@@ -18,4 +18,8 @@ export type AdminMadeRow = {
   needs_other: boolean;
 };
 /** One row of horsegpt.admin_app_reports(). */
-export type AdminAppReport = { id: string; kind: "review" | "mini_app"; about: string; words: string | null; stars: number | null; reason: string; note: string | null; created_at: string };
+export type AdminAppReport = {
+  id: string; kind: "review" | "mini_app"; about: string; words: string | null; stars: number | null; reason: string; note: string | null; created_at: string;
+  /** It is about something the person looking made or wrote, and somebody else on staff can settle it. */
+  needs_other: boolean;
+};

@@ -5,7 +5,7 @@ import { blocksFrom, movePart, newPart, partsFrom, removePart } from "../../src/
 import { blocksSchema, headSchema, keyFrom } from "../../src/features/app-store/domain/blocks.ts";
 import { problemsOf } from "../../src/features/app-store/domain/made-problems.ts";
 import { STARTERS } from "../../src/features/app-store/domain/made-starters.ts";
-import { entryFrom, rawFrom } from "../../src/features/app-store/domain/made-entry.ts";
+import { entryFrom, forChanging, rawFrom } from "../../src/features/app-store/domain/made-entry.ts";
 import { totalText } from "../../src/features/app-store/domain/made-totals.ts";
 import { entriesCsv } from "../../src/features/app-store/domain/made-csv.ts";
 import { draftFrom, draftPromptVars } from "../../src/features/app-store/domain/made-ai.ts";
@@ -43,6 +43,13 @@ test("what is typed becomes an entry and goes back into the boxes to change", ()
   assert.deepEqual(data, { cost: 1250.5, ok: false, did: ["B"] });
   assert.deepEqual(rawFrom(data), { cost: "1250.5", ok: "no", did: ["B"] });
   assert.match(entryFrom(BLOCKS, { cost: "lots" }, []).problem, /Cost must be a number/);
+});
+test("changing an older entry keeps a horse, a choice and a ticked line the app or the barn has lost since", () => {
+  const blocks = [{ type: "field", key: "horse", label: "Horse", kind: "horse" }, { type: "field", key: "feed", label: "Feed", kind: "choice", options: ["Oats"] }, BLOCKS[2]];
+  const old = { horse: { id: "h1", name: "Sold Bay" }, feed: "Bran", did: ["B", "gone"] }, now = forChanging(blocks, [{ id: "h2", name: "Dun" }], old);
+  assert.deepEqual(now.horses.map((h) => h.id), ["h2", "h1"]);
+  assert.deepEqual(entryFrom(now.blocks, rawFrom(old), now.horses).data, old);
+  assert.deepEqual(blocks[1].options, ["Oats"], "the app itself changed");
 });
 test("a download can't run a formula in a spreadsheet", () => {
   const csv = entriesCsv([{ type: "field", key: "n", label: "Note", kind: "text" }], [{ id: "1", data: { n: "=HYPERLINK(1)" }, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }]);

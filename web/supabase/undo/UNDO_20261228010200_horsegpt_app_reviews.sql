@@ -2,6 +2,7 @@
 -- What members wrote here goes with the tables; download it first if anyone used them.
 drop function if exists horsegpt.admin_app_report_close(uuid, boolean, text);
 drop function if exists horsegpt.admin_app_reports();
+drop function if exists horsegpt.app_report_needs_other(uuid, uuid);
 drop function if exists horsegpt.app_report(text, uuid, text, text);
 drop function if exists horsegpt.app_ratings();
 drop function if exists horsegpt.app_reviews_for(text);

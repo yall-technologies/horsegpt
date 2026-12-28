@@ -31,7 +31,13 @@ export type StoreApp = {
 };
 
 export type AppPicks = { pins: readonly string[]; hidden: readonly string[]; onPage: readonly string[] };
-export type StoreData = { apps: readonly StoreApp[]; pinsMax: number; recentMax: number; reviewsOn: boolean; makingOn: boolean; fromAccount: boolean };
+export type StoreData = {
+  apps: readonly StoreApp[]; pinsMax: number; recentMax: number; reviewsOn: boolean; makingOn: boolean;
+  /** The list came from the database. False: it couldn't be read, and what shows is the built-in list. */
+  listRead: boolean;
+  /** This member already saved pins on their account. */
+  fromAccount: boolean;
+};
 export type Rating = { app_key: string; stars: number; reviews: number };
 export type Review = { id: string; mine: boolean; name: string | null; stars: number; words: string | null; updated_at: string; hidden: boolean };
 export type PageApp = Pick<AppRow, "app_key" | "name" | "tagline" | "icon" | "tone" | "home_path">;

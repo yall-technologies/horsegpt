@@ -108,6 +108,28 @@ await check("a change to a shared app stays the maker's until it passes, goes ou
   expect((await open(other, id)).name === HEAD.name, "didn't go back");
 });
 
+const staffDo = async (staff, id, what, pct = null) => { await me(staff); await db.query(`select horsegpt.admin_mini_app_set($1, $2, $3, $4)`, [id, what, pct, WHY]); };
+const goBack = (id) => [`select horsegpt.mini_app_manage($1, 'go_back')`, [id]];
+await check("a version staff paused never comes back without a check: not by the maker, not as the one before", async () => {
+  const maker = await member(), other = await member(), staff = await admin(), id = await live(maker, staff);
+  await staffDo(staff, id, "pause");
+  await save(maker, id, { name: "Fixed list" }); await send(maker, id); await decide(staff, id, true, 1);
+  expect((await open(other, id))?.name === "Fixed list", "a share of members still gets the paused version");
+  await me(maker); await mustFail(...goBack(id), /can't be done now/);
+  await save(maker, id, { name: "Third list" }); await send(maker, id); await decide(staff, id, true); await staffDo(staff, id, "pause");
+  await me(maker); await mustFail(...goBack(id), /can't be done now/);
+  expect((await open(other, id)) === null, "the maker changed an app staff have paused");
+});
+
+await check("while a version is out to a share only, the next one keeps the version the rest have", async () => {
+  const maker = await member(), other = await member(), staff = await admin(), id = await live(maker, staff);
+  await save(maker, id, { name: "Bad list" }); await send(maker, id); await decide(staff, id, true); await staffDo(staff, id, "rollout", 0);
+  await save(maker, id, { name: "Good list" }); await send(maker, id); await decide(staff, id, true, 50); await staffDo(staff, id, "rollout", 0);
+  expect((await open(other, id)).name === HEAD.name, "the version staff held back went out");
+  await me(maker); await db.query(...goBack(id));
+  expect((await open(other, id)).name === HEAD.name, "the maker put back the version staff held back");
+});
+
 await check("nobody but the member reads or changes their entries, staff and maker included", async () => {
   const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff), e = await entry(user, id, { bales: 4, sneaky: "x" });
   await me(user);
@@ -127,6 +149,18 @@ await check("a horse box takes only a horse the member can see", async () => {
   const h = await one(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'Private Dun', 'private') returning id`, [maker]);
   await me(user);
   await mustFail(`select horsegpt.mini_app_entry_save($1, null, $2)`, [id, JSON.stringify({ bales: 1, horse: { id: h.id, name: "x" } })], /HG_BAD_VALUE: horse/);
+});
+
+await check("an older entry keeps the horse it names after that horse is gone from the member's view", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff);
+  await me(user);
+  const h = await one(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'Sold Bay', 'private') returning id`, [user]), horse = { id: h.id, name: "Sold Bay" };
+  const e = await entry(user, id, { bales: 1, horse });
+  await asOwner(); await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [h.id, maker]);
+  await entry(user, id, { bales: 2, horse }, e);
+  const [row] = await rows(`select data from horsegpt.mini_app_entries where id = $1`, [e]);
+  expect(row.data.bales === 2 && row.data.horse.id === h.id, JSON.stringify(row.data));
+  await mustFail(`select horsegpt.mini_app_entry_save($1, null, $2)`, [id, JSON.stringify({ bales: 1, horse })], /HG_BAD_VALUE: horse/);
 });
 
 await check("an app taken away keeps what members saved, and they can still delete it", async () => {
@@ -216,6 +250,47 @@ await check("one review each, never of your own app; staff can hide one and it s
   await db.query(`select horsegpt.admin_app_report_close($1, true, $2)`, [report.id, WHY]);
   await me(user); await db.query(`select horsegpt.app_review_delete($1)`, [key]); await db.query(`select horsegpt.app_review_save($1, 5, 'Back again')`, [key]);
   await me(other); expect((await rows(`select * from horsegpt.app_reviews_for($1)`, [key])).length === 0, "a hidden review came back");
+});
+
+await check("staff don't settle a report about their own app or review while somebody else on staff could", async () => {
+  const mine = await admin(), other = await admin(), user = await member(), id = await live(mine, other), key = `mini-${id}`;
+  await me(user);
+  await db.query(`select horsegpt.app_report('mini_app', $1, 'spam')`, [id]);
+  await db.query(`select horsegpt.app_review_save($1, 1, 'No good')`, [key]);
+  await me(mine); await db.query(`select horsegpt.app_review_save('money', 5, 'Mine')`);
+  const [bad] = await rows(`select id from horsegpt.app_reviews_for($1)`, [key]);
+  await db.query(`select horsegpt.app_report('review', $1, 'spam')`, [bad.id]);
+  await me(user);
+  const [own] = await rows(`select id from horsegpt.app_reviews_for('money') where words = 'Mine'`);
+  await db.query(`select horsegpt.app_report('review', $1, 'spam')`, [own.id]);
+  await me(mine);
+  const list = await rows(`select * from horsegpt.admin_app_reports()`);
+  expect(list.length === 3 && list.every((r) => r.needs_other === true), "not told to ask somebody else");
+  for (const r of list) for (const hide of [true, false]) await mustFail(`select horsegpt.admin_app_report_close($1, $2, $3)`, [r.id, hide, WHY], /HG_NEEDS_OTHER/);
+  await me(other);
+  expect((await rows(`select * from horsegpt.admin_app_reports()`)).every((r) => r.needs_other === false), "the other person is held up too");
+  await db.query(`select horsegpt.admin_app_report_close($1, false, $2)`, [list[0].id, WHY]);
+  await asOwner(); await db.query(`delete from horsegpt.admins where user_id <> $1`, [mine]);
+  await me(mine); await db.query(`select horsegpt.admin_app_report_close($1, false, $2)`, [list[1].id, WHY]);
+});
+
+await check("members can't read who on staff checked, hid, settled or changed something, and staff can't read an app nobody shared", async () => {
+  const maker = await member(), staff = await admin(), id = await save(maker);
+  for (const who of [maker, staff]) {
+    await me(who);
+    for (const [table, column] of [["mini_app_versions", "reviewed_by"], ["app_reviews", "hidden_by"], ["app_reports", "resolved_by"], ["app_catalog", "updated_by"]]) {
+      await mustFail(`select ${column} from horsegpt.${table}`, [], /permission denied/);
+    }
+  }
+  for (const table of ["mini_apps", "mini_app_versions"]) expect((await rows(`select id from horsegpt.${table}`)).length === 0, `staff read a draft in ${table}`);
+  await me(maker); expect((await rows(`select id, blocks from horsegpt.mini_app_versions where mini_app_id = $1`, [id])).length === 1, "the maker can't read their own");
+});
+
+await check("a member's pinned apps come first in their own list, however few people use them", async () => {
+  const maker = await member(), a = await save(maker, null, { name: "Aaa" }), z = await save(maker, null, { name: "Zzz" });
+  await me(maker); await db.query(`select horsegpt.app_pins_save($1)`, [[`mini-${z}`]]);
+  const got = await rows(`select id from horsegpt.mini_app_list('picked', null, 1)`);
+  expect(got[0].id === z && a !== z, "the pinned app fell off the list");
 });
 
 await check("a blocked member's app and page apps don't show", async () => {

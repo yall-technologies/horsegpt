@@ -29,7 +29,9 @@ alter table horsegpt.app_catalog force row level security;
 create policy app_catalog_read on horsegpt.app_catalog for select to authenticated
   using ((audience = 'members' and (select horsegpt.is_member())) or (select horsegpt.is_admin()));
 revoke all on horsegpt.app_catalog from public, anon, authenticated;
-grant select on horsegpt.app_catalog to authenticated;
+-- Everything but who on staff changed it last.
+grant select (id, app_key, name, tagline, description, category, icon, tone, home_path, sort_order, in_store, audience, default_pin, age_rating, permissions, approval, pinnable, updated_at)
+  on horsegpt.app_catalog to authenticated;
 grant select, insert, update, delete on horsegpt.app_catalog to service_role;
 comment on table horsegpt.app_catalog is 'One row per app. Written only by admin_app_save and admin_apps_order. The switch app_<key> in feature_flags turns an app off.';
 

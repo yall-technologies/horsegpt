@@ -21,7 +21,7 @@ type AppsState = StoreData & {
   appByKey: (key: string) => StoreApp | undefined;
 };
 
-const NONE: StoreData = { apps: [], pinsMax: 0, recentMax: 0, reviewsOn: false, makingOn: false, fromAccount: true };
+const NONE: StoreData = { apps: [], pinsMax: 0, recentMax: 0, reviewsOn: false, makingOn: false, listRead: false, fromAccount: true };
 const nothing = () => {};
 const AppsContext = createContext<AppsState>({
   ...NONE, picks: { pins: [], hidden: [], onPage: [] }, note: null, isPinned: () => false, togglePin: nothing, shiftPin: nothing,
@@ -39,14 +39,14 @@ export function AppsProvider({ data, off, children }: { data: StoreData; off: re
   const [note, setNote] = useState<string | null>(null);
   if (seen !== data) { setSeen(data); setPicks(picksOf(data.apps)); }
 
-  const change = useCallback((next: AppPicks, before: AppPicks, save: () => Promise<{ ok: boolean; error?: string }>) => {
+  const change = useCallback((next: AppPicks, before: AppPicks, save: () => Promise<{ ok: boolean; error?: string }>): Promise<boolean> => {
     setPicks(next);
     setNote(null);
-    const back = (error: string) => { setPicks(before); setNote(error); };
-    save().then((r) => { if (!r.ok) back(r.error ?? ""); }).catch(() => back("You seem to be offline. That pick wasn't saved."));
+    const back = (error: string) => { setPicks(before); setNote(error); return false; };
+    return save().then((r) => r.ok || back(r.error ?? "")).catch(() => back("You seem to be offline. That pick wasn't saved."));
   }, []);
   const setPins = useCallback((pins: string[]) => change({ ...picks, pins }, picks, () => savePins(pins)), [change, picks]);
-  usePhonePins(data.fromAccount, setPins);
+  usePhonePins(data, setPins);
 
   const value = useMemo<AppsState>(() => {
     // The switches are read fresh on every page; the list is kept a few seconds. An app inside one that is off is off too.

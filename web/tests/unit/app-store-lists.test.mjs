@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findApps, grouped, listed, movePin, pinned, picksOf, recent, withPin } from "../../src/features/app-store/domain/lists.ts";
 import { fromMade, resolveApps } from "../../src/features/app-store/domain/resolve-apps.ts";
+import { phonePins } from "../../src/features/app-store/domain/phone-pins.ts";
 import { seedRows } from "../../src/features/app-store/domain/seed-rows.ts";
 import { plainAppError } from "../../src/features/app-store/domain/plain-error.ts";
 
@@ -42,4 +43,9 @@ test("a refused save is said in plain words, never the database's", () => {
   assert.equal(plainAppError("HG_TOO_MANY: pins"), "Your pins are full. Take one off first.");
   assert.equal(plainAppError("HG_BAD_VALUE: fill in Bales"), "Fill in Bales.");
   assert.doesNotMatch(plainAppError("duplicate key value violates"), /duplicate|HG_/);
+});
+test("pins from a phone keep the ones the account can take, so one bad pin doesn't lose the rest", () => {
+  const apps = resolveApps([row("a"), row("b", { pinnable: false }), row("c"), row("d")]);
+  assert.deepEqual(phonePins(["a", "b", "gone", 7, "c", "a", "d"], apps, 2), ["a", "c"]);
+  assert.deepEqual(phonePins(null, apps, 8), []);
 });

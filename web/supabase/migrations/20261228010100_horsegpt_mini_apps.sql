@@ -25,11 +25,11 @@ create index if not exists idx_mini_apps_live on horsegpt.mini_apps (name) where
 create index if not exists idx_mini_apps_copied on horsegpt.mini_apps (copied_from);
 alter table horsegpt.mini_apps enable row level security;
 alter table horsegpt.mini_apps force row level security;
-create policy mini_apps_mine on horsegpt.mini_apps for select to authenticated using (owner_id = (select auth.uid()) or (select horsegpt.is_admin()));
+create policy mini_apps_mine on horsegpt.mini_apps for select to authenticated using (owner_id = (select auth.uid()));
 revoke all on horsegpt.mini_apps from public, anon, authenticated;
 grant select on horsegpt.mini_apps to authenticated;
 grant select, insert, update, delete on horsegpt.mini_apps to service_role;
-comment on table horsegpt.mini_apps is 'An app a member made. No owner: the maker''s account is gone and others still have entries in it. Name, words and picture are copies of the version in use. Others read it only through mini_app_list and mini_app_open.';
+comment on table horsegpt.mini_apps is 'An app a member made. No owner: the maker''s account is gone and others still have entries in it. Name, words and picture are copies of the version in use. Others read it only through mini_app_list and mini_app_open, and staff through admin_mini_apps once it was shared.';
 
 create table if not exists horsegpt.mini_app_versions (
   id uuid primary key default gen_random_uuid(),
@@ -57,9 +57,11 @@ create index if not exists idx_mini_app_versions_reviewer on horsegpt.mini_app_v
 alter table horsegpt.mini_app_versions enable row level security;
 alter table horsegpt.mini_app_versions force row level security;
 create policy mini_app_versions_mine on horsegpt.mini_app_versions for select to authenticated
-  using ((select horsegpt.is_admin()) or exists (select 1 from horsegpt.mini_apps m where m.id = mini_app_id and m.owner_id = (select auth.uid())));
+  using (exists (select 1 from horsegpt.mini_apps m where m.id = mini_app_id and m.owner_id = (select auth.uid())));
 revoke all on horsegpt.mini_app_versions from public, anon, authenticated;
-grant select on horsegpt.mini_app_versions to authenticated;
+-- Everything but who on staff checked it.
+grant select (id, mini_app_id, version_no, name, tagline, description, category, icon, tone, blocks, what_changed, state, review_note, reviewed_at, sent_at, created_at)
+  on horsegpt.mini_app_versions to authenticated;
 grant select, insert, update, delete on horsegpt.mini_app_versions to service_role;
 
 create table if not exists horsegpt.mini_app_entries (
@@ -227,14 +229,17 @@ begin
   return v_id;
 end $$;
 
--- Puts a checked version in front of members. Inside use only.
+-- Puts a checked version in front of members. Inside use only. The version before stays as the one to go back to, with two exceptions:
+-- a version staff paused is never kept, so nobody gets it again without a check; and while a version is out to a share of members only,
+-- the one before it is what the rest have, so that one is kept.
 create or replace function horsegpt.mini_app_release(p_version uuid, p_pct integer)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v horsegpt.mini_app_versions%rowtype;
 begin
   update horsegpt.mini_app_versions set state = 'approved' where id = p_version returning * into v;
-  update horsegpt.mini_apps set state = 'live', prior_version = live_version, live_version = v.version_no,
-         rollout_pct = case when live_version is null then 100 else p_pct end,
+  update horsegpt.mini_apps set state = 'live', live_version = v.version_no,
+         prior_version = case when state = 'paused' then null when prior_version is not null and rollout_pct < 100 then prior_version else live_version end,
+         rollout_pct = case when live_version is null or state = 'paused' then 100 else p_pct end,
          name = v.name, tagline = v.tagline, category = v.category, icon = v.icon, tone = v.tone, updated_at = now()
    where id = v.mini_app_id;
 end $$;
@@ -310,7 +315,8 @@ language sql stable security definer set search_path = '' as $$
                       when 'picked' then c.pin_order is not null or c.on_page or c.last_opened_at is not null or m.owner_id = (select auth.uid())
                       else m.state = 'live' end
      and (nullif(btrim(p_search), '') is null or position(lower(btrim(p_search)) in lower(m.name || ' ' || m.tagline || ' ' || m.category)) > 0)
-   order by (select count(*) from horsegpt.member_app_choices x where x.app_key = 'mini-' || m.id and x.last_opened_at is not null) desc, m.name, m.id
+   order by case when p_scope = 'picked' then c.pin_order end, case when p_scope = 'picked' then c.last_opened_at end desc nulls last,
+         (select count(*) from horsegpt.member_app_choices x where x.app_key = 'mini-' || m.id and x.last_opened_at is not null) desc, m.name, m.id
    limit least(greatest(p_limit, 1), 200);
 $$;
 
@@ -338,14 +344,18 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Saves what the member typed. Only answers to fields the app has are taken, and a horse must be one they may see. Changing an older
--- entry keeps what it holds from a box the app has since lost.
+-- entry keeps what it holds from a box the app has since lost, and the horse it already names, sold since or not.
 create or replace function horsegpt.mini_app_entry_save(p_app uuid, p_entry uuid, p_data jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid; v_blocks jsonb; v_data jsonb; v_old jsonb; b jsonb; v_value text;
+declare v_me uuid := (select auth.uid()); v_id uuid; v_blocks jsonb; v_data jsonb; v_old jsonb := '{}'; b jsonb; v_value text;
 begin
   if v_me is null or not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.mini_app_visible(p_app, v_me) then raise exception 'HG_NOT_FOUND: no such app' using errcode = 'P0002'; end if;
   if p_data is null or jsonb_typeof(p_data) <> 'object' then raise exception 'HG_BAD_VALUE: entry' using errcode = '22023'; end if;
+  if p_entry is not null then
+    select e.data into v_old from horsegpt.mini_app_entries e where e.id = p_entry and e.user_id = v_me and e.mini_app_id = p_app for update;
+    if not found then raise exception 'HG_NOT_FOUND: no such entry' using errcode = 'P0002'; end if;
+  end if;
   select v.blocks into v_blocks from horsegpt.mini_app_versions v where v.mini_app_id = p_app and v.version_no = horsegpt.mini_app_version_for(p_app, v_me);
   select coalesce(jsonb_object_agg(x.value ->> 'key', p_data -> (x.value ->> 'key')), '{}') into v_data
     from jsonb_array_elements(v_blocks) x where x.value ? 'key' and p_data ? (x.value ->> 'key') and p_data -> (x.value ->> 'key') <> 'null'::jsonb;
@@ -354,7 +364,7 @@ begin
     if b ->> 'type' = 'field' and coalesce((b ->> 'required')::boolean, false) and coalesce(btrim(v_value), '') = '' then
       raise exception 'HG_BAD_VALUE: fill in %', b ->> 'label' using errcode = '22023';
     end if;
-    if v_value is not null and b ->> 'kind' = 'horse' then
+    if v_value is not null and b ->> 'kind' = 'horse' and (v_data -> (b ->> 'key')) is distinct from (v_old -> (b ->> 'key')) then
       if coalesce(v_data -> (b ->> 'key') ->> 'id', '') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
          or not coalesce(horsegpt.can_view_animal((v_data -> (b ->> 'key') ->> 'id')::uuid), false) then
         raise exception 'HG_BAD_VALUE: horse' using errcode = '22023';
@@ -366,8 +376,6 @@ begin
   end loop;
   if v_data = '{}'::jsonb then raise exception 'HG_BAD_VALUE: nothing filled in' using errcode = '22023'; end if;
   if p_entry is not null then
-    select e.data into v_old from horsegpt.mini_app_entries e where e.id = p_entry and e.user_id = v_me and e.mini_app_id = p_app for update;
-    if not found then raise exception 'HG_NOT_FOUND: no such entry' using errcode = 'P0002'; end if;
     select coalesce(jsonb_object_agg(o.key, o.value), '{}') || v_data into v_data from jsonb_each(v_old) o
      where not exists (select 1 from jsonb_array_elements(v_blocks) x where x.value ->> 'key' = o.key);
     update horsegpt.mini_app_entries set data = v_data, updated_at = now() where id = p_entry;
@@ -403,7 +411,7 @@ begin
   return v_id;
 end $$;
 
--- The maker's own controls: pause and open again, go back to the version before, or take it away. An app others kept entries in is
+-- The maker's own controls: pause and open again, go back to the version before (not while staff have it paused), or take it away. An app others kept entries in is
 -- taken down, not erased, so those members can still download or delete what is theirs.
 create or replace function horsegpt.mini_app_manage(p_app uuid, p_do text)
 returns text language plpgsql security definer set search_path = '' as $$
@@ -413,7 +421,7 @@ begin
   if v_me is null or m.id is null then raise exception 'HG_NOT_FOUND: no such app' using errcode = 'P0002'; end if;
   if p_do = 'pause' and m.state = 'live' then update horsegpt.mini_apps set state = 'private', updated_at = now() where id = p_app;
   elsif p_do = 'resume' and m.state = 'private' and m.live_version is not null then update horsegpt.mini_apps set state = 'live', updated_at = now() where id = p_app;
-  elsif p_do = 'go_back' and m.prior_version is not null then
+  elsif p_do = 'go_back' and m.state <> 'paused' and m.prior_version is not null then
     update horsegpt.mini_apps a set live_version = m.prior_version, prior_version = null, rollout_pct = 100, name = v.name, tagline = v.tagline,
            category = v.category, icon = v.icon, tone = v.tone, updated_at = now()
       from horsegpt.mini_app_versions v where a.id = p_app and v.mini_app_id = p_app and v.version_no = m.prior_version;
@@ -484,7 +492,10 @@ begin
   if p_pass and horsegpt.mini_app_needs_other(m.owner_id) then raise exception 'HG_NEEDS_OTHER: your own app' using errcode = '42501'; end if;
   update horsegpt.mini_app_versions set state = case when p_pass then 'approved' else 'sent_back' end, reviewed_by = (select auth.uid()), reviewed_at = now(),
          review_note = btrim(p_reason) where id = p_version;
-  if p_pass then perform horsegpt.mini_app_release(p_version, v_pct); end if;
+  if p_pass then
+    perform horsegpt.mini_app_release(p_version, v_pct);
+    select a.rollout_pct into v_pct from horsegpt.mini_apps a where a.id = m.id;
+  end if;
   perform horsegpt.audit_write(case when p_pass then 'mini_app.pass' else 'mini_app.send_back' end, 'mini_app', m.id::text, null,
     jsonb_build_object('version', v.version_no, 'rollout_pct', v_pct), p_reason);
   perform horsegpt.notify(m.owner_id, 'account', 'mini_app_checked',

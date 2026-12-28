@@ -9,7 +9,8 @@ import { AppIcon } from "./app-icon";
 const ALL = 100;
 
 export function AdminMadeWaiting({ app }: { app: AdminMadeRow }) {
-  const change = app.live_version !== null;
+  const paused = app.app_state === "paused";
+  const change = app.live_version !== null && !paused;
   return (
     <li className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
       <div className="flex items-start gap-3">
@@ -20,7 +21,7 @@ export function AdminMadeWaiting({ app }: { app: AdminMadeRow }) {
         </div>
       </div>
       <p><span>Made by</span> <span className="font-semibold">{app.maker ?? "a member"}</span></p>
-      <p className="text-muted">{change ? "A change to an app that is already shared." : "A new app."} <span>{app.category}</span></p>
+      <p className="text-muted">{paused ? "A change to an app staff paused." : change ? "A change to an app that is already shared." : "A new app."} <span>{app.category}</span></p>
       <p className="long-text whitespace-pre-wrap">{app.description}</p>
       {app.what_changed && <p className="notice long-text"><span className="font-semibold">What changed:</span> <span>{app.what_changed}</span></p>}
       <AdminPartsReadout blocks={app.blocks} />
@@ -32,7 +33,7 @@ export function AdminMadeWaiting({ app }: { app: AdminMadeRow }) {
                 <span className="hint">The rest keep the version before.</span>
                 <input className="input" type="number" name="pct" inputMode="numeric" min={1} max={100} step={1} required defaultValue={ALL} />
               </label>
-            ) : <p className="text-muted">A new app goes to every member.</p>}
+            ) : <p className="text-muted">{paused ? "Passing it opens the app again, for every member." : "A new app goes to every member."}</p>}
           </AdminForm>
         </AdminStep>
       )}
