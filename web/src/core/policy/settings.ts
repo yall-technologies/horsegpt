@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { ADMIN_SUPPORT_SETTINGS } from "./settings-admin-support";
 import { ANSWER_CHECK_SETTINGS } from "./settings-answer-checks";
 import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MESSAGES_SETTINGS } from "./settings-messages";
@@ -11,6 +12,7 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...ADMIN_SUPPORT_SETTINGS,
   ...ANSWER_CHECK_SETTINGS,
   ...HORSE_HEALTH_SETTINGS,
   ...MESSAGES_SETTINGS,
@@ -300,14 +302,4 @@ export const SETTINGS = {
   challenge_days_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
   results_videos_member: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
   results_videos_shown: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
-  maintenance_note: { table: S, kind: "text", owner: "admin-support", maxLength: 400 },
-  support_first_reply_days: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 30 },
-  support_solve_days: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 90 },
-  support_quiet_close_days: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 365 },
-  support_rating_days: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 365 },
-  suggestions_per_day: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 500 },
-  view_as_minutes: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 30 },
-  legal_answer_hours: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 720 },
-  evening_report_hour: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 23 },
-  staff_time_zone: { table: S, kind: "text", owner: "admin-support", maxLength: 60 },
 } as const satisfies Record<string, PolicySpec>;

@@ -1,7 +1,7 @@
 // Help article words are drawn as data, so an article can never run anything.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { helpWords, parseHelp, safeHref } from "../../src/features/admin-support/domain/help-text.ts";
+import { helpWords, parseHelp, safeHref } from "../../src/core/help/help-text.ts";
 import { checkArticle, groupName, slugFrom } from "../../src/features/admin-support/domain/help-article.ts";
 
 const text = (t) => ({ kind: "text", text: t });
@@ -38,11 +38,12 @@ test("markup in an article stays as words", () => {
 });
 
 test("articles are checked before they are saved", () => {
-  const ok = { slug: "sample-article", title: "Sample article", body: "Words", area: "horses", screen_path: "", sort: "100", published: true };
+  const ok = { slug: "sample-article", title: "Sample article", body: "Words", area: "horses", screen_path: "", sort: "100", published: true, search_words: "sample words" };
   assert.equal(checkArticle(ok), null);
   assert.match(checkArticle({ ...ok, area: "nope" }), /group/);
   assert.match(checkArticle({ ...ok, screen_path: "//x.test" }), /screen address/);
   assert.match(checkArticle({ ...ok, sort: "-1" }), /Order/);
+  assert.ok(checkArticle({ ...ok, search_words: "x".repeat(301) }));
   assert.equal(slugFrom("My invite link doesn't work!"), "my-invite-link-doesnt-work");
   assert.equal(groupName("phone"), "On your phone");
   assert.equal(groupName("unknown"), "More help");

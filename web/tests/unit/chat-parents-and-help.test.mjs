@@ -8,9 +8,11 @@ import { prompts } from "./chat-check-rules.mjs";
 import { matchArticles } from "../../src/core/help/match-articles.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const page = read("src/core/help/help-articles.tsx");
-const ARTICLES = [...page.matchAll(/\{ id: "([\w-]+)", group: "[^"]+", title: "([^"]+)", words: "([^"]+)"/g)]
-  .map((m) => ({ id: m[1], title: m[2], words: m[3] }));
+// The articles the Help page and the AI both start with, as the change file writes them into the table staff edit.
+const sql = read("supabase/migrations/20261228000300_horsegpt_suggestions_help.sql");
+const TEXT = "'((?:[^']|'')*)'";
+const ARTICLES = [...sql.matchAll(new RegExp(`^  \\('([\\w-]+)', '\\w+', \\d+, true, (?:${TEXT}|null), ${TEXT}, ${TEXT}, `, "gm"))]
+  .map((m) => ({ id: m[1], title: m[3].replaceAll("''", "'"), words: m[4] }));
 
 test("each horse in a pedigree is written with its own two parents", () => {
   const rows = [["S", "Sire One"], ["D", "Dam One"], ["SS", "Grandsire"], ["SD", "Granddam"], ["SDS", "Far Sire"]]

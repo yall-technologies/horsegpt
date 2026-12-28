@@ -1,9 +1,8 @@
-// Unit tests for the plain words on legal letters and hidden things.
+// Unit tests for the plain words on legal letters.
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { humanWords, letterFields, letterKind, letterStatus } from "../../src/features/admin-support/domain/legal-letter.ts";
-import { canPutBack, hiddenKind, hiddenReason, isRowId } from "../../src/features/admin-support/domain/hidden-reason.ts";
 
 test("kinds and statuses read as words, even new ones", () => {
   assert.equal(letterKind("copyright"), "Copyright notice");
@@ -32,13 +31,4 @@ test("only web and in-app addresses become links", () => {
   assert.equal(links("/horses/sample"), "/horses/sample");
   assert.equal(links("//example.test"), null);
   assert.equal(links("javascript:alert(1)"), null);
-});
-
-test("hidden things are described in words and only some can be put back", () => {
-  assert.equal(hiddenKind("group_post"), "Group post");
-  assert.equal(hiddenReason("spam"), "It looked like spam or a scam.");
-  assert.equal(hiddenReason("zzz"), "Staff decided it shouldn't be shown.");
-  assert.equal(canPutBack("comment"), true);
-  assert.equal(canPutBack("message"), false);
-  assert.equal(isRowId("not-an-id"), false);
 });

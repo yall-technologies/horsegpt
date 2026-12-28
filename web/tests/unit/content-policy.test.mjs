@@ -22,12 +22,13 @@ test("eval is allowed only while developing", () => {
 });
 
 test("only pages built ahead of time go without a code, and each of them is listed", () => {
-  for (const path of ["/help", "/legal", "/offline"]) {
+  for (const path of ["/legal", "/offline"]) {
     assert.match(read(`app${path}/page.tsx`), /dynamic = "force-static"/);
     const s = page({ path })["script-src"];
     assert.ok(s.includes("'unsafe-inline'") && !s.some((x) => x.startsWith("'nonce-")));
   }
-  for (const path of ["/", "/sign-in", "/help/install", "/legal/corrections", "/offline/x"]) assert.ok(!page({ path })["script-src"].includes("'unsafe-inline'"));
+  assert.match(read("app/help/page.tsx"), /dynamic = "force-dynamic"/); // Help reads its articles on each visit, so it carries a code.
+  for (const path of ["/", "/help", "/sign-in", "/help/install", "/legal/corrections", "/offline/x"]) assert.ok(!page({ path })["script-src"].includes("'unsafe-inline'"));
 });
 
 test("no one can frame us, plug in objects or move our base address", () => {

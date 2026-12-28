@@ -3,7 +3,7 @@
 // No report address: a browser's report names the full page address, which can hold an invite code.
 
 // Built ahead of time and shared by everyone, so no one-time code can be put in them. They show no member data.
-const PREBUILT = new Set(["/help", "/legal", "/offline"]);
+const PREBUILT = new Set(["/legal", "/offline"]);
 
 const ROBOT_CHECK = "https://challenges.cloudflare.com";
 const VIDEO_PLAYERS = ["https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://vimeo.com"];
