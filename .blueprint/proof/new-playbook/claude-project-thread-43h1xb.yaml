@@ -1,0 +1,10 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-43h1xb
+roadmap_item: S-2-02-07
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/291 No process changes. This playbook applies because proof files are added"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check shows 10 playbooks, 0 problems, in this job, red only for the roadmap item, the open review and yes, and a record that still named the earlier code: https://github.com/yall-technologies/horsegpt/actions/runs/52347293429/job/161905566609"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "5fd760a038b15b5b77746d59bc9bb3fe8991fe00"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
