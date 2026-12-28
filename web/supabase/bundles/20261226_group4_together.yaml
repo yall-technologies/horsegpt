@@ -1,8 +1,11 @@
 # Today and Reminders, Barn Manager, Events and Entries, the Producer Office and Racing, in one release: they share the last file, so they go live and come back together.
 # 37 change files, after Horse Health, Messages and Directory are live (20261226190000); run in this order before the code of this branch. Undo in the reverse order.
-# What starts off: event notices, the background event finder, card pay for entries, notices just before a race and the morning line.
+# What starts off, each with its own switch or setting in Admin: the AI's own summary on Today and starting quiet hours for everybody (daysheet_ai_summary_on, daysheet_quiet_start_on);
+# event notices, card pay for entries, the background event finder, pulling events from outside, the AI's event finds in chat, members under 18 in "who's going"
+# (event_alerts, event_card_pay, event_finds_job, events_outside_pull, event_finds_chat, event_minors_going); the Producer Office's AI helpers (producer_ai_tools);
+# notices just before a race and the morning line (race_soon_notices, race_morning_line); and the AI reading races (one row in chat's lookup list).
 bundle: 20261226_group4_together
-branch: claude/project-thread-3w9pkt
+branch: claude/project-thread-7ki62z
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226200000_horsegpt_alert_times.sql

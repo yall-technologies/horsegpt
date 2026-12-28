@@ -80,7 +80,7 @@ export async function saveRun(entryId: string, run: { time: number | null; timeT
 export async function finalizeClass(k: Klass, divisionPcts: number[], placePcts: number[], official: boolean): Promise<Res<number>> {
   const sb = await supabaseServer();
   if (k.payout_by !== "rule") {
-      const purse = await classPurse(k.id);
+    const purse = await classPurse(k.id);
     if (!purse) return { ok: false, error: "The purse couldn't be worked out. Try again." };
     const shares = divisionPcts.map((p) => Math.floor((purse.purse_cents * p) / 100));
     shares[0] = (shares[0] ?? 0) + (purse.purse_cents - shares.reduce((a, b) => a + b, 0));
