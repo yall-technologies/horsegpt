@@ -1,3 +1,4 @@
+import { PostsAbout } from "@features/social-feed/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getListing, myInquiriesFor, sellerVerified, sharedRecords } from "@/lib/data/market";
@@ -185,6 +186,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           <Link href={`/market/${l.id}?ask=1#contact`} className={buttonClass("primary", "md", "min-h-12")}>Ask seller</Link>
         </div>
       )}
+      {l.status === "active" && <PostsAbout id={l.id} name={l.title} base={`/market/${l.id}`} q={{}} tab="listing" />}
     </article>
   );
 }

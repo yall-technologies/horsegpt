@@ -3,6 +3,7 @@ import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
 import type { MuteKind } from "@features/trust-safety";
+import { withFiles } from "./post-files";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, type Reaction } from "@/lib/social-core";
 import { stripLocation } from "@core/photos/strip-location";
@@ -37,7 +38,7 @@ export function toPost(r: PostRow): FeedPost {
   const q = r.quote ?? null;
   const str = (k: string) => (typeof snap[k] === "string" ? (snap[k] as string) : null);
   return {
-    id: r.id, author_id: r.author, author_name: r.author_name, author_handle: null, mine: r.mine,
+    id: r.id, author_id: r.author ?? "", author_name: r.author_name, author_handle: null, mine: r.mine,
     body: r.body ?? "", audience: r.audience, team_id: r.team_profile_id, team_name: r.team_name, created_at: r.created_at,
     media: files(r.media), ...extrasOf(r), quote: !q ? null : "gone" in q ? { gone: true } : { ...q, body: q.body ?? "", media: files(q.media) },
     tags: (r.tags ?? []).map(({ member_no: _n, ...t }: Tag & { member_no?: unknown }) => ({ ...t, handle: null })),
@@ -53,7 +54,7 @@ export function toPost(r: PostRow): FeedPost {
 
 async function withHandles(posts: FeedPost[]): Promise<FeedPost[]> {
   const ids = posts.flatMap((p) => [p.author_id, ...p.tags.filter((t) => t.kind === "member").map((t) => t.id)]);
-  const h = await memberHandles(ids);
+  const h = await memberHandles(ids.filter(Boolean));
   return posts.map((p) => ({ ...p, author_handle: h.get(p.author_id) ?? null,
     tags: p.tags.map((t) => (t.kind === "member" ? { ...t, handle: h.get(t.id) ?? null } : t)) }));
 }
@@ -78,7 +79,7 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 }
 
 /** Turns the database's post cards into what a screen shows: names' links and files' addresses added. */
-export const toCards = async (r: Loaded<PostRow>): Promise<Loaded<FeedPost>> => ({ ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) });
+export const toCards = async (r: Loaded<PostRow>): Promise<Loaded<FeedPost>> => ({ ...r, rows: await withFiles(await withLinks(await withHandles(r.rows.map(toPost)))) });
 
 export type FeedAsk = { tab: string; key?: string | null; ref?: string | null; before?: string | null; skip?: number; limit?: number };
 /** Any list of posts, one page at a time (horsegpt.social_feed). */

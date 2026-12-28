@@ -15,6 +15,21 @@ const WORDS: Record<string, string> = {
   HG_TOO_YOUNG: "Contact details are never shared for members under the age set by HorseGPT.",
   HG_OPTED_OUT: "You opted out of sharing with every business. Change that on Who has me first.",
   HG_ANSWER_ALL: "Answer every question first.",
+  HG_NO_PLAN: "Set your monthly price first, and share it with everyone or your followers.",
+  HG_MEMBERS_FIRST: "This group is for paying members. Join the membership first.",
+  HG_NO_NAMELESS: "This group doesn't allow posts without a name.",
+  HG_NO_REMIX: "That sound or video can't be used. Its owner may have turned that off.",
+  HG_LIVE_AGE: "You're not old enough to go live yet.",
+  HG_LIVE_FOLLOWERS: "You need a few more followers before you can go live.",
+  HG_GUEST_AGE: "Somebody under 18 can only be on a live with people they're allowed to message, and that goes for every guest and helper on it.",
+  HG_LIVE_BIRTHDAY: "Add your birthday to your account first. It isn't shown to anybody.",
+  HG_FOLDER_AGE: "Somebody under 18 can only be on a shared folder with people they're allowed to message.",
+  HG_LEFT: "They left this folder and said no to coming back.",
+  HG_WORDS: "That has words this community doesn't allow. Change it and send it again.",
+  HG_ONE_NOTE: "You already added a note to this post.",
+  HG_BOOSTS_USED: "You've used this week's boosts. New ones come as the old ones turn a week old.",
+  HG_BOOSTED: "You already boosted this post.",
+  HG_BAD_LINK: "A link must start with https://, or be a phone number for a call button.",
 };
 const LIMIT = /HG_RATE_LIMIT: (\d+) at most/;
 export const TRY_AGAIN = "That didn't go through. Check your signal and try again.";

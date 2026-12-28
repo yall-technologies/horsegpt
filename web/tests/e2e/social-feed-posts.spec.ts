@@ -13,7 +13,7 @@ test("a story: a follower opens it from the row on top, the writer sees who look
   await follow(fan.id, me.id);
   await page.goto("/feed");
   await page.getByRole("link", { name: "Add story" }).click();
-  await page.locator('input[type="file"]').setInputFiles(PHOTO);
+  await page.getByLabel("Add photos or video").setInputFiles(PHOTO);
   await page.getByLabel(/Words on your story/).fill("Morning at the sample barn");
   await good(page, "new story");
   await page.getByRole("button", { name: "Share story" }).click();
@@ -203,7 +203,7 @@ test("a # becomes a topic to open and follow, and search finds a post by its wor
 test("videos play one after the other, and the last one watched is in the history until it is cleared", async ({ page }) => {
   const me = await signUp(page, "filmer");
   const words = `Barn aisle ${tag()}`;
-  const id = await post(page, words, async () => { await page.locator('input[type="file"]').setInputFiles(VIDEO); });
+  const id = await post(page, words, async () => { await page.getByLabel("Add photos or video").setInputFiles(VIDEO); });
   await page.goto("/feed/videos");
   await expect(page.getByText(words)).toBeVisible();
   await good(page, "videos");

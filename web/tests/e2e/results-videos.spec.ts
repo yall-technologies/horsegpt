@@ -24,7 +24,7 @@ test("a member puts a video on a run, another member watches it, and only its ow
   await page.getByRole("link", { name: "Add a video" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add a video of this run" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Post", exact: true })).toBeDisabled(); // words alone are not a video
-  await page.locator('input[type="file"]').setInputFiles(VIDEO);
+  await page.getByLabel("Add photos or video").setInputFiles(VIDEO);
   await page.getByRole("radio", { name: /Everyone on HorseGPT/ }).check();
   await fits(page);
   await checkA11y(page, "add a video of a run");
@@ -60,7 +60,7 @@ test("a video for only me stays mine, and a made-up run takes none", async ({ pa
   await openRun(page);
   const run = page.url();
   await page.getByRole("link", { name: "Add a video" }).click();
-  await page.locator('input[type="file"]').setInputFiles(VIDEO);
+  await page.getByLabel("Add photos or video").setInputFiles(VIDEO);
   await page.getByRole("radio", { name: /Only me/ }).check();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByTestId("run-videos").locator("video")).toHaveCount(1);

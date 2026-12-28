@@ -21,7 +21,9 @@ import { QuickForm } from "./quick-form";
 import { RichText } from "./rich-text";
 
 const SMALL = "inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-ink hover:bg-soft";
-type Setting = { postId: string; myPost: boolean; canReply: boolean; max: number; now: Date; isMuted: IsMuted };
+const QUOTE_MAX = 160;
+const quoted = (c: Comment) => `${c.author_name} wrote: "${c.body.length > QUOTE_MAX ? `${c.body.slice(0, QUOTE_MAX).trimEnd()}…` : c.body}"\n`;
+type Setting = { postId: string; myPost: boolean; helps: boolean; canReply: boolean; max: number; now: Date; isMuted: IsMuted };
 
 const Do = ({ id, what, children, pressed }: { id: string; what: string; children: React.ReactNode; pressed?: boolean }) => (
   <QuickForm action={commentDo} hidden={{ comment: id, what }}><button type="submit" aria-pressed={pressed} className={SMALL}>{children}</button></QuickForm>
@@ -57,8 +59,9 @@ export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: bo
           <span className="text-muted">· <time dateTime={c.created_at}>{timeAgo(c.created_at, s.now)}</time>{c.edited && " · Edited"}</span>
         </p>
         <RichText text={c.body} />
+        {c.voice_url && <audio src={c.voice_url} controls preload="metadata" className="w-full" aria-label={`Voice note from ${c.author_name}`} />}
         {c.photo_url && <Image src={c.photo_url} alt={`Photo from ${c.author_name}`} width={320} height={240} unoptimized className="h-auto max-h-80 w-auto max-w-full rounded-[12px] border border-line" />}
-        {c.photo && !c.photo_url && <p className="text-[14.5px] text-muted">The photo can&rsquo;t be shown right now.</p>}
+        {c.photo && !c.photo_url && !c.voice_url && <p className="text-[14.5px] text-muted">What was added can&rsquo;t be shown right now.</p>}
         {c.tucked && <p className="text-[14.5px] text-muted">{c.mine ? "Only you and the poster see this comment." : "Only you and they see this comment."}</p>}
         {c.poster_likes && !c.poster && <p className="flex items-center gap-1.5 text-[14.5px] text-muted"><Icon name="heart" size={15} />Liked by whoever wrote the post</p>}
         {c.hidden && (c.mine ? (
@@ -72,8 +75,10 @@ export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: bo
           {s.canReply && (
             <Disclose label="Reply" className={SMALL}><CommentForm postId={s.postId} max={s.max} parent={{ id: c.id, name: c.author_name }} /></Disclose>
           )}
+          {s.canReply && !reply && <Disclose label="Quote" className={SMALL}><CommentForm postId={s.postId} max={s.max} quote={quoted(c)} /></Disclose>}
           {s.myPost && !reply && <Do id={c.id} what={c.pinned ? "unpin" : "pin"}>{c.pinned ? "Unpin" : "Pin"}</Do>}
           {s.myPost && !c.mine && <Do id={c.id} what={c.tucked ? "untuck" : "tuck"}>{c.tucked ? "Show to everyone" : "Hide from others"}</Do>}
+          {!s.myPost && s.helps && !c.mine && !c.poster && <Do id={c.id} what="tuck">Hide from others</Do>}
           {c.mine ? <MyTools c={c} s={s} /> : <><ReportSheet kind="comment" id={c.id} what="this comment" compact /><MuteButton kind="member" id={c.author} muted={muted} back={`/feed/${s.postId}`} /></>}
         </div>
         {c.replies.length > 0 && <ul className="mt-2 grid gap-3 border-l-2 border-line pl-3">{c.replies.map((r) => <CommentRow key={r.id} c={r} s={s} reply />)}</ul>}

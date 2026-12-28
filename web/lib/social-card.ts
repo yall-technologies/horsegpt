@@ -1,4 +1,5 @@
 import type { Audience, MediaKind, Reaction } from "@/lib/social-core";
+import type { PostMore } from "@/lib/social-more";
 
 // What a post's card carries beyond its words and pictures. The database sends the row; a screen reads the extras.
 export type Poll = { options: string[]; ends_at: string | null; closed: boolean; mine: number | null; total: number; counts: number[] | null };
@@ -11,7 +12,7 @@ export type PostExtras = {
   pinned: boolean; edited_at: string | null; place: string | null; alts: string[]; topics: string[];
   who_comments: WhoComments; can_comment: boolean; hide_counts: boolean; circle_ref: string | null;
   page: { id: string; name: string; slug: string | null } | null; group: { id: string; name: string; slug: string; admin: boolean } | null;
-  poll: Poll | null; saved: string | null; reposts: number; can_share: boolean; views: number | null; i_follow: boolean; friends: boolean; seen: boolean;
+  poll: Poll | null; saved: string | null; reposts: number; can_share: boolean; views: number | null; i_follow: boolean; friends: boolean; seen: boolean; nameless: boolean; more: PostMore;
 };
 export type ExtrasRow = Partial<{ [K in keyof PostExtras]: PostExtras[K] | null }> & { quote?: QuoteCard | null };
 
@@ -23,6 +24,7 @@ export function extrasOf(r: ExtrasRow): PostExtras {
     who_comments: r.who_comments ?? "everyone", can_comment: r.can_comment ?? false, hide_counts: r.hide_counts ?? false, circle_ref: r.circle_ref ?? null,
     page: r.page ?? null, group: r.group ?? null, poll: r.poll ?? null, saved: r.saved ?? null, reposts: r.reposts ?? 0,
     can_share: r.can_share ?? false, views: r.views ?? null, i_follow: r.i_follow ?? false, friends: r.friends ?? false, seen: r.seen ?? false,
+    nameless: r.nameless ?? false, more: r.more ?? {},
   };
 }
 
@@ -42,7 +44,7 @@ export type FeedPost = PostExtras & {
 };
 
 export type PostRow = ExtrasRow & {
-  id: string; author: string; author_name: string; mine: boolean; body: string | null;
+  id: string; author: string | null; author_name: string; mine: boolean; body: string | null;
   media: string[] | null; audience: Audience; team_profile_id: string | null; team_name: string | null; share_kind: string | null;
   share_ref: string | null; share_snapshot: Record<string, unknown> | null; created_at: string; comments: number;
   reactions: Record<string, number> | null; my_reaction: Reaction | null; tags: Tag[] | null; reason: string | null;
