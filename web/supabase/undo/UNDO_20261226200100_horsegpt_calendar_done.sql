@@ -135,7 +135,9 @@ drop function if exists horsegpt._event_copy(uuid, timestamptz, uuid[], text, ti
 drop function if exists horsegpt._event_copied(uuid, uuid, text, timestamptz);
 drop function if exists horsegpt._event_still(uuid, uuid, uuid, uuid, text, uuid[], text);
 drop function if exists horsegpt._planned_date(uuid, timestamptz);
+drop function if exists horsegpt._replaced_by(uuid, timestamptz);
 drop function if exists horsegpt._event_horses(uuid);
 drop function if exists horsegpt._usual_next(text, date);
 drop function if exists horsegpt._record_kind_for(text, text);
+alter table horsegpt.calendar_occurrences drop column if exists replaced_by;
 alter table horsegpt.event_reminders drop column if exists until_done;

@@ -1,6 +1,22 @@
 -- Undo of 20261226209100_horsegpt_group4_chores.sql: a changed chore no longer takes its price and rules along, and Done on the calendar no longer bills. Bills already made stay.
 drop trigger if exists calendar_occurrences_chore_done on horsegpt.calendar_occurrences;
-drop function if exists horsegpt.chore_date_done(), horsegpt._chore_bill(uuid, timestamptz);
+drop trigger if exists calendar_events_keep_replaced on horsegpt.calendar_events;
+drop trigger if exists chore_details_tz on horsegpt.chore_details;
+drop function if exists horsegpt.chore_date_done(), horsegpt._chore_bill(uuid, timestamptz), horsegpt.calendar_keep_replaced(), horsegpt.chore_details_tz();
+create or replace function horsegpt.barn_kid_scores(p_barn uuid) returns table (user_id uuid, first_name text, points bigint, done bigint, last_on date, days date[])
+language plpgsql stable security definer set search_path to '' as $$
+#variable_conflict use_column
+declare v_me uuid := (select auth.uid()); v_team boolean := horsegpt.barn_can(p_barn, 'team');
+begin
+  perform horsegpt.barn_switch('barn_kid_chores');
+  return query
+  select r.user_id, a.first_name, sum(r.points), count(*), max(r.occurs_at)::date, array_agg(distinct r.occurs_at::date order by r.occurs_at::date desc)
+    from horsegpt.chore_reports r join horsegpt.chore_details d on d.event_id = r.event_id and d.for_kids join horsegpt.accounts a on a.user_id = r.user_id
+   where r.barn_id = p_barn and r.state = 'done' and (v_team or r.user_id = v_me or horsegpt.is_linked_parent(v_me, r.user_id))
+   group by r.user_id, a.first_name order by sum(r.points) desc, a.first_name;
+end $$;
+drop function if exists horsegpt._chore_day(uuid, timestamptz);
+alter table horsegpt.chore_details drop column if exists tz;
 create or replace function horsegpt._event_copied(p_from uuid, p_to uuid, p_why text, p_at timestamptz)
 returns void language plpgsql security definer set search_path = '' as $$ begin end $$;
 create or replace function horsegpt.chore_report(p_event uuid, p_occurs_at timestamptz, p_state text default 'done', p_count integer default null, p_photo text default null, p_note text default null) returns uuid

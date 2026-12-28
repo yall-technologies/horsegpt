@@ -65,7 +65,7 @@ export async function ItemPage({ params, searchParams, saveMareCheck }: Props & 
         <p className="text-[17px]">{whenWords(i, tz, today, lang)}{i.status === "open" && <span className={late ? "font-semibold text-error" : "text-muted"}> · {dueWords(day, today, lang)}</span>}{i.moved && <span className="text-muted"> · moved from {shortDate(ymdIn(i.occursAt, tz), today, locale)}</span>}</p>
         {i.status !== "open" && i.doneAt && <p className="text-muted"><span>{word}</span>{i.doneBy && <> <span>by</span> {i.doneBy}</>}, {shortDate(ymdIn(i.doneAt, tz), today, locale)} at {timeIn(i.doneAt, tz)}{i.note ? `. ${i.note}` : ""}</p>}
       </header>
-      <ItemBar id={i.id} at={i.occursAt} title={i.title} status={i.status} canDo={i.canDo} canChange={i.canChange} repeats={repeats} today={today} day={day} time={i.allDay ? "" : clockIn(i.at, tz)}
+      <ItemBar id={i.id} at={i.occursAt} title={i.title} status={i.status} replaced={i.replaced} canDo={i.canDo} canChange={i.canChange} repeats={repeats} today={today} day={day} time={i.allDay ? "" : clockIn(i.at, tz)}
         horses={i.horses} logs={Boolean(i.recordKind) && i.horses.length > 0} nextOn={i.usualNext} start={valuesOf(i, tz)} choices={withCurrent(choices, i)} alertsMax={rules.alertsMax} />
       {i.missed > 1 && i.canDo && (
         <div className="flex flex-wrap items-center gap-3 rounded-[16px] border border-gold-line bg-gold-soft p-4 print:hidden">

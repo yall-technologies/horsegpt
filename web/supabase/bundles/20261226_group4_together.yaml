@@ -5,14 +5,14 @@
 # (event_alerts, event_card_pay, event_finds_job, events_outside_pull, event_finds_chat, event_minors_going); the Producer Office's AI helpers (producer_ai_tools);
 # notices just before a race and the morning line (race_soon_notices, race_morning_line); and the AI reading races (one row in chat's lookup list).
 bundle: 20261226_group4_together
-branch: claude/project-thread-ahm32w
+branch: claude/project-thread-4i6y02
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226200000_horsegpt_alert_times.sql
     does: Adds a table of each member's quiet hours and morning summary, 17 Admin settings and five small functions. Changes no saved row.
     undo: undo/UNDO_20261226200000_horsegpt_alert_times.sql
   - file: migrations/20261226200100_horsegpt_calendar_done.sql
-    does: Done writes the record for every horse and books the next date, with Undo. Adds changing a date, clearing missed days, and one column on alerts. Changes no saved row.
+    does: Done writes the record for every horse and books the next date, with Undo. Adds changing a date, clearing missed days, one column on alerts and one on dates that says which item took a date's place. Changes no saved row.
     undo: undo/UNDO_20261226200100_horsegpt_calendar_done.sql
   - file: migrations/20261226200200_horsegpt_alerts_ring.sql
     does: The 5-minute timer rings moved, late, snoozed and repeating alerts, shows them in the bell, waits out quiet hours and sends the morning summary. Adds one column on sent alerts. Changes no saved row.
@@ -120,6 +120,6 @@ apply_in_order:
     does: "The five apps together, in four functions more than one of them adds lines to: putting two copies of a horse together, and download my data. The rest of each function is unchanged. Changes no saved row."
     undo: undo/UNDO_20261226209000_horsegpt_group4_joined.sql
   - file: migrations/20261226209100_horsegpt_group4_chores.sql
-    does: A barn chore keeps its price, client, photo rule and points when one day of it is changed, and Done on the calendar bills and asks for the photo as Done in Barn does. Changes no saved row.
+    does: A barn chore keeps its price, client, photo rule and points when one day of it is changed, and Done on the calendar bills and asks for the photo as Done in Barn does. Bills and kids' days go by the barn's own day, and a day changed on its own can't be done twice. Adds one column. Changes no saved row.
     undo: undo/UNDO_20261226209100_horsegpt_group4_chores.sql
 undo_in_order: [20261226209100, 20261226209000, 20261226204500, 20261226204400, 20261226204300, 20261226204200, 20261226204100, 20261226204000, 20261226203900, 20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000, 20261226202950, 20261226202900, 20261226202800, 20261226202700, 20261226202600, 20261226202500, 20261226202460, 20261226202400, 20261226202300, 20261226202200, 20261226202100, 20261226202000, 20261226201900, 20261226201400, 20261226201300, 20261226201200, 20261226201100, 20261226201000, 20261226200300, 20261226200200, 20261226200100, 20261226200000]

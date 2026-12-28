@@ -1717,7 +1717,8 @@
    "done_at",
    "record_id",
    "client_ref",
-   "updated_at"
+   "updated_at",
+   "replaced_by"
   ],
   "care_helper_asks": [
    "id",
@@ -1955,7 +1956,8 @@
    "charge_cents",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "tz"
   ],
   "chore_reports": [
    "id",
@@ -8368,6 +8370,20 @@
     "type": "void"
    }
   ],
+  "_chore_day": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
   "_data_bump": [
    {
     "args": [],
@@ -9179,6 +9195,20 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_replaced_by": [
+   {
+    "args": [
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "_ring_at": [
@@ -14817,6 +14847,14 @@
     "type": "jsonb"
    }
   ],
+  "calendar_keep_replaced": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "calendar_range": [
    {
     "args": [
@@ -16239,6 +16277,14 @@
    }
   ],
   "chore_date_done": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "chore_details_tz": [
    {
     "args": [],
     "required": [],

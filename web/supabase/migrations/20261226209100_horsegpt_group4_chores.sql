@@ -2,14 +2,43 @@
 -- 1) A calendar item made out of a chore (one day changed, this day onward, the next one after Done) keeps the chore's place, count, photo rule, points, client and price.
 -- 2) Done on the calendar asks for the photo, gives the points and bills the client as Done in Barn does. The bill is made in one place, once for each date
 --    the chore was planned for, so using both screens can't bill it twice. Taking a Done back, on either screen, takes the unbilled charge back.
--- Replaces _event_copied (20261226200100), chore_report (20261226201300) and chore_reopen (20261226201400); same arguments and same answers. Additive; changes no saved row.
+-- 3) A chore's day is the day at the barn, not the day in UTC, for bills and for the days on a kid's score.
+-- 4) A day that was changed on its own stays changed when the rest of the item gets another time.
+-- Replaces _event_copied (20261226200100), barn_kid_scores (20261226201200), chore_report (20261226201300) and chore_reopen (20261226201400); same arguments and same answers.
+-- Adds one column. Changes no saved row.
 -- Undo: web/supabase/undo/UNDO_20261226209100_horsegpt_group4_chores.sql
+
+-- The time zone a chore's days are counted in: the one it was made in. It stays when somebody changes the chore from another time zone, so a day keeps its date.
+alter table horsegpt.chore_details add column if not exists tz text;
+comment on column horsegpt.chore_details.tz is 'The time zone the days of this chore are counted in for bills and points. Taken from the calendar item when the row is made, and kept.';
+create or replace function horsegpt.chore_details_tz() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' then new.tz := old.tz;
+  elsif new.tz is null then select e.tz into new.tz from horsegpt.calendar_events e where e.id = new.event_id;
+  end if;
+  return new;
+end $$;
+create trigger chore_details_tz before insert or update on horsegpt.chore_details for each row execute function horsegpt.chore_details_tz();
+
+-- The day at the barn that a chore's date falls on.
+create or replace function horsegpt._chore_day(p_event uuid, p_at timestamptz)
+returns date language sql stable security definer set search_path = '' as $$
+  select (p_at at time zone coalesce(horsegpt._known_tz(d.tz), horsegpt._known_tz(e.tz), 'UTC'))::date
+    from horsegpt.calendar_events e left join horsegpt.chore_details d on d.event_id = e.id where e.id = p_event;
+$$;
 
 -- What Barn keeps about a chore goes along to the copy. A chore that was taken to another barn leaves its price and rules behind, as before.
 create or replace function horsegpt._event_copied(p_from uuid, p_to uuid, p_why text, p_at timestamptz)
 returns void language plpgsql security definer set search_path = '' as $$
 declare d horsegpt.chore_details%rowtype;
 begin
+  -- Later days that were changed on their own stay changed in the item that goes on from here (calendar_keep_replaced puts them on its times).
+  if p_why = 'from' then
+    insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at, replaced_by)
+    select p_to, o.occurs_at, o.status, o.note, o.done_by, o.done_at, o.replaced_by from horsegpt.calendar_occurrences o
+     where o.event_id = p_from and o.occurs_at >= p_at and o.status = 'skipped' and horsegpt._replaced_by(p_from, o.occurs_at) is not null;
+  end if;
   select x.* into d from horsegpt.chore_details x join horsegpt.calendar_events e on e.id = x.event_id and e.barn_id = x.barn_id where x.event_id = p_from;
   if not found then return; end if;
   -- How often a priced chore comes up is part of its price (guard_priced_repeat), so a sooner next one needs money access too.
@@ -18,26 +47,56 @@ begin
   end if;
   -- Some horses are still to do: the whole price and the points came with the first Done.
   if p_why = 'rest' then d.client_user_id := null; d.charge_cents := null; d.points := 0; end if;
-  insert into horsegpt.chore_details (barn_id, event_id, place_id, count_total, needs_photo, for_kids, points, for_title, client_user_id, animal_id, charge_cents, created_by)
+  insert into horsegpt.chore_details (barn_id, event_id, place_id, count_total, needs_photo, for_kids, points, for_title, client_user_id, animal_id, charge_cents, tz, created_by)
   values (d.barn_id, p_to, d.place_id, d.count_total, d.needs_photo, d.for_kids, d.points, d.for_title,
     -- A client who left stays on a priced chore, so the save stops and says so; without a price the name just drops off.
     case when d.charge_cents > 0 or horsegpt._barn_access(d.client_user_id, d.barn_id, 'any') then d.client_user_id end,
-    case when horsegpt.animal_in_barn(d.animal_id, d.barn_id) then d.animal_id end, d.charge_cents, d.created_by);
+    case when horsegpt.animal_in_barn(d.animal_id, d.barn_id) then d.animal_id end, d.charge_cents, d.tz, d.created_by);
   -- Dates that were already billed go with the item that now holds them, so marking one done again doesn't bill it again.
   if p_why in ('one', 'from') then
     update horsegpt.barn_charges set from_id = p_to
-     where from_id = p_from and from_kind = 'chore' and (on_date = p_at::date or (p_why = 'from' and on_date > p_at::date));
+     where from_id = p_from and from_kind = 'chore' and (on_date = horsegpt._chore_day(p_from, p_at) or (p_why = 'from' and on_date > horsegpt._chore_day(p_from, p_at)));
+  end if;
+  -- This day was changed on its own before, billed, and that item was taken off the calendar: the bill goes to the new one.
+  if p_why = 'one' then
+    update horsegpt.barn_charges c set from_id = p_to from horsegpt.calendar_occurrences o
+     where o.event_id = p_from and o.occurs_at = p_at and c.from_id = o.replaced_by and c.from_kind = 'chore';
   end if;
 end $$;
 
--- The one place a chore is billed: once for each date it was planned for.
+-- When a repeating item gets another time, a day that was changed on its own would come up again beside the item that took its place. It stays skipped.
+create or replace function horsegpt.calendar_keep_replaced() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into horsegpt.calendar_occurrences (event_id, occurs_at, status, note, done_by, done_at, replaced_by)
+  select distinct on (x.occurs_at) new.id, x.occurs_at, 'skipped', o.note, o.done_by, o.done_at, o.replaced_by
+    from horsegpt.calendar_occurrences o
+    cross join (select coalesce(horsegpt._known_tz(old.tz), 'UTC') as tz) z
+    cross join lateral (select date_trunc('day', o.occurs_at at time zone z.tz) as d) y
+    cross join lateral horsegpt._occurrences(new.starts_at, null, new.tz, new.repeat_freq, new.repeat_interval, new.repeat_byday, new.repeat_count, new.repeat_until,
+                                             y.d at time zone z.tz, (y.d + interval '1 day') at time zone z.tz) x
+   where o.event_id = new.id and o.status = 'skipped' and horsegpt._replaced_by(o.event_id, o.occurs_at) is not null
+   order by x.occurs_at, o.updated_at desc
+  on conflict (event_id, occurs_at) do update set status = 'skipped', note = excluded.note, done_by = excluded.done_by, done_at = excluded.done_at, replaced_by = excluded.replaced_by
+    where calendar_occurrences.status = 'open';
+  return null;
+end $$;
+create trigger calendar_events_keep_replaced after update of starts_at, tz, repeat_freq, repeat_interval, repeat_byday, repeat_count, repeat_until on horsegpt.calendar_events
+  for each row when (new.repeat_freq in ('daily', 'weekly', 'monthly', 'yearly')
+    and (old.starts_at, old.tz, old.repeat_freq, old.repeat_interval, old.repeat_byday, old.repeat_count, old.repeat_until)
+      is distinct from (new.starts_at, new.tz, new.repeat_freq, new.repeat_interval, new.repeat_byday, new.repeat_count, new.repeat_until))
+  execute function horsegpt.calendar_keep_replaced();
+
+-- The one place a chore is billed: once for each date it was planned for. A date and the item that took its place count as one.
 create or replace function horsegpt._chore_bill(p_event uuid, p_at timestamptz)
 returns void language sql security definer set search_path = '' as $$
   insert into horsegpt.barn_charges (barn_id, client_user_id, animal_id, description, cents, on_date, from_kind, from_id, created_by)
-  select e.barn_id, d.client_user_id, case when horsegpt.animal_in_barn(d.animal_id, e.barn_id) then d.animal_id end, left(e.title, 200), d.charge_cents, p_at::date, 'chore', e.id, (select auth.uid())
+  select e.barn_id, d.client_user_id, case when horsegpt.animal_in_barn(d.animal_id, e.barn_id) then d.animal_id end, left(e.title, 200), d.charge_cents, horsegpt._chore_day(p_event, p_at), 'chore', e.id, (select auth.uid())
     from horsegpt.chore_details d join horsegpt.calendar_events e on e.id = d.event_id
    where d.event_id = p_event and e.barn_id is not null and d.client_user_id is not null and d.charge_cents > 0
-     and not exists (select 1 from horsegpt.barn_charges c where c.from_id = p_event and c.on_date = p_at::date);
+     and not exists (select 1 from horsegpt.barn_charges c where c.from_id = p_event and c.on_date = horsegpt._chore_day(p_event, p_at)
+       or c.from_id in (select o.replaced_by from horsegpt.calendar_occurrences o where o.event_id = p_event and o.occurs_at = p_at and o.replaced_by is not null)
+       or (c.from_id, c.on_date) in (select o.event_id, horsegpt._chore_day(o.event_id, o.occurs_at) from horsegpt.calendar_occurrences o where o.replaced_by = p_event));
 $$;
 
 -- A date was marked done, or put back, on any screen.
@@ -64,7 +123,7 @@ begin
     delete from horsegpt.chore_reports r where r.event_id = new.event_id and r.occurs_at = new.occurs_at;
     -- A chore that comes up once has one charge, whatever day it was billed on before it was moved.
     delete from horsegpt.barn_charges c where c.from_id = new.event_id and c.from_kind = 'chore' and c.invoice_id is null
-      and (c.on_date = new.occurs_at::date or exists (select 1 from horsegpt.calendar_events e where e.id = new.event_id and e.repeat_freq = 'none')
+      and (c.on_date = horsegpt._chore_day(new.event_id, new.occurs_at) or exists (select 1 from horsegpt.calendar_events e where e.id = new.event_id and e.repeat_freq = 'none')
              and not exists (select 1 from horsegpt.barn_charges o where o.from_id = new.event_id and o.id <> c.id));
   end if;
   return null;
@@ -112,4 +171,19 @@ begin
   delete from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = horsegpt._planned_date(p_event, p_occurs_at);
 end $$;
 
-revoke all on function horsegpt._chore_bill(uuid, timestamptz), horsegpt.chore_date_done() from public, anon, authenticated;
+-- Kid helpers with fun points, as before, with the days counted at the barn.
+create or replace function horsegpt.barn_kid_scores(p_barn uuid) returns table (user_id uuid, first_name text, points bigint, done bigint, last_on date, days date[])
+language plpgsql stable security definer set search_path to '' as $$
+#variable_conflict use_column
+declare v_me uuid := (select auth.uid()); v_team boolean := horsegpt.barn_can(p_barn, 'team');
+begin
+  perform horsegpt.barn_switch('barn_kid_chores');
+  return query
+  select r.user_id, a.first_name, sum(r.points), count(*), max(y.d), array_agg(distinct y.d order by y.d desc)
+    from horsegpt.chore_reports r join horsegpt.chore_details d on d.event_id = r.event_id and d.for_kids join horsegpt.accounts a on a.user_id = r.user_id
+    cross join lateral (select horsegpt._chore_day(r.event_id, r.occurs_at) as d) y
+   where r.barn_id = p_barn and r.state = 'done' and (v_team or r.user_id = v_me or horsegpt.is_linked_parent(v_me, r.user_id))
+   group by r.user_id, a.first_name order by sum(r.points) desc, a.first_name;
+end $$;
+
+revoke all on function horsegpt._chore_bill(uuid, timestamptz), horsegpt._chore_day(uuid, timestamptz), horsegpt.chore_date_done(), horsegpt.chore_details_tz(), horsegpt.calendar_keep_replaced() from public, anon, authenticated;

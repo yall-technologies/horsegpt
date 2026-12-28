@@ -2,12 +2,12 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/riding/dialog";
-import { Button } from "@core/ui/button";
+import { Button, ButtonLink } from "@core/ui/button";
 import { removeItemAction } from "../../actions/remove-item";
 import { restoreItemAction } from "../../actions/restore-item";
 import { undoDoneAction } from "../../actions/undo-done";
 import { LOST } from "../../domain/action-result";
-import type { FormChoices, Named } from "../../data/item-types";
+import type { FormChoices, ItemDetail, Named } from "../../data/item-types";
 import { itemHref } from "../../domain/item-href";
 import { SkipButton } from "../item-buttons";
 import { ItemForm } from "../item-form/item-form";
@@ -17,7 +17,7 @@ import { DoneForm } from "./done-form";
 import { MoveForm } from "./move-form";
 
 export type BarProps = {
-  id: string; at: string; title: string; status: "open" | "done" | "skipped" | "removed"; canDo: boolean; canChange: boolean; repeats: boolean; today: string; day: string; time: string;
+  id: string; at: string; title: string; status: "open" | "done" | "skipped" | "removed"; replaced: ItemDetail["replaced"]; canDo: boolean; canChange: boolean; repeats: boolean; today: string; day: string; time: string;
   horses: Named[]; logs: boolean; nextOn: string | null; start: StartValues; choices: FormChoices; alertsMax: number;
 };
 type Open = "done" | "move" | "change" | "remove" | null;
@@ -33,7 +33,8 @@ export function ItemBar(p: BarProps) {
   return (
     <div className="flex flex-wrap gap-2 print:hidden">
       {p.canDo && p.status === "open" && <Button variant="primary" icon="check" className="max-sm:w-full" onClick={() => setOpen("done")}>Mark done</Button>}
-      {p.canDo && p.status !== "open" && <Button icon="retry" disabled={pending} onClick={() => run(() => undoDoneAction({ id: p.id, at: p.at }))}>Not done after all</Button>}
+      {p.replaced?.id && <ButtonLink variant="primary" icon="calendar" className="max-sm:w-full" href={itemHref(p.replaced.id)}>Open the one in its place</ButtonLink>}
+      {p.canDo && p.status !== "open" && !p.replaced && <Button icon="retry" disabled={pending} onClick={() => run(() => undoDoneAction({ id: p.id, at: p.at }))}>Not done after all</Button>}
       {p.canDo && p.status === "open" && <Button icon="calendar" onClick={() => setOpen("move")}>Move</Button>}
       {p.canDo && p.status === "open" && p.repeats && <SkipButton id={p.id} at={p.at} title={p.title} size="md" />}
       {p.canChange && <Button icon="pencil" onClick={() => setOpen("change")}>Change</Button>}

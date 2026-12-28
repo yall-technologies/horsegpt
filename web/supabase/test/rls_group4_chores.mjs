@@ -1,8 +1,8 @@
 // A chore is the same chore on the calendar and in Barn Manager: changing one day of it, or this day onward, keeps its price, client, photo rule and points,
-// and Done bills once whichever screen it was tapped on (20261226209100).
+// and Done bills once whichever screen it was tapped on, by the day at the barn (20261226209100).
 import { asOwner, check, db, finish, mustFail, as } from "./harness/rls-harness.mjs";
 import { one } from "./harness/barn_care-helpers.mjs";
-import { add, call, chore, ranch } from "./harness/barn-app-helpers.mjs";
+import { call, chore, ranch, setSwitch } from "./harness/barn-app-helpers.mjs";
 
 const day = (n) => `2026-12-${n}T14:00:00Z`;
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); };
@@ -141,4 +141,106 @@ await check("a chore outside any barn, and one taken to another barn, bill nobod
   await calendar(w.O, id, day(26));
   same(await days(w), [], "bills");
 });
+
+// The day at the barn. In Chicago the UTC day changes at 6 PM in winter and 7 PM in summer, so evening chores cross it.
+const TZ = "America/Chicago";
+const local = async (d, clock) => { await asOwner(); return (await one("select ($1::timestamp at time zone $2) t", [`${d} ${clock}`, TZ])).t.toISOString(); };
+const dates = async (w) => (await bills(w)).map((b) => b.d);
+const evening = async (w, d, clock) => { const starts_at = await local(d, clock); return chore(w.O, w, { repeat_freq: "daily", starts_at, tz: TZ }, { client_user_id: w.C.id, charge_cents: 900 }); };
+const CASES = [["17:00", "19:00"], ["19:00", "17:00"], ["17:00", "17:30"], ["08:00", "09:00"], ["19:00", "20:00"]];
+
+for (const scope of ["one", "from", "all"]) for (const [was, now] of CASES)
+  await check(`time changed from ${was} to ${now} after Done, scope ${scope}: that evening keeps its one bill, and the next one gets its own`, async () => {
+    const w = await ranch(), id = await evening(w, "2026-12-26", was), old = await local("2026-12-27", was), from = scope === "all" ? "2026-12-26" : "2026-12-27";
+    await calendar(w.O, id, old);
+    same(await dates(w), ["2026-12-27"], "the bill's day");
+    const n = await save(w.O, w, id, await local(from, was), scope, { starts_at: await local(from, now), tz: TZ });
+    await calendar(w.O, scope === "one" ? id : n, await local("2026-12-28", scope === "one" ? was : now));
+    same(await dates(w), ["2026-12-27", "2026-12-28"], "the next evening done, the first left alone");
+    const again = await local("2026-12-27", now);
+    await calendar(w.O, n, again); await barnDone(w.S, w, n, again);
+    same(await dates(w), ["2026-12-27", "2026-12-28"], "the same evening done again");
+  });
+
+for (const [name, sat, sun, mon] of [["starts", "2027-03-13", "2027-03-14", "2027-03-15"], ["ends", "2027-11-06", "2027-11-07", "2027-11-08"]])
+  await check(`the weekend summer time ${name}: an evening chore bills each evening once, on its own day, also after a time change`, async () => {
+    const w = await ranch(), id = await evening(w, sat, "18:30");
+    for (const d of [sat, sun, mon]) await calendar(w.O, id, await local(d, "18:30"));
+    same(await dates(w), [sat, sun, mon], "bills");
+    const n = await save(w.O, w, id, await local(sun, "18:30"), "from", { starts_at: await local(sun, "17:30"), tz: TZ });
+    for (const d of [sun, mon]) await calendar(w.O, n, await local(d, "17:30"));
+    same(await dates(w), [sat, sun, mon], "bills after the change");
+  });
+
+await check("not done after all in the evening takes that evening's bill back, on both screens, and no other", async () => {
+  const w = await ranch(), id = await evening(w, "2026-12-26", "19:00"), a = await local("2026-12-26", "19:00"), b = await local("2026-12-27", "19:00");
+  await calendar(w.O, id, a); await calendar(w.O, id, b); await calendar(w.O, id, b, "reopen");
+  same(await dates(w), ["2026-12-26"], "calendar");
+  await calendar(w.O, id, b); await call(w.O, "select horsegpt.chore_reopen($1, $2)", [id, a]);
+  same(await dates(w), ["2026-12-27"], "Barn");
+});
+
+await check("a chore keeps the time zone it was made in, so a change from another time zone near midnight doesn't bill the evening again", async () => {
+  const w = await ranch(), id = await evening(w, "2026-12-26", "22:45"), at = await local("2026-12-27", "22:45"), to = await local("2026-12-27", "23:15");
+  await calendar(w.O, id, at);
+  const n = await save(w.O, w, id, at, "from", { starts_at: to, tz: "America/New_York" });
+  await calendar(w.O, n, to); await calendar(w.O, n, await local("2026-12-28", "23:15"));
+  same(await dates(w), ["2026-12-27", "2026-12-28"], "bills");
+  await db.query("update horsegpt.chore_details set tz = 'Asia/Tokyo' where event_id = $1", [n]);
+  same((await one("select tz from horsegpt.chore_details where event_id = $1", [n])).tz, TZ, "the zone it keeps");
+});
+
+await check("a kid's evening chores count on the days they were done", async () => {
+  const w = await ranch(), starts_at = await local("2026-12-26", "19:00");
+  const id = await chore(w.O, w, { repeat_freq: "daily", starts_at, tz: TZ }, { for_kids: true, points: 5 });
+  await calendar(w.S, id, starts_at);
+  await setSwitch("barn_kid_chores", true);
+  const [s] = await call(w.O, "select last_on::text, days::text[] from horsegpt.barn_kid_scores($1)", [w.barn]);
+  same(s, { last_on: "2026-12-26", days: ["2026-12-26"] }, "days");
+});
+
+// A day that was changed on its own: the item in its place is the one to do and to bill.
+const HG = /HG_CHANGED/, ACT = "select horsegpt.calendar_complete($1, $2, $3, $4)", PLAIN = (w) => ({ client_user_id: w.C.id, charge_cents: 900 });
+const mark = (w, id, status) => call(w.O, "update horsegpt.calendar_events set status = $2 where id = $1", [id, status]);
+
+await check("a day that was changed on its own can't be put back, done or moved while its new item is there, on either screen", async () => {
+  const w = await ranch(), id = await chore(w.O, w, { repeat_freq: "daily" }, PLAIN(w)), n = await save(w.O, w, id, day(27), "one");
+  const closed = async () => {
+    for (const [what, to] of [["reopen", null], ["done", null], ["move", day(29)]]) await refused(w.O, ACT, [id, day(27), what, to], HG);
+    await refused(w.O, "select horsegpt.chore_report($1, $2, 'done')", [id, day(27)], HG);
+    await refused(w.O, "select horsegpt.chore_reopen($1, $2)", [id, day(27)], HG);
+  };
+  await closed(); await calendar(w.O, n, day(27)); await closed(); await calendar(w.O, id, day(27), "skip"); await closed();
+  same(await days(w), ["27:900"], "bills");
+  const page = async (at) => (await call(w.O, "select horsegpt.calendar_item($1, $2) r", [id, at]))[0].r;
+  same([(await page(day(27))).status, (await page(day(27))).replaced, (await page(day(28))).replaced], ["skipped", { id: n }, null], "what the page says");
+});
+
+await check("once the new item is taken off the calendar the day can be put back; what was billed isn't billed again", async () => {
+  const w = await ranch(), id = await chore(w.O, w, { repeat_freq: "daily" }, PLAIN(w)), a = await save(w.O, w, id, day(27), "one");
+  await save(w.O, w, id, day(28), "one"); // another day's own item says nothing about this day
+  await mark(w, a, "cancelled"); await calendar(w.O, id, day(27), "reopen"); await calendar(w.O, id, day(27));
+  same(await days(w), ["27:900"], "put back and done");
+  await mark(w, a, "open"); await calendar(w.O, a, day(27));
+  same(await days(w), ["27:900"], "the new item put back as well, and done");
+  const b = await save(w.O, w, id, day(29), "one");
+  await calendar(w.O, b, day(29)); await mark(w, b, "cancelled"); await calendar(w.O, id, day(29), "reopen"); await calendar(w.O, id, day(29));
+  same(await days(w), ["27:900", "29:900"], "billed before it was taken off");
+  const c = await save(w.O, w, id, day(30), "one");
+  await calendar(w.O, c, day(30)); await mark(w, c, "cancelled"); await calendar(w.O, await save(w.O, w, id, day(30), "one"), day(30));
+  same(await days(w), ["27:900", "29:900", "30:900"], "changed on its own a second time");
+});
+
+for (const how of ["from", "all", "in Barn"])
+  await check(`a day that was changed on its own doesn't come back when the chore gets another time (${how})`, async () => {
+    const w = await ranch(), id = await evening(w, "2026-12-26", "17:00"), old = await local("2026-12-28", "17:00"), from = how === "from" ? "2026-12-27" : "2026-12-26";
+    await calendar(w.O, await save(w.O, w, id, old, "one", { starts_at: old, tz: TZ }), old);
+    const was = await local(from, "17:00"), to = await local(from, "19:00");
+    if (how === "in Barn") await call(w.O, "update horsegpt.calendar_events set starts_at = $2 where id = $1", [id, to]);
+    const n = how === "in Barn" ? id : await save(w.O, w, id, was, how, { starts_at: to, tz: TZ });
+    const again = await local("2026-12-28", "19:00"), next = await local("2026-12-29", "19:00");
+    await refused(w.O, ACT, [n, again, "done", null], HG);
+    await calendar(w.O, n, next);
+    same(await dates(w), ["2026-12-28", "2026-12-29"], "bills");
+  });
 await finish();

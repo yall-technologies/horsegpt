@@ -37,6 +37,8 @@ test("a link that names a ranch opens every barn screen on that ranch", async ({
   await page.goto(`/barn/feed?barn=${north.barn}`);
   await expect(picker(page)).toHaveValue(north.barn);
   await onlyOn(page, north.horse, south.horse);
+  // The page's own script keeps the pick; the next screen opens on that ranch once it has.
+  await expect.poll(async () => (await page.context().cookies()).find((c) => c.name === "barn")?.value).toBe(north.barn);
   await page.goto("/barn/stock");
   await onlyOn(page, north.hay, south.hay);
   await page.goto("/barn/tack");
