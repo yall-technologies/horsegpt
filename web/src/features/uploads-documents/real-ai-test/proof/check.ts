@@ -46,13 +46,13 @@ function touching(page: Printed, i: number, part: Part, way: -1 | 1): string {
 }
 
 /** Every date on a pass, with what the words beside it (or right on top of it) call it. */
-export function printedDates(page: Printed): { day: string; kind: DateKind }[] {
+export function printedDates(page: Printed): { day: string; kind: DateKind; words: string }[] {
   return page.flatMap((line, i) => (line.parts ?? [{ text: line.text, x0: 0, x1: 0 }]).flatMap((part, at, parts) => [...part.text.matchAll(ANY_DATE)].flatMap((m, nth, all) => {
     const day = dateOf(m[0]);
     if (!day) return [];
     const own = part.text.slice(nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0, m.index), beside = parts[at - 1]?.text ?? "";
     const label = /[a-z]{3}/i.test(own) ? own : beside && !HAS_DATE.test(beside) ? beside : line.parts ? touching(page, i, part, -1) : page[i - 1]?.text ?? "";
-    return [{ day, kind: labelKind(label) }];
+    return [{ day, kind: labelKind(label), words: m[0] }];
   })));
 }
 

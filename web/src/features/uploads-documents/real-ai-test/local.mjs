@@ -53,11 +53,11 @@ for (const how of hows) {
     }
     all.push({ run, ms, ...r, misfits: globalThis.misfits });
     writeFileSync(`${OUT}/answers-${how}.json`, JSON.stringify({ model: AI_MODEL, commit, how, answers: all }, null, 1));
-    console.log(how, run, r.paper, r.mark, `${ms} ms`, how === "new" ? `first look alone ${r.firstLook}, ${r.looks.length} looks${r.missing.length ? `, not proven: ${r.missing.join(", ")}` : ""}` : "");
+    console.log(how, run, r.paper, r.mark, `${ms} ms`, how === "new" ? `first look alone ${r.firstLook}, ${r.looks.length} looks${r.byPick ? ", picked from a list" : ""}${r.missing.length ? `, not proven: ${r.missing.join(", ")}` : ""}` : "");
   }
   for (const [name, group] of [["first 13 papers", first], ["new papers", later]]) if (all.some(group)) {
     sum.push(`${AI_MODEL}, ${how}, ${name}: ${say(count(all, "mark", group))}`);
-    if (how === "new") sum.push(`${AI_MODEL}, new instructions alone (first look, no check), ${name}: ${say(count(all, "firstLook", group))}`);
+    if (how === "new") sum.push(`${AI_MODEL}, new, ${name}: ${all.filter((a) => group(a) && a.mark === "RIGHT" && !a.byPick).length} right by copying, ${all.filter((a) => group(a) && a.mark === "RIGHT" && a.byPick).length} right by picking from a list`, `${AI_MODEL}, new instructions alone (first look, no check), ${name}: ${say(count(all, "firstLook", group))}`);
   }
 }
 await closeReader(); db.close();

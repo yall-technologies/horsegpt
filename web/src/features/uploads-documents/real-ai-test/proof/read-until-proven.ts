@@ -2,16 +2,17 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { readStructured } from "@core/ai";
 import { cogginsExpiry } from "../../../../../lib/vaccines";
-import { gateCoggins } from "../../domain/coggins-scan";
+import { cleanResult, gateCoggins } from "../../domain/coggins-scan";
 import { dateOf, labelKind, proves, printedDates, type Line, type Printed, type Proven } from "./check";
 import { againTask, formFor, FullForm, fullTask, type Field, type Seen } from "./instructions";
+import { PickForm, pickedRight, pickTask, questionsFor } from "./pick";
 import { cutOut, pdfPasses, photoPasses, pictures } from "./printed-text";
 
 // Test copy only, never merged. Reads one paper again and again, by itself, until every field is proven or the looks run out.
 // Nobody is asked to type. A paper that isn't proven never counts as good.
 const MOST_LOOKS = 5;
 type Content = Parameters<typeof readStructured>[0]["messages"][number]["content"];
-type Look = { how: string; asked: Field[]; ms: number; error: string | null; seen: Seen | null };
+type Look = { how: string; asked: Field[]; ms: number; error: string | null; seen: Seen | null; picks?: string[] };
 
 const where = (missing: Field[], pass: Printed): Line[] => pass.filter((l) => (missing.includes("dates") && (printedDates([l]).length || labelKind(l.text) === "test")) || (missing.includes("result") && /result|interpret|finding/i.test(l.text)));
 
@@ -32,7 +33,7 @@ export async function readUntilProven(bytes: Uint8Array, isPdf: boolean, onDay: 
   const proven: Proven = {}, looks: Look[] = [];
   let blanks = 0, noes = 0;
   const missing = (): Field[] => proven.kind === false ? [] : [...(proven.kind === undefined ? ["kind" as const] : []), ...(proven.testDate === undefined ? ["dates" as const] : []), ...(proven.result === undefined ? ["result" as const] : [])];
-  const photo = (data: Buffer): Content => [{ type: "text", text: "Copy from this paper." }, { type: "file", data, mediaType: "image/jpeg" }] as Content;
+  const photo = (data: Buffer): Content => [{ type: "text", text: "This is the paper." }, { type: "file", data, mediaType: "image/jpeg" }] as Content;
   while (missing().length && looks.length < MOST_LOOKS) {
     const at = looks.length, asked = missing(), whole = at === 0;
     let how = "whole paper", content: Content;
@@ -52,9 +53,30 @@ export async function readUntilProven(bytes: Uint8Array, isPdf: boolean, onDay: 
       looks.push({ how, asked, ms: Date.now() - t, error: null, seen });
     } catch (e) { looks.push({ how, asked, ms: Date.now() - t, error: (e as Error).message, seen: null }); }
   }
+  // Still not proven by copying: the AI picks the text reader's words out of a list, twice, or it stays unproven.
+  const left = missing(), qs = left.length ? questionsFor(left, passes, looks.map((l) => l.seen)) : null;
+  let byPick = false;
+  if (qs) {
+    let right = 0;
+    for (let turn = 0; turn < 2 && right === turn; turn++) {
+      const t = Date.now(), cut = pics ? await cutOut(pics.big, where(left, passes[2] ?? [])) : null, how = `pick from a list, ${turn + 1}`;
+      const content = pdf ? [{ type: "text", text: `This is the printed text of the PDF:\n\n${pdf.text}` }] as Content : photo(turn ? pics!.big : cut ?? pics!.big);
+      try {
+        const { output } = await readStructured({ system: pickTask(qs, turn), schema: PickForm(qs.length), messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]] });
+        if (pickedRight(qs, turn, (output as { picks: string[] }).picks)) right++;
+        looks.push({ how, asked: left, ms: Date.now() - t, error: null, seen: null, picks: (output as { picks: string[] }).picks });
+      } catch (e) { looks.push({ how, asked: left, ms: Date.now() - t, error: (e as Error).message, seen: null }); }
+    }
+    if (right === 2) {
+      byPick = true;
+      const [date, end] = [qs.find((q) => q.about.includes("drawn")), qs.find((q) => q.about.includes("expires"))], res = qs.find((q) => q.field === "result");
+      if (date) { proven.testDate = dateOf(date.words)!; proven.end = end ? dateOf(end.words) : null; }
+      if (res) proven.result = { words: res.words, means: cleanResult(res.words) };
+    }
+  }
   const done = missing().length === 0, end = proven.end ?? (proven.testDate ? cogginsExpiry(proven.testDate) : null);
   const good = done && proven.kind === true && gateCoggins({ testedOn: proven.testDate ?? null, expiresOn: end, result: proven.result?.means || null }, onDay).good;
-  return { done, missing: missing(), proven: { ...proven, end }, good, looks, textMs, printed: passes.map((p) => p.map((l) => l.text)) };
+  return { done, missing: missing(), proven: { ...proven, end }, good, byPick, looks, textMs, printed: passes.map((p) => p.map((l) => l.text)) };
 }
 
 /** The first look taken at its word, without any check: shows what the instructions gain by themselves. */
