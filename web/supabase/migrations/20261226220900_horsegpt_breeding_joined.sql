@@ -6,10 +6,8 @@ create or replace function horsegpt.breeding_words_hidden()
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_minor_account((select auth.uid())) and not horsegpt.is_linked_parent(null, (select auth.uid()));
 $$;
-drop policy breeding_contracts_select on horsegpt.breeding_contracts;
-create policy breeding_contracts_select on horsegpt.breeding_contracts for select to authenticated using (horsegpt.breeding_party(breeding_id) is not null and not (select horsegpt.breeding_words_hidden()));
-drop policy breeding_contract_templates_select on horsegpt.breeding_contract_templates;
-create policy breeding_contract_templates_select on horsegpt.breeding_contract_templates for select to authenticated using (horsegpt.stallion_side(stallion_animal_id) and not (select horsegpt.breeding_words_hidden()));
+create policy breeding_contracts_words on horsegpt.breeding_contracts as restrictive for select to authenticated using (not (select horsegpt.breeding_words_hidden()));
+create policy breeding_contract_templates_words on horsegpt.breeding_contract_templates as restrictive for select to authenticated using (not (select horsegpt.breeding_words_hidden()));
 create or replace function horsegpt.breeding_contract_words(p_stallion uuid)
 returns text language plpgsql stable security definer set search_path = '' as $$
 begin

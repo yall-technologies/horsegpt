@@ -12549,6 +12549,31 @@
     "type": "boolean"
    }
   ],
+  "breeding_contract_list": [
+   {
+    "args": [
+     "p_breeding",
+     "p_limit"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "terms",
+     "body",
+     "state",
+     "on_paper",
+     "sent_at",
+     "done_at",
+     "done_note",
+     "words_hidden",
+     "signatures"
+    ]
+   }
+  ],
   "breeding_contract_ok": [
    {
     "args": [
@@ -12648,6 +12673,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "breeding_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "breeding_note_ok": [
@@ -12751,6 +12784,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "breeding_words_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "breeding_words_mark": [

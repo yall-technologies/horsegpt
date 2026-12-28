@@ -145,8 +145,6 @@ begin
   return coalesce((select t.body from horsegpt.breeding_contract_templates t where t.stallion_animal_id = p_stallion),
                   (select s.value #>> '{}' from horsegpt.system_settings s where s.key = 'breeding_contract_starter'));
 end $$;
-drop policy if exists breeding_contracts_select on horsegpt.breeding_contracts;
-create policy breeding_contracts_select on horsegpt.breeding_contracts for select to authenticated using (horsegpt.breeding_party(breeding_id) is not null);
-drop policy if exists breeding_contract_templates_select on horsegpt.breeding_contract_templates;
-create policy breeding_contract_templates_select on horsegpt.breeding_contract_templates for select to authenticated using (horsegpt.stallion_side(stallion_animal_id));
+drop policy if exists breeding_contracts_words on horsegpt.breeding_contracts;
+drop policy if exists breeding_contract_templates_words on horsegpt.breeding_contract_templates;
 drop function if exists horsegpt.breeding_my_data(), horsegpt.breeding_contract_list(uuid, int), horsegpt.breeding_words_hidden();

@@ -4,6 +4,6 @@ export type Facts = {
 };
 export type Signature = { side: "mare" | "stallion"; typed_name: string; for_minor: boolean; signed_at: string; words_mark: string };
 export type Contract = {
-  id: string; terms: Facts; body: string; state: "sent" | "signed" | "declined" | "void"; on_paper: boolean; sent_at: string; done_at: string | null; done_note: string | null; signatures: Signature[];
+  id: string; terms: Facts; body: string | null; state: "sent" | "signed" | "declined" | "void"; on_paper: boolean; sent_at: string; done_at: string | null; done_note: string | null; words_hidden: boolean; signatures: Signature[];
 };
 export type Certificate = { id: string; facts: Facts; typed_name: string; signed_at: string };

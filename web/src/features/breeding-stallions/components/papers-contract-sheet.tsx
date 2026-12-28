@@ -18,7 +18,9 @@ export function ContractSheet({ c, tz, waited, late }: { c: Contract; tz: string
       </p>
       {c.done_note && <p className="long-text">Note: {c.done_note}</p>}
       <ContractTerms terms={c.terms} />
-      <p className="whitespace-pre-line long-text">{c.body}</p>
+      {c.words_hidden
+        ? <p role="note" className="rounded-[12px] border border-line bg-side px-3 py-3">You are under 18. The wording shows once a parent is linked to your account.</p>
+        : <p className="whitespace-pre-line long-text">{c.body}</p>}
       <div className="grid gap-1 border-t border-line pt-3">
         {c.signatures.map((s) => <SignedLine key={s.side} who={SIDE_WORDS[s.side]} name={s.typed_name} at={s.signed_at} tz={tz} forMinor={s.for_minor} />)}
         {c.state === "sent" && <p className="text-muted">For the mare: not signed yet.</p>}
