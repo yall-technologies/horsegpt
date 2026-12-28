@@ -2,6 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_health_undo_private.mjs
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import "./harness/own-copy.mjs";
 import { check, db, finish } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, member, ok, one, rows, world } from "./harness/barn_care-helpers.mjs";
 import { add, audience, enter, sees } from "./harness/horse-health-helpers.mjs";
@@ -87,18 +88,13 @@ await check("redo: every hidden line comes back as it was, with the owner's choi
   await enter(w.O); await db.query("select horsegpt.care_record_remove($1, 'mistake')", [own.record_id]);
 });
 
-await check("an undo with nothing hidden leaves nothing behind, and one with something hidden leaves a table nobody can read", async () => {
+await check("an undo with nothing hidden leaves nothing behind", async () => {
   const w = await world();
   await enter(w.O); const r = await add(w.dash, "injury", "health");
   await undo();
   eq(await aside(), null, "no table");
   eq(await cnt("select count(*) n from pg_proc where proname = 'health_set_aside'"), 0, "no function");
   await enter(w.V); eq(await sees(r.record_id), 1, "an open record stays open");
-  await redo(); await keep(w.O, r.record_id); await undo();
-  eq(await aside(), 1, "one line");
-  for (const role of ["anon", "authenticated", "service_role"]) for (const what of ["select", "insert", "update", "delete"]) eq((await one("select has_table_privilege($1, $2, $3) p", [role, ASIDE, what])).p, false, `${role} ${what}`);
-  eq(await one("select relrowsecurity a, relforcerowsecurity b from pg_class where oid = $1::regclass", [ASIDE]), { a: true, b: true }, "row rules on");
-  await redo(); await undo(); eq(await aside(), 1, "a second round works the same");
 });
 
 await check("a record kept after the first undo file ran is caught by the later ones", async () => {
@@ -193,5 +189,16 @@ await check("dates and reminders on the calendar stay as they were, for the same
   const dates = async () => { const out = []; for (const who of [w.O, w.V, w.S, w.N, w.X]) out.push(await count(who, "calendar_events", w.dash)); return out; };
   const before = await dates(); await undo(); eq(await dates(), before, "undone"); await redo(); eq(await dates(), before, "again");
   ok((await raw("care_records", r.record_id)).calendar_event_id, "the record has its date again");
+});
+// Last, because it saves: each round locks every table it makes or drops until it is saved, and three rounds in one go is more than a standard Postgres holds.
+const saved = async (round) => { await round(); await db.query("commit"); await db.query("begin"); };
+await check("an undo with something hidden leaves a table nobody can read, and a second round works the same", async () => {
+  const w = await world();
+  await enter(w.O); const r = await add(w.dash, "injury", "health");
+  await keep(w.O, r.record_id); await saved(undo);
+  eq(await aside(), 1, "one line");
+  for (const role of ["anon", "authenticated", "service_role"]) for (const what of ["select", "insert", "update", "delete"]) eq((await one("select has_table_privilege($1, $2, $3) p", [role, ASIDE, what])).p, false, `${role} ${what}`);
+  eq(await one("select relrowsecurity a, relforcerowsecurity b from pg_class where oid = $1::regclass", [ASIDE]), { a: true, b: true }, "row rules on");
+  await saved(redo); await saved(undo); eq(await aside(), 1, "a second round works the same");
 });
 await finish();

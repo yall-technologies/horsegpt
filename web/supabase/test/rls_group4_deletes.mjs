@@ -2,19 +2,12 @@
 // When one goes, the database empties or removes the lines that name it, one follow-up at a time, in an order nobody picks: it runs them by the
 // internal names of its own triggers, which differ from one database to the next. So every removal here is tried in many shuffled orders.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_group4_deletes.mjs   (a superuser, on a throwaway database: it renames internal triggers, and rolls that back)
-import pg from "pg";
-
-// Its own copy of the database, dropped at the end. The barn has to be saved for real: Postgres looks at every link of a line again when the line was made in the same
-// transaction, so a barn made and taken away in one go fails in places where a real one doesn't.
-const main = new URL(process.env.DATABASE_URL), copy = new URL(main), side = new URL(main), NAME = `group4_deletes_${process.pid}`;
-copy.pathname = `/${NAME}`; side.pathname = "/template1";
-const server = new pg.Client({ connectionString: side.href });
-await server.connect();
-await server.query(`create database ${NAME} template "${main.pathname.slice(1)}"`);
-process.env.DATABASE_URL = copy.href;
-const { as, asOwner, check, db, finish, mustFail } = await import("./harness/rls-harness.mjs");
-const { cnt, eq, ok, one, rows } = await import("./harness/barn_care-helpers.mjs");
-const { add, chore, ranch } = await import("./harness/barn-app-helpers.mjs");
+// It works on its own copy. The barn has to be saved for real: Postgres looks at every link of a line again when the line was made in the same transaction, so a barn made and
+// taken away in one go fails in places where a real one doesn't.
+import "./harness/own-copy.mjs";
+import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { cnt, eq, ok, one, rows } from "./harness/barn_care-helpers.mjs";
+import { add, chore, ranch } from "./harness/barn-app-helpers.mjs";
 
 const ORDERS = 24;
 const TABLES = ["barn_cameras", "barn_charges", "barn_files", "barn_horse_cards", "barn_horse_jobs", "barn_job_ticks", "barn_keep_apart", "barn_pins", "barn_repairs",
@@ -138,4 +131,4 @@ await check("nobody can take a name off a line, or put another on it", async () 
     eq((await one("select created_by from horsegpt.barn_repairs where id = $1", [w.repair])).created_by, w.S.id, "who made it");
   }
 });
-await finish(async () => { await server.query(`drop database ${NAME}`); await server.end(); });
+await finish();
