@@ -377,7 +377,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
        and (a.role = 'owner' or exists (select 1 from horsegpt.rule_rows() r where r.source = p_source and r.rule_key = p_key and not r.owner_only and not r.money)));
 $$;
 
--- Makes the planned changes whose time has come. Called by the site's timer and whenever staff open Admin.
+-- Makes the planned changes whose time has come. Only the site's timed job calls it, so it never matters who is signed in.
 create or replace function horsegpt.svc_rule_plans_run()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare q record; n integer := 0;
@@ -408,8 +408,7 @@ revoke all on function horsegpt.admin_rules(), horsegpt.admin_rule_set(text, tex
   horsegpt.svc_rule_plans_run() from public, anon, authenticated;
 grant execute on function horsegpt.admin_rules(), horsegpt.admin_rule_set(text, text, jsonb, text, jsonb), horsegpt.admin_rule_history(text, text, integer),
   horsegpt.admin_rule_put_back(text, text, bigint, text), horsegpt.admin_rules_since(timestamptz), horsegpt.admin_rules_back_to(timestamptz, text),
-  horsegpt.admin_rule_plan(text, text, jsonb, text, timestamptz), horsegpt.admin_rule_decide(uuid, text, text), horsegpt.admin_rule_plans(boolean),
-  horsegpt.svc_rule_plans_run() to authenticated;
+  horsegpt.admin_rule_plan(text, text, jsonb, text, timestamptz), horsegpt.admin_rule_decide(uuid, text, text), horsegpt.admin_rule_plans(boolean) to authenticated;
 grant execute on function horsegpt.svc_rule_plans_run() to service_role;
 
 insert into core.node_sources

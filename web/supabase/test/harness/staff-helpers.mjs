@@ -27,4 +27,4 @@ export const staffFunctions = () => rows(`select p.oid::regprocedure::text sig, 
   "admin_switch_audience", "admin_switch_audiences", "admin_desk", "admin_desk_set", "admin_sort_rules", "admin_sort_rule_save", "admin_reply_save", "admin_desk_numbers",
   "admin_suggestion_answer", "admin_help_save", "admin_staff_save", "admin_staff_remove", "admin_notes", "admin_note_add", "admin_note_remove", "admin_member_look", "admin_looks",
   "admin_second_looks_done", "admin_legal_list", "admin_legal_set", "admin_words", "admin_word_set", "admin_watch_now", "admin_history", "admin_history_export",
-  "admin_sources", "admin_source_set", "svc_rule_plans_run", "svc_support_quiet_close"]]);
+  "admin_sources", "admin_source_set", "svc_support_quiet_close"]]);

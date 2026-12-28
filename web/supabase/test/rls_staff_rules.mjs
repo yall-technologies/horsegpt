@@ -9,7 +9,7 @@ const MAIN = await promptWith("chat.system", "New main words."), AGENT = await p
 const rule = async (source, key) => (await rows(`select * from horsegpt.admin_rules() where source = $1 and rule_key = $2`, [source, key]))[0];
 
 await check("a member and a visitor can't run one staff function", async () => {
-  const fns = await staffFunctions(); expect(fns.length === 38, `found ${fns.length}`);
+  const fns = await staffFunctions(); expect(fns.length === 37, `found ${fns.length}`);
   const m = await member();
   for (const f of fns) {
     await as("authenticated", m); await mustFail(`select * from horsegpt.${f.name}(${f.args ?? ""})`, [], /HG_ADMIN_ONLY|HG_OWNER_ONLY/);
@@ -154,6 +154,16 @@ await check("a plan asks at its time if the person may still change the rule", a
   expect((await runPlans()) === 0, "it ran"); const after = await plansNow();
   expect(after.length === 2 && after.every((p) => p.status === "failed" && /may not change this rule anymore/.test(p.note)), JSON.stringify(after));
   await as("authenticated", await admin("owner")); expect((await rule("switch", "maintenance_mode")).value === false, "the site closed");
+});
+await check("a due change to an Owner's chat feature is made by the timed job, and nobody signed in can start that job", async () => {
+  const h = await admin("helper"), o = await admin("owner"), KEYS = ["ai_monthly_cap_usd", "ai_free_share_pct"], was = {};
+  await as("authenticated", o); was[KEYS[0]] = (await rule("feature", KEYS[0])).value; await plan("feature", KEYS[0], !was[KEYS[0]], IN_AN_HOUR());
+  await as("authenticated", h); was[KEYS[1]] = (await rule("feature", KEYS[1])).value; await plan("feature", KEYS[1], !was[KEYS[1]], IN_AN_HOUR());
+  await as("authenticated", o); const { id } = (await rows(`select * from horsegpt.admin_rule_plans()`)).find((p) => p.rule_key === KEYS[1]); await db.query(`select horsegpt.admin_rule_decide($1, 'yes')`, [id]);
+  await asOwner(); await db.query(`update horsegpt.rule_plans set run_at = now() - interval '1 minute'`);
+  for (const who of [h, o]) { await as("authenticated", who); await mustFail(`select horsegpt.svc_rule_plans_run()`, [], /permission denied/); }
+  expect((await plansNow()).every((p) => p.status === "planned"), "a due change was touched"); expect((await runPlans()) === 2, "the job didn't make both"); await as("authenticated", o);
+  for (const k of KEYS) expect((await rule("feature", k)).value === !was[k], `${k} not changed`);
 });
 await check("the Owner puts every rule back to a time, but never turns a money switch on that way", async () => {
   await asOwner(); const money = (await one(`select key from horsegpt.feature_flags where touches_money order by key limit 1`)).key;
