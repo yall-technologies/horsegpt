@@ -146,11 +146,15 @@ await check("a helper who has left the barn gets no more alerts: not the next em
     await db.query("select horsegpt.calendar_alerts_set($1, '{0}', '{email}', true, $2)", [ev, [w.S.id]]);
     return ev;
   };
+  // While still on the team, no morning summary: at the usual hour the first tick would rightly send one, and this check would depend on the clock.
+  await asOwner();
+  await db.query("insert into horsegpt.member_alert_times (user_id, quiet_on, quiet_from, quiet_to, morning_on, morning_at, tz) values ($1, false, '21:00', '06:00', false, '06:00', 'UTC')", [w.S.id]);
+  await as("authenticated", w.O.id);
   const [rung, waiting] = [await give("now() - interval '1 minute'"), await give("now() + interval '5 hours'")];
   await tick();
   await emailed(rung);
   await db.query("update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2", [w.barn, w.S.id]);
-  await db.query("insert into horsegpt.member_alert_times (user_id, quiet_on, quiet_from, quiet_to, morning_on, morning_at, tz) values ($1, false, '21:00', '06:00', true, (now() at time zone 'UTC' - interval '1 minute')::time, 'UTC')", [w.S.id]);
+  await db.query("update horsegpt.member_alert_times set morning_on = true, morning_at = (now() at time zone 'UTC' - interval '1 minute')::time where user_id = $1", [w.S.id]);
   await tick();
   const of = async (ev, who) => (await alerts(ev)).filter((x) => x.user_id === who.id).map((x) => x.status);
   eq([await of(rung, w.S), await of(waiting, w.S)], [["sent"], ["cancelled"]], "the helper");

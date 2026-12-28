@@ -1,5 +1,5 @@
 import "server-only";
-import { zonedToUtc } from "@/lib/care-dates";
+import { ymdIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { db, type Saved } from "@core/data/db";
 import { friendly } from "./barn-team";
@@ -13,13 +13,21 @@ export async function claimChore(eventId: string, claim: boolean): Promise<Saved
   const { error } = await sb.rpc("barn_take", { p_event: eventId, p_take: claim });
   return error ? { ok: false, error: friendly(error.message, "You can't take this one. Ask a manager to assign it to you.") } : { ok: true, id: eventId };
 }
-export type SeriesEdit = { title: string; time: string | null; notes: string | null; assignees: string[]; repeat: "none" | "daily" | "weekly"; byday: number[] };
+/** repeat "keep": how it repeats stays as it is, for a plan the form can't write, such as every 2 days or every month. */
+export type SeriesEdit = { title: string; time: string | null; notes: string | null; assignees: string[]; repeat: "none" | "daily" | "weekly" | "keep"; byday: number[] };
 export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const tz = await getTz();
-  const patch: Record<string, unknown> = { title: v.title.slice(0, 200), notes: v.notes, assignees: v.assignees.slice(0, 20), repeat_freq: v.repeat, repeat_byday: v.repeat === "weekly" && v.byday.length ? v.byday : null, all_day: !v.time };
+  const patch: Record<string, unknown> = { title: v.title.slice(0, 200), notes: v.notes, assignees: v.assignees.slice(0, 20), all_day: !v.time };
+  if (v.repeat !== "keep") Object.assign(patch, { repeat_freq: v.repeat, repeat_interval: 1, repeat_byday: v.repeat === "weekly" && v.byday.length ? v.byday : null });
   if (v.time) patch.starts_at = zonedToUtc(firstDate, v.time, tz);
+  else {
+    // With no time only the day counts: the same day leaves the start alone, another day moves it.
+    const was = await sb.from("calendar_events").select("starts_at").eq("id", eventId).maybeSingle();
+    if (was.error || !was.data) return { ok: false, error: was.error ? friendly(was.error.message) : "That chore isn't on the calendar." };
+    if (ymdIn((was.data as { starts_at: string }).starts_at, tz) !== firstDate) patch.starts_at = zonedToUtc(firstDate, null, tz);
+  }
   const { data, error } = await sb.from("calendar_events").update(patch).eq("id", eventId).select("id");
   if (error && /HG_/.test(error.message)) {
     const said = friendly(error.message);
@@ -50,6 +58,6 @@ export async function choreSeries(barn: string): Promise<ChoreSeries[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
   const r = await loadRows<{ id: string; title: string; repeat_freq: string; repeat_byday: number[] | null; repeat_interval: number; assignees: string[] | null; starts_at: string; all_day: boolean; notes: string | null }>(
-    sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,all_day,notes").eq("barn_id", barn).eq("kind", "chore").neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
+    sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,all_day,notes").eq("barn_id", barn).neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
   return r.rows.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, allDay: x.all_day, notes: x.notes }));
 }

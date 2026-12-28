@@ -7,6 +7,7 @@ import { Badge, Button } from "@core/ui";
 import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, rolePreset, toggleAssignee } from "@/lib/barn-team";
 import { DAY_NAMES } from "@/lib/barn-shared";
 import { repeatWords } from "@/lib/barn-hours";
+import { type DayTime, planChoice, startOf } from "@/lib/chore-edit";
 import { CopyField } from "./copy-field";
 
 export type Person = { userId: string; name: string };
@@ -148,8 +149,9 @@ export function ChoreForm({ barn, people, checklists, today, me }: { barn: strin
 
 export type AssignedRowData = { eventId: string; originalAt: string; title: string; when: string; horse: string | null; assignees: string[]; done: boolean;
   /** This day was skipped, or changed on its own: nothing is left to do on it. */ skipped?: boolean;
-  /** Where the whole series starts, whatever day of it this is. */ first?: { date: string; time: string | null };
-  repeat?: string; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
+  /** Where the whole series starts, whatever day of it this is. */ first?: DayTime;
+  /** Where the plan has this day, when it was moved. */ planned?: DayTime;
+  repeat?: string; interval?: number; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
 
 // One assigned item: who it is for, a Done button, and a way to change who.
 export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false, extra, asks = false }: { extra?: ReactNode; asks?: boolean; a: AssignedRowData; people: Person[]; me: string | null; canAssign: boolean; mine: boolean; canClaim?: boolean }) {
@@ -169,7 +171,7 @@ export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false, 
         {a.done && <Badge tone="ok">Done</Badge>}
         {a.skipped && <Badge>Skipped</Badge>}
       </div>
-      <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}{repeating ? ` · ${repeatWords(a.repeat!, a.byday ?? [])}` : ""}</p>
+      <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}{repeating ? ` · ${repeatWords(a.repeat!, a.byday ?? [], a.interval)}` : ""}</p>
       <div className="flex flex-wrap gap-2">
         {mine && left && !asks && (
           <form action={action}>
@@ -211,13 +213,16 @@ function ChoreEdit({ a, people, me, onClose }: { a: AssignedRowData; people: Per
   const repeating = !!a.repeat && a.repeat !== "none";
   const [scope, setScope] = useState<"once" | "series">(repeating ? "once" : "series");
   const [who, setWho] = useState(a.assignees);
-  const [rep, setRep] = useState(a.repeat === "daily" || a.repeat === "weekly" ? a.repeat : "none");
+  const [rep, setRep] = useState(planChoice(a.repeat, a.interval));
+  // What the member typed stays, whatever they pick next to it. The rest follows what is being changed.
+  const [typed, setTyped] = useState<{ date?: string; time?: string }>({});
+  const pickScope = (s: "once" | "series") => { setScope(s); setTyped({}); };
   const [days, setDays] = useState<number[]>(a.byday ?? []);
   const [r, run, pending] = useActionState<Result | null, FormData>(choreEditAction, null);
   const [r2, setR2] = useState<Result | null>(null);
   const [skipping, startSkip] = useTransition();
-  // The whole series keeps its own first day and time. Starting it on the day in front of you would drop the days before it, and the planned day of a moved one.
-  const from = scope === "series" && repeating && a.first ? a.first : { date: a.date, time: a.time };
+  const from = startOf({ repeating, done: a.done, shown: { date: a.date ?? "", time: a.time ?? null }, planned: a.planned, first: a.first }, scope, rep);
+  const goesOn = scope === "series" && repeating && rep !== "none";
   return (
     <form action={run} className="grid gap-3 border-t border-line pt-3" aria-label={`Edit ${a.title}`}>
       <input type="hidden" name="event" value={a.eventId} /><input type="hidden" name="at" value={a.originalAt} /><input type="hidden" name="barn" value={a.barn ?? ""} />
@@ -227,17 +232,17 @@ function ChoreEdit({ a, people, me, onClose }: { a: AssignedRowData; people: Per
       {repeating && (
         <fieldset className="grid gap-1">
           <legend className="mb-1 font-semibold">Change which?</legend>
-          <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "once"} onChange={() => setScope("once")} />Only {a.when}</label>
-          <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "series"} onChange={() => setScope("series")} />Every time it repeats</label>
+          <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "once"} onChange={() => pickScope("once")} />Only {a.when}</label>
+          {a.first && <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "series"} onChange={() => pickScope("series")} />Every time it repeats</label>}
         </fieldset>
       )}
-      <Field label="Chore" htmlFor={`ce-${a.eventId}-t`}><TextInput id={`ce-${a.eventId}-t`} name="title" required maxLength={120} defaultValue={a.title} /></Field>
+      <Field label="Chore" htmlFor={`ce-${a.eventId}-t`}><TextInput id={`ce-${a.eventId}-t`} name="title" required maxLength={200} defaultValue={a.title} /></Field>
       <div className="grid gap-3 md:grid-cols-3">
-        <Field label={scope === "series" && repeating ? "First date" : "Date"} htmlFor={`ce-${a.eventId}-d`}><TextInput key={scope} id={`ce-${a.eventId}-d`} name="date" type="date" required defaultValue={from.date} /></Field>
-        <Field label="Time (optional)" htmlFor={`ce-${a.eventId}-h`}><TextInput key={scope} id={`ce-${a.eventId}-h`} name="time" type="time" defaultValue={from.time ?? ""} /></Field>
+        <Field label={goesOn ? "First date" : "Date"} htmlFor={`ce-${a.eventId}-d`}><TextInput id={`ce-${a.eventId}-d`} name="date" type="date" required value={typed.date ?? from.date} onChange={(e) => setTyped({ ...typed, date: e.target.value })} /></Field>
+        <Field label="Time (optional)" htmlFor={`ce-${a.eventId}-h`}><TextInput id={`ce-${a.eventId}-h`} name="time" type="time" value={typed.time ?? from.time ?? ""} onChange={(e) => setTyped({ ...typed, time: e.target.value })} /></Field>
         {scope === "series" && (
           <Field label="Repeats" htmlFor={`ce-${a.eventId}-r`}>
-            <Select id={`ce-${a.eventId}-r`} name="repeat" value={rep} onChange={(e) => setRep(e.target.value)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option></Select>
+            <Select id={`ce-${a.eventId}-r`} name="repeat" value={rep} onChange={(e) => setRep(e.target.value)}>{planChoice(a.repeat, a.interval) === "keep" && <option value="keep">{repeatWords(a.repeat!, a.byday ?? [], a.interval)}</option>}<option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option></Select>
           </Field>
         )}
       </div>

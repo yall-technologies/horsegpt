@@ -108,8 +108,8 @@ export async function doneAction(_: Result | null, f: FormData): Promise<Result>
 // ---- chores: claim, edit the series or one date; shifts; time clock; hand-off notes
 const readSeries = (f: FormData) => {
   const rep = str(f, "repeat", 8);
-  return { title: str(f, "title", 120), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
-    repeat: (rep === "daily" || rep === "weekly" ? rep : "none") as "none" | "daily" | "weekly", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
+  return { title: str(f, "title"), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
+    repeat: (rep === "daily" || rep === "weekly" || rep === "keep" ? rep : "none") as "none" | "daily" | "weekly" | "keep", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
 };
 export async function claimAction(eventId: string, claim: boolean): Promise<Result> {
   try {

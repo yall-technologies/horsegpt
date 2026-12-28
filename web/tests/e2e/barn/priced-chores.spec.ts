@@ -212,3 +212,53 @@ test("a daily chore made into one single day after a day was done: the new day c
   expect(await bills(ranch.barn, t)).toBe(2);
   expect(await marks(id)).toEqual([{ at: day(0).at, status: "done" }, { at: day(2).at, status: "done" }]);
 });
+
+/** Opens Barn's form for one day of a chore and picks the whole series. */
+async function editSeries(page: Page, t: string, words: string) {
+  await page.goto("/barn/team?tab=chores");
+  const row = page.getByRole("listitem").filter({ hasText: t }).filter({ hasText: words });
+  await row.getByRole("button", { name: `Edit chore: ${t}` }).first().click();
+  const form = page.getByRole("form", { name: `Edit ${t}` });
+  await form.getByLabel("Every time it repeats").check();
+  return form;
+}
+const planOf = async (id: string) => (await sql<{ day: string; freq: string; every: number; status: string }>("select (starts_at at time zone 'America/Chicago')::date::text as day, repeat_freq freq, repeat_interval every, status from horsegpt.calendar_events where id = $1", [id]))[0];
+
+for (const allDay of [false, true]) test(`a daily chore${allDay ? " with no time" : ""} made into a single one in Barn, from a later day: it lands on that day, can be done there, and both days are billed`, async ({ owner: page, ranch }) => {
+  const t = allDay ? "Oil the gates" : "Mow the lane", { id, day } = await daily(ranch, t);
+  if (allDay) await sql("update horsegpt.calendar_events set all_day = true where id = $1", [id]);
+  await page.goto(`/calendar/${id}?at=${encodeURIComponent(day(-1).at)}`);
+  await markDone(page);
+  const form = await editSeries(page, t, day(1).words), date = form.locator('input[name="date"]'), repeats = form.getByRole("combobox", { name: "Repeats" });
+  await expect(form.getByLabel("First date")).toHaveValue(day(-1).at.slice(0, 10));
+  await repeats.selectOption({ value: "none" });
+  await expect(date).toHaveValue(day(1).at.slice(0, 10));
+  await expect(form.getByLabel("Date", { exact: true })).toBeVisible();
+  await repeats.selectOption({ value: "daily" });
+  await expect(form.getByLabel("First date")).toHaveValue(day(-1).at.slice(0, 10));
+  await repeats.selectOption({ value: "none" });
+  await fitsScreen(page);
+  await form.getByRole("button", { name: /^Save/ }).click();
+  await expect.poll(() => planOf(id)).toEqual({ day: day(1).at.slice(0, 10), freq: "none", every: 1, status: "open" });
+  await page.reload();
+  await page.getByRole("listitem").filter({ hasText: t }).getByRole("button", { name: `Mark done: ${t}` }).click();
+  await expect.poll(() => bills(ranch.barn, t)).toBe(2);
+  // A date somebody typed stays, whatever they pick next to it.
+  await page.reload();
+  await page.getByRole("button", { name: `Edit chore: ${t}` }).first().click();
+  await date.fill(day(2).at.slice(0, 10));
+  for (const value of ["daily", "none"]) { await repeats.selectOption({ value }); await expect(date).toHaveValue(day(2).at.slice(0, 10)); }
+});
+
+test("a chore every 2 days or every month keeps that when only its name is changed in Barn", async ({ owner: page, ranch }) => {
+  for (const [t, freq, every, words] of [["Turn the compost", "daily", 2, "Every 2 days"], ["Check the smoke alarms", "monthly", 1, "Every month"]] as const) {
+    const { id, day } = await daily(ranch, t);
+    await sql("update horsegpt.calendar_events set repeat_freq = $2, repeat_interval = $3 where id = $1", [id, freq, every]);
+    const form = await editSeries(page, t, t);
+    await expect(form.getByRole("combobox", { name: "Repeats" }).locator("option:checked")).toHaveText(words);
+    await form.getByLabel("Chore", { exact: true }).fill(`${t} well`);
+    await form.getByRole("button", { name: "Save for the whole series" }).click();
+    await expect(page.getByText(`${t} well`).first()).toBeVisible();
+    expect(await planOf(id)).toEqual({ day: day(-1).at.slice(0, 10), freq, every, status: "open" });
+  }
+});
