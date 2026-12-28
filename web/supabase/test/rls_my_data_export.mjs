@@ -19,10 +19,10 @@ const EVENTS_LEAVES = ["event_notices", "event_sources", "event_venues", "event_
 const PRODUCER_LEAVES = ["payout_rules", "event_templates", "class_payees", "class_draws", "sponsor_slots", "sponsor_offers"];
 const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226200000", "20261226209000"]];
 
-await check("every table the four apps, Horse Health, Messages, Directory, Barn Manager, Events and the Producer Office added is in the download", async () => {
+await check("every table the four apps, Horse Health, Messages, Directory, Barn Manager, Events, the Producer Office and Racing added is in the download", async () => {
   await asOwner();
   // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.barn_my_data()'::regprocedure, 'horsegpt.events_my_data()'::regprocedure, 'horsegpt.producer_my_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.barn_my_data()'::regprocedure, 'horsegpt.events_my_data()'::regprocedure, 'horsegpt.producer_my_data()'::regprocedure, 'horsegpt.racing_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));

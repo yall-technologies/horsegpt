@@ -1,0 +1,26 @@
+# The Racing app: race picks and fan games, for fun and points only. No money, no odds, no links to betting.
+# Six change files, run in this order before the code of this branch. No saved data is removed or changed.
+# It goes after Horse Health, Messages and Directory are live (20261226190000), whose download function the last file starts from.
+bundle: 20261226_racing_app
+branch: claude/project-thread-hr1h4p
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261226204000_horsegpt_race_rules.sql
+    does: Adds 28 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
+    undo: undo/UNDO_20261226204000_horsegpt_race_rules.sql
+  - file: migrations/20261226204100_horsegpt_race_cards_and_shows.sql
+    does: Adds post times, where a race came from and video links to races, one best pick a day, and each member's race settings. Picks really close at post time and other members' picks stay hidden until then. Changes no saved race and no saved pick.
+    undo: undo/UNDO_20261226204100_horsegpt_race_cards_and_shows.sql
+  - file: migrations/20261226204200_horsegpt_race_scoring.sql
+    does: Adds saved points, confirming of typed results, votes, and races made from a real show's classes, scored by the show's own results.
+    undo: undo/UNDO_20261226204200_horsegpt_race_scoring.sql
+  - file: migrations/20261226204300_horsegpt_race_leagues.sql
+    does: Adds leagues, fan clubs and watch parties. Each is a group, so the group rules decide who is in.
+    undo: undo/UNDO_20261226204300_horsegpt_race_leagues.sql
+  - file: migrations/20261226204400_horsegpt_race_ai_lookups.sql
+    does: Adds one row that lets the AI read races and a member's own picks. It starts off.
+    undo: undo/UNDO_20261226204400_horsegpt_race_ai_lookups.sql
+  - file: migrations/20261226204500_horsegpt_race_download.sql
+    does: Puts a member's own race picks, points, votes, races and leagues in their download of their data. Changes no saved row.
+    undo: undo/UNDO_20261226204500_horsegpt_race_download.sql
+undo_in_order: [20261226204500, 20261226204400, 20261226204300, 20261226204200, 20261226204100, 20261226204000]

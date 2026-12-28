@@ -146,4 +146,12 @@ export const SWITCHES = {
   event_timer_saves: { table: F, kind: B, owner: "events-entries", whenOff: "A timer's finish shows on the timer card and doesn't save the run" },
   event_requests: { table: F, kind: B, owner: "events-entries", whenOff: "Members can't send the office requests about an entry" },
   event_clips: { table: F, kind: B, owner: "events-entries", whenOff: "Run videos from partners are hidden" },
+  race_best_pick: { table: F, kind: B, owner: "racing-fan", whenOff: "The best pick of the day is hidden" },
+  race_shows: { table: F, kind: B, owner: "racing-fan", whenOff: "Picks on classes at shows are hidden" },
+  race_leagues: { table: F, kind: B, owner: "racing-fan", whenOff: "Leagues are hidden" },
+  race_clubs: { table: F, kind: B, owner: "racing-fan", whenOff: "Fan clubs and watch parties are hidden" },
+  race_votes: { table: F, kind: B, owner: "racing-fan", whenOff: "The vote for the race of the day is hidden" },
+  race_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told about their own picks" },
+  race_soon_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told before post time" },
+  race_morning_line: { table: F, kind: B, owner: "racing-fan", whenOff: "The morning line is hidden; members see the share of picks" },
 } as const satisfies Record<string, PolicySpec>;

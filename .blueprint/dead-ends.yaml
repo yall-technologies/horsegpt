@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 299
+ceiling: 291
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -14,7 +14,6 @@ known:
     - "breeding-stallions"
     - "cattle-stock"
     - "learn"
-    - "racing-fan"
     - "riding-training"
     - "test-tooling"
     - "tools"
@@ -109,7 +108,6 @@ known:
     - "invite_downline"
     - "invite_set_note"
     - "known_facts_visible_ids"
-    - "leaderboard"
     - "make_unclaimed_page"
     - "member_handle_of"
     - "memory_clear"
@@ -206,11 +204,9 @@ known:
     - "web/lib/auction.ts:quickBids"
     - "web/lib/auction.ts:timeLeft"
     - "web/lib/barn-hours.ts:plannedHours"
-    - "web/lib/barn-hours.ts:weekOf"
     - "web/lib/barn-map.ts:dowOf"
     - "web/lib/barn-shared.ts:STARTER_ITEMS"
     - "web/lib/barn-shared.ts:TACK_LABEL"
-    - "web/lib/barn-shared.ts:leftWords"
     - "web/lib/body-measure.ts:DIVISOR_KG_CM"
     - "web/lib/breeding/color.ts:isBaseColor"
     - "web/lib/breeding/dates.ts:averageCycle"

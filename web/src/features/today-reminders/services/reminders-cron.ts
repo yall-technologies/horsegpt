@@ -3,6 +3,7 @@ import { worthRetrying } from "@core/email/core";
 import { emailConfigured, sendNoticeEmail } from "@core/email/send";
 import { timedJob } from "@core/jobs/timed-job";
 import { remindDirectory } from "@features/directory-services/server";
+import { raceTick } from "@features/racing-fan/server";
 import { tellFollowers } from "@features/results-standings/server";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { reminderKey } from "../domain/reminder-key";
@@ -41,6 +42,14 @@ async function laterSent(svc: Parameters<typeof sendLaterRound>[0]) {
   }
 }
 
+/** Races last: notices just before post time. A problem here never stops the emails. */
+async function racesTold() {
+  return await raceTick().catch((e) => {
+    console.error("races not told:", (e as Error).message);
+    return { ok: false };
+  });
+}
+
 /** GET /api/cron/reminders, every 5 minutes (web/vercel.json): sends the messages set for later, then emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
   const later = await laterSent(svc);
@@ -52,7 +61,7 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
   const stopAt = Date.now() + STOP_AFTER_MS;
-  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", messages: later, results: await followersTold(), directory: await directoryTold(svc) };
+  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", messages: later, results: await followersTold(), directory: await directoryTold(svc), races: await racesTold() };
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
@@ -64,5 +73,5 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
     if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
   const notices = await sendNotices(svc, rules.cronBatch, stopAt);
-  return { ...counts, notices, messages: later, results: await followersTold(), directory: await directoryTold(svc) };
+  return { ...counts, notices, messages: later, results: await followersTold(), directory: await directoryTold(svc), races: await racesTold() };
 });
