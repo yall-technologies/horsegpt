@@ -7,6 +7,7 @@ import { MESSAGES_SETTINGS } from "./settings-messages";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { DIRECTORY_SETTINGS } from "./settings-directory";
+import { PRODUCER_SETTINGS } from "./settings-producer";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import { TODAY_SETTINGS } from "./settings-today";
 import type { PolicySpec } from "./types";
@@ -22,6 +23,7 @@ export const SETTINGS = {
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...DIRECTORY_SETTINGS,
+  ...PRODUCER_SETTINGS,
   ...SOCIAL_SETTINGS,
   ...TODAY_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },

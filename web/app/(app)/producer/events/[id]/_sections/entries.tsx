@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { eventClasses, eventEntries, eventExtras, eventStalls, type EventAccess } from "@/lib/data/producer";
-import { ENTRY_STATUS, entryCode, money } from "@/lib/producer-core";
+import { BackNumbersForm, DayEntriesList, dayEntryExtras } from "@features/producer-office/server";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
-import { addEntryAction, stallAction, updateEntryAction } from "../../../office-actions-run";
+import { addEntryAction, stallAction } from "../../../office-actions-run";
 
 export async function EntriesSection({ a }: { a: EventAccess; tz: string }) {
   const id = a.event.id;
-  const [classes, entries, stalls, extras] = await Promise.all([eventClasses(id), eventEntries(id), eventStalls(id), eventExtras(id)]);
+  const [classes, entries, stalls, extras, extra] = await Promise.all([eventClasses(id), eventEntries(id), eventStalls(id), eventExtras(id), dayEntryExtras(id)]);
   if (entries.state === "error" || classes.state === "error") return <ErrorState title="Entries can't be read right now" body="Nothing is lost. Try again in a minute." />;
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
   const checked = live.filter((e) => e.status === "checked_in").length;
@@ -23,43 +23,9 @@ export async function EntriesSection({ a }: { a: EventAccess; tz: string }) {
         ))}
       </dl>
       <p><Link href={`/producer/events/${id}/checkin`} className="underline">Open the gate check-in screen</Link> to scan entry QR codes or type back numbers.</p>
-      {!classes.rows.length ? <EmptyState icon="flag" title="No classes yet" body="Add classes first; entries go into a class." action={{ label: "Add classes", href: `/producer/events/${id}?tab=classes` }} /> : classes.rows.map((c) => {
-        const rows = entries.rows.filter((e) => e.class_id === c.id);
-        return (
-          <section key={c.id} aria-labelledby={`en-${c.id}`} className="grid gap-2">
-            <h2 id={`en-${c.id}`} className="text-[19px]">{c.name} <span className="text-[15px] font-normal text-muted">({rows.filter((e) => !["scratched", "cancelled"].includes(e.status)).length} entered)</span></h2>
-            {!rows.length ? <p className="text-[15.5px] text-muted">No entries in this class yet.</p> : (
-              <ul className="grid gap-2">
-                {rows.map((e) => (
-                  <li key={e.id} className="grid gap-2 rounded-[14px] border border-line bg-card p-3 md:grid-cols-[1fr_auto] md:items-center">
-                    <div className="min-w-0">
-                      <p className="font-semibold long-text">{e.draw_position ? <span className="num">#{e.draw_position} · </span> : null}{e.rider_name ?? "Rider"} on {e.horse_name ?? "horse"}</p>
-                      <p className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
-                        <span>Code <span className="num font-semibold text-ink">{entryCode(e.id)}</span></span>
-                        {e.back_number && <span>Back <span className="num font-semibold text-ink">{e.back_number}</span></span>}
-                        <span>{money(e.fee_cents)}</span>
-                        {e.rider_age != null && <span>Rider&apos;s age <span className="num font-semibold text-ink">{e.rider_age}</span></span>}
-                        {e.horse_reg_number && <span className="long-text">Registration number <span className="num font-semibold text-ink">{e.horse_reg_number}</span></span>}
-                        <Badge tone={e.status === "checked_in" ? "ok" : e.status === "scratched" ? "danger" : "neutral"}>{ENTRY_STATUS[e.status] ?? e.status}</Badge>
-                      </p>
-                    </div>
-                    {a.canRun && (
-                      <OfficeForm action={updateEntryAction} hidden={{ event: id, entry: e.id }} submit={<>Save<span className="sr-only"> entry for {e.horse_name}</span></>} variant="secondary" size="sm" reset={false} inline label={`Entry ${entryCode(e.id)}`}>
-                        <Field label="Back no." htmlFor={`b-${e.id}`} className="w-24"><TextInput id={`b-${e.id}`} name="back" defaultValue={e.back_number ?? ""} maxLength={10} inputMode="numeric" /></Field>
-                        <Field label="Status" htmlFor={`s-${e.id}`} className="w-40">
-                          <Select id={`s-${e.id}`} name="status" defaultValue={e.status}>
-                            {["pending", "entered", "paid", "checked_in", "scratched"].map((s) => <option key={s} value={s}>{ENTRY_STATUS[s]}</option>)}
-                          </Select>
-                        </Field>
-                      </OfficeForm>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+      {!classes.rows.length ? <EmptyState icon="flag" title="No classes yet" body="Add classes first; entries go into a class." action={{ label: "Add classes", href: `/producer/events/${id}?tab=classes` }} />
+        : <DayEntriesList eventId={id} classes={classes.rows.map((c) => ({ id: c.id, name: c.name }))} entries={entries.rows} canRun={a.canRun} canStaff scratchedWhy={extra.scratchedWhy} reasons={extra.reasons} />}
+      {a.canRun && live.length > 0 && <BackNumbersForm eventId={id} />}
 
       {a.canRun && classes.rows.length > 0 && (
         <Card>

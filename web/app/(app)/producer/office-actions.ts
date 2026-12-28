@@ -1,5 +1,6 @@
 "use server";
 import { readClassRules, readEventRules } from "@features/events-entries";
+import { readClassPayout } from "@features/producer-office";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
@@ -126,10 +127,14 @@ export async function deleteEventAction(_: OfficeResult, f: FormData): Promise<O
 function readClass(f: FormData, tz: string) {
   const rules = readClassRules(f);
   if ("error" in rules) return { error: rules.error };
+  const pay = readClassPayout(f);
+  if ("error" in pay) return { error: pay.error };
   const kind = str(f, "kind", 20);
   const fee = parseMoney(f.get("fee"));
   const officeFee = parseMoney(f.get("office_fee"));
   const added = parseMoney(f.get("added"));
+  // Left empty on a class paid by a rule, the rule's own payback counts.
+  const ruleSetsPayback = !str(f, "payback") && pay.row.payout_by === "rule";
   const payback = parsePct(f.get("payback"), 100);
   const places = str(f, "places", 3);
   const split = str(f, "d_split", 6);
@@ -148,8 +153,8 @@ function readClass(f: FormData, tz: string) {
   return {
     row: {
       name, kind, discipline: opt(f, "discipline", 60), division_count: divisionsFor(kind), d_split: split ? Number(split) : 0.5,
-      entry_fee_cents: fee, office_fee_cents: officeFee, added_money_cents: added, payback_pct: payback, places_paid: places ? Number(places) : null,
-      starts_at: starts, max_horses_per_rider: max ? Number(max) : null, show_on_horsegpt: f.get("show") === "on", ...rules.row,
+      entry_fee_cents: fee, office_fee_cents: officeFee, added_money_cents: added, payback_pct: ruleSetsPayback ? null : payback, places_paid: places ? Number(places) : null,
+      starts_at: starts, max_horses_per_rider: max ? Number(max) : null, show_on_horsegpt: f.get("show") === "on", ...rules.row, ...pay.row,
     },
   };
 }

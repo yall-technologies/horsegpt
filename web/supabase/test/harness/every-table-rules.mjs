@@ -13,9 +13,9 @@ export const MEMBERS_READ = [
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
   // Public horse, show and money records, with their sources.
-  "ancestor_stubs", "data_sources", "event_venues", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
+  "ancestor_stubs", "data_sources", "event_templates", "event_venues", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
   "known_fact_sources", "known_facts", "lane2_money_once", "lane2_run_dedupe", "lane2_unclaimed_producers",
-  "health_lists", "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
+  "health_lists", "outbreak_alerts", "owner_of_record", "payout_rules", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
   "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "event_venue_reviews", "follows",
@@ -32,6 +32,7 @@ export const OPENED_BY = {
   auctions: { status: ["live", "closed"] },
   biz_terms: { state: ["live"] },
   booking_offers: { active: [true] },
+  event_series: { is_public: [true] },
   events: { status: ["published", "live", "results_in", "final", "cancelled"] },
   facts: { visibility: ["members"] },
   feature_switches: { members_can_read: [true] },

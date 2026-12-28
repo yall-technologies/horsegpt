@@ -18,7 +18,6 @@ export type Division = { id: string; class_id: string; division: string; sort: n
 export type Extra = { id: string; kind: string; label: string; price_cents: number; per_night: boolean; qty_available: number | null };
 export type ScheduleRow = { id: string; class_id: string | null; starts_at: string; label: string; arena: string | null };
 export type UpdateRow = { id: string; class_id: string | null; kind: string; message: string | null; created_at: string };
-export type Sponsor = { id: string; name: string; website: string | null; level: string | null; thanks_text: string | null };
 export type Shift = { id: string; role: string; starts_at: string; ends_at: string; volunteer_id: string | null; status: string; note: string | null };
 export type Entry = {
   id: string; class_id: string; animal_id: string | null; horse_name: string | null; rider_name: string | null; status: string; fee_cents: number;
@@ -42,6 +41,6 @@ export type Live = { classId: string; draw: DrawRow[]; board: BoardRow[] | null 
 
 export type EventPage = {
   event: EventFull; mine: boolean; classes: ClassRow[]; divisions: Division[]; extras: Extra[]; schedule: ScheduleRow[]; updates: UpdateRow[];
-  sponsors: Sponsor[]; shifts: Shift[]; entries: Entry[]; entryExtras: EntryExtra[]; stalls: StallBooking[]; total: Total | null; rsvp: Rsvp | null;
+  shifts: Shift[]; entries: Entry[]; entryExtras: EntryExtra[]; stalls: StallBooking[]; total: Total | null; rsvp: Rsvp | null;
   watching: boolean; plans: Plan[]; live: Live[]; failed: boolean; userId: string;
 };
