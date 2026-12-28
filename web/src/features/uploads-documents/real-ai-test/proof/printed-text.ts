@@ -13,7 +13,7 @@ let worker: Promise<Worker> | undefined;
 const reader = () => (worker ??= (async () => {
   const { createWorker } = need("tesseract.js") as { createWorker: (l: string, m: number, o: object) => Promise<Worker> };
   const w = await createWorker("eng", 1, { langPath: join(dirname(need.resolve("@tesseract.js-data/eng/package.json")), "4.0.0_best_int"), cacheMethod: "none" });
-  await w.setParameters({ tessedit_pageseg_mode: "11", user_defined_dpi: "150" });
+  await w.setParameters({ tessedit_pageseg_mode: "11", user_defined_dpi: "150", textord_tabfind_find_tables: "0" });
   return w;
 })());
 export const closeReader = async () => { await (await worker)?.terminate(); worker = undefined; };
@@ -27,22 +27,63 @@ function asLines(words: Word[]): Printed {
   }
   return rows.map((r): Line => {
     r.sort((a, b) => a.bbox.x0 - b.bbox.x0);
-    return { text: r.map((w) => w.text).join(" "), box: { x0: Math.min(...r.map((w) => w.bbox.x0)), y0: Math.min(...r.map((w) => w.bbox.y0)), x1: Math.max(...r.map((w) => w.bbox.x1)), y1: Math.max(...r.map((w) => w.bbox.y1)) } };
+    // Words with a wide gap between them stand in different boxes of the paper.
+    const parts: NonNullable<Line["parts"]> = [];
+    for (const w of r) {
+      const last = parts.at(-1);
+      if (last && w.bbox.x0 - last.x1 < (w.bbox.y1 - w.bbox.y0) * 1.3) { last.text += ` ${w.text}`; last.x1 = w.bbox.x1; }
+      else parts.push({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1 });
+    }
+    return { text: r.map((w) => w.text).join(" "), parts, box: { x0: Math.min(...r.map((w) => w.bbox.x0)), y0: Math.min(...r.map((w) => w.bbox.y0)), x1: Math.max(...r.map((w) => w.bbox.x1)), y1: Math.max(...r.map((w) => w.bbox.y1)) } };
   });
 }
 
-/** The photo at a readable size, straightened, in the ways the passes and the closer looks use. */
-export async function pictures(bytes: Uint8Array) {
-  const base = sharp(Buffer.from(bytes)).rotate(), { width = 1000 } = await sharp(Buffer.from(bytes)).metadata();
-  const plain = await base.clone().jpeg({ quality: 92 }).toBuffer();
-  const middle = await base.clone().resize({ width: Math.min(Math.round(width * 1.5), 1800) }).greyscale().jpeg({ quality: 92 }).toBuffer();
-  const big = await base.clone().resize({ width: Math.min(width * 2, 2400) }).greyscale().sharpen().jpeg({ quality: 92 }).toBuffer();
-  return { plain, middle, big };
+const PAPER = { r: 255, g: 255, b: 255 };
+type Grey = { data: Buffer; width: number; height: number };
+const greyOf = async (p: sharp.Sharp): Promise<Grey> => { const { data, info } = await p.greyscale().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
+const asPicture = (g: Grey) => sharp(g.data, { raw: { width: g.width, height: g.height, channels: 1 } });
+
+/** Evens out shadow: each dot is compared with the paper around it. */
+async function evenLight(bytes: Buffer, width: number): Promise<Grey> {
+  const g = await greyOf(sharp(bytes).resize({ width })), around = await greyOf(asPicture(g).blur(width / 50));
+  return { ...g, data: Buffer.from(g.data.map((v, i) => Math.min(255, Math.round((v * 255) / Math.max(1, around.data[i] ?? 1))))) };
 }
 
-export async function photoPasses(pics: { plain: Buffer; middle: Buffer; big: Buffer }): Promise<Printed[]> {
+/** How far the paper is turned, in degrees: the turn at which the lines of text stand out most. */
+async function tilt(g: Grey): Promise<number> {
+  const small = await asPicture(g).resize({ width: 600 }).png().toBuffer(), sharpness = async (deg: number) => {
+    const t = await greyOf(sharp(small).rotate(deg, { background: PAPER })), rows = Array.from({ length: t.height }, (_, y) => { let n = 0; for (let x = 0; x < t.width; x++) if ((t.data[y * t.width + x] ?? 255) < 170) n++; return n; });
+    return rows.reduce((sum, n, y) => sum + (y ? (n - (rows[y - 1] ?? 0)) ** 2 : 0), 0);
+  };
+  const turns = Array.from({ length: 33 }, (_, i) => (i - 16) / 2), scores = await Promise.all(turns.map(sharpness)), best = scores.indexOf(Math.max(...scores));
+  return turns[best] ?? 0;
+}
+
+/** Takes out the ruled lines of a form, which stop the text reader from seeing the words in the boxes. */
+function withoutRules(g: Grey): Grey {
+  const { width: w, height: h } = g, out = Buffer.from(g.data), dark = (x: number, y: number) => (g.data[y * w + x] ?? 255) < 190, longest = Math.round(w / 25);
+  const wipe = (len: number, across: number, at: (i: number, j: number) => [number, number]) => {
+    for (let j = 0; j < across; j++) for (let i = 0, from = 0; i <= len; i++) {
+      if (i < len && (dark(...at(i, j)) || (j > 0 && dark(...at(i, j - 1))))) continue;
+      if (i - from >= longest) for (let k = from; k < i; k++) for (const n of [-2, -1, 0, 1]) if (j + n >= 0 && j + n < across) { const [x, y] = at(k, j + n); out[y * w + x] = 255; }
+      from = i + 1;
+    }
+  };
+  wipe(w, h, (i, j) => [i, j]); wipe(h, w, (i, j) => [j, i]);
+  return { ...g, data: out };
+}
+
+/** The photo as sent, the same one evened out, straightened and larger, and two copies for the text reader. */
+export async function pictures(bytes: Uint8Array) {
+  const plain = await sharp(Buffer.from(bytes)).rotate().jpeg({ quality: 92 }).toBuffer(), turn = await tilt(await evenLight(plain, 1000));
+  const straight = async (width: number): Promise<Grey> => { const g = await evenLight(plain, width); return turn ? greyOf(sharp(await asPicture(g).png().toBuffer()).rotate(turn, { background: PAPER })) : g; };
+  const [a, b] = await Promise.all([straight(1500), straight(2000)]);
+  return { plain, big: await asPicture(b).jpeg({ quality: 92 }).toBuffer(), forReader: [plain, await asPicture(withoutRules(a)).png().toBuffer(), await asPicture(withoutRules(b)).png().toBuffer()], turn };
+}
+
+export async function photoPasses(pics: { forReader: Buffer[] }): Promise<Printed[]> {
   const w = await reader(), out: Printed[] = [];
-  for (const p of [pics.plain, pics.middle, pics.big]) {
+  for (const p of pics.forReader) {
     const { data } = await w.recognize(p, { rotateAuto: true }, { blocks: true, text: false });
     out.push(asLines((data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words))).filter((x) => x.confidence > 30 && /[\p{L}\d]/u.test(x.text))));
   }

@@ -2,7 +2,7 @@ import { cleanDate, cleanResult, type CogginsResult } from "../../domain/coggins
 import type { Field, Seen } from "./instructions";
 
 // Test copy only, never merged. Pure: checks the words the AI copied against the words a plain text reader (no AI) finds on the same paper.
-export type Line = { text: string; box?: { x0: number; y0: number; x1: number; y1: number } };
+export type Line = { text: string; parts?: { text: string; x0: number; x1: number }[]; box?: { x0: number; y0: number; x1: number; y1: number } };
 /** One pass of the plain text reader over the whole paper. */
 export type Printed = Line[];
 
@@ -34,24 +34,37 @@ export function labelKind(label: string): DateKind {
   return "unknown";
 }
 
-/** Every date on a pass, with what the words to its left (or just above) call it. */
+type Part = { text: string; x0: number; x1: number };
+const HAS_DATE = new RegExp(ANY_DATE.source, "i");
+/** The part of the next line up (-1) or down (1) that stands right against this one, as in a form with small labels over the values. */
+function touching(page: Printed, i: number, part: Part, way: -1 | 1): string {
+  const here = page[i]?.box, next = page[i + way], there = next?.box;
+  if (!here || !there) return "";
+  const gap = way < 0 ? here.y0 - there.y1 : there.y0 - here.y1;
+  if (gap > Math.min(here.y1 - here.y0, there.y1 - there.y0)) return "";
+  return next.parts?.find((p) => p.x0 < part.x1 && p.x1 > part.x0)?.text ?? "";
+}
+
+/** Every date on a pass, with what the words beside it (or right on top of it) call it. */
 export function printedDates(page: Printed): { day: string; kind: DateKind }[] {
-  return page.flatMap((line, i) => [...line.text.matchAll(ANY_DATE)].flatMap((m, nth, all) => {
+  return page.flatMap((line, i) => (line.parts ?? [{ text: line.text, x0: 0, x1: 0 }]).flatMap((part, at, parts) => [...part.text.matchAll(ANY_DATE)].flatMap((m, nth, all) => {
     const day = dateOf(m[0]);
     if (!day) return [];
-    const from = nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0;
-    let kind = labelKind(line.text.slice(from, m.index));
-    if (kind === "unknown" && !/[a-z]{3}/i.test(line.text.slice(from, m.index))) kind = labelKind(page[i - 1]?.text ?? "");
-    return [{ day, kind }];
-  }));
+    const own = part.text.slice(nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0, m.index), beside = parts[at - 1]?.text ?? "";
+    const label = /[a-z]{3}/i.test(own) ? own : beside && !HAS_DATE.test(beside) ? beside : line.parts ? touching(page, i, part, -1) : page[i - 1]?.text ?? "";
+    return [{ day, kind: labelKind(label) }];
+  })));
 }
 
 const RESULT_LABEL = /\b(?:test |lab(?:oratory)? )?(?:results?|resultados?|interpretation|interpretacion|findings?|outcome)\b(?: of test| de la prueba)?\s*[:|]?\s*/i;
+const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 /** The words in the result box on a pass; null when no result box is found. */
 export function printedResult(page: Printed): string | null {
-  for (const line of page) {
-    const t = line.text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), m = RESULT_LABEL.exec(t);
-    if (m && m.index < 12) return t.slice(m.index + m[0].length).trim();
+  for (const [i, line] of page.entries()) for (const [at, part] of (line.parts ?? [{ text: line.text, x0: 0, x1: 0 }]).entries()) {
+    const t = plain(part.text), m = RESULT_LABEL.exec(t);
+    if (!m || m.index > 0) continue;
+    const beside = [t.slice(m[0].length), ...(line.parts ?? []).slice(at + 1).map((p) => plain(p.text))].join(" ").trim();
+    return beside || plain(touching(page, i, part, 1)).trim();
   }
   return null;
 }

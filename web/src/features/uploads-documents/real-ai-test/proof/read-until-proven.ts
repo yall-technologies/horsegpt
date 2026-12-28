@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { readStructured } from "@core/ai";
 import { cogginsExpiry } from "../../../../../lib/vaccines";
 import { gateCoggins } from "../../domain/coggins-scan";
@@ -14,9 +15,20 @@ type Look = { how: string; asked: Field[]; ms: number; error: string | null; see
 
 const where = (missing: Field[], pass: Printed): Line[] => pass.filter((l) => (missing.includes("dates") && (printedDates([l]).length || labelKind(l.text) === "test")) || (missing.includes("result") && /result|interpret|finding/i.test(l.text)));
 
-export async function readUntilProven(bytes: Uint8Array, isPdf: boolean, onDay: string) {
+/** The plain text reader's part, the same every time, so a paper that is read in three runs is prepared once. */
+const ready = new Map<string, ReturnType<typeof prepare>>();
+async function prepare(bytes: Uint8Array, isPdf: boolean) {
   const t0 = Date.now(), pics = isPdf ? null : await pictures(bytes), pdf = isPdf ? await pdfPasses(bytes) : null;
-  const passes = pdf ? pdf.passes : await photoPasses(pics!), textMs = Date.now() - t0;
+  return { pics, pdf, passes: pics ? await photoPasses(pics) : pdf?.passes ?? [], textMs: Date.now() - t0 };
+}
+function plainText(bytes: Uint8Array, isPdf: boolean) {
+  const id = createHash("sha256").update(bytes).digest("hex"), had = ready.get(id) ?? prepare(bytes, isPdf);
+  ready.set(id, had);
+  return had;
+}
+
+export async function readUntilProven(bytes: Uint8Array, isPdf: boolean, onDay: string) {
+  const { pics, pdf, passes, textMs } = await plainText(bytes, isPdf);
   const proven: Proven = {}, looks: Look[] = [];
   let blanks = 0, noes = 0;
   const missing = (): Field[] => proven.kind === false ? [] : [...(proven.kind === undefined ? ["kind" as const] : []), ...(proven.testDate === undefined ? ["dates" as const] : []), ...(proven.result === undefined ? ["result" as const] : [])];
