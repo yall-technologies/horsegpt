@@ -6,6 +6,8 @@ export { stripeReady } from "./services/stripe-ready";
 export { giftPaymentsReady } from "./services/gift-payments-ready";
 export { createGiftCheckout } from "./services/create-gift-checkout";
 export { confirmGift } from "./services/confirm-gift";
+export { sendRefund, type RefundJob } from "./services/send-refund";
+export { resendNotice } from "./services/resend-notice";
 export { getMyPlanRow } from "./services/get-my-plan-row";
 export { getMyPlan } from "./services/get-my-plan";
 export { planAllows } from "./services/plan-allows";

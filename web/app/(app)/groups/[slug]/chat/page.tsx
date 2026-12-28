@@ -6,7 +6,9 @@ import { timeAgo } from "@/lib/social-core";
 import { EmptyState, Icon, cx } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { BlockButton } from "@features/trust-safety";
+import { BlockButton, MutedFold } from "@features/trust-safety";
+import { myMutes } from "@features/trust-safety/server";
+import { MuteButton } from "@/components/social/toggle-forms";
 import { LoadFailed } from "@/components/social/states";
 import { ChatForm } from "@/components/groups/forms";
 import { ReportButton } from "@/components/groups/report-button";
@@ -33,7 +35,7 @@ export default async function GroupChatPage({ params, searchParams }: { params: 
     );
   }
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const msgs = await chatMessages(g.id, before);
+  const [msgs, isMuted] = await Promise.all([chatMessages(g.id, before), myMutes()]);
   if (!before) await markChatRead(g.id);
   const now = new Date();
   const first = msgs.rows[0];
@@ -57,6 +59,7 @@ export default async function GroupChatPage({ params, searchParams }: { params: 
               <ol className="grid gap-3">
                 {msgs.rows.map((m) => (
                   <li key={m.id} className={cx("flex", m.mine ? "justify-end" : "justify-start")}>
+                    <MutedFold on={isMuted("member", m.sender)} name={m.sender_name}>
                     <div className={cx("grid max-w-[85%] gap-1 md:max-w-[70%]", m.mine && "justify-items-end")}>
                       {!m.mine && <p className="px-1 text-[14px] font-semibold">{m.sender_name}</p>}
                       <p className={cx("whitespace-pre-line rounded-[18px] border px-4 py-2.5 text-[16.5px] long-text",
@@ -73,11 +76,13 @@ export default async function GroupChatPage({ params, searchParams }: { params: 
                         ) : (
                           <>
                             <ReportButton kind="group_message" id={m.id} what={`this message from ${m.sender_name}`} compact />
+                            <MuteButton kind="member" id={m.sender} muted={isMuted("member", m.sender)} back={`/groups/${slug}/chat`} />
                             <BlockButton userId={m.sender} back={`/groups/${slug}/chat`} label="Block" />
                           </>
                         )}
                       </div>
                     </div>
+                    </MutedFold>
                   </li>
                 ))}
               </ol>
