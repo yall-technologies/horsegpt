@@ -63,10 +63,11 @@ function safetyError(e: { message?: string } | null): string {
   return "That didn't go through. Check your signal and try again.";
 }
 
-export async function safetyStart(backAt: string, watchers: string[], animalId: string | null): Promise<Saved> {
+export async function safetyStart(backAt: string, watchers: string[], animalId: string | null, key: string | null): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again." };
-  const { data, error } = await sb.rpc("safety_start", { p_expected_back: backAt, p_watchers: watchers, p_animal: animalId });
+  // The key stays the same for every try of one Start, so a try whose answer was lost doesn't become a second check-in.
+  const { data, error } = await sb.rpc("safety_start", { p_expected_back: backAt, p_watchers: watchers, p_animal: animalId, p_key: key });
   if (error || !data) return { ok: false, error: safetyError(error) };
   return { ok: true, id: data as string };
 }

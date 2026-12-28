@@ -1,0 +1,11 @@
+# Ride safety: a Start whose answer was lost can't become two check-ins.
+# Not run live. Waits for the owner's go by name, and goes before the code of the same pull request.
+# Numbered after the Coggins readiness file (20261225139930, pull request 307) and before the safety fixes (20261226, pull request 305).
+bundle: 20261225_safety_start_once
+branch: claude/project-thread-vnot9u
+after_live_entry: "20261225139930"
+apply_in_order:
+  - file: migrations/20261225139940_horsegpt_safety_start_once.sql
+    does: "Adds one empty column to the ride check-ins and one function that starts a check-in once, however many times the same Start is sent. The older function stays. Changes no saved check-in."
+    undo: undo/UNDO_20261225139940_horsegpt_safety_start_once.sql
+undo_in_order: [20261225139940]
