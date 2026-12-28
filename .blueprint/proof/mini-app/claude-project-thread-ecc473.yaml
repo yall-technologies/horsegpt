@@ -24,7 +24,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059692455"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130170/job/162059080512"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52395694370/job/162071331442"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059692455"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
@@ -119,7 +119,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130170/job/162059080512"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52395694370/job/162071331442"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943"}
@@ -248,7 +248,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059692455", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162067916209", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162068884734", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130256/job/162059080533", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130170/job/162059080512", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130170/job/162059081394", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130289/job/162059081235"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059691943", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162059692455", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162067916209", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162068884734", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130256/job/162059080533", "https://github.com/yall-technologies/horsegpt/actions/runs/52395694370/job/162071331442", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130170/job/162059081394", "https://github.com/yall-technologies/horsegpt/actions/runs/52392130289/job/162059081235"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-ecc473-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52392130301/job/162067916209
@@ -261,9 +261,9 @@ screens:
     "/health/medicine": ["No plans in progress", "No doses are logged here from the last 4 months, so this can't say when a horse is clear. Log each dose you give and the wait shows here."]
     "/health/shots": ["No Coggins test on file.", "No egg count on file. Ask your vet for a fecal egg count: it sorts your horse into low, moderate or high shedder and sets how often to deworm.", "No fecal egg count on file."]
     "/horses/[id]/passport": ["None filled in."]
-    "/showday": ["opens another screen: /events"]
-    "/showday/packet": ["opens another screen: /events"]
-    "/showoffice": ["opens another screen: /producer"]
-    "/showoffice/gate": ["opens another screen: /producer"]
-    "/travel": []
+    "/showday": ["opens another screen: /events", "No upcoming events yet"]
+    "/showday/packet": ["opens another screen: /events", "No upcoming events yet"]
+    "/showoffice": ["opens another screen: /producer", "No open disputes on your events."]
+    "/showoffice/gate": ["opens another screen: /producer", "No open disputes on your events."]
+    "/travel": ["No trips coming up"]
     "/travel/trips/[id]": []
