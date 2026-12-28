@@ -18,7 +18,7 @@ export const weightTapeFromCm = (girthCm: number, lengthCm: number) => weightTap
 export type HorseType = "stock" | "arabian" | "pony" | "thoroughbred" | "warmblood" | "draft";
 export const HORSE_TYPES: { key: HorseType; label: string }[] = [
   { key: "stock", label: "Stock horse (Quarter Horse, Paint, Appaloosa)" }, { key: "arabian", label: "Arabian" }, { key: "pony", label: "Pony" },
-  { key: "thoroughbred", label: "Thoroughbred" }, { key: "warmblood", label: "Warmblood" }, { key: "draft", label: "Draft" },
+  { key: "thoroughbred", label: "Thoroughbred" }, { key: "warmblood", label: "Warmblood" }, { key: "draft", label: "Draft horse" },
 ];
 export type Measures = { girth: number; length: number; height: number; neck: number };
 

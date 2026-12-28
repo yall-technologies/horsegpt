@@ -2,7 +2,7 @@ import { longDate, shortDate } from "@/lib/care-dates";
 import type { Job, JobAnimal } from "../domain/types";
 
 // Words and sorting for stock jobs, shared by the jobs board and one job.
-export const JOB_STATUS: Record<Job["status"], string> = { planned: "Planned", confirmed: "Confirmed", out: "Out", back: "Back home", cancelled: "Cancelled" };
+export const JOB_STATUS: Record<Job["status"], string> = { planned: "Planned", confirmed: "Confirmed", out: "Out on the job", back: "Back home", cancelled: "Cancelled" };
 export const jobDates = (j: Pick<Job, "starts_on" | "ends_on">) => (j.starts_on === j.ends_on ? longDate(j.starts_on) : `${shortDate(j.starts_on)} to ${longDate(j.ends_on)}`);
 export const headCounts = (rows: JobAnimal[]) => ({ on: rows.length, loaded: rows.filter((r) => r.loaded_at).length, back: rows.filter((r) => r.back_at).length });
 

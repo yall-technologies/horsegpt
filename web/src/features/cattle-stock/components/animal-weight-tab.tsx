@@ -35,7 +35,7 @@ export async function AnimalWeightTab({ animal, file, today, edit }: { animal: A
           <h2 id="weights-h" className="text-[17px]">Weights</h2>
           {g ? (
             <div className="grid gap-1">
-              <p>{g.perDay < 0 ? "Lost" : "Gained"} <span className="num font-semibold">{rate(g.perDay)}</span> over {g.days} days, and {way(g.lately)} <span className="num font-semibold">{rate(g.lately)}</span> lately.</p>
+              <p>{g.perDay < 0 ? "Lost" : "Gained"} <span className="num font-semibold">{rate(g.perDay)}</span> in {g.days} days, and {way(g.lately)} <span className="num font-semibold">{rate(g.lately)}</span> lately.</p>
               {!herds.failed && <p>{forecast}</p>}
             </div>
           ) : !file.partFailed && <p className="text-muted">Add a weight on another day to see how fast it is gaining.</p>}

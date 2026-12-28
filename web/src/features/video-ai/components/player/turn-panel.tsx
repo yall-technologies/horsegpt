@@ -74,8 +74,8 @@ export function TurnPanel({ logId, numbers, turns, turnWord, picture }: Props) {
       <Field label="Lead" htmlFor={`${id}-lead`}>
         <Select id={`${id}-lead`} value={lead} onChange={(e) => setTyped((t) => ({ ...t, lead: e.target.value }))}>
           <option value="">Not noted</option>
-          <option value="left">Left</option>
-          <option value="right">Right</option>
+          <option value="left">Left lead</option>
+          <option value="right">Right lead</option>
         </Select>
       </Field>
       {!countOk && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">Strides is a whole number from 1 to {MOST_STRIDES}.</p>}

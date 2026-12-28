@@ -2,6 +2,7 @@
 // node --test tests/unit/tools-weight.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { weightTapeLb, weightTapeFromCm, weightByType, foalWeightLb, HORSE_TYPES, FOAL_LAST_DAY } from "../../src/features/tools/domain/weight.ts";
 import { HENNEKE, conditionTone } from "../../src/features/tools/domain/body-condition.ts";
 import { heightAll, PONY_MAX_IN } from "../../src/features/tools/domain/height.ts";
@@ -49,4 +50,10 @@ test("hands, inches and centimetres, with half inches and the pony line", () => 
   assert.equal(heightAll(62.5).hands, "15.2½");
   assert.equal(heightAll(PONY_MAX_IN).pony, true);
   assert.equal(heightAll(PONY_MAX_IN + 0.5).pony, false);
+});
+
+test("the draft horse type doesn't share its words with a draft bill or show: Spanish keeps one meaning for each word", () => {
+  const es = JSON.parse(readFileSync(new URL("../../src/core/i18n/es-ui.json", import.meta.url), "utf8"));
+  assert.equal(HORSE_TYPES.find((t) => t.key === "draft").label, "Draft horse");
+  assert.deepEqual([es["Draft horse"], es.Draft], ["Caballo de tiro", "Borrador"]);
 });
