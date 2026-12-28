@@ -1,0 +1,54 @@
+# My Horses' second half, Social's second part and the business and club apps, in one release: they share the last file, so they go live and come back together.
+# 15 change files, after Horse Health, Messages and Directory are live (20261226190000); run in this order before the code of this branch. Undo in the reverse order.
+# What starts off: DNA test requests, a linked parent's yes on a teen's horse sale, live from a camera, paid groups and posts, AI help while writing and reading posts,
+# AI drafts for businesses and clubs, and a ranch's own web address.
+bundle: 20261226_group7_together
+branch: claude/project-thread-1qeikp
+after_live_entry: "20261226190000"
+apply_in_order:
+  - file: migrations/20261227000000_horsegpt_horse_papers.sql
+    does: "HorseGPT papers with a code anyone can check, and DNA test requests, which start off. Changes no saved row."
+    undo: undo/UNDO_20261227000000_horsegpt_horse_papers.sql
+  - file: migrations/20261227000100_horsegpt_horse_more.sql
+    does: "The pedigree picture on a share card, the days to appeal a claim as an Admin setting (10, as today), and a linked parent's yes on a teen's horse sale, which starts off. Five Admin settings. Changes no saved row."
+    undo: undo/UNDO_20261227000100_horsegpt_horse_more.sql
+  - file: migrations/20261227000900_horsegpt_my_horses_joined.sql
+    does: "Adds the list of what the second half of My Horses keeps about a member, for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261227000900_horsegpt_my_horses_joined.sql
+  - file: migrations/20261227010000_horsegpt_social_more_rules.sql
+    does: Twenty-one Admin settings at their starting values and eleven switches.
+    undo: undo/UNDO_20261227010000_horsegpt_social_more_rules.sql
+  - file: migrations/20261227010100_horsegpt_social_more_tables.sql
+    does: Twelve new tables and a few new columns, each readable only by the people it belongs to. The undo deletes what members kept in them and leaves the posts and comments.
+    undo: undo/UNDO_20261227010100_horsegpt_social_more_tables.sql
+  - file: migrations/20261227010200_horsegpt_social_more_reading.sql
+    does: The rules for who can see a post and for where a kept post may go today learn about paying members and people who made it together, with the lists and cards for the new screens.
+    undo: undo/UNDO_20261227010200_horsegpt_social_more_reading.sql
+  - file: migrations/20261227010300_horsegpt_social_more_writing.sql
+    does: The functions members write through, each holding its Admin limit, and the notices they send. A post written with somebody asks them when it goes up.
+    undo: undo/UNDO_20261227010300_horsegpt_social_more_writing.sql
+  - file: migrations/20261227010900_horsegpt_social_joined.sql
+    does: "Four functions shared with Messages. A linked parent's list keeps the writer of a post without a name to itself, and the chat of a group for paying members closes to whoever stopped paying. Adds the list of what Social keeps, for Download my data."
+    undo: undo/UNDO_20261227010900_horsegpt_social_joined.sql
+  - file: migrations/20261227060000_horsegpt_business_studio.sql
+    does: Offers and passes, questions to a page with answers, printed kits with a counted code. Six Admin settings and four switches. The undo deletes offers, passes and answers.
+    undo: undo/UNDO_20261227060000_horsegpt_business_studio.sql
+  - file: migrations/20261227060100_horsegpt_crm.sql
+    does: A page's own contact list with notes, follow-ups, import, merge and one in-app message to followers. A member's phone and email are looked up while shared and never copied. The undo deletes the lists and notes.
+    undo: undo/UNDO_20261227060100_horsegpt_crm.sql
+  - file: migrations/20261227060200_horsegpt_prodesk.sql
+    does: A horse professional's horses, day, visits, papers, stock and a drug log that can only grow, and records that reach the owner's horse after their yes. The undo deletes all of it and leaves records already on owners' horses.
+    undo: undo/UNDO_20261227060200_horsegpt_prodesk.sql
+  - file: migrations/20261227060300_horsegpt_clubs.sql
+    does: The office of a club that already has a group, with riders tied to a parent, meetings, dues, record books, service hours and camps. The undo deletes all of it and leaves the group.
+    undo: undo/UNDO_20261227060300_horsegpt_clubs.sql
+  - file: migrations/20261227060400_horsegpt_sites.sql
+    does: Public ranch websites, their contact form, news and visit counts. One added stricter rule on the older site table. The undo deletes messages, news and counts and leaves the older site rows.
+    undo: undo/UNDO_20261227060400_horsegpt_sites.sql
+  - file: migrations/20261227060900_horsegpt_business_joined.sql
+    does: "Adds the list of what the business and club apps keep about a member, for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261227060900_horsegpt_business_joined.sql
+  - file: migrations/20261227090000_horsegpt_group7_joined.sql
+    does: "The three apps together, in three functions more than one of them adds lines to: putting two copies of a horse together, and Download my data. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261227090000_horsegpt_group7_joined.sql
+undo_in_order: [20261227090000, 20261227060900, 20261227060400, 20261227060300, 20261227060200, 20261227060100, 20261227060000, 20261227010900, 20261227010300, 20261227010200, 20261227010100, 20261227010000, 20261227000900, 20261227000100, 20261227000000]

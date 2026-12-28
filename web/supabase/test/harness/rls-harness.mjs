@@ -2,10 +2,22 @@
 // and finish() which prints "N passed, M failed" and exits non-zero on any failure. Each test part is its own script.
 import pg from "pg";
 
-const url = process.env.DATABASE_URL;
+let url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
+const copy = process.env.TEST_OWN_COPY ? await ownCopy() : null; // see own-copy.mjs
 export const db = new pg.Client({ connectionString: url });
 await db.connect();
+
+async function ownCopy() {
+  const to = new URL(url), side = new URL(url), name = `test_copy_${process.pid}`, from = decodeURIComponent(to.pathname.slice(1));
+  side.pathname = "/template1"; // a database can't be copied while anybody is connected to it
+  const server = new pg.Client({ connectionString: side.href });
+  await server.connect();
+  await server.query(`create database ${name} template "${from}"`);
+  to.pathname = `/${name}`;
+  url = to.href;
+  return { drop: async () => { await server.query(`drop database ${name}`); await server.end(); } };
+}
 
 let passed = 0;
 const failures = [];
@@ -44,6 +56,7 @@ export async function mustFail(sql, params, pattern) {
 }
 export async function finish() {
   await db.end();
+  await copy?.drop();
   console.log(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length) process.exit(1);
 }
