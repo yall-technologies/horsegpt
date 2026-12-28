@@ -7,7 +7,7 @@ import { clock, speedWords, type Pt, type Units } from "../../domain/ride-core";
 import { atMs, REPLAY_FAST, REPLAY_SPEEDS } from "../../domain/replay";
 import { useMoment } from "./moment";
 
-const GAIT_WORD = { stand: "Standing", walk: "Walk", trot: "Trot", canter: "Canter", gallop: "Gallop" } as const;
+const GAIT_WORD = { stand: "Standing still", walk: "Walk", trot: "Trot", canter: "Canter", gallop: "Gallop" } as const;
 
 /** The route drawing with a dot you can play or drag through the ride. Nothing moves until Play is pressed. */
 export function Replay({ pts, startMs, label, units }: { pts: Pt[]; startMs: number; label: string; units: Units }) {

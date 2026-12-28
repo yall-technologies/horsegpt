@@ -11,9 +11,14 @@ import { n } from "./timeline-lib";
 type Props = {
   b: Breeding; hidden: Record<string, string>; today: string; mareName: string; semen: BreedingRecord[]; payments: BreedingRecord[];
   recipients: Awaited<ReturnType<typeof myHorses>>["rows"]; contracts: Awaited<ReturnType<typeof listBreedingContracts>>["rows"];
+  /** Which side I'm on: on a booking a member asked for, only the stallion's side sets and settles the fee. */
+  side: "mare" | "stallion" | null;
 };
 
-export function MoreSection({ b, hidden, today, mareName, semen, payments, recipients, contracts }: Props) {
+export function MoreSection({ b, hidden, today, mareName, semen, payments, recipients, contracts, side }: Props) {
+  const asked = Boolean(b.asked_at);
+  const settlesFee = !asked || side === "stallion";
+  const closed = b.booking_state === "declined" || b.booking_state === "withdrawn";
   return (
       <Section id="more-h" title="Semen, recipient, contract and fee">
         <div className="grid gap-2">
@@ -69,6 +74,7 @@ export function MoreSection({ b, hidden, today, mareName, semen, payments, recip
               {payments.length > 0 && (
                 <ul className="grid gap-1 text-[15px]">{payments.map((p) => <li key={p.id}>{shortDate(p.occurred_on, today)}: {money(Number(p.details.payment_cents))}{p.details.paid_by ? ` by ${String(p.details.paid_by)}` : ""}</li>)}</ul>
               )}
+              {!settlesFee ? <p className="text-[15px]">The stallion&apos;s side sets the fee and marks it paid. Pay them directly; HorseGPT doesn&apos;t take the payment.</p> : <>
               <ActionForm action={feeAction} submit="Save fee and contract" hidden={{ ...hidden, step: "fee" }} resetOnSave={false} variant="secondary">
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Stud fee (dollars)" htmlFor="fee-c"><TextInput id="fee-c" name="fee" inputMode="decimal" maxLength={12} defaultValue={b.fee_cents != null ? String(b.fee_cents / 100) : ""} /></Field>
@@ -86,13 +92,14 @@ export function MoreSection({ b, hidden, today, mareName, semen, payments, recip
                 </div>
                 <p className="text-[15px] text-muted">HorseGPT doesn&apos;t take payment; you pay the stallion side directly. This keeps your own record.</p>
               </ActionForm>
+              </>}
             </div>
           </Disclosure>
-          {b.status !== "foaled" && (
+          {b.status !== "foaled" && !closed && (
             <Disclosure summary="Change status">
               <ActionForm action={statusAction} submit="Change status" hidden={hidden} variant="secondary">
                 <Field label="Status" htmlFor="st"><Select id="st" name="status" defaultValue={b.status === "booked" ? "booked" : "open"}>
-                  <option value="booked">Booked</option><option value="bred">Bred, not checked</option><option value="open">Not in foal</option><option value="lost">Lost the pregnancy</option><option value="cancelled">Cancelled</option></Select></Field>
+                  <option value="booked">Booked</option><option value="bred">Bred, not checked</option><option value="open">Not in foal</option><option value="lost">Lost the pregnancy</option>{!(asked && b.status === "booked") && <option value="cancelled">Cancelled</option>}</Select></Field>
               </ActionForm>
             </Disclosure>
           )}

@@ -14,7 +14,7 @@ export const STATUS_WORDS: Record<BreedingStatus, string> = {
 
 export type Breeding = {
   id: string; season_year: number;
-  mare_animal_id: string | null; mare_registry_id: string | null; mare_name: string | null;
+  mare_animal_id: string | null; mare_registry_id: string | null; mare_reg_number?: string | null; mare_name: string | null;
   stallion_animal_id: string | null; stallion_registry_id: string | null; stallion_name: string | null;
   method: Method | null; bred_dates: string[]; status: BreedingStatus;
   checked_on: string | null; due_on: string | null; foaled_on: string | null;
@@ -22,6 +22,8 @@ export type Breeding = {
   notes: string | null; created_by: string; created_at: string; updated_at?: string;
   recipient_name?: string | null; recipient_animal_id?: string | null; contract_id?: string | null;
   fee_cents?: number | null; fee_paid_cents?: number | null;
+  asked_at?: string | null; booking_state?: "waiting" | "accepted" | "declined" | "waitlisted" | "withdrawn" | null;
+  booking_answer?: string | null; answered_at?: string | null; rebreed_of?: string | null; breeding_right_id?: string | null;
 };
 
 export type BreedingRecord = {
@@ -33,4 +35,6 @@ export type BreedingHorse = { id: string; name: string; barn_name: string | null
 export type StallionDetails = {
   animal_id: string; fee_cents: number | null; fee_year: number | null; fee_note: string | null; station_name: string | null;
   methods: string[]; season: string | null; incentives: string[]; accepting_bookings: boolean;
+  about?: string | null; mare_needs?: string | null; shipping_note?: string | null; collection_days?: string[]; order_cutoff_hour?: number | null;
+  instant_booking?: boolean; needs_contract?: boolean; offspring_tag_rule?: "anyone" | "approve" | "nobody";
 };

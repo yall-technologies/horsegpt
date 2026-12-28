@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn, shortDate, longDate } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { dueFrom, nextHeat } from "@/lib/breeding/dates";
+import { breedingRules } from "@/lib/breeding/settings";
+import { averageCycle, dueFrom, nextHeat, type BreedingRules } from "@/lib/breeding/dates";
 import { watchGroup } from "@/lib/breeding/foal-watch";
 import {
-  boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, myStallions, soonest, methodLabel,
-  type BoardItem, type BreedingRecord,
+  boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, soonest, methodLabel,
+  type BoardItem,
 } from "@/lib/data/breeding";
+import { loadMyStallions } from "@/lib/data/my-stallions";
+import { HomeFamily, HomeNeeds, HomeRow, HomeStallions, HomeTools, familyBookings } from "@features/breeding-stallions/server";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -27,22 +30,25 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
   const today = todayIn(tz);
   const thisYear = Number(today.slice(0, 4));
   const season = /^\d{4}$/.test(sp.season ?? "") ? Number(sp.season) : null;
-  const [all, horses, stallions] = await Promise.all([listBreedings(), myHorses(), myStallions()]);
+  const [found, horses, stallions, rules] = await Promise.all([listBreedings(), myHorses(), loadMyStallions(), breedingRules()]);
+  // A linked child's bookings have their own list; the board is what I keep myself.
+  const { mine: kept, family } = await familyBookings(found.rows);
+  const all = { ...found, rows: kept };
   const mine = new Set([...horses.rows, ...stallions.rows].map((h) => h.id));
   const records = await listBreedingRecords([...mine]);
   const seasons = [...new Set([thisYear + 1, thisYear, ...all.rows.map((b) => b.season_year)])].sort((a, b) => b - a);
   // The board shows live breedings from any season (a mare bred last spring foals this one), else the picked season.
   const live = (s: string) => s === "booked" || s === "bred" || s === "in_foal";
   const shown = all.rows.filter((b) => (season ? b.season_year === season : live(b.status) || b.season_year >= thisYear || (b.status === "foaled" && b.foaled_on && b.foaled_on >= `${thisYear - 1}-07-01`)));
-  const items = shown.map((b) => boardItem(b, records.rows, mine, today)).sort(boardOrder);
-  const top = soonest(items, today, 2);
-  const onWatch = all.rows.filter((b) => live(b.status)).map((b) => boardItem(b, records.rows, mine, today)).filter((i) => i.side === "mare" && watchGroup(i.count) === "watch").length;
+  const items = shown.map((b) => boardItem(b, records.rows, mine, today, rules)).sort(boardOrder);
+  const top = soonest(items, today, 2, rules);
+  const onWatch = all.rows.filter((b) => live(b.status)).map((b) => boardItem(b, records.rows, mine, today, rules)).filter((i) => i.side === "mare" && watchGroup(i.count, rules.watchDays) === "watch").length;
   const mares = horses.rows.filter((h) => h.sex === "mare");
   const anyMare = horses.rows.some((h) => isMareLike(h));
   const bredMares = new Set(all.rows.filter((b) => live(b.status)).map((b) => b.mare_animal_id));
   const openMares = mares.filter((m) => !bredMares.has(m.id));
-  const heats = new Map<string, BreedingRecord>();
-  for (const r of records.rows) if (r.kind === "heat_cycle" && !heats.has(r.animal_id)) heats.set(r.animal_id, r);
+  const heats = new Map<string, string[]>();
+  for (const r of records.rows) if (r.kind === "heat_cycle") heats.set(r.animal_id, [...(heats.get(r.animal_id) ?? []), r.occurred_on]);
 
   const checked = sp.checked ? items.find((i) => i.breeding.id === sp.checked) ?? null : null;
   const failed = all.state === "error";
@@ -65,14 +71,8 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
         : off ? <EmptyState icon="heart" title="Breeding records aren't switched on yet" body="They're being set up. Your horses and care records are safe." action={{ label: "See my horses", href: "/horses" }} />
         : (
           <>
-            <Link href="/breeding/watch" className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
-              <Icon name="eye" className="text-teal" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Foal watch</span>
-                <span className="block text-[15px] text-muted num">{onWatch ? `${onWatch} mare${onWatch === 1 ? "" : "s"} on watch now` : "No mares on watch now. Open it to log signs."}</span>
-              </span>
-              <Icon name="chevronRight" className="text-muted" />
-            </Link>
+            <HomeNeeds today={today} />
+            <HomeRow href="/breeding/watch" icon="eye" title="Foal watch" sub={onWatch ? `${onWatch} mare${onWatch === 1 ? "" : "s"} on watch now` : "No mares on watch now. Open it to log signs."} />
 
             {top.length > 0 && (
               <section aria-labelledby="next-h" className="grid gap-3">
@@ -112,11 +112,11 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
               </div>
               {!items.length ? (
                 <EmptyState icon="heart" title={season ? `Nothing tracked for ${season}` : "No breedings tracked yet"}
-                  body={anyMare ? "Track a breeding and HorseGPT counts down to the due date, plans the 14, 30 and 60-day checks and puts them on the calendar." : "Add your mare to My horses first, then track her breeding here."}
+                  body={anyMare ? "Track a breeding and HorseGPT counts down to the due date, plans her pregnancy checks and puts them on the calendar." : "Add your mare to My horses first, then track her breeding here."}
                   action={anyMare ? { label: "Track a breeding", href: "/breeding/new" } : { label: "Add a horse", href: "/horses" }} />
               ) : (
                 <ul className="grid gap-3">
-                  {items.map((it) => <li key={it.breeding.id}><BoardCard it={it} today={today} /></li>)}
+                  {items.map((it) => <li key={it.breeding.id}><BoardCard it={it} today={today} rules={rules} /></li>)}
                 </ul>
               )}
             </section>
@@ -127,7 +127,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
                 <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
                   {openMares.map((m) => {
                     const h = heats.get(m.id);
-                    const nh = h ? nextHeat(h.occurred_on, today) : null;
+                    const nh = h?.[0] ? nextHeat(h[0], today, averageCycle(h) ?? rules.cycleDays) : null;
                     return (
                       <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
                         <div className="min-w-0">
@@ -144,50 +144,16 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
           </>
         )}
 
-      <section aria-labelledby="stal-h" className="grid gap-3">
-        <h2 id="stal-h">My stallions</h2>
-        {stallions.state === "error" ? <ErrorState title="Your stallions can't be read right now" body="Try again in a minute." />
-          : !stallions.rows.length ? <p className="text-[15px] text-muted">No stallions in My horses. A horse marked as a stallion shows here with his bookings, collections and shipments.</p>
-          : (
-            <ul className="grid gap-2 md:grid-cols-2">
-              {stallions.rows.map((s) => {
-                const bookings = all.rows.filter((b) => b.stallion_animal_id === s.id && b.season_year >= thisYear).length;
-                return (
-                  <li key={s.id}>
-                    <Link href={`/breeding/stallion/${s.id}`} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold long-text">{horseLabel(s)}</span>
-                        <span className="block text-[15px] text-muted num">{bookings} booking{bookings === 1 ? "" : "s"} this season</span>
-                      </span>
-                      <Icon name="chevronRight" className="text-muted" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-      </section>
-
-      <section aria-labelledby="tools-h" className="grid gap-3">
-        <h2 id="tools-h">Plan a foal</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Link href="/breeding/plan" className="grid content-start gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side md:p-5">
-            <span className="font-semibold">Plan a cross</span>
-            <span className="text-[15px] text-muted">Two pedigrees side by side, shared ancestors and the foal&apos;s inbreeding.</span>
-          </Link>
-          <Link href="/breeding/color" className="grid content-start gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side md:p-5">
-            <span className="font-semibold">Foal color calculator</span>
-            <span className="text-[15px] text-muted">Each color&apos;s chance, with the genes behind it.</span>
-          </Link>
-        </div>
-      </section>
+      <HomeStallions />
+      <HomeFamily rows={family} />
+      <HomeTools />
     </div>
   );
 }
 
 const pill = (on: boolean) => `inline-flex min-h-11 items-center rounded-full border px-3.5 font-semibold no-underline ${on ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-card text-ink hover:bg-soft hover:text-ink"}`;
 
-function BoardCard({ it, today }: { it: BoardItem; today: string }) {
+function BoardCard({ it, today, rules }: { it: BoardItem; today: string; rules: BreedingRules }) {
   const b = it.breeding;
   const lb = it.lastBredOn;
   return (
@@ -195,13 +161,13 @@ function BoardCard({ it, today }: { it: BoardItem; today: string }) {
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[19px] font-bold long-text">{it.mareLabel}</span>
-          <StatusBadge status={b.status} />
+          <StatusBadge status={b.status} asked={b.booking_state} />
           {it.side === "stallion" && <span className="text-[14px] text-muted">(your stallion&apos;s booking)</span>}
         </div>
         <p className="text-[15px] text-muted long-text">
           {b.recipient_name ? `Carried by ${b.recipient_name} · ` : ""}× {it.stallionLabel} · {methodLabel(b.method)}{lb ? ` · last bred ${shortDate(lb, today)}` : ""}
         </p>
-        {it.count && lb ? <div className="mt-2 max-w-md"><DueCountdown compact count={it.count} due={{ ...dueFrom(lb), due: it.due ?? dueFrom(lb).due }} today={today} /></div> : null}
+        {it.count && lb ? <div className="mt-2 max-w-md"><DueCountdown compact count={it.count} due={{ ...dueFrom(lb, rules), ...(it.due ? { due: it.due } : {}) }} today={today} /></div> : null}
         {b.status === "foaled" && b.foaled_on && <p className="mt-1">Foaled {longDate(b.foaled_on)}{b.foal_sex && b.foal_sex !== "unknown" ? `: ${b.foal_sex}` : ""}{b.foal_color ? `, ${b.foal_color.toLowerCase()}` : ""}</p>}
       </div>
       <div className="grid gap-1 text-[15px] md:min-w-56 md:text-right">
