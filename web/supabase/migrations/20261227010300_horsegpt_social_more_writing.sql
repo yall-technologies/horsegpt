@@ -99,22 +99,29 @@ begin
 end $$;
 create trigger posts_went_up after update of state on horsegpt.posts for each row when (new.state = 'live' and old.state is distinct from 'live') execute function horsegpt.posts_went_up();
 
+-- What a live shows its readers, to the minute: a change to any of it is a change to the post.
+create or replace function horsegpt.live_shown(p_post uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_array(l.kind, l.link, l.questions, date_trunc('minute', l.starts_at)) from horsegpt.post_lives l where l.post_id = p_post;
+$$;
 -- Saves a post and what it carries in one step. It is a draft until both are in, so nobody sees half of it.
 create or replace function horsegpt.post_write_more(p jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_id uuid := (p ->> 'id')::uuid; v_state text; o horsegpt.posts%rowtype; g horsegpt.groups%rowtype; v_was horsegpt.post_extras%rowtype; v_now horsegpt.post_extras%rowtype;
+declare v_id uuid := (p ->> 'id')::uuid; v_state text; o horsegpt.posts%rowtype; g horsegpt.groups%rowtype; v_was horsegpt.post_extras%rowtype; v_now horsegpt.post_extras%rowtype; v_live_was jsonb; v_live_now jsonb;
 begin
   if v_id is null then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   select * into v_was from horsegpt.post_extras x where x.post_id = v_id;
+  v_live_was := horsegpt.live_shown(v_id);
   -- Its files are looked at once the post says whose folder they belong in.
   if not exists (select 1 from horsegpt.posts x where x.id = v_id) then perform horsegpt.post_write(p || '{"state": "draft", "body": "-", "media": [], "alts": []}'::jsonb); end if;
   if jsonb_typeof(p -> 'extras') = 'object' then perform horsegpt.post_extras_put(v_id, (p -> 'extras') || jsonb_build_object('audience', p ->> 'audience', 'page', p ->> 'page', 'photos', jsonb_array_length(coalesce(p -> 'media', '[]')))); end if;
   select * into v_now from horsegpt.post_extras x where x.post_id = v_id;
+  v_live_now := horsegpt.live_shown(v_id);
   v_state := horsegpt.post_write(p);
   if v_was.members_only then update horsegpt.post_edits e set members_only = true where e.post_id = v_id; end if;
   select * into o from horsegpt.posts x where x.id = v_id;
   select * into g from horsegpt.groups x where x.id = o.group_id;
-  if v_state = 'live' and g.approve_posts and not horsegpt.group_admin(g.id) and v_was is distinct from v_now then
+  if v_state = 'live' and g.approve_posts and not horsegpt.group_admin(g.id) and (v_was is distinct from v_now or v_live_was is distinct from v_live_now) then
     -- What a post carries is looked at like its words.
     v_state := 'waiting';
     perform horsegpt.post_place(v_id, v_state);
@@ -134,8 +141,9 @@ $$;
 -- A part in a post: yes or no to writing it together, talking on a live, keeping its chat in order, or a reminder. The host asks; the person answers.
 create or replace function horsegpt.post_part(p_post uuid, p_what text, p_user uuid default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); p horsegpt.posts%rowtype; v_boss boolean;
+declare v_me uuid := (select auth.uid()); p horsegpt.posts%rowtype; v_boss boolean; v_was text; v_title text;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into p from horsegpt.posts o where o.id = p_post and o.state = 'live';
   if p.id is null or not horsegpt.post_open(p) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   v_boss := p.author = v_me;
@@ -149,10 +157,15 @@ begin
     if p_what = 'ask_speaker' and (select count(*) from horsegpt.post_people w where w.post_id = p_post and w.part = 'speaker' and w.said <> 'no') >= horsegpt.setting_int('live_speakers_max', 8) then
       raise exception 'HG_RATE_LIMIT: % at most', horsegpt.setting_int('live_speakers_max', 8) using errcode = '54000';
     end if;
+    select w.said into v_was from horsegpt.post_people w where w.post_id = p_post and w.user_id = p_user and w.part = replace(p_what, 'ask_', '');
     insert into horsegpt.post_people (post_id, user_id, part, said) values (p_post, p_user, replace(p_what, 'ask_', ''),
       -- A guest who already said yes to talking helps with the chat too, without being asked a second time.
       case when p_what = 'ask_moderator' and exists (select 1 from horsegpt.post_people w where w.post_id = p_post and w.user_id = p_user and w.part = 'speaker' and w.said = 'yes') then 'yes' else 'asked' end) on conflict (post_id, user_id, part) do update set said = case when post_people.said = 'no' then 'asked' else post_people.said end;
-    perform horsegpt.post_tell(p, p_user, 'invites', 'live_asked', horsegpt.post_by(p) || case when p_what = 'ask_speaker' then ' asked you to talk on a live' else ' asked you to help with the chat of a live' end, left(p.body, 140));
+    -- They hear once. Asking again while they think about it, or taking them off and asking anew, tells them nothing; asking again after a no does.
+    v_title := case when p_what = 'ask_speaker' then ' asked you to talk on a live' else ' asked you to help with the chat of a live' end;
+    if v_was = 'no' or (v_was is null and not exists (select 1 from horsegpt.notifications n where n.user_id = p_user and n.kind = 'live_asked' and n.ref_id = p_post and right(n.title, length(v_title)) = v_title)) then
+      perform horsegpt.post_tell(p, p_user, 'invites', 'live_asked', horsegpt.post_by(p) || v_title, left(p.body, 140));
+    end if;
   elsif p_what in ('yes', 'no') then
     if p_what = 'yes' and exists (select 1 from horsegpt.post_people w where w.post_id = p_post and w.user_id = v_me and w.part in ('speaker', 'moderator')) and not horsegpt.live_ages_ok(p_post, v_me) then
       raise exception 'HG_GUEST_AGE' using errcode = '42501';
@@ -168,6 +181,7 @@ create or replace function horsegpt.live_do(p_post uuid, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); l horsegpt.post_lives%rowtype; w_post horsegpt.posts%rowtype; r record;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into w_post from horsegpt.posts x where x.id = p_post;
   select o.* into l from horsegpt.post_lives o join horsegpt.posts p on p.id = o.post_id where o.post_id = p_post and p.author = v_me and p.state = 'live' for update of o;
   if l.id is null then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
@@ -192,14 +206,24 @@ begin
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
 exception when unique_violation then raise exception 'HG_NOT_YOURS' using errcode = '42501';
 end $$;
--- The recording of a live its host kept, or a file on a live already over.
+-- The recording of a live its host kept, or a file on a live already over. In a group that looks at posts first, an admin looks at it too. Answers with where the post stands.
 create or replace function horsegpt.live_replay_set(p_post uuid, p_path text, p_seconds integer)
-returns void language plpgsql security definer set search_path = '' as $$
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_was text; w_post horsegpt.posts%rowtype;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select x.file_path into v_was from horsegpt.post_extras x where x.post_id = p_post;
   if p_path is null or not horsegpt.post_file_home(p_post, (select o.as_profile from horsegpt.posts o where o.id = p_post), p_path) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   update horsegpt.post_extras x set file_path = p_path, file_kind = case when l.kind = 'sound' then 'sound' else 'video' end, file_name = 'Replay', file_seconds = greatest(0, least(coalesce(p_seconds, 0), 360000))
     from horsegpt.post_lives l join horsegpt.posts p on p.id = l.post_id where x.post_id = p_post and l.post_id = p_post and p.author = (select auth.uid()) and l.state = 'ended';
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  select * into w_post from horsegpt.posts o where o.id = p_post;
+  if w_post.state = 'live' and v_was is distinct from p_path and not horsegpt.group_admin(w_post.group_id) and exists (select 1 from horsegpt.groups g where g.id = w_post.group_id and g.approve_posts) then
+    w_post.state := 'waiting';
+    perform horsegpt.post_place(p_post, w_post.state);
+    perform horsegpt.post_ask_group(p_post);
+  end if;
+  return w_post.state;
 end $$;
 
 create or replace function horsegpt.set_save(p_kind text, p_name text, p_about text default null, p_id uuid default null)
@@ -219,14 +243,17 @@ begin
 exception when unique_violation then raise exception 'HG_SAME_NAME' using errcode = '22023';
 end $$;
 create or replace function horsegpt.set_drop(p_set uuid)
-returns void language sql security definer set search_path = '' as $$
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   delete from horsegpt.post_sets s where s.id = p_set and s.owner_id = (select auth.uid());
-$$;
+end $$;
 -- Adds a post or takes it out. A post without a name goes in no series or podcast: those say whose they are. A series or podcast holds only its owner's posts; a folder holds whatever its people can see.
 create or replace function horsegpt.set_put(p_set uuid, p_post uuid, p_on boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); s horsegpt.post_sets%rowtype;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into s from horsegpt.post_sets o where o.id = p_set;
   if s.id is null or not (s.owner_id = v_me or (s.kind = 'folder' and horsegpt.set_open(p_set))) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if not coalesce(p_on, false) then delete from horsegpt.post_set_items i where i.set_id = p_set and i.post_id = p_post and (s.owner_id = v_me or i.added_by = v_me); return; end if;
@@ -240,6 +267,7 @@ create or replace function horsegpt.set_person(p_set uuid, p_user uuid, p_on boo
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); s horsegpt.post_sets%rowtype; v_on boolean := coalesce(p_on, false); v_was text; v_now text;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into s from horsegpt.post_sets o where o.id = p_set and o.kind = 'folder';
   if s.id is null or not (s.owner_id = v_me or p_user = v_me) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if p_user = s.owner_id then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
@@ -264,13 +292,14 @@ begin
 end $$;
 
 -- Asking to be friends follows the other member; a yes follows back. Nothing else changes, and a no is never told.
+-- A request taken back stays on record: it counts toward the day's limit, and asking the same member again is told only after the days Admin set.
 create or replace function horsegpt.friend_ask(p_user uuid, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_name text := coalesce(horsegpt.display_name((select auth.uid())), 'A member');
+declare v_me uuid := (select auth.uid()); v_name text := coalesce(horsegpt.display_name((select auth.uid())), 'A member'); a_was horsegpt.friend_asks%rowtype;
 begin
   if not horsegpt.is_member() or p_user is null or p_user = v_me or not horsegpt.account_active(p_user) or horsegpt.blocked_either(p_user) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if p_what = 'no' then update horsegpt.friend_asks a set answered = 'no' where a.from_id = p_user and a.to_id = v_me and a.answered is null; return; end if;
-  if p_what = 'take_back' then delete from horsegpt.friend_asks a where a.from_id = v_me and a.to_id = p_user and a.answered is null; return; end if;
+  if p_what = 'take_back' then update horsegpt.friend_asks a set answered = 'taken_back' where a.from_id = v_me and a.to_id = p_user and a.answered is null; return; end if;
   if p_what = 'yes' or exists (select 1 from horsegpt.friend_asks a where a.from_id = p_user and a.to_id = v_me and a.answered is null) then
     update horsegpt.friend_asks a set answered = 'yes' where a.from_id = p_user and a.to_id = v_me and a.answered is null;
     if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
@@ -282,9 +311,10 @@ begin
     end if;
     if not horsegpt.follows_member(v_me, p_user) then insert into horsegpt.follows (follower, target_kind, target_id) values (v_me, 'member', p_user); end if;
     if horsegpt.are_friends(v_me, p_user) then return; end if;
+    select * into a_was from horsegpt.friend_asks a where a.from_id = v_me and a.to_id = p_user for update;
     insert into horsegpt.friend_asks (from_id, to_id) values (v_me, p_user)
-      on conflict (from_id, to_id) do update set answered = null, asked_at = now() where friend_asks.answered = 'yes'; -- friends once, and not now: asked afresh
-    if found then perform horsegpt.notify(p_user, 'follows', 'friend_asked', v_name || ' wants to be friends', null, '/feed/people', v_me, 'member', v_me); end if;
+      on conflict (from_id, to_id) do update set answered = null, asked_at = now() where friend_asks.answered in ('yes', 'taken_back'); -- friends once and not now, or taken back: asked afresh
+    if found and (a_was.answered is distinct from 'taken_back' or a_was.asked_at < now() - interval '1 day' * horsegpt.setting_int('friend_ask_again_days', 7)) then perform horsegpt.notify(p_user, 'follows', 'friend_asked', v_name || ' wants to be friends', null, '/feed/people', v_me, 'member', v_me); end if;
   else raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
 end $$;
 
@@ -303,6 +333,7 @@ create or replace function horsegpt.note_do(p_note uuid, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); n horsegpt.post_notes%rowtype; r record;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into n from horsegpt.post_notes o where o.id = p_note and o.hidden_at is null;
   if n.id is null or not horsegpt.can_see_post(n.post_id) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if p_what in ('helpful', 'not_helpful') and n.author <> v_me then
@@ -357,6 +388,7 @@ CREATE OR REPLACE FUNCTION horsegpt.comment_do(p_id uuid, p_what text)
 AS $function$
 declare v_me uuid := (select auth.uid()); c horsegpt.post_comments%rowtype;
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into c from horsegpt.post_comments x where x.id = p_id;
   if c.id is null or not horsegpt.can_see_post(c.post_id) or not horsegpt.comment_open(c) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if p_what = 'like' then insert into horsegpt.comment_likes (comment_id, user_id) values (p_id, v_me) on conflict do nothing; return; end if;
@@ -406,6 +438,7 @@ create or replace function horsegpt.group_more_set(p_group uuid, p_members_only 
 returns void language plpgsql security definer set search_path = '' as $$
 declare g horsegpt.groups%rowtype; v_t text[] := array(select distinct left(btrim(t), 40) from unnest(coalesce(p_topics, '{}')) t where btrim(t) <> '' order by 1);
 begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into g from horsegpt.groups o where o.id = p_group;
   if not horsegpt.group_admin(p_group) then raise exception 'HG_NOT_ALLOWED: group admins only' using errcode = '42501'; end if;
   if cardinality(v_t) > horsegpt.setting_int('group_topics_max', 10) then raise exception 'HG_RATE_LIMIT: % at most', horsegpt.setting_int('group_topics_max', 10) using errcode = '54000'; end if;
@@ -416,11 +449,13 @@ begin
   update horsegpt.groups o set members_only = coalesce(p_members_only, false), allow_anonymous = coalesce(p_anonymous, false), topics = v_t where o.id = p_group;
 end $$;
 create or replace function horsegpt.group_keep(p_group uuid, p_on boolean)
-returns void language sql security definer set search_path = '' as $$
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   update horsegpt.group_members m set kept_on_top = coalesce(p_on, false) where m.group_id = p_group and m.user_id = (select auth.uid()) and m.status = 'active';
-$$;
+end $$;
 
-revoke all on function horsegpt.post_ask_with(uuid), horsegpt.posts_went_up(), horsegpt.post_file_home(uuid, uuid, text), horsegpt.post_extras_put(uuid, jsonb), horsegpt.post_write_more(jsonb), horsegpt.post_part(uuid, text, uuid), horsegpt.live_do(uuid, text), horsegpt.live_ages_ok(uuid, uuid), horsegpt.live_stream_set(uuid, uuid, text, text),
+revoke all on function horsegpt.post_ask_with(uuid), horsegpt.posts_went_up(), horsegpt.post_file_home(uuid, uuid, text), horsegpt.post_extras_put(uuid, jsonb), horsegpt.live_shown(uuid), horsegpt.post_write_more(jsonb), horsegpt.post_part(uuid, text, uuid), horsegpt.live_do(uuid, text), horsegpt.live_ages_ok(uuid, uuid), horsegpt.live_stream_set(uuid, uuid, text, text),
   horsegpt.live_replay_set(uuid, text, integer), horsegpt.set_save(text, text, text, uuid), horsegpt.set_drop(uuid), horsegpt.set_put(uuid, uuid, boolean), horsegpt.set_person(uuid, uuid, boolean), horsegpt.friend_ask(uuid, text),
   horsegpt.note_write(uuid, text, text), horsegpt.note_do(uuid, text), horsegpt.post_boost(uuid), horsegpt.links_save(uuid, jsonb), horsegpt.day_add(integer), horsegpt.break_set(integer),
   horsegpt.group_more_set(uuid, boolean, boolean, text[]), horsegpt.group_keep(uuid, boolean) from public, anon, authenticated;

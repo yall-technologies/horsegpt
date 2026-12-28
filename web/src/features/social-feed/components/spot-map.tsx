@@ -18,6 +18,7 @@ function pinOf(ml: Ml, s: Shown): Marker {
   pin.type = "button";
   pin.setAttribute("aria-label", `${s.kind === "event" ? "Show" : "Check-in"}: ${s.name}`);
   pin.style.cssText = `width:${PIN}px;height:${PIN}px;border-radius:50%;border:3px solid #fff;background:${s.kind === "event" ? "#0B6E66" : "#F2C14E"};box-shadow:0 0 0 1.5px #14201F`;
+  pin.addEventListener("keypress", (e) => e.stopImmediatePropagation()); // Enter already clicks a button; the map would open and close the card in one go
   link.href = s.kind === "event" ? (s.slug ? `/events/${s.slug}` : "/events") : `/feed/${s.id}`;
   link.textContent = s.name;
   link.className = "font-bold";
@@ -51,7 +52,7 @@ export function SpotMap({ mine }: { mine: boolean }) {
       };
       if (!mine) m.on("moveend", () => { clearTimeout(timer); timer = setTimeout(() => void load(), WAIT_MS); });
       void load();
-    })();
+    })().catch(() => { if (!gone) setSaid("The map can't be shown in this browser right now. Reload the page to try again."); });
     return () => { gone = true; clearTimeout(timer); map?.remove(); };
   }, [mine]);
   return (

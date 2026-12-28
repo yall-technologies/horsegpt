@@ -52,6 +52,7 @@ drop function if exists horsegpt.post_boost(uuid);
 drop function if exists horsegpt.post_ask_with(uuid);
 drop function if exists horsegpt.note_write(uuid, text, text);
 drop function if exists horsegpt.note_do(uuid, text);
+drop function if exists horsegpt.live_shown(uuid);
 drop function if exists horsegpt.live_stream_set(uuid, uuid, text, text);
 drop function if exists horsegpt.live_replay_set(uuid, text, integer);
 drop function if exists horsegpt.live_do(uuid, text);

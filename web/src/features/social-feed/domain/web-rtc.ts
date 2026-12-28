@@ -8,7 +8,11 @@ const gathered = (pc: RTCPeerConnection) => new Promise<void>((done) => {
   pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(stop); done(); } });
 });
 
+/** Agrees with the other side, and leaves no connection open when that fails. */
 async function agree(pc: RTCPeerConnection, url: string) {
+  try { await offer(pc, url); } catch (e) { pc.close(); throw e; }
+}
+async function offer(pc: RTCPeerConnection, url: string) {
   await pc.setLocalDescription(await pc.createOffer());
   await gathered(pc);
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/sdp" }, body: pc.localDescription?.sdp ?? "" });

@@ -6,7 +6,7 @@ bundle: 20261226_social_feed_more
 branch: claude/project-thread-tnnktf
 apply_in_order:
   - file: migrations/20261227010000_horsegpt_social_more_rules.sql
-    does: Twenty Admin settings at their starting values and eleven switches.
+    does: Twenty-one Admin settings at their starting values and eleven switches.
     undo: undo/UNDO_20261227010000_horsegpt_social_more_rules.sql
   - file: migrations/20261227010100_horsegpt_social_more_tables.sql
     does: Twelve new tables and a few new columns, each readable only by the people it belongs to. The undo deletes what members kept in them and leaves the posts and comments.

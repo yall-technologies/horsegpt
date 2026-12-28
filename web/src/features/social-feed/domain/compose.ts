@@ -9,6 +9,8 @@ export type ComposeStart = {
   place: string; whoComments: WhoComments; hideCounts: boolean; poll: string[]; pollDays: number; publishAt: string | null; page: string;
   group: Named | null; quote: { id: string; author: string; body: string } | null; horse: string; profile: string; event: string;
   extras: Extras; file: PostFile | null; sound: string | null;
+  /** My series or podcast the post goes into once it is saved. */
+  set: Named | null;
 };
 export type ComposeChoices = {
   horses: Named[]; profiles: Named[]; events: Named[]; teams: Named[]; lists: Named[]; pages: Named[];

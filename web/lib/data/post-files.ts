@@ -23,6 +23,7 @@ export async function withFiles(posts: FeedPost[]): Promise<FeedPost[]> {
     const b = besideOf(p);
     if (p.more.file) long.push(p.more.file.path);
     if (p.more.sound_path) long.push(p.more.sound_path);
+    if (b?.sound_path) long.push(b.sound_path);
     if (b?.path) (b.long ? long : short).push(b.path);
   }
   if (!long.length && !short.length) return posts;
@@ -31,6 +32,6 @@ export async function withFiles(posts: FeedPost[]): Promise<FeedPost[]> {
     const { file, sound_path: sound } = p.more, b = besideOf(p);
     return { ...p, more: { ...p.more,
       ...(file && { file: { ...file, url: files.get(file.path) ?? null } }), ...(sound && { sound_url: files.get(sound) ?? null }),
-      ...(b?.path && { beside: { ...b, url: (b.long ? files : media).get(b.path) ?? null } }) } };
+      ...(b?.path && { beside: { ...b, url: (b.long ? files : media).get(b.path) ?? null, ...(b.sound_path && { sound_url: files.get(b.sound_path) ?? null }) } }) } };
   });
 }

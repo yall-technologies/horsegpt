@@ -61,6 +61,7 @@ export const SOCIAL_SETTINGS = {
   post_sets_max: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 500 },
   post_set_people_max: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 1000 },
   friend_asks_per_day: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 500 },
+  friend_ask_again_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 365 },
   boosts_per_week: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 100 },
   feed_weight_boost: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 1000 },
   note_votes_min: { table: S, kind: "integer", owner: "social-feed", min: 2, max: 1000 },

@@ -71,7 +71,7 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
           id: id.current, kind: start.kind, state, body: body.trim(), audience: start.group ? `group:${start.group.id}` : audience, media: media.map(({ path, alt }) => ({ path, alt })), page: page || null, quote: start.quote?.id ?? null,
           poll: poll?.answers ?? [], pollDays: poll?.days ?? 1, publishAt: state === "scheduled" ? new Date(more.later).toISOString() : null, place: more.place, whoComments: more.whoComments, hideCounts: more.hideCounts,
           horse: firstOf("horse") ?? (start.horse || null), profile: firstOf("farm", "business") ?? (start.profile || null), event: tags.event || null, result: result?.id ?? null, run: run?.token ?? null,
-          links: tags.links.map((l) => ({ kind: l.kind, id: l.id })), changing: start.id !== null, extras: toSend(x, { file: long, sound: over?.path ?? null, captions: media.map((m) => m.caption) }),
+          links: tags.links.map((l) => ({ kind: l.kind, id: l.id })), changing: start.id !== null, set: start.set?.id ?? null, extras: toSend(x, { file: long, sound: over?.path ?? null, captions: media.map((m) => m.caption) }),
         }),
       });
       const said = (await res.json().catch(() => ({}))) as { error?: string; next?: string };
@@ -105,6 +105,7 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
       {start.quote && <div className="grid gap-1 rounded-[14px] border border-line p-3.5"><p className="text-[15px] font-semibold">Reposting {start.quote.author}</p><p className="long-text text-muted">{start.quote.body}</p></div>}
       {result && <SharedResult r={result} />}
       {run && <div className={BOX}><Icon name="video" size={24} className="mt-0.5 text-gold-ink" /><div className="min-w-0"><p className="font-semibold">Your video goes on this run</p><p className="text-[15px] text-muted long-text">{run.label}</p></div></div>}
+      {start.set && <p className={BOX}><Icon name="book" size={20} className="mt-0.5" /><span className="long-text"><span>Goes into</span> {start.set.name}</span></p>}
       {choices.more.help && <HelpField body={body} photos={photos} onBody={setBody} />}
       {x.beside && <div className="grid gap-2 rounded-[14px] border border-line p-3.5"><p className="font-semibold">With {x.beside.name}&rsquo;s video</p>
         <select aria-label="How they play" value={x.how} onChange={(e) => change({ how: e.target.value as Extras["how"] })} className="input min-h-12"><option value="side">Side by side with mine</option><option value="after">Theirs first, then mine</option></select></div>}

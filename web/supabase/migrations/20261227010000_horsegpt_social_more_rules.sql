@@ -12,6 +12,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('post_sets_max', '50'::jsonb, false, false, 'How many series, podcasts and shared folders one member can make.', 'integer', 1, 500, null, false, 'Series, shows and shared folders', 'Social', 'sets'),
   ('post_set_people_max', '50'::jsonb, false, false, 'How many people can add to one shared folder.', 'integer', 1, 1000, null, false, 'People in a shared folder', 'Social', 'people'),
   ('friend_asks_per_day', '30'::jsonb, false, false, 'How many friend requests one member can send a day.', 'integer', 1, 500, null, false, 'Friend requests a day', 'Social', 'requests'),
+  ('friend_ask_again_days', '7'::jsonb, false, false, 'After a member takes a friend request back, the other member hears about a new one from them only when this many days have passed.', 'integer', 1, 365, null, false, 'Days before a request is told again', 'Social', 'days'),
   ('boosts_per_week', '3'::jsonb, false, false, 'How many posts one member can boost in a week. A boost is free and helps a post reach more people.', 'integer', 0, 100, null, false, 'Free boosts a week', 'Social', 'boosts'),
   ('feed_weight_boost', '5'::jsonb, false, false, 'Points for each boost on a post.', 'integer', 0, 1000, null, false, 'For you: each boost', 'Social', 'points'),
   ('note_votes_min', '5'::jsonb, false, false, 'How many members must find a context note helpful before everybody sees it.', 'integer', 2, 1000, null, false, 'Votes to show a note', 'Social', 'votes'),
@@ -26,7 +27,7 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'social-feed', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('post_photos_max', 'post_file_mb', 'post_clip_marks_max', 'group_topics_max', 'live_hours_max', 'live_min_followers', 'live_min_age', 'live_speakers_max', 'post_sets_max', 'post_set_people_max', 'friend_asks_per_day', 'boosts_per_week', 'feed_weight_boost', 'note_votes_min', 'note_helpful_percent', 'social_links_max', 'checkin_map_min_age', 'local_miles', 'life_days', 'social_ai_prompt')
+  from horsegpt.system_settings s where s.key in ('post_photos_max', 'post_file_mb', 'post_clip_marks_max', 'group_topics_max', 'live_hours_max', 'live_min_followers', 'live_min_age', 'live_speakers_max', 'post_sets_max', 'post_set_people_max', 'friend_asks_per_day', 'friend_ask_again_days', 'boosts_per_week', 'feed_weight_boost', 'note_votes_min', 'note_helpful_percent', 'social_links_max', 'checkin_map_min_age', 'local_miles', 'life_days', 'social_ai_prompt')
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('social_memberships', false, true, 'Lets members charge a monthly price for a group and for members-only posts, through the same monthly membership Learn uses. Off hides every price and join button. Whoever already pays keeps what they paid for.'),

@@ -73,7 +73,7 @@ await check("muting somebody, or asking to see less of them, tells nobody that t
   const [boss, writer, reader] = [await member(), await member(), await member()], g = await group(boss, { people: [writer, reader] });
   await run(boss, "select horsegpt.group_more_set($1, false, true, '{}')", [g]);
   const secret = await more(writer, { anonymous: true }, { audience: "group", ref: g }), named = await more(writer, {}, { audience: "group", ref: g });
-  const seen = async () => { const out = []; for (const tab of ["following", "for_you", "groups"]) { try { await db.query("savepoint t"); const l = await ids(reader, tab); out.push([tab, l.includes(secret), l.includes(named)]); } catch { await db.query("rollback to savepoint t"); } } return out; };
+  const seen = async () => { const out = []; for (const tab of ["following", "foryou", "groups"]) { try { await db.query("savepoint t"); const l = await ids(reader, tab); out.push([tab, l.includes(secret), l.includes(named)]); } catch { await db.query("rollback to savepoint t"); } } return out; };
   const before = await seen(); if (!before.some((x) => x[1] && x[2])) throw new Error(`no feed shows both: ${JSON.stringify(before)}`);
   await mute(reader, writer); const after = await seen();
   same(after.map((x) => x[1]), before.map((x) => x[1]), "the post without a name stays put"); same(after.some((x) => x[2]), false, "the one with a name goes");
