@@ -118,7 +118,10 @@ await check("a hand's download has what they wrote on somebody else's stock at a
   assert(w.stock_care.length === 1 && w.stock_care[0].notes === "The hand's own words" && w.stock_care[0].stock_id === r.a, "the hand's own care line is missing, or the owner's is there");
   assert(w.stock_weights.length === 1 && w.stock_weights[0].weight_lb === 640 && w.herd_moves.length === 1 && w.herd_moves[0].to_place === "Creek", "the hand's weight or move is missing");
   const words = JSON.stringify(x);
-  for (const bad of [r.owner, "611", "Owner's own words"]) assert(!words.includes(bad), `the hand's download has the owner's ${bad}`);
+  // Ids and clock times are left out when looking for the weight: a made-up id or a fraction of a second can hold the same three digits.
+  const plain = words.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "").replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/g, "");
+  assert(plain.includes("640"), "the search below can't see a weight");
+  for (const [text, bad] of [[words, r.owner], [plain, "611"], [words, "Owner's own words"]]) assert(!text.includes(bad), `the hand's download has the owner's ${bad}`);
   const o = await mine(r.owner);
   assert(o.stock_care.length === 2 && o.stock_weights.length === 2 && o.herd_moves.length === 1, "the owner is missing a line somebody wrote");
   assert(!JSON.stringify(o.stock_care).includes(at) && o.stock_care.every((c) => c.written_by), "the owner sees an id where a name belongs");
