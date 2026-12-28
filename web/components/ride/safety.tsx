@@ -6,8 +6,8 @@ import type { FormResult } from "@/app/(app)/ride/actions";
 import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(app)/ride/actions-safety";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
+import { PhoneTime } from "./phone-time";
 import { Button, ButtonLink } from "@core/ui/button";
-import { useBrowserValue } from "@core/ui/use-browser-value";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was sent: try again." };
@@ -105,12 +105,10 @@ export function SafetyActive({ backAt, late }: { backAt: string; late: boolean }
     if (!("geolocation" in navigator)) { void send(null, null); return; }
     navigator.geolocation.getCurrentPosition((p) => void send(p.coords.latitude, p.coords.longitude), () => void send(null, null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 });
   };
-  // The rider's own clock. The server can't know it, and a time written twice makes React rebuild the page and lose a tap.
-  const backBy = useBrowserValue(() => new Date(backAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }), "");
   return (
     <div className="grid gap-4">
       <p className="text-[18px]">
-        <span className="font-semibold">Check-in is on.</span>{backBy && ` Back by ${backBy}.`}
+        <span className="font-semibold">Check-in is on.</span> Back by <PhoneTime iso={backAt} day />.
         {late && <span className="font-semibold text-error"> You&apos;re past your time: your watchers have been told.</span>}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
