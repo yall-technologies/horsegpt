@@ -56,7 +56,6 @@ export const OPENED_BY = {
   unclaimed_events: { status: ["unclaimed", "claimed"] },
   uploads: { visibility: ["members"] },
   waiver_forms: { active: [true] },
-  yallsify_sites: { published: [true] },
 };
 
 /** Readable with no sign-in. */

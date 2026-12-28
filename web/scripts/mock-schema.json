@@ -16005,6 +16005,22 @@
     "type": "void"
    }
   ],
+  "day_first": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "day_last": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
   "directory_holder": [
    {
     "args": [],
@@ -26037,7 +26053,8 @@
      "followers_only",
      "left_over",
      "my_pass",
-     "my_used"
+     "my_used",
+     "can_save"
     ]
    }
   ],
@@ -30893,6 +30910,20 @@
      "question",
      "created_at"
     ]
+   }
+  ],
+  "site_row_open": [
+   {
+    "args": [
+     "p_owner",
+     "p_page"
+    ],
+    "required": [
+     "p_owner",
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "site_save": [

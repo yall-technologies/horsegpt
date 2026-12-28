@@ -6,16 +6,15 @@ import { isIP } from "node:net";
 
 const V4 = 4, V6 = 6, BYTE_BITS = 8, HEX = 16, GROUPS = 8;
 
-/** Range start and how many leading bits count. */
-const V4_BLOCKS: ReadonlyArray<readonly [string, number]> = [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
-  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
-  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+/** Each range as its first address and how many leading bits count. */
+const V4_BLOCKS = [
+  "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+  "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16", "198.18.0.0/15",
+  "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4",
 ];
 /** Inside 2000::/3 and still not the public internet: Teredo and other protocol ranges, 6to4, and the two example ranges. */
-const V6_BLOCKS: ReadonlyArray<readonly [string, number]> = [["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20]];
-const PUBLIC_V6 = ["2000::", 3] as const;
-const MAPPED_V4 = ["::ffff:0:0", 96] as const;
+const V6_BLOCKS = ["2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20"];
+const PUBLIC_V6 = "2000::/3", MAPPED_V4 = "::ffff:0:0/96";
 
 const v4Bytes = (ip: string): number[] => ip.split(".").map(Number);
 const pair = (group: number): number[] => [group >> BYTE_BITS, group % (1 << BYTE_BITS)];
@@ -29,13 +28,17 @@ function v6Bytes(ip: string): number[] {
 }
 
 const bits = (bytes: readonly number[]): string => bytes.map((b) => b.toString(2).padStart(BYTE_BITS, "0")).join("");
-const within = (address: string, start: string, length: number): boolean => address.startsWith(start.slice(0, length));
+/** The leading bits every address of a range shares. */
+function sharedBits(range: string, bytesOf: (ip: string) => number[]): string {
+  const [start = "", length] = range.split("/");
+  return bits(bytesOf(start)).slice(0, Number(length));
+}
 
-const v4Blocked = (address: string): boolean => V4_BLOCKS.some(([start, n]) => within(address, bits(v4Bytes(start)), n));
+const v4Blocked = (address: string): boolean => V4_BLOCKS.some((range) => address.startsWith(sharedBits(range, v4Bytes)));
 
 function v6Blocked(address: string): boolean {
-  const inside = ([start, n]: readonly [string, number]) => within(address, bits(v6Bytes(start)), n);
-  if (inside(MAPPED_V4)) return v4Blocked(address.slice(MAPPED_V4[1]));
+  const inside = (range: string) => address.startsWith(sharedBits(range, v6Bytes));
+  if (inside(MAPPED_V4)) return v4Blocked(address.slice(sharedBits(MAPPED_V4, v6Bytes).length));
   return !inside(PUBLIC_V6) || V6_BLOCKS.some(inside);
 }
 
