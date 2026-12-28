@@ -5,6 +5,7 @@ import { formFromReading, gateCoggins } from "../domain/coggins-scan";
 import { askCoggins } from "../services/ask-coggins";
 import { cogginsContent } from "../services/coggins-content";
 import { readUploadedFile } from "../services/read-uploaded-file";
+import { visionCodes } from "@core/ai/pool/check-keys";
 import papers from "./papers.json";
 
 /** The day the gate is asked about, so the answers don't change with the calendar. */
@@ -24,5 +25,8 @@ export async function runPaper(at: number) {
   const w = p.want as { result?: string; testDate?: string; expiresOn?: string; good?: boolean; notCoggins?: boolean };
   const pass = !read.error && (w.notCoggins ? kind !== "coggins" && read.r?.is_coggins === false
     : kind === "coggins" && read.r?.is_coggins === true && form.result === w.result && form.testDate === w.testDate && (!w.expiresOn || form.expiresOn === w.expiresOn) && gate.good === w.good);
-  return { paper: p.id, pass, want: w, before: { kind, model: general.model, error: general.error, title: general.read?.document_title }, after: read, lines: cogginsLines(read.r?.is_coggins ? read.r : null).map((l) => [l.label, l.value]), gate };
+  return { paper: p.id, pass, want: w, before: { kind, model: general.model, error: general.error, aiDown: general.aiDown ?? false, title: general.read?.document_title }, after: read, lines: cogginsLines(read.r?.is_coggins ? read.r : null).map((l) => [l.label, l.value]), gate };
 }
+
+/** The refusal codes for paper 0, for every key and vision model. */
+export const runCodes = () => visionCodes(new Uint8Array(Buffer.from(papers[0]?.data ?? "", "base64")));
