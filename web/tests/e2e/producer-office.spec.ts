@@ -27,7 +27,7 @@ async function office(page: Page) {
   await sql(`insert into horsegpt.producer_applications (user_id, org_name, status) values ($1, 'Sample Shows', 'approved')`, [uid]);
   const slug = `sample-${Date.now()}`;
   const name = `Sample Creek Jackpot ${slug.slice(-6)}`;
-  await asUser(uid, `insert into horsegpt.events (name, slug, kind, starts_on, venue, city, state, status, timezone) values ('${name}', '${slug}', 'jackpot', current_date, 'Sample Creek Arena', 'Sampleton', 'TX', 'published', 'America/Chicago')`);
+  await asUser(uid, `insert into horsegpt.events (name, slug, kind, starts_on, venue, city, state, status, timezone) values ('${name}', '${slug}', 'jackpot', current_date, 'Sample Office Arena', 'Sampleton', 'TX', 'published', 'America/Chicago')`);
   const [{ id: event }] = await sql<{ id: string }>(`select id from horsegpt.events where slug = $1`, [slug]);
   await asUser(uid, `insert into horsegpt.classes (event_id, name, kind, discipline, division_count, entry_fee_cents, added_money_cents, show_on_horsegpt, payout_by, payout_rule_id) select '${event}', 'Open 4D', '4d', 'Barrel racing', 4, 5000, 50000, true, 'rule', r.id from horsegpt.payout_rules r where r.key = 'nbha_4d'`);
   const [{ id: cls }] = await sql<{ id: string }>(`select id from horsegpt.classes where event_id = $1`, [event]);
