@@ -1,0 +1,67 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: cursor/batch3-today-f6ce
+roadmap_item: S-5-09-02
+steps:
+  MA-1:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "Read for this record on 2026-12-29: branch cursor/batch3-today-f6ce on origin/main 59e7c94bc, last commits c41ed7522 e6a0010f7 aa1623564 3e1c6d2b3 d8542373a, catalog.ts today-reminders row, features/index.ts imports today-reminders"
+  MA-2:
+    status: done
+    evidence:
+      - kind: catalog_row
+        ref: "S-4-01-04 Today DaySheet Day 1 pieces. catalog.ts id today-reminders, storeName Today, path /today"
+  MA-3:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/364 Carry Today onto today's main, with DaySheet dates, alerts, calendar Done, and the AI summary"
+  MA-4:
+    status: done
+    evidence:
+      - kind: commit
+        ref: c41ed75229cc021fd8bdf670a6dc035358b02e53
+  MA-5:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/line_law.py: 0 files over 300. today-reminders has index.ts, server.ts and manifest.ts. python3 scripts/manifest_check.py ran in the gate on c41ed7522"
+  MA-6:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/policy_check.py on local horsegpt_today: 551 database keys, 0 problems. Today's new keys are in settings-today.ts and spread from settings.ts. node scripts/magic-numbers.mjs: 0"
+  MA-7:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/deadends/check.py --base origin/main: 307 against a ceiling of 307. python3 scripts/uuid_graph_guard.py: 0 problems"
+  MA-8:
+    status: done
+    evidence:
+      - kind: screenshot
+        ref: "Phone and laptop of /today, /calendar, /reminders and /today/sheet on the mock stand-in, 2026-12-29: /opt/cursor/artifacts/today-phone-today.png /opt/cursor/artifacts/today-laptop-today.png /opt/cursor/artifacts/today-phone-calendar.png /opt/cursor/artifacts/today-laptop-calendar.png /opt/cursor/artifacts/today-phone-reminders.png /opt/cursor/artifacts/today-laptop-reminders.png. GitHub click-through on c41ed7522 also passed: phone and laptop"
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226200000_horsegpt_alert_times.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226200100_horsegpt_calendar_done.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226200200_horsegpt_alerts_ring.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226200300_horsegpt_today_summary.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226200400_horsegpt_today_settings_read.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

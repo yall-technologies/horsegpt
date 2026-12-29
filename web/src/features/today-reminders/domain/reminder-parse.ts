@@ -32,14 +32,16 @@ export function parseDismiss(id: string): ParseOk<{ id: string }> | ParseFail {
   return { ok: true, value: { id: v } };
 }
 
-export function parseSetReminder(input: { event: string; when: string; channel: string }, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ event: string; minutes: number[]; channel: "app" | "email" }> | ParseFail {
+export function parseSetReminder(input: { event: string; when: string; channel: string }, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ event: string; minutes: number[]; channel: "app" | "email"; channels: ("app" | "email")[] }> | ParseFail {
   const event = clip(input.event, ID_MAX);
   if (!isUuid(event)) return { ok: false, message: "Pick a date to be reminded about." };
   const when = clip(input.when, WHEN_MAX);
   // "none" stops every reminder set for this date.
   const minutes = when === "none" ? [] : reminderLeadMinutes(when, rules);
   if (!minutes || (minutes.length === 0 && when !== "none")) return { ok: false, message: "Pick when to remind you." };
-  return { ok: true, value: { event, minutes, channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" } };
+  const by = clip(input.channel, CHANNEL_MAX);
+  const channel = by === "email" ? "email" : "app";
+  return { ok: true, value: { event, minutes, channel, channels: by === "both" ? ["app", "email"] : [channel] } };
 }
 
 export function parseMarkDone(input: {

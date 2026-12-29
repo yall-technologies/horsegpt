@@ -1,7 +1,8 @@
 // Unit tests for the one Due soon list and how due dates roll forward.   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bucketOf, categoryOf, rollNext, workedOutDue, fromCalendar, buildDueList, groupDue, snoozeTo, INTERVALS, SOURCES, intervalsOf } from "../../src/features/today-reminders/domain/due-rules.ts";
+import { bucketOf, categoryOf, rollNext, workedOutDue, fromCalendar, buildDueList, groupDue, snoozeTo, INTERVALS, SOURCES, intervalsOf, midSentence } from "../../src/features/today-reminders/domain/due-rules.ts";
+import { dayShortFull } from "../../lib/care-dates.ts";
 import { DAYSHEET_DEFAULTS, mergeDaysheetRules } from "../../src/features/today-reminders/config/daysheet-defaults.ts";
 
 const T = "2026-12-16";
@@ -98,4 +99,15 @@ test("missing or out-of-bounds settings keep DaySheet defaults", () => {
   const bad = mergeDaysheetRules([{ key: "daysheet_due_week_days", value: 99 }, { key: "daysheet_horses_shown", value: "nope" }]);
   assert.equal(bad.dueWeekDays, DAYSHEET_DEFAULTS.dueWeekDays);
   assert.equal(bad.horsesShown, DAYSHEET_DEFAULTS.horsesShown);
+});
+
+test("worked-out lines read as plain words: real dates, and names keep their capitals", () => {
+  const [r] = workedOutDue([{ horseId: "h1", horseName: "Dobe", category: "vaccine", kind: "vaccine", on: "2026-12-14", nextDueOn: null, expiresOn: null, title: "" }], T, new Set());
+  assert.match(r.why, /^Last done Dec 14\. /);
+  const [old] = workedOutDue([{ horseId: "h1", horseName: "Dobe", category: "dental", kind: "dental", on: "2025-11-02", nextDueOn: null, expiresOn: null, title: "" }], T, new Set());
+  assert.match(old.why, /^Last done Nov 2, 2025\. /);
+  assert.equal(midSentence(INTERVALS.farrier.words), "every 6 to 8 weeks (University of Minnesota Extension)");
+  assert.equal(midSentence(INTERVALS.dental.words), "once a year (AAEP)");
+  assert.equal(dayShortFull("2027-12-19", T), "Sun, Dec 19, 2027");
+  assert.equal(dayShortFull("2026-12-20", T), "Sun, Dec 20");
 });

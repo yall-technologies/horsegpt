@@ -5,6 +5,7 @@ import { timedJob } from "@core/jobs/timed-job";
 import { raceTick } from "@features/racing-fan/server";
 import { tellFollowers } from "@features/results-standings/server";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
+import { todayOn } from "../data/today-on";
 import { reminderKey } from "../domain/reminder-key";
 import { sendNotices } from "./send-notices";
 
@@ -37,10 +38,11 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
   const begun = await svc.rpc("svc_email_begin", { p_ready: emailConfigured() });
   if (begun.error) throw new Error(`email start not saved: ${begun.error.code}`);
   const rules = await loadDaysheetRules();
+  const stopAt = Date.now() + STOP_AFTER_MS;
+  if (!(await todayOn())) return { due: 0, sent: 0, failed: 0, skipped: "today switched off", results: await followersTold(), races: await racesTold() };
   const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
-  const stopAt = Date.now() + STOP_AFTER_MS;
   if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results: await followersTold(), races: await racesTold() };
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };

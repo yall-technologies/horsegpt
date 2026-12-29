@@ -6,12 +6,14 @@ import { addCalendarItem, addReminders } from "../data/calendar-write";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { parseOwnReminder } from "../domain/reminder-parse";
 import type { Result } from "./dismiss-reminder";
+import { OFF_NOTE, todayOn } from "../data/today-on";
 
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const refresh = () => { for (const p of ["/reminders", "/today", "/calendar", "/care", "/health/shots"]) revalidatePath(p); };
 
 export async function addOwnReminderAction(_: Result | null, f: FormData): Promise<Result> {
   try {
+    if (!(await todayOn())) return { ok: false, message: OFF_NOTE };
     const tz = await getTz(), today = todayIn(tz);
     const rules = await loadDaysheetRules();
     const parsed = parseOwnReminder({

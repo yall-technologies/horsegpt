@@ -2,6 +2,9 @@ import "server-only";
 import { parseRepeat, ymdIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { db, savedError, type Saved } from "@core/data/db";
+import { usualAlert } from "../domain/usual-alert";
+import { loadDaysheetRules } from "./load-daysheet-rules";
+import { refused } from "./hg-error";
 import { KIND_RX, REMINDER_MINUTES_MAX, TITLE_MAX, type CalendarItem, type NewCalendarItem } from "./calendar-types";
 
 export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
@@ -13,10 +16,13 @@ export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
   const { data, error } = await sb.from("calendar_events").insert({
     barn_id: i.barnId ?? null, animal_id: horses[0] ?? null, area_code: i.area, kind, title: i.title.slice(0, TITLE_MAX), notes: i.notes ?? null,
     starts_at: i.startsAt, all_day: i.allDay, tz: await getTz(),
-    repeat_freq: r ? r.freq.toLowerCase() : "none", repeat_interval: r?.interval ?? 1, repeat_count: r?.count ?? null, repeat_until: i.seriesEnd ?? null,
+    ...(i.plan ? {
+      repeat_freq: i.plan.freq, repeat_interval: i.plan.interval, repeat_count: i.plan.count, repeat_until: i.plan.until, repeat_byday: i.plan.byday.length ? i.plan.byday : null, repeat_after_done_days: i.plan.afterDoneDays,
+    } : { repeat_freq: r ? r.freq.toLowerCase() : "none", repeat_interval: r?.interval ?? 1, repeat_count: r?.count ?? null, repeat_until: i.seriesEnd ?? null }),
+    ...(i.endsAt ? { ends_at: i.endsAt } : {}), ...(i.assignees?.length ? { assignees: i.assignees } : {}),
     source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: i.visibility ?? "shared",
   }).select("id").single();
-  if (error || !data) return savedError(error, "addCalendarItem");
+  if (error || !data) return refused(error, "addCalendarItem");
   const id = (data as { id: string }).id;
   if (horses.length) {
     const { error: e2 } = await sb.from("calendar_event_animals").insert(horses.map((a) => ({ event_id: id, animal_id: a })));
@@ -25,6 +31,9 @@ export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
       if (horses.length > 1) return { ok: false, error: "Saved for the first horse only. The other horses didn't save: try adding them again." };
     }
   }
+  const alert = usualAlert({ kind, repeats: Boolean(r) || (i.plan?.freq ?? "none") !== "none", allDay: i.allDay, startsAt: i.startsAt, wanted: i.usualAlert !== false }, await loadDaysheetRules(), Date.now());
+  // The date is saved either way; an alert that didn't set is not worth losing it for.
+  if (alert !== null) await addReminders(id, [alert]);
   return { ok: true, id };
 }
 

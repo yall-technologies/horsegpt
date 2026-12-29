@@ -1,0 +1,21 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: cursor/batch3-today-f6ce
+roadmap_item: S-5-09-02
+steps:
+  ST-1:
+    status: done
+    evidence:
+      - kind: commit
+        ref: web/src/core/policy/settings-today.ts
+      - kind: gate_log
+        ref: "python3 scripts/policy_check.py: 551 database keys, 0 problems. python3 scripts/uuid_graph_guard.py: 0 problems. The 23 new DaySheet keys are listed in settings-today.ts and spread from settings.ts. app_today_reminders wording in switches.ts matches the switched-off note"
+  ST-2:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/deadends/check.py: setting-no-editor 0. The new rows have setting_definitions from the Today migrations, so Admin Studio can edit them"
+  ST-4:
+    status: missing

@@ -1,0 +1,22 @@
+# Today change files that go with the Today app. Each file below says what it does.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Goes before the code of the same pull request.
+bundle: 20261226_today
+branch: cursor/batch3-today-f6ce
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226200000_horsegpt_alert_times.sql
+    does: "Adds quiet hours and the morning summary a member can choose, the Admin settings behind alerts, quiet hours, due months and reminder types, and the today_on switch check. Changes no saved date."
+    undo: undo/UNDO_20261226200000_horsegpt_alert_times.sql
+  - file: migrations/20261226200100_horsegpt_calendar_done.sql
+    does: "Makes Done write the care record for every horse on the date, book the usual next one, and be undoable. A date can be changed as a whole, from one day on, or for one day only."
+    undo: undo/UNDO_20261226200100_horsegpt_calendar_done.sql
+  - file: migrations/20261226200200_horsegpt_alerts_ring.sql
+    does: "Makes alerts ring again after a move, wait out quiet hours, show in the bell, and repeat until the job is done. A morning summary lists the day. Runs inside care_tick."
+    undo: undo/UNDO_20261226200200_horsegpt_alerts_ring.sql
+  - file: migrations/20261226200300_horsegpt_today_summary.sql
+    does: "Adds the AI summary on Today, which starts off, its numbers, its instructions, one saved summary per member, and the list of reminder types the add form offers."
+    undo: undo/UNDO_20261226200300_horsegpt_today_summary.sql
+  - file: migrations/20261226200400_horsegpt_today_settings_read.sql
+    does: "Lets a signed-in member read a DaySheet setting only when it is not owner-only, or when the key is daysheet_coggins_months. Admins still read every settings row."
+    undo: undo/UNDO_20261226200400_horsegpt_today_settings_read.sql
+undo_in_order: [20261226200400, 20261226200300, 20261226200200, 20261226200100, 20261226200000]

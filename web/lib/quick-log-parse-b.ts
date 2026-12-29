@@ -1,7 +1,8 @@
 import { addDays, addMonths, repeatRule } from "./care-dates.ts";
 import { need } from "../src/core/data/need.ts";
+import { groupIn, groupNoun, groupWords } from "./horse-groups.ts";
 import { EXAMPLES, type FeedLine, type QClient, type QContext, type QuickResult, fail } from "./quick-log-types.ts";
-import { NUM, STOP, WORD_NUM, cap, findDate, findMoney, hDisplay, isFail, nearly, norm, numOf, pad2, pickHorses } from "./quick-log-find.ts";
+import { NUM, STOP, WORD_NUM, cap, findDate, findHorses, findMoney, hDisplay, isFail, nearly, norm, numOf, pad2, pickHorses } from "./quick-log-find.ts";
 
 // ---------------------------------------------------------------- feed
 export const TIME_WORDS: [RegExp, FeedLine["time"]][] = [
@@ -79,14 +80,19 @@ export function parseFeed(text: string, ctx: QContext): QuickResult {
 // ---------------------------------------------------------------- reminders
 export const REM_AREAS: [RegExp, string][] = [
   [/\b(farrier|trim|shoes?|shod|hoof)\b/i, "farrier"], [/\b(dental|teeth|float)\b/i, "dental"], [/\b(vaccin\w*|shots?|deworm\w*|coggins|flu|rhino|worm\w*)\b/i, "vaccines"],
-  [/\b(vet|doctor|dr\.?|medic\w*|wormer)\b/i, "health"], [/\b(feed|hay|grain|supplement)\b/i, "feed"],
+  [/\b(broodmares?|breeding|bred|foaling|foals?|in heat|ultrasound)\b/i, "breeding"], [/\b(vet|doctor|dr\.?|medic\w*|wormer)\b/i, "health"], [/\b(feed|hay|grain|supplement)\b/i, "feed"],
 ];
 export function parseReminder(text: string, ctx: QContext): QuickResult {
-  const h = pickHorses(text, ctx, { many: false, need: false });
+  // Group words first: "all the horses" is not a one-horse problem, and "mares" must not be read as a horse called Mary.
+  const said = groupWords(text);
+  const forGroup = said.keys.length > 0 && !findHorses(said.rest, ctx.horses).found.length;
+  const h = forGroup ? { horses: [], note: undefined } : pickHorses(said.rest, ctx, { many: false, need: false });
   if (isFail(h)) return h;
   const horse = h.horses[0] ?? null;
+  const group = forGroup ? groupIn(text, ctx.groups ?? [], ctx.horses.map((x) => x.id)) : null;
   let t = " " + text + " ";
   const notes: string[] = [];
+  if (forGroup && !group) notes.push(`You have no ${groupNoun(need(said.keys[0], "said.keys[0]"))} on your list yet, so this isn't tied to a horse.`);
   // repeat: "every 8 weeks", "every month", "every other week", "weekly", "monthly"
   let repeat: string | null = null;
   let rm: RegExpExecArray | null;
@@ -127,7 +133,8 @@ export function parseReminder(text: string, ctx: QContext): QuickResult {
   const area = REM_AREAS.find(([re]) => re.test(text))?.[1] ?? "barn";
   const full = horse && !new RegExp(`\\b${norm(hDisplay(horse))}\\b`, "i").test(norm(title)) ? `${title}: ${hDisplay(horse)}` : title;
   const rw = repeat ? (() => { const r = /FREQ=(\w+);INTERVAL=(\d+)/.exec(repeat)!; const n = Number(r[2]); const u = ({ DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" } as Record<string, string>)[(r[1] ?? "")]; return n === 1 ? `Every ${u}` : `Every ${n} ${u}s`; })() : null;
-  return { ok: true, draft: { type: "reminder", title: full.slice(0, 200), date, time, repeat, repeatWords: rw, horseId: horse?.id ?? null, horseName: horse ? hDisplay(horse) : null, area }, notes: h.note ? [h.note, ...notes] : notes };
+  return { ok: true, draft: { type: "reminder", title: full.slice(0, 200), date, time, repeat, repeatWords: rw, horseId: horse?.id ?? null, horseName: horse ? hDisplay(horse) : null, area,
+    ...(group ? { horseIds: group.ids, horseNames: ctx.horses.filter((x) => group.ids.includes(x.id)).map(hDisplay), groupLabel: group.label } : {}) }, notes: h.note ? [h.note, ...notes] : notes };
 }
 
 // ---------------------------------------------------------------- money
