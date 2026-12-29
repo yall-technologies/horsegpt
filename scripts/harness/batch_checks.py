@@ -11,8 +11,10 @@ import json
 import re
 from pathlib import Path
 
-from confidence_gate import CARD, LIVE, NOT_YET, route, settings
-from pieces import Piece, Trouble, differs, papers_missing, says, share, slug, together, touched, words_in
+from confidence_gate import CARD, LIVE, NOT_YET, route, settings, too_big
+from pieces import (Piece, Trouble, changed_lines, differs, papers_missing, says, share, slug, together, touched,
+                    words_in)
+from plain import cant_tell
 
 FOLDER = ".blueprint/proof/batch/"
 SCORE, OWNER = "the score", "the owner"
@@ -66,10 +68,12 @@ def problems(data: dict, branch: str, base: str, where: Path, head: str = "HEAD"
             files, lines = touched(where, base, commit)
             if any(f.startswith(FOLDER) for f in differs(where, base, commit)):
                 out.append(f"{who}: is a batch itself")
-            count = s.get("failed_reviews")
+            count, unsure = s.get("failed_reviews"), cant_tell(where, base, commit)
             p = Piece(s["number"], "", s["branch"], commit, files, lines,
                       words_in(where, base, commit, rules["points_off"]["risky"]["words"]),
-                      count if isinstance(count, int) and count >= 0 else None)
+                      count if isinstance(count, int) and count >= 0 else None,
+                      letters=len(changed_lines(where, base, commit)),
+                      needs_person=(f"a script can't tell what it changes for members ({unsure})",) if unsure else ())
             if bad := approval_problem(s, p, len(said) == 1, rules):
                 out.append(f"{who}: {bad}")
             out += [f"{who} and #{q.number} both change {f}" for q in seen if (f := share(files, q.files))]
@@ -77,6 +81,8 @@ def problems(data: dict, branch: str, base: str, where: Path, head: str = "HEAD"
             seen.append(p)
         except Trouble as err:
             out.append(f"{who}: {err}")
+    if any(s.get("approved_by") == SCORE for s in said) and too_big(seen, rules):
+        out.append("batch: it is too big as a whole to go live by the score")
     try:
         extra = differs(where, together(where, base, [(s["number"], s["commit"]) for s in said]), head)
         out += [f"batch: {f} is not what main and the pieces give" for f in sorted(extra - {name_of(branch)})]

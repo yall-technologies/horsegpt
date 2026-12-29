@@ -53,8 +53,8 @@ class Score(unittest.TestCase):
                 self.assertEqual(cg.route(piece(files=[f, "web/a.ts"]), RULES)[:2], (cg.ALONE, None))
         here = {f"scripts/harness/{p.name}" for p in Path(cg.__file__).parent.glob("*.py")}
         used = {f for f in here if f.endswith(("pieces.py", "hub.py", "confidence_gate.py", "batch_merge.py",
-                                               "batch_checks.py"))}
-        self.assertTrue(all(cg.hit([f], cg.ITSELF) for f in used) and len(used) == 5)
+                                               "batch_checks.py", "plain.py", "telling.py"))}
+        self.assertTrue(all(cg.hit([f], cg.ITSELF) for f in used) and len(used) == 7)
 
     def test_big_and_failed(self) -> None:
         many = [f"web/lib/f{i}.ts" for i in range(13)]

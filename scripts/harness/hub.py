@@ -7,7 +7,8 @@ import subprocess
 from pathlib import Path
 
 from confidence_gate import ITSELF, SETTINGS, hit, with_history
-from pieces import PROOF, Piece, Trouble, git, md_files, papers_missing, says, slug, touched, words_in
+from pieces import PROOF, Piece, Trouble, changed_lines, git, md_files, papers_missing, says, slug, touched, words_in
+from plain import cant_tell
 
 MAIN, PAGE, OPEN_PAGES = "main", 100, 10
 GATE, ANSWERS_STEP = "gate", "All SaaS checks and steps answered"  # the one step that waits for the owner's yes
@@ -15,7 +16,11 @@ TITLE, RED = "Together: ", "Result: red"
 PIECE_LINE = re.compile(r"^Piece: #(\d+) ([0-9a-f]{40})$", re.M)
 REVIEWED = re.compile(r"VERIFIED for commit ([0-9a-f]{40})\b")
 TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
-OK, WAIT, BAD = "green", "still running", "red"
+REVIEWER = re.compile(r"\breviewed_by\W+(session_\w+)")
+BUILDER = re.compile(r"\bbuilt_by\W+(session_\w+)")
+ON_HOLD = re.compile(r"\bon[ -]hold\b|\b(?:do not|don'?t|not for|not to be) merg", re.I)
+OK, WAIT, BAD, STOPPED = "green", "still running", "red", "stopped halfway"
+FINE, CANCELLED = ("success", "neutral", "skipped"), "cancelled"
 
 
 def ask_gh(method: str, path: str, body: dict | None = None):
@@ -53,33 +58,47 @@ class Hub:
     # checks
 
     def required(self) -> set[str]:
-        rules = self.get(f"rules/branches/{MAIN}")
-        names = {c["context"] for r in rules if r["type"] == "required_status_checks"
-                 for c in r["parameters"]["required_status_checks"]}
+        rules = [r["parameters"] for r in self.get(f"rules/branches/{MAIN}") if r["type"] == "required_status_checks"]
+        names = {c["context"] for r in rules for c in r["required_status_checks"]}
         if GATE not in names:
             raise Trouble("GitHub no longer requires the gate on main")
+        if not any(r.get("strict_required_status_checks_policy") for r in rules):
+            raise Trouble("GitHub no longer refuses a branch that is behind main")  # what stops main moving unseen
         return names
 
-    def checks(self, commit: str) -> dict[str, dict]:
-        """The newest run of each check GitHub Actions made on this exact commit."""
-        runs: dict[str, dict] = {}
+    def checks(self, commit: str) -> list[dict]:
+        """The newest run of every check on this exact commit, whoever made it. The same name in two workflows is two
+        checks. A cancelled run counts only when no newer run of that name went well."""
+        newest: dict[tuple, dict] = {}
         for r in self.pages(f"commits/{commit}/check-runs", "check_runs"):
-            if (r.get("app") or {}).get("slug") == "github-actions" and r["head_sha"] == commit:
-                if r["name"] not in runs or r["id"] > runs[r["name"]]["id"]:
-                    runs[r["name"]] = r
-        return runs
+            if r["head_sha"] == commit:
+                key = ((r.get("app") or {}).get("slug"), (r.get("check_suite") or {}).get("id"), r["name"])
+                if key not in newest or r["id"] > newest[key]["id"]:
+                    newest[key] = r
+        runs = list(newest.values())
+        return [r for r in runs if r["conclusion"] != CANCELLED or not any(
+            q["name"] == r["name"] and q["id"] > r["id"] and q["conclusion"] == "success" for q in runs)]
 
     def state(self, commit: str, yes_may_be_missing: bool) -> tuple[str, list[str]]:
-        """Whether every check main needs is green on this commit, and the ones that aren't."""
-        runs, waiting, bad = self.checks(commit), [], []
-        for name in sorted(self.required()):
-            r = runs.get(name)
-            if r is None or r["status"] != "completed":
+        """Whether every check on this commit is green, needed by main's rules or not, and the ones that aren't."""
+        runs, waiting, bad, stopped = self.checks(commit), [], [], []
+        ours = [r for r in runs if (r.get("app") or {}).get("slug") == "github-actions"]
+        need = self.required()
+        for name in sorted(need - {r["name"] for r in ours}):
+            waiting.append(f"GitHub's check '{name}' has not finished")
+        for r in runs:
+            name, end = r["name"], r["conclusion"]
+            if r["status"] != "completed":
                 waiting.append(f"GitHub's check '{name}' has not finished")
-            elif r["conclusion"] != "success" and not (
-                    name == GATE and yes_may_be_missing and self.only_answers_red(r["id"])):
-                bad.append(f"GitHub's check '{name}' is not green")
-        return (BAD if bad else WAIT if waiting else OK), bad + waiting
+            elif end == CANCELLED:
+                stopped.append(f"GitHub's check '{name}' was cancelled")
+            elif end not in FINE or (name in need and end != "success"):
+                if not (name == GATE and r in ours and yes_may_be_missing and self.only_answers_red(r["id"])):
+                    bad.append(f"GitHub's check '{name}' is not green")
+        for s in self.get(f"commits/{commit}/status?per_page={PAGE}")["statuses"]:  # the older kind of check
+            if s["state"] != "success":
+                (waiting if s["state"] == "pending" else bad).append(f"the check '{s['context']}' is not green")
+        return (BAD if bad else STOPPED if stopped else WAIT if waiting else OK), bad + stopped + waiting
 
     def only_answers_red(self, job: int) -> bool:
         steps = self.get(f"actions/jobs/{job}")["steps"]
@@ -102,23 +121,35 @@ class Hub:
             return no("it comes from another copy of the repository")
         if known and commit != known:
             return no("it has a new commit")
+        if self.held(pull, rules):
+            return no("it is marked on hold")
         if not says(self.root, "cat-file", "-e", f"{commit}^{{commit}}"):
             self.refresh(commit)
         record = self.record(commit, branch)
-        found = set(REVIEWED.findall(record))
+        found, reviewer, builder = (set(x.findall(record)) for x in (REVIEWED, REVIEWER, BUILDER))
         if len(found) != 1:
             return no("no outside review says VERIFIED in its record")
+        if reviewer & builder:
+            return no("its record says the thread that built it reviewed it")
         state, why = self.state(commit, yes_may_be_missing=True)
         if state != OK:
             return no(*why)
         if md := md_files(self.root, self.base, commit):
             return no(f"it has an .md file ({md[0]})")
-        if papers := self.judge(self.root, self.base, commit, branch):
+        if papers := self.judge(self.root, self.base, commit, branch, True):  # the gate was just seen
             return no(*papers)
         files, lines = touched(self.root, self.base, commit)
         words = words_in(self.root, self.base, commit, rules["points_off"]["risky"]["words"])
-        full = Piece(blank.number, blank.title, branch, commit, files, lines, words)
-        return with_history(full, rows, self.base, found.pop(), self.root)
+        unsure = cant_tell(self.root, self.base, commit)
+        person = (f"a script can't tell what it changes for members ({unsure})",) if unsure else ()
+        full = Piece(blank.number, blank.title, branch, commit, files, lines, words, needs_person=person,
+                     letters=len(changed_lines(self.root, self.base, commit)))
+        return with_history(full, rows, self.base, found.pop(), self.root, reviewer.pop() if len(reviewer) == 1 else "")
+
+    @staticmethod
+    def held(pull: dict, rules: dict) -> bool:
+        names = {x["name"].lower().replace(" ", "-") for x in pull.get("labels") or []}
+        return rules["hold_label"].lower().replace(" ", "-") in names or bool(ON_HOLD.search(pull["title"]))
 
     def record(self, commit: str, branch: str) -> str:
         """The text of the record this branch adds, or nothing."""

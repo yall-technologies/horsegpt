@@ -10,10 +10,12 @@ decided_in: cmsg_01XzXiq49e3ecnLuVyYxHkZSFTsbKJ9D9bnhFSmpy9aDwf
 # No issue, two issues, or GitHub not answering all mean off.
 switch_label: automatic-go-live
 
-live_by_itself_at: 90
+live_by_itself_at: 90  # and only when nothing but words or pictures changed: scripts/harness/plain.py decides that
 one_card_at: 80
 most_together: 4
 history_max_age_minutes: 60  # the Handoffs rows it was given must be this fresh
+history_max_age_at_go_live: 10  # minutes; read again right before a merge
+hold_label: on-hold  # this label on a pull request, or "on hold" or "do not merge" in its title, holds it back
 
 # Points off 100. The list of paths starts with the owner's words; * stays in one folder, ** crosses folders.
 points_off:
@@ -27,19 +29,32 @@ points_off:
             "**/*billing*/**", "**/*billing*", "**/*stripe*/**", "**/*stripe*", "**/*payment*/**", "**/*payment*",
             "**/*payout*/**", "**/*payout*", "**/*checkout*/**", "**/*checkout*", "**/*refund*", "**/*commission*",
             "**/wallet/**", "**/pay/**", "**/money/**", "**/*money*", "**/*ledger*", "**/*invoice*",
-            "**/.env*", ".env*", "**/*secret*", "**/*crypto*"]
+            "**/.env*", ".env*", "**/*secret*", "**/*crypto*", "**/*token*", "web/vercel.json", "**/*cookie*",
+            # under-18s, privacy and who can see what
+            "**/*minor*", "**/*teen*/**", "**/*teen*", "**/*youth*", "**/*child*", "**/*kids*/**", "**/*parent*/**",
+            "**/*parent*", "**/*guardian*", "**/*privacy*/**", "**/*privacy*", "**/*consent*", "**/*audience*",
+            "**/*visib*", "**/*permission*", "**/*access*/**", "**/*access*", "**/*block*", "**/*safety*/**",
+            "**/*safety*", "**/*guard*", "web/src/core/ai/**", "**/admin/**", "**/admin-*/**"]
     # The same subjects by their words, on any added or removed line, wherever the file is.
-    words: ['process\.env', 'service_role', 'SERVICE_ROLE', 'security definer', 'row level security', 'create policy',
-            '\bgrant\b.+\bto\b', 'auth\.uid', 'auth\.getUser', '\bstripe\b', 'payment_intent', 'payout', 'refund',
-            'idempotency', 'secret', 'api[_-]?key', 'dangerouslySetInnerHTML']
+    words: ['\benv\b', 'service_role', 'security\s+definer', 'row\s+level\s+security', '\bpolicy\b', '\bfunction\s+\w+\.',
+            '(create|replace|alter|drop)\s+(or\s+replace\s+)?(function|policy|table|trigger|view|role|schema)\b',
+            '\bdelete\s+from\b', '\binsert\s+into\b', '\bupdate\s+\w+(\.\w+)?\s+set\b', '\btruncate\b',
+            '\b(grant|revoke)\b.+\b(to|from)\b', 'auth\.uid', 'auth\.\w+\(', 'getSession', 'getUser', 'getClaims', 'cookies\(',
+            '\bstripe\b', 'payment', 'payout', 'refund', 'commission', '_cents\b', 'wallet', 'earnings',
+            'idempotency', 'secret', 'api[_-]?key', 'token', 'dangerouslySetInnerHTML', 'eslint-disable',
+            'minor', 'teen', 'youth', 'under[_ -]?1[38]', 'child_|_child|is_?child\b', 'guardian', 'parent(_|al|s?\b)',
+            'birth', '\bage\b', 'coppa', 'safe_?name', 'privacy', '\bprivate\b|is_?private', 'visib', 'audience', 'consent',
+            'block(ed|_)', 'is_?hidden|hidden_at', 'only_?me', 'can_?(see|view|read|edit|manage)', 'is_?admin', 'is_?staff',
+            'permission', 'is_?public|public_', '\brole\s*(=|:)=?=?\s', 'is_?member', 'is_?owner|owner_id']
   machinery:
     points: 30
     paths: [".github/**", "scripts/**", "AGENTS.yaml", "ruff.toml", ".blueprint/playbooks/**", ".blueprint/speed/**",
-            "web/scripts/**", "web/eslint/**", "web/*.config.*", "web/tsconfig*.json", "web/.dependency-cruiser.cjs"]
+            "web/tests/**", "**/*.test.*", "**/*.spec.*", "web/scripts/**", "web/eslint/**", "web/*.config.*", "web/tsconfig*.json", "web/.dependency-cruiser.cjs"]
   big:
     points: 25
     over_lines: 400  # added plus removed, proof papers not counted
     over_files: 12
+    over_letters: 40000  # so one endless line isn't small. A group that goes by its score may not pass these either
   failed_reviews:
     points: 20
     more_than: 1  # not knowing how many counts the same as too many

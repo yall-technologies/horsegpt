@@ -22,6 +22,7 @@ RULES = cg.settings()
 CHECKS = ("lint, typecheck, build", "row security", "gate")
 MSG = "cmsg_" + "c" * 24
 LINE = "claude/line"
+PEOPLE = "saas_people: { built_by: session_builder, reviewed_by: session_reviewer }\n"
 
 
 class GitHub:
@@ -32,10 +33,11 @@ class GitHub:
         self.steps = [{"name": "All SaaS checks and steps answered with proof", "conclusion": "failure"}]
         self.issues = [{"number": 900, "author_association": "OWNER"}]
         self.at_merge = lambda: None
+        self.strict, self.more, self.statuses, self.mute = True, [], [], False
 
     def add(self, number: int, branch: str, title: str) -> None:
         self.pulls[number] = {"number": number, "title": title, "state": "open", "body": "", "merged_at": None,
-                              "branch": branch, "fork": False}
+                              "branch": branch, "fork": False, "labels": [], "merge_commit_sha": None}
 
     def pull(self, number: int) -> dict:
         p = self.pulls[number]
@@ -45,6 +47,8 @@ class GitHub:
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         what = path.split("/", 3)[3]
+        if self.mute and what.endswith("/comments"):
+            raise Trouble("502")
         if method != "GET":
             self.did.append((method, what, body))
         if method == "GET" and what.startswith("pulls?"):
@@ -54,13 +58,17 @@ class GitHub:
             return self.pull(int(what.split("/")[1]))
         if what.startswith("rules/"):
             return [{"type": "required_status_checks",
-                     "parameters": {"required_status_checks": [{"context": c} for c in CHECKS]}}]
+                     "parameters": {"strict_required_status_checks_policy": self.strict,
+                                    "required_status_checks": [{"context": c} for c in CHECKS]}}]
         if "/check-runs" in what:
             sha = what.split("/")[1]
             runs = [{"id": i, "name": c, "status": "completed", "head_sha": sha, "app": {"slug": "github-actions"},
                      "conclusion": self.red.get((sha, c), self.red.get(c, "success"))}
                     for i, c in enumerate(CHECKS) if (sha, c) not in self.missing]
-            return {"check_runs": runs}
+            return {"check_runs": runs + [{"id": 50 + i, "status": "completed", "head_sha": sha, **r}
+                                          for i, r in enumerate(self.more)]}
+        if what.startswith("commits/") and "/status" in what:
+            return {"statuses": self.statuses}
         if what.startswith("actions/jobs/"):
             return {"steps": self.steps}
         if what.startswith("issues?"):
@@ -81,7 +89,8 @@ class GitHub:
             tree = git(self.bare, "rev-parse", f"{body['sha']}^{{tree}}").strip()
             sha = git(self.bare, "commit-tree", tree, "-p", "main", "-p", body["sha"], "-m", "merge").strip()
             git(self.bare, "update-ref", "refs/heads/main", sha)
-            self.pulls[p["number"]].update(state="closed", merged_at="now", sha=p["head"]["sha"])
+            self.pulls[p["number"]].update(state="closed", merged_at="now", sha=p["head"]["sha"],
+                                           merge_commit_sha=sha)
             return {"merged": True, "sha": sha}
         return {}
 
@@ -98,7 +107,7 @@ class World(unittest.TestCase):
         subprocess.run(["git", "clone", "-q", str(self.bare), str(self.root)], check=True, capture_output=True)
         for key, to in (("user.name", "t"), ("user.email", "t@example.com")):
             git(self.root, "config", key, to)
-        self.save("main", {"web/shared.ts": "1\n2\n3\n", ".blueprint/speed/auto_approve.yaml": "x"}, new=False)
+        self.save("main", {"web/public/shared.png": "1\n2\n3\n", ".blueprint/speed/auto_approve.yaml": "x"}, new=False)
         self.rows, self.said, self.github = [], {}, GitHub(self.bare)
         self.site = hub.Hub(self.root, self.github, self.judge)
         self.papers: list[str] = []
@@ -128,8 +137,8 @@ class World(unittest.TestCase):
 
     def review(self, branch: str, built: str) -> None:
         record = f".blueprint/proof/mini-app/{hub.slug(branch)}.yaml"
-        self.save(branch, {record: f"verdict: VERIFIED for commit {built}\n"}, new=False)
-        self.rows.append(["t", f"VERIFIED for commit {built}", "x"])
+        self.save(branch, {record: f"verdict: VERIFIED for commit {built}\n{PEOPLE}"}, new=False)
+        self.rows.append(["t", f"VERIFIED for commit {built} by session_reviewer", "x"])
 
     def step(self, rows=...) -> str:
         out = io.StringIO()
@@ -143,23 +152,23 @@ class World(unittest.TestCase):
 
 class GoLive(World):
     def two(self) -> None:
-        self.finished(1, {"web/one.ts": "a\n"})
-        self.finished(2, {"web/two.ts": "b\n"})
+        self.finished(1, {"web/public/one.png": "a\n"})
+        self.finished(2, {"web/public/two.png": "b\n"})
 
     def test_two_go_live_together_and_say_how_to_undo(self) -> None:
         self.two()
         self.assertIn("Opened #502 with #1, #2", self.step())
         self.assertEqual(self.github.merges(), 0)
-        self.assertIn("puts it on horsegpt.com", self.step())
-        self.assertLessEqual({"web/one.ts", "web/two.ts"}, self.live())
+        self.assertIn("horsegpt.com is built from main", self.step())
+        self.assertLessEqual({"web/public/one.png", "web/public/two.png"}, self.live())
         told = [w for m, w, _ in self.github.did if m == "POST" and w.endswith("/comments")]
         self.assertEqual(told, ["issues/900/comments", "issues/1/comments", "issues/2/comments"])
-        text = self.github.did[-1][2]["body"]
+        text = next(b["body"] for _, w, b in self.github.did if w == "issues/2/comments")
         one = text.split("git revert -m 1 ")[1].split("`")[0]
         git(self.root, "checkout", "-q", "--detach", "origin/main")
         git(self.root, "revert", "-m", "1", "--no-edit", one)
-        self.assertFalse((self.root / "web/one.ts").exists())
-        self.assertTrue((self.root / "web/two.ts").exists())
+        self.assertFalse((self.root / "web/public/one.png").exists())
+        self.assertTrue((self.root / "web/public/two.png").exists())
 
     def test_the_paper_says_the_score_never_the_owner(self) -> None:
         self.two()
@@ -173,8 +182,8 @@ class GoLive(World):
         self.assertNotIn("the owner's yes", said)
 
     def test_pieces_that_share_a_file_never_join(self) -> None:
-        self.finished(1, {"web/shared.ts": "0\n1\n2\n3\n"})
-        self.finished(2, {"web/shared.ts": "1\n2\n3\n4\n"})
+        self.finished(1, {"web/public/shared.png": "0\n1\n2\n3\n"})
+        self.finished(2, {"web/public/shared.png": "1\n2\n3\n4\n"})
         self.assertIn("Opened #502 with #1.", self.step())
 
     def test_nothing_risky_or_unfinished_is_taken(self) -> None:
@@ -234,7 +243,7 @@ class GoLive(World):
     def test_a_new_commit_stops_it(self) -> None:
         self.two()
         self.step()
-        self.save("claude/p1", {"web/one.ts": "sneaked in\n"}, new=False)
+        self.save("claude/p1", {"web/public/one.png": "sneaked in\n"}, new=False)
         git(self.root, "checkout", "-q", "main")
         self.assertIn("it has a new commit", self.step())
         self.assertEqual(self.github.merges(), 0)
@@ -260,9 +269,9 @@ class GoLive(World):
         self.github.red = {(line, "lint, typecheck, build"): "failure"}
         self.step()
         self.assertIn("with #2.", self.step())
-        self.assertIn("puts it on horsegpt.com", self.step())
+        self.assertIn("horsegpt.com is built from main", self.step())
         self.assertIn("Nothing scores high enough", self.step())
-        self.assertNotIn("web/one.ts", self.live())
+        self.assertNotIn("web/public/one.png", self.live())
 
     def test_the_whole_gate_must_be_green_at_the_end(self) -> None:
         self.two()
@@ -291,7 +300,7 @@ class GoLive(World):
         self.save("main", {"web/new.ts": "x\n"}, new=False)
         self.assertIn("main has moved", self.step())
         self.assertIn("with #1, #2", self.step())
-        self.assertIn("puts it on horsegpt.com", self.step())
+        self.assertIn("horsegpt.com is built from main", self.step())
 
     def test_other_work_on_the_branch_is_left_alone(self) -> None:
         self.two()
@@ -309,7 +318,7 @@ class OwnersYes(World):
     def test_80_to_89_needs_the_yes_and_shares_a_batch(self) -> None:
         for n in (1, 2):
             built = self.finished(n, {f"web/{n}.ts": "x\n"})
-            self.rows += [["t", f"NOT VERIFIED for commit {built}", "x"]] * 2
+            self.rows[:0] = [["t", f"NOT VERIFIED for commit {built}", "x"]] * 2  # before it passed
         with self.assertRaises(Trouble):
             bm.open_batch(self.site, RULES, self.pieces(1, 2), LINE)
         bm.open_batch(self.site, RULES, self.pieces(1, 2), LINE, MSG)
@@ -318,7 +327,7 @@ class OwnersYes(World):
 
     def test_a_database_change_goes_alone_even_with_the_yes(self) -> None:
         self.finished(1, {"web/supabase/migrations/1_x.sql": "select 1;\n"})
-        self.finished(2, {"web/two.ts": "x\n"})
+        self.finished(2, {"web/public/two.png": "x\n"})
         with self.assertRaises(Trouble):
             bm.open_batch(self.site, RULES, self.pieces(1, 2), LINE, MSG)
         bm.open_batch(self.site, RULES, self.pieces(1), LINE, MSG)
@@ -329,8 +338,8 @@ class GatesOwnLook(World):
 
     def setUp(self) -> None:
         super().setUp()
-        self.finished(1, {"web/one.ts": "a\n"})
-        self.finished(2, {"web/two.ts": "b\n"})
+        self.finished(1, {"web/public/one.png": "a\n"})
+        self.finished(2, {"web/public/two.png": "b\n"})
         self.step()
         self.tip = git(self.bare, "rev-parse", LINE).strip()
         self.data = json.loads(git(self.bare, "show", f"{self.tip}:{bc.name_of(LINE)}"))
@@ -343,13 +352,13 @@ class GatesOwnLook(World):
 
     def test_one_line_more_is_seen(self) -> None:
         git(self.root, "checkout", "-q", "--detach", self.tip)
-        (self.root / "web/one.ts").write_text("a\nextra\n")
+        (self.root / "web/public/one.png").write_text("a\nextra\n")
         git(self.root, "commit", "-qam", "x")
-        self.assertIn("web/one.ts is not what main and the pieces give", self.found("HEAD"))
+        self.assertIn("web/public/one.png is not what main and the pieces give", self.found("HEAD"))
 
     def test_a_piece_left_out_of_the_paper_is_seen(self) -> None:
         self.data["pieces"].pop()
-        self.assertIn("web/two.ts is not what", self.found())
+        self.assertIn("web/public/two.png is not what", self.found())
 
     def test_a_made_up_score_does_not_help(self) -> None:
         self.data["pieces"][0].update(failed_reviews=None, score=100)

@@ -40,6 +40,8 @@ class Piece:
     words: tuple[str, ...] = ()
     failed: int | None = None  # reviews that said no; None when nobody could tell
     waits_for: tuple[str, ...] = field(default=())  # what keeps it from being finished
+    letters: int = 0  # added plus removed, so one endless line isn't small
+    needs_person: tuple[str, ...] = ()  # why no score is enough for it
 
 
 def git(where: Path, *args: str, env: dict | None = None, feed: str | None = None) -> str:
@@ -66,10 +68,20 @@ def touched(where: Path, base: str, head: str) -> tuple[frozenset[str], int]:
     return frozenset(files), lines
 
 
-def words_in(where: Path, base: str, head: str, looked_for: list[str]) -> tuple[str, ...]:
+def changed_lines(where: Path, base: str, head: str) -> str:
+    """Every added or removed line. Only a newline ends a line: other odd breaks could hide the rest of it."""
     text = git(where, "diff", "-U0", "--no-renames", "--no-ext-diff", "--text", f"{base}...{head}", "--", ".",
                f":(exclude){PROOF}")
-    lines = "\n".join(x[1:] for x in text.splitlines() if x[:1] in "+-" and not x.startswith(("+++ ", "--- ")))
+    out, inside = [], False
+    for x in text.split("\n"):
+        inside = x.startswith("@@") or (inside and not x.startswith("diff --git "))
+        if inside and x[:1] in ("+", "-"):
+            out.append(x[1:])
+    return "\n".join(out)
+
+
+def words_in(where: Path, base: str, head: str, looked_for: list[str]) -> tuple[str, ...]:
+    lines = changed_lines(where, base, head)
     return tuple(w for w in looked_for if re.search(w, lines, re.I))
 
 
@@ -118,8 +130,10 @@ def differs(where: Path, a: str, b: str) -> set[str]:
     return {f for f in git(where, "diff", "--name-only", "-z", "--no-renames", a, b).split("\0") if f}
 
 
-def papers_missing(where: Path, base: str, commit: str, branch: str) -> list[str]:
+def papers_missing(where: Path, base: str, commit: str, branch: str, gate_seen: bool = False) -> list[str]:
     """The gate's own check of all the answers and the outside review, run on the piece's own commit.
+    Many records prove a check with "this job", which means the gate. Outside it that proof is refused, unless the
+    caller has just seen on GitHub that the gate's other steps are green on this very commit: gate_seen.
     Only a missing yes from the owner is let through here; whoever calls this must hold one, or the score."""
     main = git(where, "rev-parse", f"{base}^{{commit}}").strip()
     with tempfile.TemporaryDirectory(prefix="piece-") as held:
@@ -127,7 +141,8 @@ def papers_missing(where: Path, base: str, commit: str, branch: str) -> list[str
         git(where, "worktree", "add", "--quiet", "--detach", copy, commit)
         try:
             got = subprocess.run([sys.executable, str(JUDGE), "--base", main, "--branch", branch], cwd=copy,
-                                 capture_output=True, text=True, env={**os.environ, "PLAYBOOK_ROOT": copy},
+                                 capture_output=True, text=True, env={**os.environ, "PLAYBOOK_ROOT": copy,
+                                                               **({"GITHUB_JOB": "gate"} if gate_seen else {})},
                                  timeout=JUDGE_MINUTES * 60)
         except subprocess.TimeoutExpired:
             return ["checking its papers took too long"]
