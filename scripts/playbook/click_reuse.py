@@ -7,6 +7,9 @@ stands in only when all of this holds, in GitHub's own words and never the run's
     this run's files too, so a run can't borrow another tree's name
   - the changed screens and the machine image are the same (the image is GitHub's and changes about once a week)
   - it was web-ci itself, for a pull request in this repository, it is completed, and all of it ended in success
+  - it was for this same pull request, and every one its branch ever had goes into main and never went anywhere else.
+    GitHub runs the web-ci.yml of the merge, so in a pull request into another branch the same commit could be passed
+    by that branch's own web-ci.yml
   - it began under MAX_AGE ago and on the same day in every zone in DAYS, as many click tests work with dates
 The closing job then checks that run's own reports against today's full list, test by test (click_parts.py). Just before
 that it asks again whether the run may still stand in, as GitHub can start the closing job alone, days later.
@@ -29,9 +32,11 @@ import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from proof_check import git
+from saas_proof import API, base_problem
 from saas_screens import JOBS
 
 PAPERS = ".blueprint/proof/"
@@ -45,7 +50,7 @@ MAX_WAIT_SEC = 45 * 60
 TRIES = 3
 BEAT_SEC = 10  # between two tries of one question
 UNSURE = (OSError, urllib.error.URLError, KeyError, TypeError, ValueError, StopIteration)
-Get = Callable[[str], dict]
+Get = Callable[[str], Any]  # GitHub answers with a record or a list
 
 
 def steadily[T](look: Callable[[], T], sleep: Callable[[float], None] = time.sleep) -> T:
@@ -105,6 +110,17 @@ def why_old(began: str, now: datetime) -> str | None:
     return None
 
 
+def why_elsewhere(run: dict, get: Get) -> str | None:
+    """Was this run for another pull request, or for a merge into another branch than main? GitHub tells what a run's
+    pull request is now, not what it was then, so the gate's own question looks at all that happened to them."""
+    mine = our_number()
+    if run["head_branch"] != os.environ["GITHUB_HEAD_REF"] or [p["number"] for p in run["pull_requests"]] != [mine]:
+        return "it was not for this pull request alone"
+    if datetime.fromisoformat(run["created_at"]) < datetime.fromisoformat(get(f"pulls/{mine}")["created_at"]):
+        return "it began before this pull request was opened"  # the branch's name may have been another's then
+    return base_problem(run, lambda path: get(path.removeprefix(f"{API}/")))
+
+
 def why_not(run: dict, size: str, get: Get, same: Callable[[str], bool], now: datetime) -> str | None:
     """Why this earlier run can't stand in, or None when it can."""
     ours = (run.get("repository") or {}).get("id")
@@ -120,6 +136,8 @@ def why_not(run: dict, size: str, get: Get, same: Callable[[str], bool], now: da
     if [(j.get("status"), j.get("conclusion")) for j in jobs if j.get("name") == JOBS[size]] != [
             ("completed", "success")]:
         return "its closing check did not end green"
+    if why := why_elsewhere(run, get):
+        return why
     return None if same(str(run["head_sha"])) else "its files are not these files"
 
 
@@ -184,7 +202,7 @@ def say(words: str) -> None:
     print(words, file=sys.stderr, flush=True)
 
 
-def ask(path: str) -> dict:
+def ask(path: str) -> Any:
     req = urllib.request.Request(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/{path}", headers={
         "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "User-Agent": "horsegpt-click-reuse"})
     with urllib.request.build_opener().open(req, timeout=TIMEOUT_SEC) as resp:
@@ -221,6 +239,14 @@ def answers(screens: str) -> dict[str, int | None]:
         return found
     wait(lambda: going(ask, branch, mine, same))
     return steadily(look)
+
+
+def our_number() -> int:
+    """This run's pull request. GitHub writes refs/pull/<number>/merge."""
+    refs, pull, number, merge = os.environ["GITHUB_REF"].split("/")
+    if (refs, pull, merge) != ("refs", "pull", "merge"):
+        raise ValueError("this is not a pull request's run")
+    return int(number)
 
 
 def by_hand() -> bool:

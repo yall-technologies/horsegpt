@@ -83,7 +83,7 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 55  # it waits up to 45 for a run of the same files that is still going
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, pull-requests: read }
     outputs:
       phone: ${{ steps.look.outputs.phone }}
       laptop: ${{ steps.look.outputs.laptop }}
@@ -103,6 +103,7 @@ jobs:
         working-directory: .
         run: |
           python3 scripts/playbook/click_reuse_test.py
+          python3 scripts/playbook/click_pull_test.py
           python3 scripts/playbook/click_wiring_test.py
       - id: look
         name: Look for a green run of the same files
@@ -265,7 +266,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, pull-requests: read }
     env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}", EARLIER: "${{ needs.passed.outputs.phone }}", CHECKS: "${{ needs.checks.result }}" }
     steps: &closing-steps
       - *whole-history
@@ -331,6 +332,6 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, pull-requests: read }
     env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}", EARLIER: "${{ needs.passed.outputs.laptop }}", CHECKS: "${{ needs.checks.result }}" }
     steps: *closing-steps

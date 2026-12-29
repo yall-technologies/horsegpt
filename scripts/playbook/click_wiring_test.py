@@ -72,6 +72,11 @@ class Wiring(unittest.TestCase):
                 self.assertEqual((gone["run"], gone["working-directory"]), (f"rm -rf {cr.PAPERS.rstrip('/')}", "."))
                 self.assertNotIn("if", gone)
 
+    def test_each_job_that_asks_about_the_earlier_run_may_read_its_pull_requests(self) -> None:
+        for job in ("passed", *(f"e2e-{size}" for size in cr.JOBS)):
+            self.assertEqual(self.jobs[job]["permissions"],
+                             {"contents": "read", "actions": "read", "pull-requests": "read"})
+
     def test_the_tests_are_left_out_only_with_a_run_number(self) -> None:
         for size in cr.JOBS:
             job = self.jobs[f"clicks-{size}"]
@@ -151,6 +156,15 @@ class Still(click_reuse_test.Earlier):
                 self.runs[7]["created_at"], self.now = began, datetime.fromisoformat(now)
                 self.assertEqual(self.still(), ends)
 
+    def test_its_branch_got_a_pull_request_into_another_branch_since(self) -> None:
+        good, self.events[4] = self.pulls, []
+        away, gone = self.a_pull(4, "other"), self.a_pull(4, "other", state="closed")
+        for pulls, events in (([*good, away], []), ([*good, gone], []),
+                              (good, ["base_ref_changed"])):
+            with self.subTest(pulls=len(pulls), events=events):
+                self.pulls, self.events[3] = pulls, events
+                self.assertEqual(self.still(), 1)
+
     def test_the_earlier_run_was_started_again_or_github_is_silent(self) -> None:
         good = dict(self.runs[7])
         for now in ({"status": "in_progress", "conclusion": None}, {"conclusion": "failure"}):
@@ -158,7 +172,8 @@ class Still(click_reuse_test.Earlier):
                 self.runs[7] = good | now
                 self.assertEqual(self.still(), 1)
         self.runs[7] = good
-        for answers, ends in (([OSError, good, {"jobs": self.jobs[7]}], 0), ([OSError] * cr.TRIES, 1)):
+        fine = [good, {"jobs": self.jobs[7]}, self.pulls[0], self.pulls, []]
+        for answers, ends in (([OSError, *fine], 0), ([OSError] * cr.TRIES, 1)):
             with self.subTest(ends), mock.patch.object(cr, "ask", side_effect=answers):
                 self.assertEqual(self.still(), ends)
 

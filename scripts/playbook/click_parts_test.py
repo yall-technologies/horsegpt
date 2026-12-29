@@ -116,7 +116,7 @@ class Workflow(unittest.TestCase):
             plain = ("steps", "name", "runs-on", "timeout-minutes")
             self.assertEqual({k: v for k, v in job.items() if k not in plain}, {
                 "needs": ["checks", f"clicks-{size}", "passed"], "if": "always()",
-                "permissions": {"contents": "read", "actions": "read"},
+                "permissions": {"contents": "read", "actions": "read", "pull-requests": "read"},
                 "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}",
                         "EARLIER": f"${{{{ needs.passed.outputs.{size} }}}}", "CHECKS": "${{ needs.checks.result }}"}})
             *_, judge, name, leave = job["steps"]

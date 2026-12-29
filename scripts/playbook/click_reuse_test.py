@@ -98,7 +98,7 @@ class Earlier(unittest.TestCase):
         def git(*args: str) -> subprocess.CompletedProcess:
             return subprocess.run(["git", *args], cwd=self.here, capture_output=True, text=True)
         env = {"GITHUB_HEAD_REF": "work", "GITHUB_RUN_ID": "9", "ImageOS": "ubuntu24", "ImageVersion": "1.2",
-               "GITHUB_EVENT_NAME": "pull_request", "GITHUB_RUN_ATTEMPT": "1"}
+               "GITHUB_EVENT_NAME": "pull_request", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": "refs/pull/3/merge"}
         clock = mock.Mock(wraps=datetime, now=lambda _zone: self.now)
         self.now, self.naps = NOW, 0
         for patch in (mock.patch.object(cr, "git", git), mock.patch.object(cr, "ask", self.ask),
@@ -111,20 +111,35 @@ class Earlier(unittest.TestCase):
         self.runs = {7: self.a_run(7, self.code), 9: self.a_run(9, self.paper, status="in_progress", conclusion=None)}
         self.jobs = {7: [{"name": n, "status": "completed", "conclusion": "success"} for n in cr.JOBS.values()]}
         self.left = {cr.key(size, SCREENS, cr.files("HEAD"), [IMAGE]): [7] for size in cr.JOBS}
+        self.pulls, self.events = [self.a_pull(3)], {3: ["assigned", "closed", "reopened"]}
         self.later = lambda: None
+
+    @staticmethod
+    def a_pull(number: int, into: str = "main", state: str = "open") -> dict:
+        opened = (NOW - timedelta(days=1)).isoformat()
+        return {"number": number, "state": state, "created_at": opened, "base": {"ref": into}}
 
     @staticmethod
     def a_run(number: int, sha: str, **other: object) -> dict:
         return {"id": number, "run_number": number, "head_sha": sha, "path": cr.WORKFLOW, "event": "pull_request",
                 "status": "completed", "conclusion": "success", "created_at": (NOW - timedelta(hours=1)).isoformat(),
                 "run_started_at": NOW.isoformat(), "updated_at": NOW.isoformat(),  # a second try moves these two
-                "repository": {"id": 1}, "head_repository": {"id": 1}} | other
+                "repository": {"id": 1}, "head_branch": "work", "pull_requests": [{"number": 3}],
+                "head_repository": {"id": 1}} | other
 
     def nap(self, _seconds: float) -> None:
         self.naps += 1
         self.later()
 
-    def ask(self, path: str) -> dict:
+    def ask(self, path: str) -> dict | list:
+        if path.startswith("pulls?"):
+            self.assertRegex(path, "state=all.*head=yall-technologies:work$")
+            return self.pulls
+        if path == "pulls/3":
+            return self.pulls[0]
+        if page := re.match(r"issues/(\d+)/events\?per_page=100&page=(\d+)", path):
+            last = int(page[2]) * 100
+            return [{"event": e} for e in self.events[int(page[1])][last - 100:last]]
         if path.startswith("actions/artifacts?"):
             name = path.rpartition("name=")[2]
             return {"artifacts": [{"name": name, "expired": False, "workflow_run": {"id": n}}
