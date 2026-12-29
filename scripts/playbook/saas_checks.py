@@ -11,7 +11,8 @@
 tested needs a green GitHub job of the kind that covers the check, run on this branch's current code. looked is for
 checks no job covers: a proof file added here must say, on that check's own line, what was seen. untouched is refused
 when the changed files are ones the check covers. reused is a kept proof of the whole app (saas_reuse.py): refused once
-anything it covers changed, or its days ran out. fail blocks. No answer is called a pass, and looked is not Verified.
+anything it covers changed, or its days ran out. A kept proof on main is never changed or removed. fail blocks.
+No answer is called a pass, and looked is not Verified.
 This repository is public: never write how a protection can be got past. Put that in the tracker and name its row.
 Usage: python3 scripts/playbook/saas_checks.py [--base origin/main] [--branch NAME] [--list]"""
 
@@ -31,7 +32,9 @@ from proof_check import PROOF_ONLY, git, names
 from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
-from saas_reuse import RULES_NAME, added_problems, kept_ids, kept_problem, reuse_problem, rule_problems, rules
+from saas_reuse import (
+    KEPT, RULES_NAME, added_problems, check_of, kept_ids, kept_problem, newest, reuse_problem, rule_problems, rules,
+    words)
 from saas_screens import download, screen_problems
 from saas_signoff import merge_problems, signed, signoff_problems
 
@@ -177,6 +180,26 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     return None
 
 
+def kept_edits(base: str) -> list[str]:
+    """Kept proofs on main that this pull request changes or removes. No signature excuses it."""
+    other = names("--diff-filter=a", f"{base}...HEAD") or set()  # a small a: everything but added
+    return [f"{f}: a kept proof on main is never changed or removed; add a new one"
+            for f in sorted(other) if f.startswith(KEPT)]
+
+
+def kept_looks(reasons: dict[str, set[str]], added: set[str], base: str, checks: dict[str, dict]) -> None:
+    """Count the words of added kept proofs, and of main's newest ones that say the same as an added one."""
+    new = set()
+    for path in (p for p in added if p.startswith(KEPT) and check_of(p) in checks):
+        check = checks[check_of(path)]
+        if said := bare(words(check["id"], "HEAD", path), check):
+            new.add(said)
+            reasons[said].add(check["dept"])
+    for cid in kept_ids(base) & set(checks):  # two old copies on main alone never join: only new words are matched
+        if (said := bare(words(cid, base, newest(cid, base)[0]), checks[cid])) in new:
+            reasons[said].add(checks[cid]["dept"])
+
+
 def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) -> list[str]:
     answers, changed = record.get("saas_checks") or {}, names(f"{base}...HEAD") or set()
     changed = {f for f in changed if not f.startswith(PROOF_ONLY)}
@@ -187,7 +210,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
     also = (set(cuts) - ok) | package_changes(changed, base) | settings(changed, registry)
     rules = rule_problem(changed, registry, also)
     out = state_problems(registry, tracked()) + unsigned({**cuts, **rows}, ok)
-    out += signoff_problems(record, base)
+    out += signoff_problems(record, base) + kept_edits(base)
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
     whole = (rules, people_problem(record.get("saas_people") or {}))
     out += [w for w in whole if w]
@@ -195,7 +218,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
     out += screen_problems(record, changed, base, on_branch, cache(get), grab)
     book = rule_book(registry)
-    out += added_problems(added_files(base), base, book, ok)
+    out += added_problems(added_files(base), base, book, record)
     ctx = {"registry": registry, "base": base, "book": book, "proven": proven(registry, base, book),
            "changed": changed, "mixed": bool(rules),
            "added": added_files(base), "files": tracked(),
@@ -213,6 +236,9 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
         elif got["status"] == "looked":
             saw, _ = read_look(cid, str(got["proof"]).strip(), ctx["added"], ctx["files"], True)
             reasons[bare(saw, check)].add(check["dept"])
+        elif got["status"] == "reused":
+            reasons[bare(words(cid, base, str(got["proof"]).strip()), check)].add(check["dept"])
+    kept_looks(reasons, ctx["added"], base, checks)
     out += [f"one look copied across {len(d)} departments: '{w[:60]}'" for w, d in reasons.items() if len(d) > 1]
     return out
 

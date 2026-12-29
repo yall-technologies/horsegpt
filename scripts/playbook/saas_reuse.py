@@ -1,5 +1,5 @@
 """Kept proof: a check about the whole app proven once, and used again until something it covers changes.
-One file per check and proving, .blueprint/proof/whole-app/SAAS-040/<branch-slug>.yaml, newest on main counts:
+One file per check and proving, .blueprint/proof/whole-app/SAAS-040/<branch-slug>.yaml, the last seen on main counts:
   check: SAAS-040
   commit: <the commit it was proven on, 40 letters>
   seen_at: 2026-12-29T18:00:00Z
@@ -8,6 +8,7 @@ One file per check and proving, .blueprint/proof/whole-app/SAAS-040/<branch-slug
   built_by: session_...
   reviewed_by: session_...
 A record then answers { status: reused, proof: <that file> }. The rules are in whole_app.yaml, never in the proof.
+So does a change to the check's own row in saas_departments.yaml. A kept file is never changed or removed.
 Whatever can't be read, dated or placed makes a proof stale. A check that a GitHub job covers is never reused."""
 
 import re
@@ -21,10 +22,12 @@ from common import load_yaml, path_match
 from proof_check import PROOF_ONLY, git, names
 from saas_look import HOLDS, OPEN, judge_line
 from saas_proof import OneKey, people_problem
+from saas_signoff import vouch_problem
 
 RULES = Path(__file__).with_name("whole_app.yaml")  # main's copy judges, never the one being checked
 RULES_NAME = "scripts/playbook/whole_app.yaml"
 KEPT = ".blueprint/proof/whole-app/"
+LIST_NAME = "scripts/playbook/saas_departments.yaml"
 KEYS = {"check", "commit", "seen_at", "look", "evidence", "built_by", "reviewed_by"}
 RULE_KEYS = {"days", "cannot_touch", "because", "switches", "accounts"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -94,9 +97,30 @@ def parse(text: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def check_of(path: str) -> str:
+    """The check a kept proof's folder names."""
+    return path.removeprefix(KEPT).split("/")[0]
+
+
+def words(cid: str, ref: str, path: str) -> str:
+    """What a kept proof says was seen, as it stands at ref."""
+    look = str(parse(git("show", f"{ref}:{path}").stdout).get("look"))
+    return judge_line(cid, look, path, set(), True)[0]
+
+
+@cache
+def rows(sha: str) -> dict:
+    """Each check's row in the check list at one commit, without what says how far it has got."""
+    try:
+        data = yaml.safe_load(git("show", f"{sha}:{LIST_NAME}").stdout)
+        return {c["id"]: {k: v for k, v in c.items() if k not in ("state", "proof")} for c in data["checks"]}
+    except (yaml.YAMLError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
 def shape_problem(path: str, kept: dict) -> str | None:
     """Is this a whole proof of the check its folder names?"""
-    cid = path.removeprefix(KEPT).split("/")[0]
+    cid = check_of(path)
     if set(kept) != KEYS:
         return f"a kept proof holds exactly {', '.join(sorted(KEYS))}"
     if kept["check"] != cid:
@@ -119,27 +143,33 @@ def stale(kept: dict, rule: dict, areas: dict, head: str, landed: datetime) -> s
         return "seen_at must be a time with its zone, after its commit and before it reached main"
     if now() - seen > timedelta(days=rule["days"]):
         return f"it is older than {rule['days']} days"
+    row = rows(commit).get(kept["check"])
+    if row is None or row != rows(git("rev-parse", head).stdout.strip()).get(kept["check"]):
+        return "the check's own wording changed since, or the check list can't be read"
     return touched(names(commit, head), rule, areas)
 
 
 def kept_ids(base: str) -> set[str]:
     """The checks with any kept proof on main."""
     paths = git("ls-tree", "-r", "--name-only", "-z", base, "--", KEPT).stdout.split("\0")
-    return {p.removeprefix(KEPT).split("/")[0] for p in paths if p}
+    return {check_of(p) for p in paths if p}
 
 
 def newest(cid: str, base: str) -> tuple[str, dict, datetime] | None:
-    """The last proof of a check to reach main, good or bad. An older good one never stands in for it."""
+    """The proof of a check seen last, good or bad. An older good one never stands in for it.
+    A look counts from when it was seen, or from when it reached main if that is earlier or its date can't be read:
+    so an unreadable date still beats every older look, yet a later good look can replace it. Counting it as newest of
+    all would leave the check stuck for good, as a kept file can't be removed."""
     found = []
     for path in git("ls-tree", "-r", "--name-only", "-z", base, "--", f"{KEPT}{cid}/").stdout.split("\0"):
         if path:
             log = git("log", "-1", "--first-parent", "-m", "--format=%cI", base, "--", path).stdout
             landed = when(log.strip()) or datetime.min.replace(tzinfo=UTC)
             kept = parse(git("show", f"{base}:{path}").stdout)
-            found.append((landed, when(kept.get("seen_at")) or landed, path, kept))
+            found.append((min(when(kept.get("seen_at")) or landed, landed), landed, path, kept))
     if not found:
         return None
-    landed, _, path, kept = max(found, key=lambda f: f[:3])
+    _, landed, path, kept = max(found, key=lambda f: f[:3])
     return path, kept, landed
 
 
@@ -165,15 +195,15 @@ def reuse_problem(cid: str, proof: str, base: str, book: dict) -> str | None:
     return f"the kept proof can't be reused: {why}" if why else None
 
 
-def added_problems(added: set[str], base: str, book: dict, ok: set[str]) -> list[str]:
+def added_problems(added: set[str], base: str, book: dict, record: dict) -> list[str]:
     """Proofs this pull request wants to keep. Each good one is signed for by name by the inspector."""
     out = []
     for path in sorted(p for p in added if p.startswith(KEPT)):
-        cid = path.removeprefix(KEPT).split("/")[0]
+        cid = check_of(path)
         rule, kept = (book.get("checks") or {}).get(cid), parse(git("show", f"HEAD:{path}").stdout)
         why = None if rule and path.count("/") == KEPT.count("/") + 1 else "whole_app.yaml doesn't list that check"
         why = why or shape_problem(path, kept) or stale(kept, rule, book.get("areas") or {}, "HEAD", now())
-        if not why and path not in ok and str(kept["look"]).lower().startswith(HOLDS):
-            why = "the inspector's verdict must sign for it by name"
+        if not why and str(kept["look"]).lower().startswith(HOLDS):
+            why = vouch_problem(record, base, path, str(kept["built_by"]))
         out += [f"{path}: {why}"] if why else []
     return out

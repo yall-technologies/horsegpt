@@ -26,6 +26,11 @@ class Base(Harness):
     def setUp(self) -> None:
         self.day(0)
         super().setUp()
+        self.git("checkout", "-q", "main")
+        self.commit(saas_reuse.LIST_NAME, sc.REGISTRY.read_text())  # a proof is held to its check's row in this list
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "main", "-m", "x")
+        self.made_on = self.sha = self.git("rev-parse", "HEAD")
         self.clock(20)
         self.first = self.git("rev-parse", "main")
         patch = mock.patch.object(sc, "rules", lambda: BOOK)
@@ -190,6 +195,7 @@ class Kept(Base):
     def adding(self, *signs: str, name: str = "work", **change) -> str:
         self.day(2)
         self.commit(self.path(name), self.proof(**change))
+        self.made_on = self.git("rev-parse", "HEAD")  # the inspector reads a commit that holds the file
         record = {**self.record(self.answers()), "steps": self.steps(signs=signs)}
         return " ".join(sc.problems(REG, record, "main", self.get))
 

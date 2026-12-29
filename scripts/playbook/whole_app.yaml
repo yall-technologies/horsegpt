@@ -4,6 +4,7 @@
 #
 # A proof goes stale when ANY file changes after it was made, except files in the areas named under cannot_touch.
 # A file that no area names makes every proof stale: a new folder is never quietly left out.
+# A proof also goes stale when its check's own row in saas_departments.yaml changes (state and proof aside).
 # switches: live settings it rests on, and accounts: outside services. GitHub can't see either change, so such a proof
 # lives at most the days given in limits. days is the longest it lives in any case.
 limits: { days: 365, switches: 14, accounts: 30 }
@@ -18,23 +19,29 @@ areas:  # a file may be in several; it is only harmless when every one of them i
   loaders: ["scripts/loads/**"]
   results-database: ["web/supabase/yalls-backend/**", "web/supabase/registry/**"]
   app: ["web/**"]  # everything the site runs, its database included; tests and the results database are in here too
+  gate-runs: ["web/*", "web/eslint/**", "web/scripts/**", "web/supabase/*", "web/supabase/migrations/**",
+              "web/supabase/test/auth_stub.sql"]  # files the gate itself runs or applies
+  roadmap: [".blueprint/roadmap/**", "scripts/sync_roadmap.py", "scripts/roadmap_*",
+            "web/app/(studio)/studio/roadmap/**", "web/**/*roadmap*"]  # a plan kept here
 
 checks:
   SAAS-040: { days: 30, accounts: [the results database and the machines that hold its backups],
-              cannot_touch: [notes, helpers, tests, app, loaders],
+              cannot_touch: [notes, roadmap, helpers, tests, app, gate-runs, loaders],
               because: "a restore is tried from the backup file; no screen, test or loader takes part in it" }
-  SAAS-099: { days: 30, cannot_touch: [notes, helpers, workflows, tools, loaders],
+  SAAS-099: { days: 30, cannot_touch: [notes, roadmap, helpers, workflows, tools, loaders],
               because: "two pages for one job can only come from a file under web" }
-  SAAS-106: { days: 30, accounts: [the tracker], cannot_touch: &all [notes, helpers, workflows, tools, tests, loaders,
-              results-database, app], because: "it is about rows on the tracker, and no file here is one" }
-  SAAS-141: { days: 14, accounts: [the tracker and Drive], cannot_touch: *all,
-              because: "it is about the tracker and Drive being matched weekly, and no file here is either" }
+  SAAS-106: { days: 30, accounts: [the tracker], cannot_touch: &all [notes, roadmap, helpers, workflows, tools, tests,
+              loaders, results-database, app, gate-runs],
+              because: "it is about rows on the tracker, and no file here is one" }
+  SAAS-141: { days: 14, accounts: [the tracker and Drive], cannot_touch: [notes, helpers, workflows, tools, tests,
+              loaders, results-database, app, gate-runs],
+              because: "it is about the tracker and Drive matched weekly; a change to the plan kept here ends it" }
   SAAS-144: { days: 30, accounts: [the paid services themselves], cannot_touch: *all,
               because: "it is about a list of paid services, and no file here is that list" }
-  SAAS-199: { days: 90, cannot_touch: [notes, helpers, tests, loaders, results-database, app],
-              because: "where a check runs is written in the workflow files, and what it runs in the tools" }
+  SAAS-199: { days: 14, cannot_touch: [notes, roadmap, helpers, tests, loaders, results-database, app],
+              because: "workflows, tools and gate-runs set which jobs run and where; other web files only add time" }
   SAAS-009: &live { days: 14, accounts: [hosting and database size], switches: [any], cannot_touch: &idle [notes,
-              helpers], because: "neither is read by the site or by anything that runs beside it" }
+              roadmap, helpers], because: "neither is read by the site or by anything that runs beside it" }
   SAAS-038: *live
   SAAS-056: *live
   SAAS-089: *live
