@@ -170,7 +170,8 @@
    "last_error",
    "updated_by",
    "updated_at",
-   "provider_kind"
+   "provider_kind",
+   "runs_on"
   ],
   "ai_alerts": [
    "id",
@@ -8295,6 +8296,22 @@
     "type": "void"
    }
   ],
+  "admin_set_ai_account_place": [
+   {
+    "args": [
+     "p_id",
+     "p_runs_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_runs_on",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_feature_status": [
    {
     "args": [
@@ -9041,6 +9058,20 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "ai_use_give_back": [
+   {
+    "args": [
+     "p_user",
+     "p_what"
+    ],
+    "required": [
+     "p_user",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "animal_ancestor_set": [
@@ -13448,6 +13479,18 @@
    }
   ],
   "extraction_put_back": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "extraction_wait": [
    {
     "args": [
      "p_job"
@@ -27421,6 +27464,20 @@
      "computed_division",
      "differs"
     ]
+   }
+  ],
+  "upload_read_again": [
+   {
+    "args": [
+     "p_owner",
+     "p_ids"
+    ],
+    "required": [
+     "p_owner",
+     "p_ids"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "upload_ready": [

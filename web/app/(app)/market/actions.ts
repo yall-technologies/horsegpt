@@ -2,8 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { answer } from "@core/ai";
+import { answer, answerRoute, noAiNow } from "@core/ai";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { giveBack } from "@core/policy/give-back";
 import { getMe } from "@core/supabase/server";
 import { holdAdPhotos, readAdPhotos } from "@features/marketplace/server";
 import {
@@ -138,16 +139,19 @@ export async function writeAdAction(facts: AdFacts): Promise<{ ok: boolean; text
   const f: AdFacts = { ...facts, title: facts.title.slice(0, 120), notes: facts.notes?.slice(0, 1500) };
   const me = await getMe();
   if (!me) return { ok: false, text: "", note: "Sign in again to write an ad." };
-  const stop = await aiReaderStop();
+  const ask = { system: AD_SYSTEM, messages: [{ role: "user" as const, content: `Write the ad from these facts.\n${adPrompt(f)}` }] };
+  const route = await answerRoute(ask);
+  const stop = await aiReaderStop("ads", route);
   if (stop) return { ok: true, text: draftAd(f), note: `${stop} Here's a plain first draft from your facts. Read it and add what makes this one special.` };
   try {
     const r = await Promise.race([
-      answer({ system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
+      answer({ ...ask, job: "ads", route, tools: {}, usage: { userId: me.userId } }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 25_000)),
     ]);
     const text = cleanAd(r.text ?? "");
     if (text.length >= 40 && aboutThis(text, f)) return { ok: true, text, note: "Written by HorseGPT from your facts. Read it and change anything that isn't right." };
-  } catch {
+  } catch (e) {
+    if (noAiNow(e)) await giveBack(me.userId, "reader");
     // fall through to the plain draft
   }
   return { ok: true, text: draftAd(f), note: "A plain first draft from your facts. Read it and add what makes this one special." };

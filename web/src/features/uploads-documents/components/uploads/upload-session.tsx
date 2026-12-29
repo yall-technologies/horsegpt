@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@core/supabase/client";
 import { withoutLocation } from "@core/photos/strip-location";
 import { ErrorState } from "@core/ui/error-state";
 import { LoadingRows } from "@core/ui/skeleton";
+import { WaitingNote } from "./waiting-note";
 import { FileCard } from "./file-card";
 import { UploadReview, type ReviewState } from "./upload-review";
 import { FIELD, FILE } from "../../config/limits";
@@ -28,7 +29,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
   files: File[]; note: string | null;
   onReady?: (r: SessionReady) => void; onState?: (s: ReviewState) => void; saveRef?: React.MutableRefObject<(() => void) | null>;
 }) {
-  const [phase, setPhase] = useState<"sending" | "reading" | "review" | "error">("sending");
+  const [phase, setPhase] = useState<"sending" | "reading" | "review" | "waiting" | "error">("sending");
   const [error, setError] = useState<{ title: string; body: string; retry: boolean } | null>(null);
   const [ready, setReady] = useState<SessionReady | null>(null);
   const [seen, setSeen] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         const s = data.seenBefore[0];
         setSeen(`You added ${s.name} before, on ${new Date(s.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Matching keeps it from making duplicates.`);
       }
+      if (data.waiting) { setPhase("waiting"); return; }
       const r = { uploadId: data.uploadId as string, proposal: data.proposal as Proposal, extractions: (data.extractions ?? []) as Extraction[] };
       setReady(r);
       setPhase("review");
@@ -122,6 +124,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
             </div>
           )}
           {phase === "error" && error && <ErrorState title={error.title} body={error.body} onRetry={error.retry ? run : undefined} />}
+          {phase === "waiting" && <WaitingNote action={{ label: "See your uploads", href: "/uploads" }} />}
           {seen && <p className="mb-2 rounded-[12px] bg-side px-3.5 py-2.5 text-[15px]">{seen}</p>}
           {phase === "review" && ready && <UploadReview uploadId={ready.uploadId} proposal={ready.proposal} extractions={ready.extractions} onState={onState} saveRef={saveRef} />}
         </div>

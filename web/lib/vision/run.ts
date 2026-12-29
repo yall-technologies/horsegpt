@@ -1,7 +1,7 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
 import type { z } from "zod";
-import { readStructured, type ModelChoice } from "@core/ai";
+import { AI_NOT_NOW, noAiNow, readStructured, type ModelChoice } from "@core/ai";
 import { VISION_MAX_IMAGES, type ReviewKind } from "./kinds";
 import { noSoundClaims, systemFor } from "./prompts";
 import { SCHEMAS } from "./schemas";
@@ -28,13 +28,14 @@ export async function runVision(opts: { kind: ReviewKind; images: VisionImage[];
   });
   const schema = SCHEMAS[opts.kind] as z.ZodType<Record<string, unknown>>;
   try {
-    const { output, model } = await readStructured({ system: systemFor(opts.kind), messages: [{ role: "user", content }], schema, choice: choice() });
+    const { output, model } = await readStructured({ job: "photos", system: systemFor(opts.kind), messages: [{ role: "user", content }], schema, choice: choice() });
     const parsed = schema.safeParse(output);
     if (!parsed.success) return { ok: false, error: "The AI's answer came back in a shape we couldn't use. Try again." };
     const answer = opts.kind === "gait" ? noSoundClaims(parsed.data) : parsed.data;
     return { ok: true, answer: answer as Record<string, unknown>, model: model.slice(0, 80) };
   } catch (e) {
     console.error("[vision] model call failed:", (e as Error).message.slice(0, 300));
+    if (noAiNow(e)) return { ok: false, error: AI_NOT_NOW };
     return { ok: false, error: "The AI is busy or couldn't be reached. Your pictures are saved on this screen: try again in a minute." };
   }
 }

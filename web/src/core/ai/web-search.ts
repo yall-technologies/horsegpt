@@ -4,9 +4,10 @@ import { relevantHits } from "./search-filter";
 import { recordUsage, type UsageCtx } from "./usage";
 import { liveNumbers } from "@core/policy/live";
 import { askSearch } from "./ask-search";
-import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
+import { placesFor, reportAccount, searchAccounts, type SearchAccount } from "./pool";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
+// 1 and 3 are cloud services: they run only when Admin allows cloud AI for web search.
 //   1. Ollama web search, with keys from the admin AI accounts pool (ollama.com accounts; Admin > AI accounts):
 //      or the platform keys while the pool is empty; every phrasing searched at once.
 //      A failing account reports to the circuit breaker and the next one is tried.
@@ -139,14 +140,16 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
   const d = await dials();
   const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, d.web_search_max_queries);
   const pageMs = d.web_search_page_wait_seconds * MS, searchMs = d.web_search_wait_seconds * MS;
+  const cloud = (await placesFor("search")).includes("cloud");
+  const usePplx = cloud && process.env.SEARCH_PERPLEXITY === "1";
   // Perplexity Search runs only when SEARCH_PERPLEXITY=1 (it bills the AI Gateway, which Kinnon does not use).
   const [pplx, web, wiki] = await Promise.allSettled([
-    process.env.SEARCH_PERPLEXITY === "1" ? perplexity(list, opts.recency) : Promise.resolve([]),
-    ollamaSearch(list, BARE_6, searchMs),
+    usePplx ? perplexity(list, opts.recency) : Promise.resolve([]),
+    cloud ? ollamaSearch(list, BARE_6, searchMs) : Promise.reject(new Error("cloud AI is off for web search")),
     list[0] ? wikipedia(list[0], 2, pageMs) : Promise.resolve([]),
   ]);
   const t0 = Date.now();
-  if (process.env.SEARCH_PERPLEXITY === "1")
+  if (usePplx)
     await recordUsage({ label: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: d.research_cost_per_search_usd * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
   const failed: string[] = [];
   const providers: string[] = [];

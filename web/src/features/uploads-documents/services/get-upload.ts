@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { MyUpload, Result, ReviewRow, UploadRow, batchOf, fail, ok } from "../domain/uploads-data-shared";
+import { waitingIfNoAi } from "./waiting-if-no-ai";
 
 export async function getUpload(id: string): Promise<Result<UploadRow | null>> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return ok(null);
@@ -15,5 +16,6 @@ export async function getUpload(id: string): Promise<Result<UploadRow | null>> {
   }
   if (!rows.length) return ok(null);
   const rev = await sb.from("uploads").select("id,note,review,member_status").eq("batch_id", id).neq("status", "undone");
-  return ok(batchOf(id, rows, (rev.data ?? []) as ReviewRow[]));
+  const [up] = await waitingIfNoAi([batchOf(id, rows, (rev.data ?? []) as ReviewRow[])]);
+  return ok(up ?? null);
 }

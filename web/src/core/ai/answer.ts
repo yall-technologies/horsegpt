@@ -8,6 +8,7 @@ import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
 import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
+import { neverLooked } from "./service-down";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
 
@@ -16,10 +17,11 @@ const ANSWER_TIMEOUT_MS = 60_000;
 
 export async function answer(opts: AnswerOpts) {
   const errors: string[] = [];
+  let untouched = true;
   const dials = await liveDials();
   const route = routeOf(opts, dials);
   let failedProvider: string | null = null;
-  for await (const { slot, labels } of trySlots(route)) {
+  for await (const { slot, labels } of trySlots(route, opts.job)) {
     const kind = providerOf(slot.label);
     const otherProvider = hasOtherProvider(labels, failedProvider);
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
@@ -37,10 +39,11 @@ export async function answer(opts: AnswerOpts) {
       return { text, steps: first.steps, model: `${slot.label} · ${route}`, modelLabel: backup ? `${label} · ${BACKUP_BADGE}` : label };
     } catch (e) {
       slot.failed?.(e);
+      if (!neverLooked(e)) untouched = false;
       failedProvider = kind;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
-  throw new NoModelAvailable(errors.join(" | "));
+  throw new NoModelAvailable(errors.join(" | "), { untouched });
 }

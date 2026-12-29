@@ -7,6 +7,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { UploadReviewPage } from "./uploads/review-page";
 import { PaperLinesPage } from "./uploads/paper-lines-page";
 import { ReadAgain } from "./uploads/read-again";
+import { WaitingNote } from "./uploads/waiting-note";
 
 export const uploadMetadata: Metadata = { title: "Check your upload" };
 
@@ -23,6 +24,7 @@ export async function UploadPage({ params }: { params: Promise<{ id: string }> }
   if (saved) redirect(`/horses/a-${r.data.record_id}`);
   if (!r.data.proposal) {
     const st = r.data.status;
+    if (st === "waiting") return <WaitingNote className="mt-4" action={{ label: "See your uploads", href: "/uploads" }} />;
     const canReadAgain = st === "failed" || st === "needs_review";
     const title = st === "failed" ? "I couldn't read these files" : st === "needs_review" ? "Read and waiting for you" : st === "cancelled" ? "Nothing saved" : "Still reading";
     if (files.length) return (

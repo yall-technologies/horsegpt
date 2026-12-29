@@ -6,8 +6,10 @@ import { readStoredFile } from "./read-stored-file";
 import { saveReview } from "./save-review";
 import { storedFilesOf } from "./stored-files-of";
 import { matchContext } from "./match-context";
-import { readUploadedFile } from "./read-uploaded-file";
+import { readIfAi } from "./read-if-ai";
 import { unreadableRead } from "./unreadable-read";
+import { NOT_WAITING_NOTE, WAITING_NOTE } from "../domain/uploads-ai-shared";
+import { backInLine } from "./back-in-line";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 
@@ -29,18 +31,21 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
   if (!mine.length) return NextResponse.json({ error: "The files for this upload weren't found. Add them again in chat." }, { status: 404 });
 
   const reads = await Promise.all(mine.map(async (file) => {
-    if (file.kind === "video") return { file, r: await readUploadedFile(file, null) };
+    if (file.kind === "video") return { file, r: await readIfAi(file, null) };
     const bytes = await readStoredFile(file.path!);
     if (!bytes.ok) return { file, r: { read: null, model: null, error: bytes.error, ms: 0, pages: null } };
-    return { file, r: await readUploadedFile(file, bytes.data) };
+    return { file, r: await readIfAi(file, bytes.data) };
   }));
+  const noAi = reads.filter((x) => !x.r.read && "noAi" in x.r && x.r.noAi).length;
+  const waits = noAi > 0 && (await backInLine(me.userId, [id])) >= noAi;
   await readQueueLater(reads.map((x) => ({ path: x.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.file.name);
   if (unread.length) console.error("[uploads] read again, not read:", reads.filter((x) => !x.r.read).map((x) => `${x.file.name}: ${x.r.error}`).join(" | "));
+  if (noAi === reads.length) return NextResponse.json({ uploadId: id, error: waits ? WAITING_NOTE : NOT_WAITING_NOTE, unread }, { status: 503 });
   if (unread.length === reads.length) {
     return NextResponse.json({ uploadId: id, error: `I still couldn't read ${unread.length === 1 ? "it" : "them"}. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
-  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name) }));
+  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name, waits && "noAi" in r && r.noAi) }));
   const ctx = await matchContext(extractions);
   const proposal = buildProposal(extractions, ctx);
   await saveReview(id, { note: up.data.note, proposal, extractions });
