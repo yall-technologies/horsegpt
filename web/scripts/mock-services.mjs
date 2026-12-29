@@ -16,6 +16,8 @@ const CTX = exampleContext(EX);
 const PED_FOR = new Map(Object.entries(CTX.foals).flatMap(([parent, list]) => list.map((f) => [f.horse_id, parent])));
 const fileReadFor = (msgs) => {
   const text = JSON.stringify(msgs);
+  const title = /\[paper title: ([^\]]+)\]/.exec(text)?.[1]; // a made-up health paper, titled as its test asks
+  if (title) return { ...PAPER, document_kind: "health_paper", document_title: title, ancestors: [], people: [], earnings_by_year: [], earnings_total: null, placings: [] };
   if (/\.pdf|application\/pdf|Text of the PDF/i.test(text)) return REPORT;
   return PAPER;
 };
