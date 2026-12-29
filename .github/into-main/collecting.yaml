@@ -1,11 +1,1 @@
-# The one branch that may go into main. .github/into-main/check.py holds the rules.
-# To hand over: 1) close the old branch's pull request into main, 2) in the NEW branch, replace the collecting line below
-# with the new branch and why it changed. That's all: no yes from the owner, and it can change hands again before
-# anything has merged. While two open pull requests name themselves, whichever is checked is refused.
-# An emergency fix the owner agreed to: add .github/into-main/emergency/<pull request number>.yaml with
-#   pull_request, branch, approval (the message id of the owner's yes), owner_words (short, this is public), why
-# It gets through even when this file is broken or missing. It also covers whatever is pushed to that pull request later.
-# This stops accidents, not someone determined: a typed approval is not proof, and a made-up message id passes.
-# The reviewer opens the message. The owner's last way through is to take this check off "Lock main" in GitHub's settings.
-collecting: {branch: claude/project-thread-jxedve, why: "a trial of the handover on GitHub, undone in a later commit"}
-warn_above_open_pull_requests: 10
+collecting: {branch: [
