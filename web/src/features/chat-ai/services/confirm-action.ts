@@ -1,8 +1,9 @@
 import "server-only";
 import { AGENT_ACTIONS, isAgentKey, type AnyAgentAction } from "../config/agent-actions";
 import { canMove, decide, expired, quotaLeft, QUOTA_MSG } from "../domain/agent-policy";
-import { Outcome } from "../domain/agent-engine-shared";
+import type { Outcome } from "../domain/agent-engine-shared";
 import { agentContext } from "./agent-context";
+import { claim } from "./claim";
 import { ctxNow } from "./ctx-now";
 import { getLogRow } from "./get-log-row";
 import { move } from "./move";
@@ -23,6 +24,7 @@ export async function confirmAction(id: string): Promise<Outcome> {
   if (quotaLeft(me.quota) < 1) return { ok: false, message: QUOTA_MSG(me.quota) };
   const parsed = act.input.safeParse(row.args);
   if (!parsed.success) { await move(id, "failed", { error: "Details no longer valid" }); return { ok: false, message: "Something in this card is no longer valid. Ask again in chat." }; }
+  if (!(await claim(id))) return { ok: false, message: "This card was already tapped. Check that it saved before you ask again." };
   const out = await act.run(parsed.data, await ctxNow());
   if (!out.ok) { await move(id, "failed", { error: out.error.slice(0, BARE_300) }); return { ok: false, message: out.error }; }
   await move(id, "done", { summary: out.summary.slice(0, BARE_300), result: { ...out.result, link: out.link ?? null } });
