@@ -1,7 +1,7 @@
 # A horse's Coggins readiness needs a plain negative result, in date, on its newest Coggins record.
 # Not run live. Waits for the owner's go by name, and goes before the code of the same pull request.
 bundle: 20261225_coggins_plain_negative
-branch: claude/project-thread-jpvzzl
+branch: claude/project-thread-m7o1kw
 after_live_entry: "20261225139920"
 apply_in_order:
   - file: migrations/20261225139930_horsegpt_coggins_plain_negative.sql

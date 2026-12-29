@@ -1,8 +1,8 @@
 # The safety part of release 4: private repairs, scam check, mute, report and block, a second look when staff hide something, and payment notices with refunds.
 # Not run live. Waits for the owner's go by name.
 bundle: 20261226_safety
-branch: claude/project-thread-zbxg7t
-after_live_entry: "20261225139920"
+branch: claude/project-thread-m7o1kw
+after_live_entry: "20261225139930"
 apply_in_order:
   - file: migrations/20261226100000_horsegpt_vault_walls.sql
     does: Adds one function and two notebook rules, and replaces the notebook search function. Changes no saved row.
