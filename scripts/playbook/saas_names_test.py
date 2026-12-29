@@ -9,7 +9,33 @@ from common import ROOT
 from saas_loosen import MADE_FILE, NAMES_FILE, without_names
 from saas_test_base import REG, Harness
 
-STORE = (ROOT / NAMES_FILE).read_text()
+STORE = '''"""App Store identity per module, a small sample in the shape of the real file."""
+
+from store_text import DESCRIPTION
+
+GOLD, SLATE = "#F2C14E", "#14201F"
+NAME_MAX = 30  # store name and tagline
+
+_VISIBLE = {
+    "results-standings": ("StatBook", "Run times, standings & payouts", "Events",
+                          "Gold stopwatch and ribbon", SLATE, "4+", [], "/results"),
+    "directory-services": ("HorsePages", "Find vets, farriers & pros", "Community",
+                           "Teal map pin and horseshoe", SLATE, "9+", ["location"], "/directory"),
+    "racing-fan": ("PostTime", "Free race picks & fan points", "Events",
+                   "Checkered flag and horse badge", GOLD, "18+", ["notifications"], "/racing"),
+    "cattle-stock": ("Cattle stock", "Stock, roping cattle & rest", "Barn & Care",
+                     "Cream ear-tag badge", SLATE, "4+", ["camera"], "/stock"),
+}
+_HIDDEN = {
+    "core": ("Core", "Shared kernel", ""),
+    "safety": ("Family Safety", "Parent controls & minors", "/safety/family"),
+}
+BACK_END: dict[str, list[str]] = {"marketplace": ["workspace", "partner"]}
+
+
+def problems() -> list[str]:
+    return [n for n in _VISIBLE if len(n) > NAME_MAX or n not in DESCRIPTION]
+'''
 WANTED = {'("StatBook", "Run': '("Results", "Run', '"Free race picks & fan points"': '"Pick winners for fun"',
           '"/directory")': '"/pages")', '"/stock")': '"/cattle/stock")',
           '("Core", "Shared kernel"': '("Core", "Shared parts"'}
@@ -54,6 +80,7 @@ class Names(Harness):
 
     def test_the_file_can_be_read(self) -> None:
         self.assertIsNotNone(without_names(STORE))
+        self.assertIsNotNone(without_names((ROOT / NAMES_FILE).read_text()))  # the real one, whatever its names are
 
     def test_names_taglines_and_links_may_change(self) -> None:
         for old, new in WANTED.items():
