@@ -136,6 +136,8 @@ stage_5_postflight:
   github_enforced: [web-ci, gate, three-way-match, secrets-scan]  # main's ruleset, read 2026-12-23
   rules:
     - GitHub does not block on process-proof or uuid-graph-guard, so check those two by hand.
+    - Only the collecting branch goes into main. It is named in .github/into-main/collecting.yaml, which also says how
+      to hand over to a new branch and how an emergency fix the owner agreed to gets through (into-main.yml checks it).
     - Verify all 6 required GitHub checks are green on the exact HEAD SHA before merging.
     - Atomic failure triage: read ALL failing CI job logs first and bundle every fix into ONE commit.
     - Zero blind loops: hard-stop after 2 identical failures and fix the root cause before pushing again.
