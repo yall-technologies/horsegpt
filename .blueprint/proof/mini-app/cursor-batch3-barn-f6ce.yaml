@@ -1,0 +1,77 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: cursor/batch3-barn-f6ce
+roadmap_item: S-5-09-02
+steps:
+  MA-1:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "Read for this record on 2026-12-29: branch cursor/batch3-barn-f6ce rebased onto cursor/batch3-today-f6ce 2ebbed758, catalog.ts barn-manager row, features/index.ts imports barn-manager"
+  MA-2:
+    status: done
+    evidence:
+      - kind: catalog_row
+        ref: "Barn manager Day 1 pieces. catalog.ts id barn-manager, storeName Barn manager, path /barn. Live order currently allows S-3-01-01 and S-5-09-02"
+  MA-3:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/366 Carry Barn onto Today, closed behind its own switch"
+  MA-4:
+    status: done
+    evidence:
+      - kind: commit
+        ref: web/supabase/migrations/20261226209000_horsegpt_barn_apps_joined.sql
+  MA-5:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/line_law.py: 0 files over 300. barn-manager has index.ts, server.ts and manifest.ts"
+  MA-6:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/policy_check.py on local horsegpt_today: 600 database keys, 0 problems. Barn keys are in settings-barn.ts and spread from settings.ts. Barn part switches are in switches.ts. node scripts/magic-numbers.mjs: 0"
+  MA-7:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/deadends/check.py --base origin/main: 306 against a ceiling of 306. barn_my_data is called from my_data_export. python3 scripts/preflight.py: 9 passed"
+  MA-8:
+    status: done
+    evidence:
+      - kind: screenshot
+        ref: "Phone and laptop of /barn, /barn/feed, /barn/horses and /barn/team on the mock stand-in, 2026-12-29: /opt/cursor/artifacts/barn-phone-barn.png /opt/cursor/artifacts/barn-laptop-barn.png /opt/cursor/artifacts/barn-phone-barn-feed.png /opt/cursor/artifacts/barn-laptop-barn-feed.png /opt/cursor/artifacts/barn-phone-barn-horses.png /opt/cursor/artifacts/barn-laptop-barn-horses.png /opt/cursor/artifacts/barn-phone-barn-team.png /opt/cursor/artifacts/barn-laptop-barn-team.png"
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201000_horsegpt_barn_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201100_horsegpt_barn_tables.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201200_horsegpt_barn_people.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201300_horsegpt_barn_work.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201500_horsegpt_barn_on.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226201900_horsegpt_barn_joined.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226209000_horsegpt_barn_apps_joined.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226209100_horsegpt_group4_chores.sql
+  MA-11:
+    status: done
+    evidence:
+      - kind: commit
+        ref: web/src/core/policy/settings-barn.ts
+  MA-12:
+    status: missing
