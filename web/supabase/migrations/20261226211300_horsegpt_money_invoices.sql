@@ -215,7 +215,7 @@ returns table (id uuid, note text) language sql stable security definer set sear
    where p.invoice_id = p_invoice and p.note is not null and horsegpt.barn_can(i.barn_id, 'money');
 $$;
 
--- A card payment that went through, told by Stripe to our own server. The money moved, so it is always written down, once per checkout.
+-- A card payment that went through, told by Stripe to our own server. Written down once per checkout, and only while money_card_pay is on.
 -- When it isn't what the invoice needed by then (a part was paid while the card page was open, or the invoice was paid or cancelled), the barn is told.
 create or replace function horsegpt.invoice_card_paid(p_invoice uuid, p_cents bigint, p_paid_on date, p_ref text)
 returns text language plpgsql security definer set search_path = '' as $$
@@ -224,6 +224,7 @@ begin
   select * into i from horsegpt.client_invoices where id = p_invoice for update;
   if not found or i.kind <> 'invoice' then raise exception 'HG_NOT_FOUND: that invoice is gone' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.invoice_payments p where p.card_ref = p_ref) then return 'duplicate'; end if;
+  if not horsegpt.flag_on('money_card_pay') then return 'off'; end if;
   v_owed := case when i.status in ('sent', 'overdue') then greatest(horsegpt.invoice_balance(i.id), 0) else 0 end;
   insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_on, paid_how, card_ref) values (i.id, p_cents, p_paid_on, 'card', p_ref);
   if i.status in ('sent', 'overdue') and p_cents >= v_owed then

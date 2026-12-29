@@ -193,6 +193,8 @@ function rpc(name, body) {
     // First-run setup.
     case "setup_start": return [{ session_id: "5e000000-0000-4000-8000-000000000001", asked: 0, estimated_total: body.p_estimated_total ?? 6, answered: [], add_later: [] }];
     case "setup_answer": return [{ status: "ok", asked: 1, estimated_total: body.p_estimated_total ?? 6 }];
+    case "setup_answers_batch": return { all_saved: true, missing: false };
+    case "market_alert_counts": return (Array.isArray(body.p_alerts) ? body.p_alerts : []).map((_, idx) => ({ idx, new_count: 0 }));
     case "setup_finish": { const a = rows("accounts").find((x) => x.user_id === ME); if (a) a.setup_done_at = new Date().toISOString(); return new Date().toISOString(); }
     default: return undefined;
   }

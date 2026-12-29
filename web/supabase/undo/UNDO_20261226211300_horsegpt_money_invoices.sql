@@ -47,7 +47,7 @@ begin
   insert into horsegpt.invoice_lines (invoice_id, description, qty, unit_cents, source_kind)
     select i.id, 'Already paid by ' || v_day, case when x.paid > 100000000 then x.paid / 100000000.0 else 1 end, -least(x.paid, 100000000), 'other'
       from horsegpt.client_invoices i join lateral (select sum(p.amount_cents) paid from horsegpt.invoice_payments p where p.invoice_id = i.id) x on x.paid > 0
-     where i.kind = 'invoice' and i.client_user_id is not null and i.status in ('sent', 'overdue');
+     where i.kind = 'invoice' and i.client_user_id is not null and i.status in ('sent', 'overdue', 'paid');
   delete from horsegpt.calendar_events e using horsegpt.client_invoices i where e.source_table = 'client_invoices' and e.source_id = i.id and (i.client_user_id is null or i.kind = 'estimate');
   delete from horsegpt.client_invoices where client_user_id is null or kind = 'estimate';
 end $$;

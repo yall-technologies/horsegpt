@@ -709,6 +709,7 @@ create or replace function horsegpt.record_market_payment(p_session text, p_orde
 returns text language plpgsql security definer set search_path = '' as $$
 declare o horsegpt.tradingpost_orders%rowtype; v_ok boolean;
 begin
+  if not horsegpt.flag_on('market_card_pay') then return 'off'; end if;
   select * into o from horsegpt.tradingpost_orders where id = p_order for update;
   if o.id is null or o.buyer_id is distinct from p_payer then return 'no_order'; end if;
   v_ok := o.status = 'open' and o.cancelled_at is null and o.done_at is null and o.amount_cents = p_cents and lower(p_currency) = 'usd';

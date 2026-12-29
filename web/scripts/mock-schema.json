@@ -22988,6 +22988,22 @@
     "type": "boolean"
    }
   ],
+  "market_alert_counts": [
+   {
+    "args": [
+     "p_alerts"
+    ],
+    "required": [
+     "p_alerts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "idx",
+     "new_count"
+    ]
+   }
+  ],
   "market_alerts_run": [
    {
     "args": [],
@@ -30999,6 +31015,19 @@
      "asked",
      "estimated_total"
     ]
+   }
+  ],
+  "setup_answers_batch": [
+   {
+    "args": [
+     "p_answers",
+     "p_estimated_total"
+    ],
+    "required": [
+     "p_answers"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "setup_finish": [

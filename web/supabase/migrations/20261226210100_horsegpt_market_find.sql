@@ -360,6 +360,29 @@ language sql stable security definer set search_path = '' as $$
    limit least(greatest(coalesce(horsegpt.market_num(p ->> 'limit'), 24), 1), 50)::int offset least(greatest(coalesce(horsegpt.market_num(p ->> 'offset'), 0), 0), 5000)::int;
 $$;
 
+-- One read for every saved search on the Saved screen: how many of the newest matches are newer than the last look.
+-- Same window as the old per-search read: newest first, the first 50 matches, then those newer than the last look.
+create or replace function horsegpt.market_alert_counts(p_alerts jsonb)
+returns table (idx integer, new_count integer)
+language plpgsql stable security definer set search_path = '' as $$
+declare a jsonb; i integer := 0; v_since timestamptz; v_n integer; v_filters jsonb;
+begin
+  if not horsegpt.is_member() then return; end if;
+  for a in select value from jsonb_array_elements(coalesce(p_alerts, '[]'::jsonb)) loop
+    v_since := coalesce(nullif(a ->> 'since', '')::timestamptz, '-infinity'::timestamptz);
+    v_filters := coalesce(a -> 'filters', '{}'::jsonb);
+    if coalesce(v_filters ->> 'sort', '') = '' then v_filters := v_filters || '{"sort":"new"}'::jsonb; end if;
+    if horsegpt.market_num(v_filters ->> 'limit') is null then v_filters := v_filters || '{"limit":50}'::jsonb; end if;
+    select count(*)::int into v_n
+      from horsegpt.market_find(v_filters) f
+     where f.created_at > v_since;
+    idx := i;
+    new_count := coalesce(v_n, 0);
+    return next;
+    i := i + 1;
+  end loop;
+end $$;
+
 -- ---------- Price help ----------
 -- What ads like this one sold for here. Nothing until enough of them have.
 create or replace function horsegpt.market_usual_price(p_kind text, p_details jsonb, p_breed text, p_sex text, p_foal_year integer)
@@ -691,11 +714,11 @@ revoke all on function horsegpt.market_muted(uuid, uuid, uuid), horsegpt.ad_clea
 grant execute on function horsegpt.market_quiet_me(uuid, uuid), horsegpt.inquiry_quiet(uuid, uuid) to authenticated;
 revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean, text), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
-  horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
+  horsegpt.market_find(jsonb), horsegpt.market_alert_counts(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
   horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_groups_set(uuid, uuid[]),
   horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text), horsegpt.market_alerts_run() from public, anon, authenticated;
 grant execute on function horsegpt.is_my_child(uuid), horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
-  horsegpt.listing_parent_answer(uuid, boolean, text), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
+  horsegpt.listing_parent_answer(uuid, boolean, text), horsegpt.market_find(jsonb), horsegpt.market_alert_counts(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
   horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid),
   horsegpt.listing_groups_set(uuid, uuid[]), horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text) to authenticated;
 grant execute on function horsegpt.market_alerts_run() to service_role;

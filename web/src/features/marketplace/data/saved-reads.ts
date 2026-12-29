@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
-import { fixListing, searchListings, signPaths, type Alert, type Card, type Listing } from "@/lib/data/market";
-import { filtersFromAlert, newSince, pointFromAlert } from "@/lib/market/core";
+import { fixListing, signPaths, type Alert, type Card, type Listing } from "@/lib/data/market";
+import { filtersFromAlert, findArgs, pointFromAlert } from "@/lib/market/core";
 
 // What the Saved screen reads: the member's saved ads (with their note and any special price) and saved searches.
 
@@ -11,10 +11,15 @@ export const COUNT_UP_TO = 50;
 
 export type AlertWithCount = Alert & { newCount: number; state: Loaded<Card>["state"] };
 export async function alertsWithCounts(alerts: Alert[]): Promise<AlertWithCount[]> {
-  return Promise.all(alerts.map(async (a) => {
-    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, COUNT_UP_TO, pointFromAlert(a.filters));
-    return { ...a, newCount: newSince(r.rows, a.last_matched_at ?? a.created_at).length, state: r.state };
+  if (!alerts.length) return [];
+  const { sb } = await db();
+  const payload = alerts.map((a) => ({
+    filters: findArgs({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, COUNT_UP_TO, pointFromAlert(a.filters)).p,
+    since: a.last_matched_at ?? a.created_at,
   }));
+  const r = await loadRows<{ idx: number; new_count: number }>(sb.rpc("market_alert_counts", { p_alerts: payload }));
+  const byIdx = new Map(r.rows.map((row) => [Number(row.idx), Number(row.new_count)]));
+  return alerts.map((a, i) => ({ ...a, newCount: byIdx.get(i) ?? 0, state: r.state }));
 }
 
 type Save = { listing_id: string; created_at: string; note: string | null };

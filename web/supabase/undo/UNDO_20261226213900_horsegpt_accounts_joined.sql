@@ -2,3 +2,4 @@
 drop trigger if exists horsegpt_things_go on auth.users;
 drop function if exists horsegpt._things_go();
 drop function if exists horsegpt.accounts_my_data();
+drop function if exists horsegpt.setup_answers_batch(jsonb, integer);

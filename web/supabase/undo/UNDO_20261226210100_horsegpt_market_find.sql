@@ -128,6 +128,7 @@ drop function if exists
   horsegpt.market_acts_for(uuid,uuid),
   horsegpt.market_ad_fits(horsegpt.listings,jsonb,uuid),
   horsegpt.market_alerts_run(),
+  horsegpt.market_alert_counts(jsonb),
   horsegpt.market_find(jsonb),
   horsegpt.market_miles(double precision,double precision,double precision,double precision),
   horsegpt.market_muted(uuid,uuid,uuid),

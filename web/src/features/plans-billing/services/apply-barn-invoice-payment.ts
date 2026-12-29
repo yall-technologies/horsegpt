@@ -1,6 +1,7 @@
 import "server-only";
 import type { supabaseService } from "@core/supabase/service";
 import { judgeBarnPayment, type PaidSession } from "@/lib/invoices";
+import { readLiveFlag } from "@core/policy/live-flag";
 
 // Writes down a card payment on a barn or vet invoice after Stripe Checkout (TEST MODE) finishes. Called by app/api/stripe/webhook
 // with the service client. The database does it in one step (invoice_card_paid): it writes the payment once per checkout, marks the
@@ -21,7 +22,10 @@ export async function applyBarnInvoicePayment(svc: NonNullable<ReturnType<typeof
     console.error("barn invoice payment refused", id, v.reason, session.id);
     return `refused_${v.reason}`;
   }
+  // The Owner can turn card payment off after the card page opened. Off means this checkout is not written down.
+  if (!(await readLiveFlag("money_card_pay"))) return "refused_off";
   const done = await svc.rpc("invoice_card_paid", { p_invoice: id, p_cents: v.cents, p_paid_on: paidOn, p_ref: session.id });
   if (done.error) throw new Error(`invoice payment: ${done.error.message}`);
+  if (done.data === "off") return "refused_off";
   return done.data as BarnPaymentResult;
 }

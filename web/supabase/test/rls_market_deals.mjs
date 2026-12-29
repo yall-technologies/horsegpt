@@ -190,6 +190,8 @@ await check("card money: record, settle, fee, refund; only the server records, o
     await nope(who, /permission denied/, "market_fee_bps", id);
     await nope(who, /permission denied/, "lane4_settle_marketplace_sale", id);
   }
+  assert((await service("record_market_payment", "cs_test_x", id, seller, 500000, "usd", "pi_x")) === "off", "card payment starts off");
+  await flag("market_card_pay", true);
   assert((await service("record_market_payment", "cs_test_x", id, seller, 500000, "usd", "pi_x")) === "no_order", "wrong payer");
   assert((await service("record_market_payment", "cs_test_a1", id, buyer, 500000, "usd", "pi_1")) === "paid", "paid");
   assert((await service("record_market_payment", "cs_test_a1", id, buyer, 500000, "usd", "pi_1")) === "duplicate", "once");
@@ -210,6 +212,7 @@ await check("lane4_settle_marketplace_sale settles a paid deal once and marks th
   const { buyer, listing, id } = await deal();
   await q("select 1");
   await mustFail("select horsegpt.lane4_settle_marketplace_sale($1)", [id], /HG_NOT_PAID/);
+  await flag("market_card_pay", true);
   await service("record_market_payment", "cs_test_s1", id, buyer, 500000, "usd", "pi_s");
   await mustFail("select horsegpt.lane4_settle_marketplace_sale($1)", [id], /HG_NOT_RELEASED/);
   await q("update horsegpt.tradingpost_orders set released_at = now() where id = $1", [id]);

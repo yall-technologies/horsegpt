@@ -53,4 +53,24 @@ begin
   return old;
 end $$;
 create trigger horsegpt_things_go before delete on auth.users for each row execute function horsegpt._things_go();
-revoke all on function horsegpt.accounts_my_data(), horsegpt._things_go() from public, anon, authenticated;
+
+-- One call saves every setup answer and skip. Each item still goes through setup_answer, so the same caps and checks apply.
+create or replace function horsegpt.setup_answers_batch(p_answers jsonb, p_estimated_total integer default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a jsonb; v_status text; v_all boolean := true;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  for a in select value from jsonb_array_elements(coalesce(p_answers, '[]'::jsonb)) loop
+    begin
+      select s.status into v_status from horsegpt.setup_answer(a ->> 'question', a -> 'answer', coalesce((a ->> 'skip')::boolean, false), p_estimated_total) s;
+      if v_status = 'capped' then v_all := false; end if;
+    exception when others then
+      if sqlerrm ~* 'does not exist|could not find' then return jsonb_build_object('all_saved', false, 'missing', true); end if;
+      v_all := false;
+    end;
+  end loop;
+  return jsonb_build_object('all_saved', v_all, 'missing', false);
+end $$;
+
+revoke all on function horsegpt.accounts_my_data(), horsegpt._things_go(), horsegpt.setup_answers_batch(jsonb, integer) from public, anon, authenticated;
+grant execute on function horsegpt.setup_answers_batch(jsonb, integer) to authenticated;

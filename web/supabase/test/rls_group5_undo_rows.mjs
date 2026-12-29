@@ -56,10 +56,10 @@ await check("an estimate never turns into a bill: it is gone from the list, and 
   eq(await cnt("select count(*) n from horsegpt.client_invoices where id = any ($1::uuid[])", [[b.quote]]), 0, "the estimate");
   eq((await one("select status from horsegpt.client_invoices where id = $1", [b.open])).status, "overdue", "the job ran");
 });
-await check("a half-paid bill asks for what is left, and one never paid or fully paid keeps its total", async () => {
+await check("a half-paid or fully paid bill asks only for what is still owed, and one never paid keeps its total", async () => {
   const b = await books({ outsiders: false });
   await undo();
-  eq([await owed(b.open), await owed(b.half), await owed(b.paid), await owed(b.big)], [10000, 15000, 7000, 30000000], "totals");
+  eq([await owed(b.open), await owed(b.half), await owed(b.paid), await owed(b.big)], [10000, 15000, 0, 30000000], "totals");
   await as("authenticated", b.w.C.id);
   ok((await rows("select description from horsegpt.invoice_lines where invoice_id = $1", [b.half])).some((r) => /^Already paid by /.test(r.description)), "the client reads why");
 });

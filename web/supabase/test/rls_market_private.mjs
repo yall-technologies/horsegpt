@@ -1,7 +1,7 @@
 // What a function hides must not be readable from the table, and one member's saved rubbish must not stop the minute job.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_private.mjs
 import { check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { ad, assert, call, deal, enter, family, lines, member, offer, one, product, q, run, service, shop, staff, told } from "./harness/market-helpers.mjs";
+import { ad, assert, call, deal, enter, family, flag, lines, member, offer, one, product, q, run, service, shop, staff, told } from "./harness/market-helpers.mjs";
 
 // Until members can read the table at all (the last check here), a refused read hides it too.
 async function offersSeen(seller) {
@@ -62,6 +62,7 @@ await check("a point on the map is never closer than the town", async () => {
 });
 await check("the seller of a card deal can't read the buyer's payment ids", async () => {
   const { seller, buyer, id } = await deal();
+  await flag("market_card_pay", true);
   await service("record_market_payment", "cs_test_p1", id, buyer, 500000, "usd", "pi_secret");
   await enter(seller);
   await mustFail("select stripe_session_id, payment_intent from horsegpt.market_payments", [], /permission denied/);

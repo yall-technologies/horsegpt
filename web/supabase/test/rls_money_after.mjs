@@ -173,6 +173,10 @@ await check("a card payment is always written down once, and the barn hears when
   const card = async (inv, cents, ref) => { await as("service_role"); return (await one(`select horsegpt.invoice_card_paid($1, $2, '2026-11-20', $3) r`, [inv, cents, ref])).r; };
   const state = async (inv) => { await asOwner(); return one(`select status, (select coalesce(sum(amount_cents), 0)::int from horsegpt.invoice_payments p where p.invoice_id = i.id) paid from horsegpt.client_invoices i where id = $1`, [inv]); };
   await mustFail(`select horsegpt.invoice_card_paid($1, 20000, current_date, 'cs_0')`, [whole], /permission denied/);
+  eq(await card(whole, 20000, "cs_off"), "off", "card payment starts off");
+  eq(await state(whole), { status: "sent", paid: 0 }, "nothing written while the switch is off");
+  await asOwner();
+  await db.query("update horsegpt.feature_flags set enabled = true where key = 'money_card_pay'");
   eq([await card(whole, 20000, "cs_1"), await card(whole, 20000, "cs_1")], ["paid", "duplicate"], "the same checkout counts once");
   eq(await state(whole), { status: "paid", paid: 20000 }, "paid once");
   eq(await notices(w.O.id, "invoice_card_differs"), 0, "nothing odd to tell");
