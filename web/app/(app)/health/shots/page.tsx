@@ -15,12 +15,29 @@ import { SHEDDER_WORDS, SOURCES as PARASITE_SOURCES } from "@/lib/parasite";
 import { shotsFor } from "@/lib/shots-view";
 import { COGGINS_STATE_NOTE, CORE, SOURCES as VACCINE_SOURCES } from "@/lib/vaccines";
 import { getTz } from "@core/config/tz";
+import { cogginsAnswer, COGGINS_WHY, type CogginsAnswer } from "@features/uploads-documents";
 
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Vaccines, deworming and Coggins" };
 
 const TONE = { never: "neutral", overdue: "danger", soon: "warn", ok: "ok" } as const;
 const WORD = { never: "Not on file", overdue: "Overdue", soon: "Due soon", ok: "Up to date" } as const;
+
+/** A positive never counts. One with no negative result doesn't either; once it has run out, the page says that instead. */
+const notGood = (c: { result: unknown; status: { state: string } }) => {
+  const answer = cogginsAnswer(c.result);
+  return answer === "positive" || (answer === "none" && c.status.state !== "expired");
+};
+/** A Coggins that isn't plainly negative: what it says and what to do, never a "good until" date. */
+function CogginsNotGood({ on, answer }: { on: string; answer: CogginsAnswer }) {
+  if (answer === "negative") return null;
+  return (
+    <div className="grid gap-1 text-[16px]">
+      <p className="flex flex-wrap items-center gap-2">Tested {longDate(on)} <Badge tone={answer === "positive" ? "danger" : "warn"}>{answer === "positive" ? "Positive" : "No negative result"}</Badge></p>
+      <p className="long-text">{COGGINS_WHY[answer]}</p>
+    </div>
+  );
+}
 
 // AAEP core and risk-based vaccines per horse, Coggins expiry, and deworming by fecal egg count.
 export default async function ShotsPage() {
@@ -59,7 +76,7 @@ export default async function ShotsPage() {
                 </div>
                 <div className="grid gap-2">
                   <h3 className="text-[17px]">Coggins test</h3>
-                  {s.coggins ? (
+                  {s.coggins && notGood(s.coggins) ? <CogginsNotGood on={s.coggins.testedOn} answer={cogginsAnswer(s.coggins.result)} /> : s.coggins ? (
                     <p className="flex flex-wrap items-center gap-2 text-[16px]">Tested {longDate(s.coggins.testedOn)}, good until {longDate(s.coggins.status.expiresOn)}
                       <Badge tone={s.coggins.status.state === "expired" ? "danger" : s.coggins.status.state === "soon" ? "warn" : "ok"}>
                         {s.coggins.status.state === "expired" ? `Expired ${-s.coggins.status.days} days ago` : `${s.coggins.status.days} days left`}</Badge></p>

@@ -11955,6 +11955,38 @@
     "type": "uuid"
    }
   ],
+  "coggins_plain_negative": [
+   {
+    "args": [
+     "p_result"
+    ],
+    "required": [
+     "p_result"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "coggins_plain_pattern": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "coggins_standing": [
+   {
+    "args": [
+     "p_horse"
+    ],
+    "required": [
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "comment_cards": [
    {
     "args": [

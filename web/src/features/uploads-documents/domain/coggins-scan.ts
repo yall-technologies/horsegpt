@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 import { FIELD } from "../config/limits.ts";
+import { plainNegative } from "./coggins-plain.ts";
 import { MS_PER_DAY } from "../../../core/config/units.ts";
 
 const TWO_DIGIT_YEAR_BASE = 2000;
@@ -78,12 +79,12 @@ export function checkCoggins(f: { testDate: string; expiresOn: string; result: s
 const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(possib|presum)|\bnon[\s-]?(neg|pos)|neg.*pos|pos.*neg/i;
 /** gate_coggins hands over this many letters of a result at most, so one this long may have lost its end. */
 const RESULT_CUT = 20;
-/** The gate's stricter reading: positive first, and negative only when nothing in it, or cut off it, could say otherwise. */
+/** The gate's stricter reading: positive first, and negative only for a plain wording (coggins-plain.ts) with nothing cut off it. */
 function gateResult(v: string | null): CogginsResult {
   const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive");
   if (/^\s*(positive|pos\b|\+)/i.test(text)) return "positive";
   const result = UNSETTLED.test(text) ? "" : cleanResult(text);
-  return result === "negative" && (v ?? "").length >= RESULT_CUT ? "" : result;
+  return result === "negative" && ((v ?? "").length >= RESULT_CUT || !plainNegative(v)) ? "" : result;
 }
 
 /** Coggins state for a gate or a horse page. Only a negative result still in date is good; note: what the gate staff do about anything else. */
