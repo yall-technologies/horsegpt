@@ -138,7 +138,9 @@ class NewApp(unittest.TestCase):
         self.assertEqual(self.run_here(f"{FOLDER}/saas_claims.py").returncode, 1)
 
     def test_bringing_it_up_to_date_keeps_what_is_its_own(self) -> None:
-        same = lambda: na.differences(self.app, na.plan(self.app, load_yaml(self.app / FOLDER / SETUP)))  # noqa: E731
+        def same() -> list[str]:
+            return na.differences(self.app, na.plan(self.app, load_yaml(self.app / FOLDER / SETUP)))
+
         self.assertEqual(same(), [])
         path = self.app / FOLDER / LIST
         own = '  - { id: LAWN-001, dept: DEPT-01, state: unfinished, enforced: read, name: "Mower noise" }\n'
