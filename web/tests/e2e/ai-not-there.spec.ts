@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { SEED_MEMBER, checkA11y, signInAsMember } from "./flows/member";
@@ -29,16 +30,17 @@ test("with no AI allowed, chat says so, and a paper waits with its tries left un
   await expect(page.getByText(/will be read by themselves when the AI is back/)).toBeVisible();
 
   const job = () => sql<{ status: string; attempts: number; error: string | null }>(
-    "select j.status, j.attempts, j.error from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.user_id where a.email = $1", [email]);
+    "select j.status, j.attempts, j.error from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.owner_id where a.email = $1", [email]);
   await expect.poll(async () => (await job())[0]).toEqual({ status: "queued", attempts: 0, error: "Waiting for an AI" });
 
   await runsOn("own");
-  await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.user_id where u.id = j.upload_id and a.email = $1", [email]);
+  await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and a.email = $1", [email]);
   await page.goto("/uploads"); // opening the list reads what waits
   await expect.poll(async () => (await job())[0]?.status, { timeout: 30_000 }).toMatch(/done|needs_review/);
 });
 
 test("an admin picks the AI for a job and says where an account runs, and both are logged", async ({ page }) => {
+  const reason = `Trying the AI choice ${randomUUID().slice(0, 8)}`; // phone and laptop share one seeded member
   await signInAsMember(page);
   const [user] = await sql<{ id: string }>("select id from auth.users where lower(email) = lower($1)", [SEED_MEMBER.email]);
   await sql("insert into horsegpt.admins (user_id, role) values ($1, 'owner') on conflict (user_id) do update set role = 'owner'", [user.id]);
@@ -53,13 +55,13 @@ test("an admin picks the AI for a job and says where an account runs, and both a
     if (!(await group.getByLabel("Ad writer").isVisible())) await group.locator("summary").click();
     await group.getByLabel("Ad writer").selectOption({ label: "Our own computers only" });
     const row = group.getByRole("listitem").filter({ has: page.getByLabel("Ad writer") });
-    await row.getByRole("textbox", { name: /^Reason/ }).fill("Trying the AI choice");
+    await row.getByRole("textbox", { name: /^Reason/ }).fill(reason);
     await row.getByRole("button", { name: "Save" }).click();
     await expect(group.getByRole("status")).toBeVisible();
     await checkA11y(page, "AI jobs settings");
     const [saved] = await sql<{ value: string }>("select value from horsegpt.system_settings where key = 'ai_use_ads'");
     expect(saved.value).toBe("own");
-    const [log] = await sql<{ n: number }>("select count(*)::int n from horsegpt.audit_log where actor = $1 and reason = 'Trying the AI choice'", [user.id]);
+    const [log] = await sql<{ n: number }>("select count(*)::int n from horsegpt.audit_log where actor = $1 and reason = $2", [user.id, reason]);
     expect(log.n).toBe(1);
   } finally {
     await sql(`update horsegpt.system_settings set value = '"own_first"'::jsonb where key = 'ai_use_ads'`);
