@@ -138,11 +138,11 @@ export async function writeAdAction(facts: AdFacts): Promise<{ ok: boolean; text
   const f: AdFacts = { ...facts, title: facts.title.slice(0, 120), notes: facts.notes?.slice(0, 1500) };
   const me = await getMe();
   if (!me) return { ok: false, text: "", note: "Sign in again to write an ad." };
-  const stop = await aiReaderStop();
+  const stop = await aiReaderStop("ads");
   if (stop) return { ok: true, text: draftAd(f), note: `${stop} Here's a plain first draft from your facts. Read it and add what makes this one special.` };
   try {
     const r = await Promise.race([
-      answer({ system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
+      answer({ job: "ads", system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 25_000)),
     ]);
     const text = cleanAd(r.text ?? "");

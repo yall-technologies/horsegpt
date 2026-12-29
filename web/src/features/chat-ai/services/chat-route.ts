@@ -55,7 +55,7 @@ const bodyFor = (maxChars: number) => z.object({
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
+const BUSY = "HorseGPT's AI isn't available right now. Your question is saved in this chat, and the rest of HorseGPT still works.";
 const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const FAILED = "Something went wrong answering. Send it again.";
 const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
@@ -218,7 +218,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage });
+      const result = await answer({ job: "chat", system, messages, tools, choice, usage });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -254,7 +254,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+        for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);

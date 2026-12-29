@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { readStructured } from "@core/ai";
+import { AI_NOT_NOW, noAiNow, readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
@@ -53,11 +53,11 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   } else {
     content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
   }
-  const stop = await aiReaderStop();
+  const stop = await aiReaderStop("papers");
   if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
   try {
     const { output } = await readStructured({
-      system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },
+      job: "papers", system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },
       messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
     });
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
@@ -66,7 +66,7 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
   } catch (e) {
     console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));
-    return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI is busy right now: type the dates below." };
+    return { ok: true, form: blank, read: false, message: noAiNow(e) ? `Saved to the horse's files. ${AI_NOT_NOW} Type the dates below.` : "Saved to the horse's files. The AI is busy right now: type the dates below." };
   }
 }
 

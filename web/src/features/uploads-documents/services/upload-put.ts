@@ -8,6 +8,7 @@ import { storedFilesOf } from "./stored-files-of";
 import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
+import { WAITING_NOTE } from "../domain/uploads-ai-shared";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 
@@ -37,10 +38,11 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
   await readQueueLater(reads.map((x) => ({ path: x.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.file.name);
   if (unread.length) console.error("[uploads] read again, not read:", reads.filter((x) => !x.r.read).map((x) => `${x.file.name}: ${x.r.error}`).join(" | "));
+  if (reads.every((x) => !x.r.read && "noAi" in x.r && x.r.noAi)) return NextResponse.json({ uploadId: id, error: WAITING_NOTE, unread }, { status: 503 });
   if (unread.length === reads.length) {
     return NextResponse.json({ uploadId: id, error: `I still couldn't read ${unread.length === 1 ? "it" : "them"}. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
-  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name) }));
+  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name, r.noAi) }));
   const ctx = await matchContext(extractions);
   const proposal = buildProposal(extractions, ctx);
   await saveReview(id, { note: up.data.note, proposal, extractions });

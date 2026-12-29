@@ -16,3 +16,6 @@ export function mediaOnly(kind: FileRead["document_kind"], title: string): FileR
 export const EMPTY_PDF_TITLE = "Empty PDF";
 
 export const IMAGE_TYPES: Record<string, string> = { heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+// What a member reads about a file no AI could look at yet.
+export const WAITING_NOTE = "HorseGPT's AI isn't available right now. It will be read by itself when the AI is back, so you don't need to add it again.";

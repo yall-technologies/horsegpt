@@ -57,7 +57,7 @@ declare v_upload uuid;
 begin
   update horsegpt.extraction_jobs j
      set status = 'queued', attempts = greatest(j.attempts - 1, 0), started_at = null, error = 'Waiting for an AI', ai_down_since = null,
-         run_after = now() + make_interval(mins => horsegpt.setting_int('upload_reader_wait_minutes'))
+         run_after = now() + make_interval(mins => coalesce(horsegpt.setting_int('upload_reader_wait_minutes'), 30))
    where j.id = p_job and j.status = 'running' returning j.upload_id into v_upload;
   if v_upload is null then return false; end if;
   update horsegpt.uploads u set status = 'queued' where u.id = v_upload and u.status = 'reading';

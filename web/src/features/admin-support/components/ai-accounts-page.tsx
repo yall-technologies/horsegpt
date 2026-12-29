@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
 import { listAiPool } from "../services/list-ai-pool";
@@ -19,6 +20,7 @@ export async function AiAccountsPage() {
   return (
     <>
       <PageHeader title="AI accounts" sub="Members only ever see the preset names. Each answer tries the lowest priority number first; accounts at the same number split requests by share of traffic. An account that fails cools down for the time set on Settings, then gets traffic again." />
+      <p className="mb-4">Pick which AI does each job in <Link href="/admin/settings#ai-jobs" className="font-semibold text-teal underline">Settings, AI jobs</Link>. Turn cloud AI on or off in <Link href="/admin/switches" className="font-semibold text-teal underline">Switches</Link>, under cloud_ai.</p>
       {error && <p role="alert" className="error-box">{error}</p>}
       {!error && <>
         {pool.presets.map((p) => (

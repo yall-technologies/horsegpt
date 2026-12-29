@@ -21,6 +21,7 @@ import { BYTES_PER_MIB } from "@core/config/units";
 
 
 const MAX_FILES = 6;
+const ACCEPTED = 202; // kept, and read later: no AI is allowed or reachable right now
 const MAX_BYTES = FILE.routeUploadMiB * BYTES_PER_MIB; // papers and photos sent through this route
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MAX_FILES);
 
@@ -80,12 +81,13 @@ export async function uploadsPost(req: Request) {
   await readQueueLater(reads.map((x) => ({ path: x.s.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.s.file.name);
   if (unread.length) console.error("[uploads] not read:", reads.filter((x) => !x.r.read).map((x) => `${x.s.file.name}: ${x.r.error}`).join(" | "));
+  if (reads.every((x) => !x.r.read && x.r.noAi)) return NextResponse.json({ uploadId, waiting: true, seenBefore }, { status: ACCEPTED });
   if (unread.length === reads.length) {
     return NextResponse.json({ uploadId, error: `I saved ${unread.length === 1 ? "the file" : "the files"} but couldn't read ${unread.length === 1 ? "it" : "them"} just now. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
 
   // Every file kept is in the review, in the order added; one the reader couldn't open shows as "couldn't read" with a tip.
-  const extractions: Extraction[] = reads.map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read ?? unreadableRead(s.file.name) }));
+  const extractions: Extraction[] = reads.map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read ?? unreadableRead(s.file.name, r.noAi) }));
 
   // 3. Match and build the review.
   const ctx = await matchContext(extractions);
