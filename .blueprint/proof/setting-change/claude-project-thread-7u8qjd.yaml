@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-7u8qjd
+roadmap_item: S-1-02-12
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings-safety.ts"}, {"kind": "commit", "ref": "web/src/core/policy/switches.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 442 database keys, 0 problems. 16 new numbers, each with lowest, highest, label, group and unit in its change file, and 4 new switches with what happens when off. They belong to the safety and refund work (S-1-04-06 and S-8-03-01), not to the item this record names"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The new rows were not opened by hand in Admin. Three of the four switches are turned off and on by a click test; second_look has a database test only"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSRHff7CtSWMtcGYuYAp8AzU", "by": "session_016NssW5vQniuPLyT8c3rToB", "verdict": "VERIFIED for commit f608c103d8f4328eeb8d0079ac4f2ded1b59a2ac", "signs": ["web/tests/e2e/my-horses-passport.spec.ts", "web/tests/e2e/w2b-db.spec.ts", "web/tests/e2e/wave3-events.spec.ts", "web/tests/e2e/wave6-travel.spec.ts", "web/tests/unit/billing.test.mjs", "web/tests/unit/coggins-scan.test.mjs", "web/tests/unit/uploads-read-queue.test.mjs", "web/supabase/migrations/20261225139930_horsegpt_coggins_plain_negative.sql", "web/supabase/migrations/20261225139940_horsegpt_safety_start_once.sql", "web/supabase/migrations/20261226100000_horsegpt_vault_walls.sql", "web/supabase/migrations/20261226110000_horsegpt_scam_check.sql", "web/supabase/migrations/20261226120000_horsegpt_mute_everywhere.sql", "web/supabase/migrations/20261226140000_horsegpt_payment_notices.sql", "web/supabase/migrations/20261226130000_horsegpt_second_look.sql", "web/supabase/migrations/20261226150000_horsegpt_refund_desk.sql"]}]}
