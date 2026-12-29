@@ -27,6 +27,7 @@ import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, remi
 import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
 import { w2dMock } from "./mock-w2d.mjs"; // wave 2 group d: vet practice tools, barn invoices, a Stripe look-alike
 import { communityRoute } from "./mock-b.mjs";
+import { cardRow } from "./mock-horse-card.mjs";
 import { seedW2b, seedRiding, seedC, seedE, seedPlans, rpcPort, missing, afterWrite, gateTable, routePort } from "./mock-port.mjs"; // barn care, riding, events, race picks, stock, plans
 // mock-learn.mjs was never committed (6b21208); load it only if it is there.
 const { learnRoute } = await import("./mock-learn.mjs").catch(() => ({ learnRoute: () => false }));
@@ -166,6 +167,7 @@ function rpc(name, body) {
       .concat(rows("animal_ties").filter((t) => t.party_user_id === ME && t.status === "active" && t.role !== "owner").flatMap((t) => { const a = rows("animals").find((x) => x.id === t.animal_id); return a ? [horseRow(a, t.role)] : []; }));
     case "my_care_horses": return rows("animals").filter((a) => a.owner_id === ME && !a.hidden_at)
       .map((a) => ({ animal_id: a.id, name: a.name, barn_name: a.barn_name ?? null, owner_id: a.owner_id, is_mine: true, barn_id: null, barn_label: null, access: "manage" }));
+    case "my_care_horse_cards": return rows("animals").filter((a) => a.owner_id === ME && !a.hidden_at && (!body.p_animals || body.p_animals.includes(a.id))).map(cardRow);
     case "care_record_add": {
       const id = randomUUID();
       rows("care_records").push({ id, animal_id: body.p_animal, area_code: body.p_area, kind: body.p_kind, title: body.p_title ?? null, occurred_on: body.p_occurred_on ?? day(0),
@@ -178,6 +180,11 @@ function rpc(name, body) {
     case "my_uploads": return rows("uploads").filter((u) => u.owner_id === ME && (!body.p_status || u.status === body.p_status) && (!body.p_batch || u.batch_id === body.p_batch))
       .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((u) => ({ id: u.id, file_name: u.file_name, mime_type: u.mime_type, kind: u.kind_detected ?? u.kind_hint ?? null, status: u.status,
         animal_id: u.animal_id ?? null, visibility: u.visibility, report_date: u.report_date ?? null, retake_tip: u.retake_tip ?? null, fields_total: 0, fields_pending: 0, created_at: u.created_at, batch_id: u.batch_id ?? null }));
+    case "upload_create_many": return body.p_files.map((f, i) => {
+      const [r] = rpc("upload_create", { p_file_path: f.path, p_mime: f.mime, p_size: f.size, p_sha256: f.sha256, p_file_name: f.name, p_kind_hint: body.p_kind_hint, p_animal_id: body.p_animal_id,
+        p_visibility: body.p_visibility, p_batch_id: body.p_batch_id, p_source: body.p_source });
+      return { ord: i + 1, ...r, first_path: rows("uploads").find((u) => u.id === r.upload_id)?.file_path ?? null, problem: null };
+    });
     case "upload_create": {
       const dup = rows("uploads").find((u) => u.owner_id === ME && u.file_sha256 && u.file_sha256 === body.p_sha256);
       if (dup) return [{ upload_id: dup.id, duplicate: true, first_added_at: dup.created_at }];

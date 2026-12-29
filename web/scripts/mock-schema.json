@@ -7033,6 +7033,16 @@
     "type": "text"
    }
   ],
+  "_my_care_horse_ids": [
+   {
+    "args": [
+     "p_animals"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "_occurrences": [
    {
     "args": [
@@ -12923,6 +12933,18 @@
     "type": "uuid"
    }
   ],
+  "directory_page_summary": [
+   {
+    "args": [
+     "p_ref"
+    ],
+    "required": [
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "directory_pages_for": [
    {
     "args": [
@@ -13583,6 +13605,23 @@
      "rider_name",
      "horse_name",
      "entry_status"
+    ]
+   }
+  ],
+  "event_draw_times": [
+   {
+    "args": [
+     "p_classes"
+    ],
+    "required": [
+     "p_classes"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "class_id",
+     "draw_position",
+     "ride_at"
     ]
    }
   ],
@@ -17605,6 +17644,21 @@
     "type": "trigger"
    }
   ],
+  "knowledge_notebook_add": [
+   {
+    "args": [
+     "p_title",
+     "p_body",
+     "p_visibility"
+    ],
+    "required": [
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "knowledge_register_thing": [
    {
     "args": [
@@ -20557,6 +20611,26 @@
     "required": [],
     "returns": "value",
     "type": "uuid[]"
+   }
+  ],
+  "my_care_horse_cards": [
+   {
+    "args": [
+     "p_animals"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "barn_name",
+     "breed",
+     "sex",
+     "color",
+     "foal_year",
+     "registry_ref"
+    ]
    }
   ],
   "my_care_horses": [
@@ -27443,6 +27517,25 @@
     ]
    }
   ],
+  "svc_facts_record": [
+   {
+    "args": [
+     "p_facts",
+     "p_own_data"
+    ],
+    "required": [
+     "p_facts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ord",
+     "fact_id",
+     "outcome",
+     "problem"
+    ]
+   }
+  ],
   "svc_feature_order_paid": [
    {
     "args": [
@@ -28691,6 +28784,32 @@
      "upload_id",
      "duplicate",
      "first_added_at"
+    ]
+   }
+  ],
+  "upload_create_many": [
+   {
+    "args": [
+     "p_files",
+     "p_kind_hint",
+     "p_animal_id",
+     "p_visibility",
+     "p_batch_id",
+     "p_source",
+     "p_file_on_horse"
+    ],
+    "required": [
+     "p_files"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ord",
+     "upload_id",
+     "duplicate",
+     "first_added_at",
+     "first_path",
+     "problem"
     ]
    }
   ],

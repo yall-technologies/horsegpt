@@ -16,6 +16,7 @@
 // Needs MOCK_APP_URL (the app, default http://localhost:3000) and STRIPE_WEBHOOK_SECRET in the mock's environment.
 import { createHmac, randomUUID } from "node:crypto";
 import { query } from "./mock-care.mjs";
+import { cardRow } from "./mock-horse-card.mjs";
 
 const TZ = "America/Chicago";
 const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -28,7 +29,7 @@ const BARN = "bbbbbbbb-0000-4000-8000-000000000001", PRACTICE = "bbbbbbbb-0000-4
 const PRO = "cccccccc-0000-4000-8000-000000000001";
 const TABLES = ["animals", "horse_shares", "providers", "provider_horses", "care_records", "calendar_events", "care_helper_asks", "medication_plans", "expenses",
   "expense_splits", "outbreak_alerts", "invoice_lines", "client_invoices", "board_plans", "profiles"];
-const RPCS = ["my_care_horses", "my_barns", "barn_team", "care_record_add", "invoice_send", "invoice_mark_paid", "board_billing_run", "care_invite_create",
+const RPCS = ["my_care_horses", "my_care_horse_cards", "my_barns", "barn_team", "care_record_add", "invoice_send", "invoice_mark_paid", "board_billing_run", "care_invite_create",
   "calendar_range", "money_report", "care_report"];
 
 export function w2dMock(userId, port) {
@@ -105,6 +106,7 @@ export function w2dMock(userId, port) {
   function rpc(name, b) {
     switch (name) {
       case "my_care_horses": return careHorses();
+      case "my_care_horse_cards": { const ids = careHorses().map((h) => h.animal_id); return t.animals.filter((a) => ids.includes(a.id) && (!b.p_animals || b.p_animals.includes(a.id))).map(cardRow); }
       case "my_barns": {
         if (as === "vet") return [{ barn_id: PRACTICE, name: "Sample Equine Vets", slug: "sample-equine-vets", my_role: "owner", acts_for_owner: true, can_see_health: true, can_see_money: true, can_edit: true }];
         if (as === "barn") return [{ barn_id: BARN, name: "Sample Barn", slug: "sample-barn", my_role: "owner", acts_for_owner: true, can_see_health: true, can_see_money: true, can_edit: true }];
@@ -231,7 +233,7 @@ export function w2dMock(userId, port) {
     const rpcName = url.pathname.startsWith("/rest/v1/rpc/") ? url.pathname.slice("/rest/v1/rpc/".length) : null;
     const table = url.pathname.startsWith("/rest/v1/") && !rpcName ? url.pathname.slice("/rest/v1/".length) : null;
     if (!((rpcName && RPCS.includes(rpcName)) || (table && TABLES.includes(table)))) return false;
-    if (mode === "fail" && table !== "animals" && rpcName !== "my_care_horses") return send(res, 500, { code: "XX000", message: "sample failure" }), true;
+    if (mode === "fail" && table !== "animals" && rpcName !== "my_care_horses" && rpcName !== "my_care_horse_cards") return send(res, 500, { code: "XX000", message: "sample failure" }), true;
     if (rpcName) {
       const out = rpc(rpcName, body);
       if (out && typeof out === "object" && !Array.isArray(out) && "__error" in out) return send(res, 400, { message: out.__error }), true;

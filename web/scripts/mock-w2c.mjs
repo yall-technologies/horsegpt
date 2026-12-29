@@ -5,6 +5,7 @@
 // Hooked into scripts/mock-supabase.mjs with one line. Rows follow the real column names of 20261216130000_horsegpt_barn_care.sql.
 import { randomUUID } from "node:crypto";
 import { query } from "./mock-care.mjs";
+import { cardRow } from "./mock-horse-card.mjs";
 
 const TZ = "America/Chicago";
 const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -12,7 +13,7 @@ const TODAY = ymd(new Date());
 const addDays = (s, n) => { const d = new Date(`${s}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const PEPPER = "11111111-1111-4111-8111-000000000003", TUFF = "11111111-1111-4111-8111-000000000004";
 const TABLES = ["animals", "care_records", "medication_plans", "calendar_events", "expenses", "expense_splits", "outbreak_alerts"];
-const RPCS = ["my_care_horses", "care_record_add", "medication_plan_create", "calendar_range", "calendar_complete", "money_report", "outbreak_alerts_near", "care_report"];
+const RPCS = ["my_care_horses", "my_care_horse_cards", "care_record_add", "medication_plan_create", "calendar_range", "calendar_complete", "money_report", "outbreak_alerts_near", "care_report"];
 
 function seed(userId, mode) {
   const t = Object.fromEntries(TABLES.map((k) => [k, []]));
@@ -63,6 +64,7 @@ export function w2cMock(userId) {
   function rpc(name, b) {
     switch (name) {
       case "my_care_horses": return t.animals.map((a) => ({ animal_id: a.id }));
+      case "my_care_horse_cards": return t.animals.filter((a) => !b.p_animals || b.p_animals.includes(a.id)).map(cardRow);
       case "care_record_add": {
         const id = randomUUID();
         t.care_records.push({ id, animal_id: b.p_animal, area_code: b.p_area, kind: b.p_kind, occurred_on: b.p_occurred_on, title: b.p_title, details: b.p_details ?? {}, created_by: userId, created_at: new Date().toISOString() });
@@ -140,10 +142,11 @@ export function w2cMock(userId) {
     const table = url.pathname.startsWith("/rest/v1/") && !rpcName ? url.pathname.slice("/rest/v1/".length) : null;
     const mine = (rpcName && RPCS.includes(rpcName)) || (table && TABLES.includes(table));
     if (!mine) return false;
-    if (mode === "missing" && table !== "animals" && rpcName !== "my_care_horses") {
+    const horses = table === "animals" || rpcName === "my_care_horses" || rpcName === "my_care_horse_cards";
+    if (mode === "missing" && !horses) {
       return send(res, 404, table ? { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` } : { code: "PGRST202", message: `Could not find the function horsegpt.${rpcName}` }), true;
     }
-    if (mode === "fail" && table !== "animals" && rpcName !== "my_care_horses") return send(res, 500, { code: "XX000", message: "sample failure" }), true;
+    if (mode === "fail" && !horses) return send(res, 500, { code: "XX000", message: "sample failure" }), true;
     if (rpcName) {
       const out = rpc(rpcName, body);
       if (out && typeof out === "object" && "__error" in out) return send(res, 400, { message: out.__error }), true;

@@ -4,6 +4,7 @@
 //   GET /__w2b?missing=1   the barn care tables answer "not there yet"
 //   GET /__w2b?empty=1     remove the sample barn care rows
 import { randomUUID } from "node:crypto";
+import { cardRow } from "./mock-horse-card.mjs";
 
 const TZ = "America/Chicago";
 const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -201,6 +202,7 @@ export function rpcW2b(name, b, care) {
       return { record_id: id, event_id: null };
     }
     case "my_care_horses": return (care.animals ?? []).map((a) => ({ animal_id: a.id, name: a.name, barn_name: a.barn_name, owner_id: a.owner_id, is_mine: true, barn_id: null, barn_label: null, access: "owner" }));
+    case "my_care_horse_cards": return (care.animals ?? []).filter((a) => !b.p_animals || b.p_animals.includes(a.id)).map(cardRow);
     case "inventory_low": return ok(care, "inventory_items").filter((i) => i.days_left != null && i.days_left <= i.reorder_days);
     default: return undefined;
   }
