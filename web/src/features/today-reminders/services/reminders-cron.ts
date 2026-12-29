@@ -2,6 +2,7 @@ import "server-only";
 import { worthRetrying } from "@core/email/core";
 import { emailConfigured, sendNoticeEmail } from "@core/email/send";
 import { timedJob } from "@core/jobs/timed-job";
+import { raceTick } from "@features/racing-fan/server";
 import { tellFollowers } from "@features/results-standings/server";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { reminderKey } from "../domain/reminder-key";
@@ -22,6 +23,14 @@ async function followersTold() {
   }
 }
 
+/** Races last: notices just before post time. A problem here never stops the emails. */
+async function racesTold() {
+  return await raceTick().catch((e) => {
+    console.error("races not told:", (e as Error).message);
+    return { ok: false };
+  });
+}
+
 /** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
   // Emails begin with the first round that can send. What was already waiting then stays in the app.
@@ -32,7 +41,7 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
   const stopAt = Date.now() + STOP_AFTER_MS;
-  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results: await followersTold() };
+  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results: await followersTold(), races: await racesTold() };
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
@@ -44,5 +53,5 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
     if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
   const notices = await sendNotices(svc, rules.cronBatch, stopAt);
-  return { ...counts, notices, results: await followersTold() };
+  return { ...counts, notices, results: await followersTold(), races: await racesTold() };
 });

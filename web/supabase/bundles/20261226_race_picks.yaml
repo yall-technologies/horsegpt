@@ -1,0 +1,29 @@
+# The Racing app: race picks and fan games, for fun and points only. No money, no odds, no links to betting.
+# Seven change files, run in this order before the code of this branch. No saved data is removed or changed.
+# It needs nothing from another app that is still waiting. Undoing it deletes what members saved in its new parts: points, votes, confirmations, leagues and player settings.
+bundle: 20261226_race_picks
+branch: claude/project-thread-syfscg
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226157000_horsegpt_race_rules.sql
+    does: Adds 30 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
+    undo: undo/UNDO_20261226157000_horsegpt_race_rules.sql
+  - file: migrations/20261226157010_horsegpt_race_cards_and_shows.sql
+    does: Adds post times, where a race came from and video links to races, one best pick a day, and each member's race settings. Picks really close at post time and other members' picks stay hidden until then. Changes no saved race and no saved pick.
+    undo: undo/UNDO_20261226157010_horsegpt_race_cards_and_shows.sql
+  - file: migrations/20261226157020_horsegpt_race_scoring.sql
+    does: Adds saved points, confirming of typed results, votes, and races made from a real show's classes, scored by the show's own results.
+    undo: undo/UNDO_20261226157020_horsegpt_race_scoring.sql
+  - file: migrations/20261226157030_horsegpt_race_leagues.sql
+    does: Adds leagues, fan clubs and watch parties. Each is a group, so the group rules decide who is in.
+    undo: undo/UNDO_20261226157030_horsegpt_race_leagues.sql
+  - file: migrations/20261226157040_horsegpt_race_ai_lookups.sql
+    does: Adds one row that lets the AI read races and a member's own picks. It starts off.
+    undo: undo/UNDO_20261226157040_horsegpt_race_ai_lookups.sql
+  - file: migrations/20261226157050_horsegpt_race_download.sql
+    does: Puts a member's own race picks, points, votes, races and leagues in their download of their data. Changes no saved row.
+    undo: undo/UNDO_20261226157050_horsegpt_race_download.sql
+  - file: migrations/20261226157060_horsegpt_race_switch.sql
+    does: Makes the app_racing_fan switch in Admin really close Race picks and Fan games in the database. The switch stays on. Changes no saved row.
+    undo: undo/UNDO_20261226157060_horsegpt_race_switch.sql
+undo_in_order: [20261226157060, 20261226157050, 20261226157040, 20261226157030, 20261226157020, 20261226157010, 20261226157000]
