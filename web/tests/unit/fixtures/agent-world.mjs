@@ -52,16 +52,17 @@ const CHANGES = ["insert", "update", "upsert", "delete"];
 /** A column the made-up row leaves out always fits. */
 const fits = (steps) => (row) => steps.every(([name, field, value]) => (["eq", "is"].includes(name) && field in row ? row[field] === value : true));
 
-/** Starts a clean barn. `cards` are the activity log's rows; `writes` is everything else that was changed, in order. */
-export function barn({ age = "18_plus", used = 0 } = {}) {
-  const cards = [], writes = [];
+/** Starts a clean barn. `cards` are the activity log's rows; `writes` is everything else that was changed, in order,
+ *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. */
+export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
+  const cards = [], writes = [], rows = [];
   const one = (steps, rows) => (step(steps, "single") || step(steps, "maybeSingle") ? rows[0] ?? null : rows);
   const card = (steps) => {
     const added = step(steps, "insert")?.[0], change = step(steps, "update")?.[0];
     if (added) cards.push({ id: `77777777-7777-4777-8777-${String(cards.length + 1).padStart(12, "0")}`, created_at: new Date().toISOString(), decided_at: null, result: null, error: null, ...added });
-    const rows = added ? cards.slice(-1) : cards.filter(fits(steps));
-    if (change) for (const row of rows) Object.assign(row, change);
-    return { data: one(steps, rows.map((r) => ({ ...r }))), error: null };
+    const hits = added ? cards.slice(-1) : cards.filter(fits(steps));
+    if (change) for (const row of hits) Object.assign(row, change);
+    return { data: one(steps, hits.map((r) => ({ ...r }))), error: null };
   };
   world.userId = ME;
   const ask = client((steps) => {
@@ -71,14 +72,23 @@ export function barn({ age = "18_plus", used = 0 } = {}) {
     if (how === "rpc") {
       if (name in READS) return { data: READS[name](steps[0][2]), error: null };
       writes.push(name);
+      rows.push(steps[0][2]);
+      const error = onWrite(name);
+      if (error) return { data: null, error };
       return { data: name === "care_record_add" ? { record_id: NEW } : NEW, error: null };
     }
     const did = CHANGES.find((c) => step(steps, c));
-    if (did) { writes.push(`${name}:${did}`); return { data: one(steps, [{ id: NEW }]), error: null }; }
+    if (did) {
+      writes.push(`${name}:${did}`);
+      rows.push(step(steps, did)[0]);
+      const error = onWrite(name);
+      if (error) return { data: null, error };
+      return { data: one(steps, [{ id: NEW }]), error: null };
+    }
     // A horse is looked up by name only to follow someone else's.
     if (step(steps, "ilike")) return { data: [{ id: COMET, name: "Comet", barn_name: null }], error: null };
     return { data: one(steps, (TABLES[name] ?? []).filter(fits(steps))), error: null };
   });
   world.db = { ...ask, auth: { getClaims: async () => ({ data: { claims: { sub: ME } } }), getUser: async () => ({ data: { user: { id: ME } } }) } };
-  return { cards, writes };
+  return { cards, writes, rows };
 }
