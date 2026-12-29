@@ -102,10 +102,10 @@ revoke all on function horsegpt.horse_merge_lines(uuid), horsegpt.horse_merge_mo
 create or replace function horsegpt.horse_card_papers(p_animal uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(p) order by p.kind), '[]'::jsonb) from (
-    select r.kind, r.occurred_on, g.until as expires_on from horsegpt.health_good_coggins(p_animal) g join horsegpt.care_records r on r.id = g.id where not r.only_me
+    select r.kind, r.occurred_on, g.until as expires_on from horsegpt.health_good_coggins(p_animal) g join horsegpt.care_records r on r.id = g.id where not horsegpt.health_kept(r.animal_id, r.area_code, r.kind, r.only_me)
     union all
     (select r.kind, r.occurred_on, r.expires_on from horsegpt.care_records r
-      where r.animal_id = p_animal and r.kind = 'health_certificate' and not r.only_me order by r.occurred_on desc, r.created_at desc limit 1)) p;
+      where r.animal_id = p_animal and r.kind = 'health_certificate' and not horsegpt.health_kept(r.animal_id, r.area_code, r.kind, r.only_me) order by r.occurred_on desc, r.created_at desc limit 1)) p;
 $$;
 revoke all on function horsegpt.horse_card_papers(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.horse_card_papers(uuid) to service_role;
@@ -203,7 +203,12 @@ begin
   select (jsonb_populate_record(null::horsegpt.horse_field_settings, a.line)).* from horsegpt_lockbox.health_aside a join horsegpt.animals an on an.id = a.animal_id
    where a.home = 'horse_field_settings' and (an.owner_id is not distinct from a.owner_id or a.line ->> 'audience' = 'owner')
   on conflict (animal_id, group_key) do nothing;
-  delete from horsegpt_lockbox.health_aside a where a.home in ('visibility_defaults', 'horse_field_settings');
+  -- A share's health access goes back with its end date, unless the owner changed that share or the horse changed hands meanwhile.
+  update horsegpt.horse_shares s set can_see_health = true, health_until = (a.line ->> 'health_until')::timestamptz
+    from horsegpt_lockbox.health_aside a join horsegpt.animals an on an.id = a.animal_id
+   where a.home = 'horse_shares' and s.row_uuid = a.row_id and an.owner_id is not distinct from a.owner_id and not s.can_see_health
+     and to_jsonb(s) - array['can_see_health', 'health_until'] = a.line - array['can_see_health', 'health_until'];
+  delete from horsegpt_lockbox.health_aside a where a.home in ('visibility_defaults', 'horse_field_settings', 'horse_shares');
 
   for x in select a.* from horsegpt_lockbox.health_aside a
             order by array_position(array['care_records', 'medication_plans', 'feed_plans', 'care_record_history', 'uploads'], a.home), a.set_at, a.id loop
@@ -250,10 +255,10 @@ begin
       else
         -- A file goes back to the horse its hidden record is on now, so an ad leaves both out.
         select c.animal_id into v_animal from horsegpt.care_records c
-         where c.animal_id is not null and (x.line ->> 'file_path' = any (c.file_paths) or x.line ->> 'file_path' = c.details ->> 'filePath') and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me) limit 1;
+         where c.animal_id is not null and (x.line ->> 'file_path' = any (c.file_paths) or x.line ->> 'file_path' in (c.details ->> 'filePath', c.details ->> 'file_path')) and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me) limit 1;
         if not found then
           select c.animal_id into v_animal from horsegpt.care_record_history c
-           where c.animal_id is not null and c.action = 'removed' and c.put_back_at is null and (c.before -> 'file_paths' ? (x.line ->> 'file_path') or x.line ->> 'file_path' = c.before -> 'details' ->> 'filePath')
+           where c.animal_id is not null and c.action = 'removed' and c.put_back_at is null and (c.before -> 'file_paths' ? (x.line ->> 'file_path') or x.line ->> 'file_path' in (c.before -> 'details' ->> 'filePath', c.before -> 'details' ->> 'file_path'))
              and horsegpt.health_kept(c.animal_id, c.area_code, c.before ->> 'kind', (c.before ->> 'only_me')::boolean) limit 1;
           if not found then continue; end if;
         end if;

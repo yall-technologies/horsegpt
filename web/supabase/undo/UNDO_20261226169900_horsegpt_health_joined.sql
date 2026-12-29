@@ -27,7 +27,14 @@ begin
   alter table horsegpt_lockbox.health_aside enable row level security;
   alter table horsegpt_lockbox.health_aside force row level security;
   revoke all on horsegpt_lockbox.health_aside from public, anon, authenticated, service_role;
-  lock table horsegpt.care_records, horsegpt.medication_plans, horsegpt.feed_plans, horsegpt.feed_items, horsegpt.feed_ticks, horsegpt.uploads, horsegpt.horse_field_settings, horsegpt.visibility_defaults in share row exclusive mode;
+  lock table horsegpt.care_records, horsegpt.medication_plans, horsegpt.feed_plans, horsegpt.feed_items, horsegpt.feed_ticks, horsegpt.uploads, horsegpt.horse_field_settings, horsegpt.visibility_defaults, horsegpt.horse_shares in share row exclusive mode;
+
+  -- Health access given for a number of days shuts with the undo; its end date waits here and goes back with it.
+  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, writer_id, owner_id, line)
+  select 'horse_shares', s.row_uuid, s.animal_id, s.user_id, a.owner_id, to_jsonb(s) from horsegpt.horse_shares s join horsegpt.animals a on a.id = s.animal_id
+   where s.can_see_health and to_jsonb(s) ->> 'health_until' is not null
+  on conflict (home, row_id) do update set line = excluded.line, owner_id = excluded.owner_id;
+  update horsegpt.horse_shares s set can_see_health = false from horsegpt_lockbox.health_aside x where x.home = 'horse_shares' and x.row_id = s.row_uuid and to_jsonb(s) ->> 'health_until' is not null;
 
   -- What the owner, and Admin for everybody, chose for each group: the undo deletes those choices.
   insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, owner_id, line)
@@ -75,8 +82,8 @@ begin
   select 'uploads', u.id, u.animal_id, u.owner_id, a.owner_id, jsonb_build_object('file_path', u.file_path)
     from horsegpt.uploads u join horsegpt.animals a on a.id = u.animal_id
    where exists (select 1 from horsegpt_lockbox.health_aside r where r.animal_id = u.animal_id
-                    and ((r.home = 'care_records' and (r.line -> 'file_paths' ? u.file_path or u.file_path = r.line -> 'details' ->> 'filePath'))
-                      or (r.home = 'care_record_history' and (r.line -> 'before' -> 'file_paths' ? u.file_path or u.file_path = r.line -> 'before' -> 'details' ->> 'filePath'))))
+                    and ((r.home = 'care_records' and (r.line -> 'file_paths' ? u.file_path or u.file_path in (r.line -> 'details' ->> 'filePath', r.line -> 'details' ->> 'file_path')))
+                      or (r.home = 'care_record_history' and (r.line -> 'before' -> 'file_paths' ? u.file_path or u.file_path in (r.line -> 'before' -> 'details' ->> 'filePath', r.line -> 'before' -> 'details' ->> 'file_path')))))
   on conflict (home, row_id) do update set animal_id = excluded.animal_id, owner_id = excluded.owner_id;
   alter table horsegpt.uploads disable trigger uploads_guard;
   update horsegpt.uploads u set animal_id = null from horsegpt_lockbox.health_aside x where x.home = 'uploads' and x.row_id = u.id and u.animal_id = x.animal_id;

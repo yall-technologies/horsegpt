@@ -13,6 +13,7 @@ import { startCourse } from "../services/start-course";
 /** ask: something to read first. The form shows it with a button to go ahead. */
 export type AskFirst = { ok: boolean; message: string; ask?: boolean } | null;
 const ROUTES = ["oral", "im", "iv", "sq", "topical", "joint", "eye", "other"];
+const CLASH_NOT_CHECKED = "The medicine list didn't load, so we couldn't check for medicines that don't go together. Ask your vet before you save.";
 const HORSES_MAX = 30, DRUG_LETTERS = 120, UNIT_LETTERS = 20, NOTE_LETTERS = 1000, WEEK_MINUTES = 10_080, SUPPLY_MAX = 100_000;
 
 export async function startMedicineAction(_: AskFirst, f: FormData): Promise<AskFirst> {
@@ -30,8 +31,9 @@ export async function startMedicineAction(_: AskFirst, f: FormData): Promise<Ask
   const typed = text("on_hand", UNIT_LETTERS), onHand = typed ? Math.floor(Number(typed)) : null;
   if (onHand != null && !(onHand >= 0 && onHand <= SUPPLY_MAX)) return { ok: false, message: "Type how many doses you have as a whole number." };
   if (f.get("sure") !== "1") {
-    const { drugGroups } = await healthLists();
+    const { drugGroups, failed: noList } = await healthLists();
     const warnings = (await Promise.all(horses.map(async (h) => startWarnings(drug, await onNow(h.id, today), drugGroups).map((w) => `${callName(h)}: ${w}`)))).flat();
+    if (noList) warnings.push(CLASH_NOT_CHECKED);
     if (warnings.length) return { ok: false, ask: true, message: warnings.join(" ") };
   }
   const remind = text("remind", UNIT_LETTERS), route = text("route", UNIT_LETTERS);

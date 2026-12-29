@@ -3,8 +3,8 @@ import { unclearWords, type CogginsStatus } from "@/lib/vaccines";
 import { Badge } from "@core/ui/badge";
 
 const TONE = { positive: "danger", waiting: "warn", expired: "danger", unclear: "warn", soon: "warn", ok: "ok" } as const;
-const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-const wordOf = (s: CogginsStatus) => (s.state === "positive" ? "Positive" : s.state === "waiting" ? "At the lab" : s.state === "unclear" ? "No negative result" : s.state === "expired" ? `Expired ${days(-s.days)} ago` : `${days(s.days)} left`);
+// Numbers stand apart from the words, so the words can be shown in Spanish.
+const wordOf = (s: CogginsStatus) => (s.state === "positive" ? "Positive" : s.state === "waiting" ? "At the lab" : s.state === "unclear" ? "No negative result" : s.state === "expired" ? <>Expired {-s.days} {s.days === -1 ? "day ago" : "days ago"}</> : <>{s.days} {s.days === 1 ? "day left" : "days left"}</>);
 
 /** The newest Coggins: when it was done, how long it counts, and a plain warning when it came back positive. */
 export function CogginsLine({ coggins }: { coggins: { testedOn: string; result: string | undefined; status: CogginsStatus } | null }) {

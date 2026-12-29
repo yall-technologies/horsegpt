@@ -2,6 +2,10 @@
 drop trigger if exists care_records_keep_change on horsegpt.care_records;
 drop trigger if exists care_records_keep_removed on horsegpt.care_records;
 drop trigger if exists care_records_hide_first on horsegpt.care_records;
+drop trigger if exists care_records_files_yours on horsegpt.care_records;
+drop function if exists horsegpt.care_record_files_yours();
+drop function if exists horsegpt.health_link_shut(uuid, text[]);
+alter table if exists horsegpt.health_shares drop column if exists left_out;
 drop trigger if exists health_lists_kind on horsegpt.health_lists;
 drop trigger if exists health_lists_touch on horsegpt.health_lists;
 drop function if exists horsegpt.health_watch_end(uuid);

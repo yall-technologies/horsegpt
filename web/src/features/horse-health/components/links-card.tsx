@@ -48,12 +48,12 @@ export async function LinksCard({ animalId, report, emergency }: { animalId: str
 }
 
 function LinkRow({ link: l, animalId, tz }: { link: HealthLink; animalId: string; tz: string }) {
-  const opened = l.opens.length ? `Opened ${l.opens.length === 1 ? "once" : `${l.opens.length} times`}, last on ${dayTimeWords(l.opens[0] ?? l.madeAt, tz)}.` : "Not opened yet.";
+  const opened = l.opens.length ? <>{l.opens.length === 1 ? "Opened once, last on" : <>Opened {l.opens.length} times, last on</>} {dayTimeWords(l.opens[0] ?? l.madeAt, tz)}.</> : "Not opened yet.";
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line p-3">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-semibold"><span className="long-text">{l.label || "A link"}</span><Badge tone={l.live ? "ok" : "neutral"}>{l.live ? "Working" : "Ended"}</Badge></p>
-        <p className="text-[15px] text-muted">{l.maker ? `By ${l.maker}, made` : "Made"} {dayTimeWords(l.madeAt, tz)}. {l.live ? `Works until ${dayTimeWords(l.expiresAt, tz)}. ` : ""}{l.files > 0 ? `${l.files} photo${l.files === 1 ? "" : "s"} or paper${l.files === 1 ? "" : "s"}. ` : ""}{l.notesOpen ? "They can write back." : ""}</p>
+        <p className="text-[15px] text-muted">{l.maker ? <>By {l.maker}, made</> : "Made on"} {dayTimeWords(l.madeAt, tz)}. {l.live && <>Works until {dayTimeWords(l.expiresAt, tz)}. </>}{l.files > 0 && <>{l.files} {l.files === 1 ? "photo or paper." : "photos or papers."} </>}{l.notesOpen ? "They can write back." : ""}</p>
         <p className="text-[15px]">{opened}</p>
       </div>
       {l.live && <ActionForm action={endLinkAction} submit={<>Take it back<span className="sr-only">: {l.label || "link"}</span></>} variant="secondary" hidden={{ path: l.path, horse: animalId }} />}

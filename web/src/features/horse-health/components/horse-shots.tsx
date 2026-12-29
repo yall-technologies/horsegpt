@@ -20,7 +20,7 @@ export function HorseShotsCard({ name, shots }: { name: string; shots: HorseShot
           {shown.map((v) => (
             <li key={v.vaccine.key} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-line px-3 py-2">
               <span className="min-w-0 flex-1 text-[16px] long-text"><span className="font-semibold">{v.vaccine.name}</span>{v.vaccine.core ? "" : " (risk-based)"}
-                <span className="block text-[15px] text-muted">{v.lastOn ? `Last ${longDate(v.lastOn)}${v.dueOn ? `, next ${longDate(v.dueOn)}` : ""}` : v.vaccine.series}</span></span>
+                <span className="block text-[15px] text-muted">{v.lastOn ? <>Last given {longDate(v.lastOn)}{v.dueOn && <>, next {longDate(v.dueOn)}</>}</> : v.vaccine.series}</span></span>
               <Badge tone={TONE[v.state]}>{WORD[v.state]}</Badge>
             </li>
           ))}

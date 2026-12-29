@@ -6,7 +6,7 @@ import { listInventory } from "@/lib/data/inventory";
 import { givenDoses, recentGiven } from "@/lib/data/medicine";
 import { stockForDrug } from "@/lib/inventory-math";
 import { everyWords, isMissed, summarizePlan } from "@/lib/med-schedule";
-import { clearance } from "@/lib/withdrawal";
+import { clearance, sameMedicine } from "@/lib/withdrawal";
 import { getTz } from "@core/config/tz";
 import type { Loaded } from "@core/data/safe";
 import { healthLists } from "../data/lists";
@@ -27,8 +27,8 @@ export async function planViews(horseId: string | null): Promise<{ plans: PlanVi
   const [{ doses, failed }, given, stock, recent] = await Promise.all([listDoses(plans), givenDoses([...new Set(plans.map((p) => p.animalId))]), listInventory(), recentGiven(CLEAR_DAYS)]);
   const label = (iso: string) => `${dayShort(ymdIn(iso, tz))}, ${timeIn(iso, tz)}`;
   const views = plans.map((p): PlanView => {
-    const mine = doses.get(p.id) ?? [], sum = summarizePlan(mine.map((d) => ({ ...d })), p.everyHours, now, NEXT_SHOWN), first = p.drug.toLowerCase().split(" ")[0] ?? "";
-    const lastOn = recent.rows.filter((r) => r.horseId === p.animalId && r.drug.toLowerCase().includes(first)).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
+    const mine = doses.get(p.id) ?? [], sum = summarizePlan(mine.map((d) => ({ ...d })), p.everyHours, now, NEXT_SHOWN);
+    const lastOn = recent.rows.filter((r) => r.horseId === p.animalId && sameMedicine(p.drug, r.drug, lists.withdrawals)).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
     const c = clearance(p.drug, lastOn, today, lists.withdrawals);
     return {
       id: p.id, horseId: p.animalId, horseName: names.get(p.animalId) ?? "", drug: p.drug, everyHours: p.everyHours, eventId: p.eventId, notes: p.notes, dose: p.dose, unit: p.doseUnit,

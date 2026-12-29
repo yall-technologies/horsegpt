@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_horse_health_joined.mjs
 import { check, db, finish } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, one, world } from "./harness/barn_care-helpers.mjs";
-import { enter, server } from "./harness/horse-health-helpers.mjs";
+import { add, audience, enter, server } from "./harness/horse-health-helpers.mjs";
 
 const paper = async (w, kind, ago, extra = {}) => { await enter(w.O); return (await one(
   "insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, only_me, expires_on) values ($1, 'travel', $2, current_date - $3::int, $4, $5, $6) returning id",
@@ -37,4 +37,14 @@ await check("two copies put together: links, asks, watches and old words go alon
   await enter(w.O); await db.query("select horsegpt.horse_unmerge($1)", [r.id]);
   eq([await on(kept), await on(copy)], [[0, 0, 0, 0], [1, 1, 1, 1]], "back");
 });
+
+await check("a horse's card shows no paper from a group the owner keeps", async () => {
+  const w = await world();
+  await enter(w.O);
+  await add(w.dash, "coggins", "travel", { details: { result: "Negative" } }); await add(w.dash, "health_certificate", "travel");
+  const shown = async () => { await server(); return (await one("select horsegpt.horse_card_papers($1) p", [w.dash])).p.map((x) => x.kind); };
+  eq(await shown(), ["coggins", "health_certificate"], "open");
+  await audience(w, "papers", "owner"); eq(await shown(), [], "kept");
+});
+
 await finish();

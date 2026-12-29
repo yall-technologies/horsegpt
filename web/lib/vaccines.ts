@@ -75,9 +75,12 @@ export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but 
 /** The day a Coggins stops counting (a year after the test). */
 export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addMonths(testedOn, months);
 
-/** The last day a Coggins counts: the paper's own date, or a year when it has none, as at event check-in. Admin's months can only make it shorter. */
-export const cogginsLastDay = (testedOn: string, expiresOn?: string | null, months = COGGINS_MONTHS) =>
-  [expiresOn ?? cogginsExpiry(testedOn), ...(months < COGGINS_MONTHS ? [cogginsExpiry(testedOn, months)] : [])].sort()[0] as string;
+/** The end date saved with a Coggins, read as event check-in reads it: the paper's own date, or else the day the next test is due. */
+export const cogginsEndDate = (expiresOn?: string | null, nextDueOn?: string | null) => expiresOn ?? nextDueOn ?? null;
+
+/** The last day a Coggins counts: its saved end date, or a year when it has none, as at event check-in. Never past Admin's months from the test, so a mistyped year can't make it last longer. */
+export const cogginsLastDay = (testedOn: string, endsOn?: string | null, months = COGGINS_MONTHS) =>
+  [endsOn ?? cogginsExpiry(testedOn), cogginsExpiry(testedOn, months)].sort()[0] as string;
 
 /** A lab may write "non-reactive" for negative and "reactive" for positive. */
 const plain = (result: unknown) => String(result ?? "").replace(/\b(non[\s-]?|un)reactive\b/gi, "negative").replace(/\breactive\b/gi, "positive");
@@ -101,6 +104,8 @@ export function decidingCoggins<T>(tests: readonly T[], resultOf: (t: T) => unkn
 
 /** Only a plain negative makes a good paper: the one list in coggins-plain.ts, the same as the database's. Blank, suspect, possible, hoped-for, retest and rejected ones don't. */
 export const isNegative = (result: unknown) => plainNegative(result) && !isPositive(result);
+/** The day to print after "good until" for a Coggins with a saved end date, or null: only a plain negative is good until anything. */
+export const cogginsGoodUntil = (testedOn: string, result: unknown, endsOn: string | null | undefined, months?: number) => (endsOn && isNegative(result) ? cogginsLastDay(testedOn, endsOn, months) : null);
 export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative, so it doesn't count yet. Look at the paper and add it again with its result." : "No result written down, so it doesn't count yet. Look at the paper and add it again with its result.");
 
 export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };

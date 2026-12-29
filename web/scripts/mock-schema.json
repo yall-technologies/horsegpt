@@ -2566,7 +2566,8 @@
    "notes_open",
    "expires_at",
    "revoked_at",
-   "created_at"
+   "created_at",
+   "left_out"
   ],
   "health_watches": [
    "id",
@@ -11206,6 +11207,14 @@
     "type": "jsonb"
    }
   ],
+  "care_record_files_yours": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "care_record_fix": [
    {
     "args": [
@@ -15562,6 +15571,21 @@
     "type": "boolean"
    }
   ],
+  "health_file_kept": [
+   {
+    "args": [
+     "p_animal",
+     "p_path",
+     "p_writer"
+    ],
+    "required": [
+     "p_animal",
+     "p_path"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "health_good_coggins": [
    {
     "args": [
@@ -15638,6 +15662,20 @@
     "required": [
      "p_maker",
      "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "health_link_shut": [
+   {
+    "args": [
+     "p_animal",
+     "p_left_out"
+    ],
+    "required": [
+     "p_animal",
+     "p_left_out"
     ],
     "returns": "value",
     "type": "boolean"

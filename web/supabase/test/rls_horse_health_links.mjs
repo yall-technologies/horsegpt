@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_horse_health_links.mjs
 import { check, db, mustFail, as, finish } from "./harness/rls-harness.mjs";
 import { asOwner, cnt, eq, one, rows, world } from "./harness/barn_care-helpers.mjs";
-import { add, enter, flag, force, sees, server, setting } from "./harness/horse-health-helpers.mjs";
+import { add, audience, enter, flag, force, sees, server, setting } from "./harness/horse-health-helpers.mjs";
 
 const link = async (w, o = {}) => {
   await enter(w.O);
@@ -136,6 +136,21 @@ await check("asks: a day's limit, a private horse and a no", async () => {
   await enter(w.O); await db.query("select horsegpt.health_ask_answer($1, false)", [q]);
   await enter(w.X); eq(await cnt("select count(*) n from horsegpt.horse_shares"), 0, "no share");
   await mustFail("select horsegpt.health_ask($1, 'other')", [w.dash], /HG_DAILY_LIMIT/);
+});
+
+await check("a link somebody else made stops when the owner shuts a group; the owner's own goes on", async () => {
+  const w = await world(), own = await link(w);
+  const make = async () => { await enter(w.V); const path = `${w.V.id}/care-share/${Math.random().toString(36).slice(2)}.csv`; await db.query("select horsegpt.health_share_add($1, $2, now() + interval '3 days', null, '{}', true)", [w.dash, path]); return path; };
+  const first = await make();
+  eq((await open(first)).open, true, "before");
+  for (const group of ["medical", "regimens", "feed", "papers"]) {
+    await audience(w, group, "owner");
+    eq([(await open(first)).open, (await open(own.path)).open], [false, true], group);
+    await server(); eq((await one("select horsegpt.health_share_note($1, 'Sample Vet', null, 'x') k", [first])).k, false, "no note either");
+    await audience(w, group, "team"); eq((await open(first)).open, true, "open again");
+  }
+  await audience(w, "feed", "owner"); const later = await make(); eq((await open(later)).open, true, "made after: it never held that group");
+  await audience(w, "papers", "owner"); eq((await open(later)).open, false, "another group shut since");
 });
 
 await finish();

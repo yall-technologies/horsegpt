@@ -2,24 +2,22 @@ import { longDate } from "@/lib/care-dates";
 import { kindLabel, type CareKind } from "@/lib/care-kinds";
 import type { CareRecord } from "@/lib/data/care";
 import type { Occurrence } from "@/lib/data/calendar";
-import { isNegative, isPositive, isWaiting } from "@/lib/vaccines";
+import { cogginsEndDate, cogginsLastDay, isNegative, isPositive, isWaiting } from "@/lib/vaccines";
 import type { HealthNumbers } from "../data/numbers";
 import { soonDaysFor } from "../domain/due-days";
+import { latestShots } from "../domain/latest-shots";
 import { DueWord } from "./due-word";
 
 type Row = { r: CareRecord; label: string; nextOn: string | null; soonDays: number };
 
 /** The latest of each shot and test: when it was given, when the next is due, and a status word. */
 export function ShotTable({ records, due, today, kinds, numbers }: { records: CareRecord[]; due: Occurrence[]; today: string; kinds: CareKind[]; numbers: HealthNumbers }) {
-  const latest = new Map<string, CareRecord>();
-  for (const r of records) {
-    const key = `${r.kind}:${r.kind === "vaccine" ? (r.details.product ?? r.title).toLowerCase() : ""}`;
-    if (!latest.has(key)) latest.set(key, r);
-  }
-  const rows: Row[] = [...latest.values()].map((r) => {
+  const rows: Row[] = latestShots(records).map((r) => {
     const label = r.kind === "vaccine" ? r.details.product ?? r.title : kindLabel(r.kind, kinds);
     const next = due.find((o) => o.sourceId === r.id) ?? due.find((o) => o.kind === r.kind && o.title.toLowerCase().startsWith(label.toLowerCase()));
-    return { r, label, nextOn: next?.on ?? r.nextDueOn ?? r.expiresOn ?? null, soonDays: soonDaysFor(r.kind, numbers) };
+    const said = next?.on ?? r.nextDueOn ?? r.expiresOn ?? null;
+    const last = r.kind === "coggins" && isNegative(r.details.result) ? cogginsLastDay(r.date, cogginsEndDate(r.expiresOn, r.nextDueOn), numbers.daysheet_coggins_months) : null;
+    return { r, label, nextOn: last && (!said || last < said) ? last : said, soonDays: soonDaysFor(r.kind, numbers) };
   });
   if (!rows.length) return null;
   const word = (x: Row) => (x.r.kind === "coggins" && isPositive(x.r.details.result) ? <span className="font-semibold text-error">Positive</span>

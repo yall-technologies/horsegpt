@@ -42,6 +42,26 @@ begin
 end $$;
 create trigger care_records_hide_first before insert on horsegpt.care_records for each row execute function horsegpt.care_record_hide_first();
 
+-- A file goes on a record only when whoever puts it there may open it: their own, one they can see already, or one that was on this record when it was taken off.
+create function horsegpt.care_record_files_yours()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_had text[] := '{}';
+begin
+  if v_me is null then return new; end if;
+  if tg_op = 'UPDATE' then v_had := old.file_paths || array[old.details ->> 'filePath', old.details ->> 'file_path']; end if;
+  if exists (select 1 from unnest(new.file_paths || array[new.details ->> 'filePath', new.details ->> 'file_path']) f
+              where f is not null and array_position(v_had, f) is null and f not like v_me::text || '/%' and not horsegpt.can_see_record_file(f)
+                and not exists (select 1 from horsegpt.care_record_history h
+                                 where h.record_id = new.id and h.animal_id = new.animal_id and h.action = 'removed' and h.put_back_at is null
+                                   and (h.before -> 'file_paths' ? f or f in (h.before -> 'details' ->> 'filePath', h.before -> 'details' ->> 'file_path'))
+                                   and (h.written_by = v_me or horsegpt.health_history_shown(h.record_id, h.animal_id, h.area_code, h.before)))) then
+    raise exception 'HG_NOT_YOURS: a file is not yours to use' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function horsegpt.care_record_files_yours() from public, anon, authenticated;
+create trigger care_records_files_yours before insert or update of file_paths, details on horsegpt.care_records for each row execute function horsegpt.care_record_files_yours();
+
 -- Fix a record: date, title, next due, end date, who can see it, and any detail. Its date on the calendar moves with it.
 create function horsegpt.care_record_fix(p_id uuid, p jsonb, p_version integer default null, p_tz text default 'UTC')
 returns integer language plpgsql set search_path = '' as $$
@@ -158,6 +178,15 @@ returns integer language sql stable security definer set search_path = '' as $$
   select max(x::integer) from horsegpt.system_settings s, regexp_split_to_table(s.value #>> '{}', '\s*,\s*') x where s.key = p_key and x ~ '^[0-9]{1,5}$';
 $$;
 
+-- The groups that were shut to a link's maker when they made it, so weren't in it. For the owner that is all four: their own link carries what they chose to send.
+alter table horsegpt.health_shares add column left_out text[] not null default '{}';
+-- True when the owner has shut a group since, which the link may still hold.
+create function horsegpt.health_link_shut(p_animal uuid, p_left_out text[])
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from unnest(array['medical', 'regimens', 'feed', 'papers']) g where not g = any (p_left_out) and horsegpt.horse_field_audience(p_animal, g) = 'owner');
+$$;
+revoke all on function horsegpt.health_link_shut(uuid, text[]) from public, anon, authenticated;
+
 -- Links to records. A note comes only through a link an adult made: nobody unknown writes to a member under 18.
 create function horsegpt.health_share_add(p_animal uuid, p_path text, p_expires timestamptz, p_label text default null, p_files text[] default '{}', p_notes boolean default false)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -173,8 +202,9 @@ begin
   if (select count(*) from horsegpt.health_shares s where s.maker_id = v_me and s.revoked_at is null and s.expires_at > now()) >= v_max then
     raise exception 'HG_RATE_LIMIT: % at most', v_max using errcode = '54000';
   end if;
-  insert into horsegpt.health_shares (maker_id, animal_id, path, label, files, notes_open, expires_at)
-  values (v_me, p_animal, p_path, nullif(btrim(p_label), ''), coalesce(p_files, '{}'), p_notes and horsegpt.is_adult_account(v_me), p_expires) returning id into v_id;
+  insert into horsegpt.health_shares (maker_id, animal_id, path, label, files, notes_open, expires_at, left_out)
+  values (v_me, p_animal, p_path, nullif(btrim(p_label), ''), coalesce(p_files, '{}'), p_notes and horsegpt.is_adult_account(v_me), p_expires,
+    array(select g from unnest(array['medical', 'regimens', 'feed', 'papers']) g where horsegpt.horse_owner_or_parent(p_animal) or horsegpt.health_closed(p_animal, g))) returning id into v_id;
   return v_id;
 end $$;
 
@@ -196,8 +226,9 @@ declare s horsegpt.health_shares%rowtype;
 begin
   select * into s from horsegpt.health_shares where path = p_path;
   if not found then return jsonb_build_object('known', false); end if;
-  -- The link stops when its maker can't see the horse's records any more, such as after a sale.
-  if s.revoked_at is not null or s.expires_at <= now() or not horsegpt.flag_on('health_share_links') or not horsegpt._horse_can(s.maker_id, s.animal_id, 'health', false) then
+  -- The link stops when its maker can't see the horse's records any more, such as after a sale, or when the owner has shut a group since.
+  if s.revoked_at is not null or s.expires_at <= now() or not horsegpt.flag_on('health_share_links') or not horsegpt._horse_can(s.maker_id, s.animal_id, 'health', false)
+     or horsegpt.health_link_shut(s.animal_id, s.left_out) then
     return jsonb_build_object('known', true, 'open', false);
   end if;
   insert into horsegpt.health_share_views (share_id, what) values (s.id, case when p_file is null then 'opened' else 'file' end);
@@ -211,7 +242,7 @@ declare s horsegpt.health_shares%rowtype; v_horse text;
 begin
   select * into s from horsegpt.health_shares where path = p_path for update;
   if not found or not s.notes_open or s.revoked_at is not null or s.expires_at <= now() or not horsegpt._horse_can(s.maker_id, s.animal_id, 'health', false)
-     or not horsegpt.flag_on('health_share_links')
+     or horsegpt.health_link_shut(s.animal_id, s.left_out) or not horsegpt.flag_on('health_share_links')
      or (select count(*) from horsegpt.health_share_notes n where n.share_id = s.id) >= horsegpt.setting_int('health_share_notes_max', 5) then return false; end if;
   insert into horsegpt.health_share_notes (share_id, writer_name, clinic, body) values (s.id, btrim(p_name), nullif(btrim(p_clinic), ''), btrim(p_body));
   select coalesce(nullif(btrim(a.barn_name), ''), a.name) into v_horse from horsegpt.animals a where a.id = s.animal_id;

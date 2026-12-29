@@ -1,7 +1,7 @@
 # Horse Health: records you can fix, share links, asks, papers rules, exposure watch and every health number and list in Admin.
 # 6 change files, after My pages is live; run in this order before the code of this branch. Undo in the reverse order.
 bundle: 20261226_horse_health
-branch: claude/project-thread-h9yl9k
+branch: claude/project-thread-5qz7z3
 after_live_entry: "20261226155000"
 apply_in_order:
   - file: migrations/20261226160000_horsegpt_health_rules.sql
@@ -11,10 +11,10 @@ apply_in_order:
     does: Adds the lists Admin can edit, the history of changed records, share links with who opened them, notes back, asks and exposure watches, each with its own access rules. Adds a few empty columns to records, medicine plans, outbreak alerts and horse shares.
     undo: undo/UNDO_20261226160100_horsegpt_health_tables.sql
   - file: migrations/20261226160200_horsegpt_health_reading.sql
-    does: Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge. A horse share can carry an end date for its health records.
+    does: Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge. A horse share can carry an end date for its health records. Event check-in and every page stop counting a Coggins at its saved end date or Admin's months after the test, whichever comes first.
     undo: undo/UNDO_20261226160200_horsegpt_health_reading.sql
   - file: migrations/20261226160300_horsegpt_health_writing.sql
-    does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date.
+    does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date. A link follows the owner's choice for each group, and a file goes on a record only from somebody who may open it.
     undo: undo/UNDO_20261226160300_horsegpt_health_writing.sql
   - file: migrations/20261226169900_horsegpt_health_joined.sql
     does: Joins My Horses. Health history, links, asks and watches go along when two copies of a horse are put together, and the papers on a horse card leave out a record the owner keeps, and show a Coggins only when the newest one is a plain negative. "Download my data" gets what Horse Health keeps. After an undo, records an owner keeps private go back.

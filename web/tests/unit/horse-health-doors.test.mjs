@@ -28,9 +28,9 @@ const read = async (res) => { const text = await res.text(); return [res.status,
 const CLOSED = { known: true, open: false }, OPEN = { known: true, open: true, files: [], notes: true };
 
 test("a closed link never shows the report: not when opened, not for a note too short, not for one that didn't send", async () => {
-  link(CLOSED);
+  const opened = link(CLOSED);
   assert.deepEqual(await read(await openLink(new Request(url), token)), [404, false]);
-  assert.deepEqual(link(CLOSED).length, 0);
+  assert.deepEqual(opened, ["health_share_open"]);
   const asked = link(CLOSED);
   assert.deepEqual(await read(await noteThroughLink(say(empty), token)), [404, false]);
   assert.deepEqual(asked, ["health_share_open"]);

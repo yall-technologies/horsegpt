@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { doseTimes, graceHours, isMissed, summarizePlan, everyWords, doseRecordDetails } from "../../lib/med-schedule.ts";
 import { MED_TEMPLATES, SOURCES, templateByKey, templateDefaults, sourcesFor } from "../../lib/med-templates.ts";
-import { clearance, findWithdrawal, WITHDRAWALS, ASK_YOUR_VET } from "../../lib/withdrawal.ts";
+import { clearance, findWithdrawal, sameMedicine, WITHDRAWALS, ASK_YOUR_VET } from "../../lib/withdrawal.ts";
 
 test("doseTimes steps by the hour gap", () => {
   const t = doseTimes("2026-12-16T13:00:00.000Z", 96, 7);
@@ -84,7 +84,7 @@ test("cetirizine: allowed by USEF since July 27, 2026, so no wait; hydroxyzine s
     assert.equal(c.clear, true, name); assert.match(c.message, /allowed it in competition since July 27, 2026/); assert.match(c.message, /FEI events and endurance go by FEI's list, where it is still controlled/);
   }
   assert.match(clearance("Zyrtec", null, "2026-12-27").message, /allowed/);
-  for (const name of ["Hydroxyzine", "Atarax", "hydroxyzine and cetirizine"]) assert.equal(clearance(name, "2026-12-27", "2026-12-27").daysLeft, 10, name);
+  for (const name of ["Hydroxyzine", "Atarax", "hydroxyzine and cetirizine"]) assert.equal(clearance(name, "2026-12-27", "2026-12-27").daysLeft, 11, name);
 });
 
 test("a mix that holds more than the allowed medicine is never called clear", () => {
@@ -98,9 +98,20 @@ test("withdrawal: USEF detection times", () => {
   assert.equal(findWithdrawal("Adequan i.m."), null);
   assert.equal(findWithdrawal("Equioxx (firocoxib)"), null);
   const c = clearance("Bute", "2026-12-16", "2026-12-17");
-  assert.equal(c.known, true); assert.equal(c.days, 3); assert.equal(c.clearOn, "2026-12-19"); assert.equal(c.daysLeft, 2); assert.equal(c.clear, false);
+  assert.equal(c.known, true); assert.equal(c.days, 3); assert.equal(c.clearOn, "2026-12-20"); assert.equal(c.daysLeft, 3); assert.equal(c.clear, false);
   assert.equal(clearance("Bute", "2026-12-16", "2026-12-20").clear, true);
   assert.equal(clearance("Adequan", "2026-12-16", "2026-12-16").message, ASK_YOUR_VET);
   const by = Object.fromEntries(WITHDRAWALS.map((w) => [w.key, w.days]));
   assert.deepEqual([by.phenylbutazone, by.flunixin, by.acepromazine, by.detomidine, by.methylpred, by.triamcinolone, by.bisphosphonate, by.lidocaine, by.gabapentin], [3, 3, 7, 2, 14, 7, 28, 7, 14]);
+});
+
+test("clear is never said early: the day the wait runs out isn't clear, and a mix waits as long as its longest medicine", () => {
+  // Bute at 11 at night on the 16th runs out at 11 at night on the 19th, so the 19th isn't clear.
+  assert.equal(clearance("Bute", "2026-12-16", "2026-12-19").clear, false);
+  assert.equal(clearance("Bute", "2026-12-16", "2026-12-20").clear, true);
+  assert.equal(clearance("Bute and gabapentin", "2026-12-16", "2026-12-16").days, 14);
+  assert.equal(clearance("gabapentin and bute", "2026-12-16", "2026-12-16").days, 14);
+});
+test("one medicine under two names is the same medicine", () => {
+  for (const [a, b, same] of [["Bute", "Phenylbutazone paste", true], ["Banamine", "flunixin", true], ["Adequan", "adequan ", true], ["Bute", "Banamine", false], ["Adequan", "Legend", false], ["", "", false]]) assert.equal(sameMedicine(a, b), same, `${a} / ${b}`);
 });

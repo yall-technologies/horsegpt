@@ -71,12 +71,27 @@ language sql stable set search_path = '' as $$
    order by r.occurred_on desc, ma.sort;
 $$;
 
--- The horse's good Coggins: the very record event check-in counts (coggins_standing), never one of our own choosing. Admin's months can only end it sooner.
+-- The newest Coggins, for event check-in and every page: as in 20261225139930, but a saved end date never counts past Admin's months from the test, so a mistyped year can't keep it going.
+create or replace function horsegpt.coggins_standing(p_horse uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select c.id
+    from (select r.id, r.occurred_on, r.details ->> 'result' as said,
+                 least(coalesce(r.expires_on, r.next_due_on, (r.occurred_on + interval '12 months')::date),
+                       (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
+            from horsegpt.care_records r
+           where r.animal_id = p_horse and r.kind = 'coggins'
+           order by r.occurred_on desc, r.created_at desc
+           limit 1) c
+   where horsegpt.coggins_plain_negative(c.said) and c.until >= current_date
+     and c.occurred_on <= current_date + 1; -- a day ahead is still today in some time zones
+$$;
+
+-- The horse's good Coggins: the very record event check-in counts (coggins_standing), never one of our own choosing. It ends on the date saved on it or after Admin's months from the test, whichever comes first.
 create function horsegpt.health_good_coggins(p_animal uuid)
 returns table (id uuid, occurred_on date, until date) language sql stable security definer set search_path = '' as $$
   select x.id, x.occurred_on, x.until
     from (select r.id, r.occurred_on, least(coalesce(r.expires_on, r.next_due_on, (r.occurred_on + interval '12 months')::date),
-                 case when m.months < 12 then (r.occurred_on + make_interval(months => m.months))::date end) as until
+                 (r.occurred_on + make_interval(months => m.months))::date) as until
             from horsegpt.care_records r cross join (select horsegpt.setting_int('daysheet_coggins_months', 12) as months) m
            where r.id = horsegpt.coggins_standing(p_animal)) x
    where x.until >= current_date;
@@ -88,14 +103,29 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and exists (select 1 from horsegpt.health_good_coggins(p_animal));
 $$;
 
+-- True when a record somebody keeps to themselves names this file, or did when it was taken off. Records p_writer wrote don't count.
+create function horsegpt.health_file_kept(p_animal uuid, p_path text, p_writer uuid default null)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.care_records c where c.animal_id = p_animal and (p_writer is null or c.created_by is distinct from p_writer)
+                    and (p_path = any (c.file_paths) or p_path in (c.details ->> 'filePath', c.details ->> 'file_path'))
+                    and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
+      or exists (select 1 from horsegpt.care_record_history h where h.animal_id = p_animal and h.action = 'removed' and h.put_back_at is null and (p_writer is null or h.written_by is distinct from p_writer)
+                    and (h.before -> 'file_paths' ? p_path or p_path in (h.before -> 'details' ->> 'filePath', h.before -> 'details' ->> 'file_path'))
+                    and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean));
+$$;
+revoke all on function horsegpt.health_file_kept(uuid, text, uuid) from public, anon, authenticated;
+
 -- A photo on a health record opens for whoever may see that record, when its owner filed it on the same horse for the horse's people.
+-- For anybody but the horse's owner, a second record naming the same file never opens what another record keeps shut.
 create or replace function horsegpt.can_see_record_file(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.uploads u where u.file_path = p_name and (horsegpt.can_see_upload(u.id)
     or (u.visibility = 'team' and u.status <> 'undone' and u.animal_id is not null and horsegpt.is_member() and exists (
       select 1 from horsegpt.care_records r where r.animal_id = u.animal_id and p_name = any(r.file_paths)
-         and (r.created_by = (select auth.uid()) or horsegpt.horse_owner_or_parent(r.animal_id)
-              or (horsegpt.can_see_horse(r.animal_id, r.area_code) and not r.only_me and not horsegpt.health_closed(r.animal_id, horsegpt.health_group(r.area_code, r.kind))))))));
+         and (horsegpt.horse_owner_or_parent(r.animal_id)
+              or (not horsegpt.health_file_kept(r.animal_id, p_name, (select auth.uid()))
+                  and (r.created_by = (select auth.uid())
+                       or (horsegpt.can_see_horse(r.animal_id, r.area_code) and not r.only_me and not horsegpt.health_closed(r.animal_id, horsegpt.health_group(r.area_code, r.kind))))))))));
 $$;
 
 -- An ad that shows a horse's records leaves out the ones its owner keeps to themselves.
@@ -116,11 +146,7 @@ language sql stable security definer set search_path = '' as $$
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
       -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
-      and not exists (select 1 from horsegpt.care_records c where c.animal_id = u.animal_id and (u.file_path = any (c.file_paths) or u.file_path = c.details ->> 'filePath')
-                         and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
-      and not exists (select 1 from horsegpt.care_record_history h where h.animal_id = u.animal_id and h.action = 'removed' and h.put_back_at is null
-                         and (h.before -> 'file_paths' ? u.file_path or u.file_path = h.before -> 'details' ->> 'filePath')
-                         and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
+      and not horsegpt.health_file_kept(u.animal_id, u.file_path)
     order by u.created_at desc limit 200);
 $$;
 

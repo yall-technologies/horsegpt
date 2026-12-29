@@ -28,8 +28,8 @@ export async function fixRecordAction(_: ActionResult, f: FormData): Promise<Act
   };
   const saved = await send<number>("care_record_fix", { p_id: text("id"), p: change, p_version: Number(text("version")) || null, p_tz: await getTz() });
   if (!saved.ok) return { ok: false, message: saved.error };
-  if (f.has("can_hide")) await matchFilePrivacy(text("id"));
+  const unsure = f.has("can_hide") ? await matchFilePrivacy(text("id")) : "";
   await showAgain(text("horse"));
   const hidNow = f.get("only_me") === "1" && f.get("was_hidden") !== "1";
-  return { ok: true, message: ["Changed. What it said before is under History.", hidNow && (await linksStillOut(text("horse")))].filter(Boolean).join(" ") };
+  return { ok: true, message: ["Changed. What it said before is under History.", unsure, hidNow && (await linksStillOut(text("horse")))].filter(Boolean).join(" ") };
 }
