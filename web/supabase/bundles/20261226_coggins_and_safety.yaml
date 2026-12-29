@@ -1,9 +1,17 @@
-# The safety part of release 4: private repairs, scam check, mute, report and block, a second look when staff hide something, and payment notices with refunds.
-# Not run live. Waits for the owner's go by name.
-bundle: 20261226_safety
-branch: claude/project-thread-odz746
-after_live_entry: "20261226091600"
+# Three finished parts that go live together: Coggins readiness needs a plain negative result, a ride check-in started twice stays one, and the safety part of release 4 (private repairs,
+# scam check, mute, report and block, a second look when staff hide something, and payment notices with refunds).
+# One bundle, because the live step refuses unless every waiting file is on its list. Not run live. Waits for the owner's go by name.
+# Goes before the code of the same pull request.
+bundle: 20261226_coggins_and_safety
+branch: claude/project-thread-7u8qjd
+after_live_entry: "20261225139920"
 apply_in_order:
+  - file: migrations/20261225139930_horsegpt_coggins_plain_negative.sql
+    does: "The readiness check reads the horse's newest Coggins and asks for a plain negative result in date. The rule that links a Coggins to its horse as a certificate asks the same, and the links already written are gone over once by it. The papers on a shared horse card use the same list. Adds three functions that only the server can call. Changes no member record."
+    undo: undo/UNDO_20261225139930_horsegpt_coggins_plain_negative.sql
+  - file: migrations/20261225139940_horsegpt_safety_start_once.sql
+    does: "Adds two empty columns to the ride check-ins and one function that starts a check-in once, however many times the same Start is sent, and never uses a try that lands after a newer one. The older function stays. Changes no saved check-in."
+    undo: undo/UNDO_20261225139940_horsegpt_safety_start_once.sql
   - file: migrations/20261226100000_horsegpt_vault_walls.sql
     does: Adds one function and two notebook rules, and replaces the notebook search function. Changes no saved row.
     undo: undo/UNDO_20261226100000_horsegpt_vault_walls.sql
@@ -22,4 +30,4 @@ apply_in_order:
   - file: migrations/20261226150000_horsegpt_refund_desk.sql
     does: Adds a switch that starts off, two columns to refunds and one to gifts, six functions for giving money back from Admin, and gift totals that skip refunded gifts. Changes no saved row.
     undo: undo/UNDO_20261226150000_horsegpt_refund_desk.sql
-undo_in_order: [20261226150000, 20261226140000, 20261226130000, 20261226120000, 20261226110000, 20261226100000]
+undo_in_order: [20261226150000, 20261226140000, 20261226130000, 20261226120000, 20261226110000, 20261226100000, 20261225139940, 20261225139930]

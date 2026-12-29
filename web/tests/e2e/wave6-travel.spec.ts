@@ -58,7 +58,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await expect(page.getByRole("checkbox", { name: "Extra hay net" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("checkbox", { name: /Fly spray/ })).toHaveCount(0);
 
-  // Add a fresh Coggins from the trip: the warning goes away.
+  // Add a fresh Coggins date from the trip: it isn't out of date any more, and the page says its result is missing.
   await page.getByText("Add a Coggins or health certificate date").click();
   await page.getByLabel("Paper for Dash").selectOption("coggins");
   await page.getByLabel("Date done").fill(inDays(-20));
@@ -66,6 +66,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
   await page.reload();
   await expect(page.getByText(/^Ran out /)).toHaveCount(0);
+  await expect(page.getByText(/No result written down/)).toBeVisible();
 
   await page.getByRole("button", { name: "Put leave day on my calendar" }).click();
   await expect(page.getByText(/On your calendar: leave for Fort Worth futurity/)).toBeVisible();

@@ -2,6 +2,11 @@ import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
 import { callName, listHorses } from "@/lib/data/care";
+import { todayIn } from "@/lib/care-dates";
+import { latestPapers } from "@/lib/data/travel";
+import { cogginsExpiry } from "@/lib/vaccines";
+import { getTz } from "@core/config/tz";
+import { whyNotReady } from "@features/uploads-documents";
 import { attachPapers, cartReplay, multiHorseCart, packetQr, type CartHorse } from "../domain/entry-cart";
 import { entryReady } from "../domain/coggins-ready";
 import { SHOWDAY_SETTING_KEYS } from "../config/showday-limits";
@@ -35,13 +40,15 @@ export async function loadShowDay() {
     return [s.id, typeof data === "string" ? data : null] as const;
   }));
   const ready = horse ? Boolean((await sb.rpc("lane2_coggins_ready", { p_horse: horse.id })).data) : false;
+  const paper = horse && !ready ? (await latestPapers([horse.id])).byHorse.get(horse.id)?.coggins : undefined;
+  const cogginsWhy = ready ? null : whyNotReady(paper ? { answer: paper.answer ?? "none", goodUntil: paper.expiresOn ?? cogginsExpiry(paper.date) } : null, todayIn(await getTz()));
   const cart: CartHorse[] = entries.rows.map((row) => ({
     horseUuid: row.horse_uuid, classLabel: row.class_label, sidepot: row.sidepot, stallLabel: row.stall_label, rvSpot: row.rv_spot,
   }));
   const first = entries.rows[0];
   const papersFor = first ? papers.rows.filter((p) => p.entry_id === first.id) : [];
   const attached = attachPapers(
-    papersFor.find((p) => p.paper_kind === "coggins")?.cert_uuid ?? (ready && horse ? horse.id : null),
+    ready && horse ? papersFor.find((p) => p.paper_kind === "coggins")?.cert_uuid ?? horse.id : null,
     papersFor.find((p) => p.paper_kind === "waiver")?.cert_uuid ?? null,
   );
   const replay = cartReplay(new Set(entries.rows.map((row) => row.id)), entries.rows[0]?.id ?? "");
@@ -54,7 +61,7 @@ export async function loadShowDay() {
   return {
     me, horse, horseName: horse ? callName(horse) : "Horse",
     shows: shows.rows, entries: entries.rows, invites: new Map(invites),
-    cart: multiHorseCart(cart), papers: attached, cogginsReady: readyState.ready,
+    cart: multiHorseCart(cart), papers: attached, cogginsReady: ready, cogginsWhy, entryReady: readyState.ready,
     replay, settingKeys: SHOWDAY_SETTING_KEYS, inviteCount: invitesUsed.rows.length,
     failed: shows.state === "error" || entries.state === "error" || papers.state === "error" || invitesUsed.state === "error",
   };

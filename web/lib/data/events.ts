@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { forgetCached, shortCached } from "@core/data/user-cache";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
-import type { DraftFromFlyer } from "@features/uploads-documents";
+import { cogginsAnswer, type DraftFromFlyer } from "@features/uploads-documents";
 import { myHorsesRpc } from "./horses";
 import { err, eventFileUrl } from "./events-shared";
 import { EVENT_COLS, type BoardRow, type ClassRow, type DrawRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Live, type Plan, type Rsvp, type ScheduleRow, type Shift, type Sponsor, type StallBooking, type Total, type UpdateRow } from "./events-types";
@@ -162,10 +162,10 @@ export async function myHorses(): Promise<Loaded<MyHorse>> {
 export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord & { animalId: string }>> {
   if (!horseIds.length) return { rows: [], failed: false };
   const { sb } = await db();
-  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on")
-    .in("animal_id", horseIds.slice(0, 100)).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).limit(500);
-  const out = loaded((data ?? []) as { animal_id: string; kind: string; occurred_on: string; expires_on: string | null }[], error, "papersFor");
-  return { failed: out.failed, rows: out.rows.map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on })) };
+  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,details")
+    .in("animal_id", horseIds.slice(0, 100)).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
+  const out = loaded((data ?? []) as { animal_id: string; kind: string; occurred_on: string; expires_on: string | null; details: { result?: unknown } | null }[], error, "papersFor");
+  return { failed: out.failed, rows: out.rows.map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on, answer: r.kind === "coggins" ? cogginsAnswer(r.details?.result) : undefined })) };
 }
 
 // ---------- Writes ----------

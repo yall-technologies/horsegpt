@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SafetyActive, SafetyStart } from "@/components/ride/safety";
+import { SafetyNow, SafetyStart } from "@/components/ride/safety";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { PageHeader } from "@core/ui/page-header";
@@ -7,6 +7,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { myCheckin, safetyWatching, searchWatchers, watcherChoices } from "@/lib/data/ride";
 import { mapsLink } from "@/lib/ride-core";
 import { getTz } from "@core/config/tz";
+import { getT } from "@core/i18n/server";
 
 export const metadata: Metadata = { title: "Safety check-in" };
 
@@ -21,29 +22,27 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
   const [checkin, watching, horses, known, found] = await Promise.all([
     myCheckin(), safetyWatching(), listHorses(), watcherChoices(), q ? searchWatchers(q) : Promise.resolve({ rows: [], failed: false }),
   ]);
-  const tz = await getTz();
+  const [tz, t] = await Promise.all([getTz(), getT()]);
   const time = (iso: string) => timeIn(iso, tz);
   const people = [...found.rows, ...known.rows.filter((k) => !found.rows.some((f) => f.user_id === k.user_id))];
   return (
     <>
-      <PageHeader title="Safety check-in" sub="Riding alone? Pick up to 10 people. If you don't check in on time, or you fall, they're told where you are." />
+      <PageHeader title={t("rideSafety.title")} sub={t("rideSafety.sub")} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid content-start gap-4">
           <Card className="grid gap-4">
-            {checkin ? <SafetyActive backAt={checkin.backAt} late={checkin.late} /> : (
-              <>
-                <h2>Start a check-in</h2>
-                <form method="get" action="/ride/safety" className="flex flex-wrap items-end gap-2" role="search">
-                  <div className="field min-w-0 flex-1">
-                    <label htmlFor="who">Find a person by name or member number</label>
-                    <input id="who" name="q" defaultValue={q} className="input min-h-12" autoComplete="off" minLength={2} maxLength={60} />
-                  </div>
-                  <button type="submit" className="btn btn-secondary">Search</button>
-                </form>
-                {q && found.rows.length === 0 && <p role="status" className="text-muted">No members found for &ldquo;{q}&rdquo;.</p>}
-                <SafetyStart people={people} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} />
-              </>
-            )}
+            <SafetyNow backAt={checkin?.backAt ?? null} late={checkin?.late ?? false}>
+              <h2>Start a check-in</h2>
+              <form method="get" action="/ride/safety" className="flex flex-wrap items-end gap-2" role="search">
+                <div className="field min-w-0 flex-1">
+                  <label htmlFor="who">Find a person by name or member number</label>
+                  <input id="who" name="q" defaultValue={q} className="input min-h-12" autoComplete="off" minLength={2} maxLength={60} />
+                </div>
+                <button type="submit" className="btn btn-secondary">Search</button>
+              </form>
+              {q && found.rows.length === 0 && <p role="status" className="text-muted">No members found for &ldquo;{q}&rdquo;.</p>}
+              <SafetyStart people={people} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} />
+            </SafetyNow>
           </Card>
           <Card tone="cream" className="grid gap-2">
             <h2>What your watchers get</h2>

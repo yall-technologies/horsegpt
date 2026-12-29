@@ -1,5 +1,6 @@
 import type { Dict } from "@core/i18n/en";
 import { esAiPapers } from "@core/i18n/es-ai-papers";
+import { esRideSafety } from "@core/i18n/es-ride-safety";
 import { esRoadmap } from "@core/i18n/es-roadmap";
 
 // Spanish (Latin American, "tú"). Same keys as en.ts.
@@ -240,6 +241,7 @@ export const es: Dict = {
   ...esRoadmap,
   ...esAiPapers,
   "messages.requests": "Solicitudes ({n})",
+  ...esRideSafety,
 };
 
 // Navigation labels and top-bar titles, matched by their English words (nav.ts stays English).

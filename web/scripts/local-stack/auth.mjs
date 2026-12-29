@@ -19,7 +19,7 @@ export async function openSession(u, agent) {
 }
 export function session(u, session_id = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
-  const access_token = signJwt({ sub: u.id, aud: "authenticated", role: "authenticated", email: u.email, iat: now, exp: now + 3600, session_id, aal: "aal1" });
+  const access_token = signJwt({ sub: u.id, aud: "authenticated", role: "authenticated", email: u.email, phone: u.phone ?? "", iat: now, exp: now + 3600, session_id, aal: "aal1" });
   const refresh_token = randomBytes(16).toString("hex");
   refreshTokens.set(refresh_token, { user: u.id, session_id });
   return { access_token, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token, user: userJson(u) };

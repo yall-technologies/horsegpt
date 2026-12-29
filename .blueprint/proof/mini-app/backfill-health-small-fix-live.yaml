@@ -1,0 +1,47 @@
+# Live look at PR 158, taken on horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-158-live-look
+roadmap_item: S-4-02-04
+status: backfill
+live_screens:
+  of: claude-health-small-fix
+  looked_by: session_016NssW6ij6nyDrq1DmjZbxZ
+  seen:
+    "/":
+      phone: cdc6897a03449ddf725f90ff5c7debb27f5601afd99daabb9e9876f7008c0126
+      laptop: aed5336f8834668471d2b861fa1eef771083f39f93b1ee54fa008b475db56a3f
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["forwards to horsegpt.com/chat", "no question was asked, so an answer was not tried"]
+    "/ai":
+      phone: f506a0de5fe81382d4701f37d97d4fc89aaf7ddc41b455945f1ff5e76948db9f
+      laptop: 464de2fb6760db7275698763d9607347b08c51abdf9eb624c29f650394afddfa
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["opens another screen: /ai/activity", "Undo and Open were not pressed", "the screen goes on below this picture; the words of the whole page were read"]
+    "/care/[horseId]":
+      phone: 1a323c4127809f33a1a4d2c6d739c944f50aa1673635f900afe3bb90a2daf2e5
+      laptop: ef3e7987ea69d21a1f044b6a63c86ccb99f2b421848b2ee00b0e7df0b2ea6d96
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["No vaccines records for the horse shown yet", "No vitals or weights for the horse shown yet", "No medicine plans for the horse shown", "Nothing on the horse's timeline yet", "On a laptop the Ask AI button covers part of the send button in the vaccine and deworming helper", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/alerts":
+      phone: 4b34517748fe51565b0c3b7e1137549f97f01a9e641d2052b33ed932f3d2c1b7
+      laptop: ceaff051794ae15e7d18d886f1df846397a89ffb4c4f4166b50ac9fc2082cbf8
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["No alerts have been saved for these states yet", "Alerts don't arrive by themselves; an admin adds each one by hand", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/laminitis":
+      phone: acd7717aee1086d5e815f47604a3c23ffe2508e9e8702a2ca5e472c0e7ff956c
+      laptop: c6aa6c626f075dcd6262fdfebe583f4dbb02bfa240884262d8dc581c1c01af52
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["No result yet, nothing was ticked", "No foot checks saved yet", "No checks saved yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/medicine":
+      phone: f1eb60ee1993f2309456ba60d614c07cb93d71b54e7d289ef1cb41ca81acbd6c
+      laptop: b875ce6138048bdb2db6fa97e7584d9fce168e66be39978438ba65da8dde797e
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["No plans in progress", "No doses are logged here from the last 4 months", "the screen goes on below this picture; the words of the whole page were read"]
+    "/log":
+      phone: 2c7bc7c5394630d0c68cca9c46fe15b8aa04ad90a13dc266005fc3059ee60950
+      laptop: 08b8018b6e384f2bf8131015ef071fc258a5e8a0ad572db6c471394dadf0e469
+      kept: MacBook, dev/live-looks/2026-12-28-pr158
+      missing: ["nothing was typed or saved, so a saved log was not tried"]

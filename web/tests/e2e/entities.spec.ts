@@ -6,6 +6,8 @@ import { checkA11y, signUpMember } from "./helpers";
 const REGISTRY = process.env.REGISTRY_SUPABASE_URL ?? "http://localhost:4010";
 const mode = (m: string) => fetch(`${REGISTRY}/rest/v1/rpc/__entities`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_key: "test-lookup-key", mode: m }) });
 test.beforeEach(async () => { await mode("normal").catch(() => undefined); });
+// Leave the stand-in answering for the files that run after this one: the last test here switches it to "fail".
+test.afterAll(async () => { await mode("normal"); });
 
 test("search every horse and person, open a horse and follow pedigree, people and results", async ({ page }) => {
   await signUpMember(page, "ent-find");

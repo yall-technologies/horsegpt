@@ -1,5 +1,5 @@
 // Events: the pure part (no server imports), shared by the finder, the event page, the gate pass and tests.
-import { addDays, addMonths } from "./care-dates";
+import { addDays, addMonths } from "./care-dates.ts";
 
 export const EVENT_KINDS = ["show", "rodeo", "race", "jackpot", "futurity", "clinic", "sale", "series", "other"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -72,15 +72,16 @@ export function osmLink(lat: number, lng: number): string {
 // Coggins: good for 12 months from the test unless the paper gives its own expiry. Health certificate (CVI): 30 days.
 export type PaperKind = "coggins" | "health_certificate";
 export const PAPER_LABEL: Record<PaperKind, string> = { coggins: "Coggins test", health_certificate: "Health certificate (CVI)" };
-export type PaperRecord = { kind: string; occurredOn: string; expiresOn: string | null };
-export type PaperCheck = { kind: PaperKind; state: "valid" | "expires_before" | "missing"; testedOn: string | null; goodThrough: string | null };
+/** answer: what a Coggins says (@features/uploads-documents cogginsAnswer). Left out for a health certificate. */
+export type PaperRecord = { kind: string; occurredOn: string; expiresOn: string | null; answer?: "negative" | "positive" | "none" };
+export type PaperCheck = { kind: PaperKind; state: "valid" | "expires_before" | "missing" | "positive" | "no_result"; testedOn: string | null; goodThrough: string | null };
 
 export function paperGoodThrough(r: PaperRecord): string {
   if (r.expiresOn) return r.expiresOn;
   return r.kind === "coggins" ? addDays(addMonths(r.occurredOn, 12), -1) : addDays(r.occurredOn, 29);
 }
 
-/** Checks the newest Coggins and CVI against the event's last day. */
+/** Checks the newest Coggins and CVI against the event's last day. Only a Coggins with a negative answer is ever valid. */
 export function checkPapers(records: PaperRecord[], eventStart: string, eventEnd: string | null): PaperCheck[] {
   const last = eventEnd ?? eventStart;
   return (["coggins", "health_certificate"] as PaperKind[]).map((kind) => {
@@ -88,6 +89,8 @@ export function checkPapers(records: PaperRecord[], eventStart: string, eventEnd
     const r = mine[0];
     if (!r) return { kind, state: "missing", testedOn: null, goodThrough: null };
     const through = paperGoodThrough(r);
+    if (kind === "coggins" && r.answer === "positive") return { kind, state: "positive", testedOn: r.occurredOn, goodThrough: null };
+    if (kind === "coggins" && through >= last && r.answer !== "negative") return { kind, state: "no_result", testedOn: r.occurredOn, goodThrough: null };
     return { kind, state: through >= last ? "valid" : "expires_before", testedOn: r.occurredOn, goodThrough: through };
   });
 }

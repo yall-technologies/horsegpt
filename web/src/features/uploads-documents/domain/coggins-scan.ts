@@ -5,6 +5,7 @@ import { z } from "zod";
 import { cleanResult, type CogginsResult } from "../../../../lib/coggins-words.ts";
 import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 import { FIELD } from "../config/limits.ts";
+import { plainNegative } from "../../../../lib/coggins-plain.ts";
 import { MS_PER_DAY } from "../../../core/config/units.ts";
 
 const TWO_DIGIT_YEAR_BASE = 2000;
@@ -21,7 +22,7 @@ export const CogginsReading = z.object({
   horse_name: s(FIELD.line),
   test_date: s(FIELD.short),
   expires_on: s(FIELD.short),
-  result: s(FIELD.short),
+  result: s(FIELD.para), // long enough for a whole sentence: one cut off would lose its "positive"
   lab: s(FIELD.place),
   accession_no: s(FIELD.label),
   vet_name: s(FIELD.line),
@@ -74,15 +75,15 @@ const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(poss
 /** gate_coggins hands over this many letters of a result at most, so one this long may have lost its end. */
 const RESULT_CUT = 20;
 /** The gate's own short list of words, kept apart from cleanResult so that reading more wordings off a paper never opens the gate. */
-const GATE_NEGATIVE = /^neg|negative|^-$/, GATE_POSITIVE = /^pos|positive|^\+$|reactive/;
-/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, and nothing in it, or cut off it, could say otherwise. */
+const GATE_NEGATIVE = /^neg|negative/, GATE_POSITIVE = /^pos|positive|^\+$|reactive/;
+/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, for a plain wording (lib/coggins-plain.ts), and nothing in it, or cut off it, could say otherwise. */
 function gateResult(v: string | null): CogginsResult {
   const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive").trim().toLowerCase();
   if (/^(positive|pos\b|\+)/.test(text)) return "positive";
   if (UNSETTLED.test(text)) return "";
   const read = cleanResult(text), negative = GATE_NEGATIVE.test(text);
   if (read === "positive" || (!negative && GATE_POSITIVE.test(text))) return "positive";
-  return negative && read === "negative" && (v ?? "").length < RESULT_CUT ? "negative" : "";
+  return negative && read === "negative" && (v ?? "").length < RESULT_CUT && plainNegative(v) ? "negative" : "";
 }
 
 /** Coggins state for a gate or a horse page. Only a negative result still in date is good; note: what the gate staff do about anything else. */

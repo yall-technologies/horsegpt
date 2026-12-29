@@ -63,12 +63,15 @@ function safetyError(e: { message?: string } | null): string {
   return "That didn't go through. Check your signal and try again.";
 }
 
-export async function safetyStart(backAt: string, watchers: string[], animalId: string | null): Promise<Saved> {
+export async function safetyStart(backAt: string, watchers: string[], animalId: string | null, key: string | null, attempt: number): Promise<{ ok: true; id: string; backAt: string } | { ok: false; error: string }> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again." };
-  const { data, error } = await sb.rpc("safety_start", { p_expected_back: backAt, p_watchers: watchers, p_animal: animalId });
-  if (error || !data) return { ok: false, error: safetyError(error) };
-  return { ok: true, id: data as string };
+  // The key stays the same for every try of one Start, so a try whose answer was lost doesn't become a second check-in.
+  // The answer is the check-in that is really on: a try that lands after a newer one is not used.
+  const { data, error } = await sb.rpc("safety_start", { p_expected_back: backAt, p_watchers: watchers, p_animal: animalId, p_key: key, p_try: attempt });
+  const on = (data as { id: string; expected_back_at: string }[] | null)?.[0];
+  if (error || !on) return { ok: false, error: safetyError(error) };
+  return { ok: true, id: on.id, backAt: new Date(on.expected_back_at).toISOString() };
 }
 export async function safetyPing(id: string, lat: number, lng: number): Promise<Saved> {
   const { sb } = await db();

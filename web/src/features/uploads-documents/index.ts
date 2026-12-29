@@ -7,6 +7,7 @@ export { TrustChip, TrustLegendLink, RecordStatusTag } from "./components/record
 export { parseLinks, type LinkRef } from "./domain/links";
 export { LinkEditor, LinkChips, LinkPicker } from "./components/links/link-picker";
 export { EventCardView, ResultHistory } from "./components/records";
+export { cogginsAnswer, whyNotReady, COGGINS_WHY, type CogginsAnswer } from "./domain/coggins-answer";
 export { gateCoggins, checkCoggins, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "./domain/coggins-scan";
 export { heicToJpeg } from "./domain/heic-client";
 export { UploadSession, type SessionReady } from "./components/uploads/upload-session";

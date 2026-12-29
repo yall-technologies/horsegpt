@@ -15114,6 +15114,38 @@
     "type": "uuid"
    }
   ],
+  "coggins_plain_negative": [
+   {
+    "args": [
+     "p_result"
+    ],
+    "required": [
+     "p_result"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "coggins_plain_pattern": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "coggins_standing": [
+   {
+    "args": [
+     "p_horse"
+    ],
+    "required": [
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "comment_cards": [
    {
     "args": [
@@ -30255,6 +30287,28 @@
     ],
     "returns": "value",
     "type": "uuid"
+   },
+   {
+    "args": [
+     "p_expected_back",
+     "p_watchers",
+     "p_animal",
+     "p_key",
+     "p_try"
+    ],
+    "required": [
+     "p_expected_back",
+     "p_watchers",
+     "p_animal",
+     "p_key",
+     "p_try"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "expected_back_at"
+    ]
    }
   ],
   "safety_watching": [

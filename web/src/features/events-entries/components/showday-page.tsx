@@ -34,7 +34,8 @@ export async function ShowDayPage() {
             ))}
           </ul>
         )}
-        <p className="text-[15px]">Entry readiness: {data.cogginsReady ? "Coggins cert edge is ready" : "Coggins cert edge missing"} · cart {data.replay} · invites {data.inviteCount}</p>
+        <p className="text-[15px]">Coggins: {data.cogginsReady ? "ready, negative and in date" : data.horse ? `not ready. ${data.cogginsWhy}` : "add a horse first"} · cart {data.replay} · invites {data.inviteCount}</p>
+        {data.horse && !data.cogginsReady ? <p className="text-[15px]"><a href={`/health/coggins?horse=${data.horse.id}`}>Add {data.horseName}&rsquo;s Coggins</a></p> : null}
         <p className="text-[15px]"><a href="/showday/packet">Open the Show-Day Packet</a></p>
         {data.horse && data.shows[0] ? (
           <EntryForm

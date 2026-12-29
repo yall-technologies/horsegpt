@@ -7,7 +7,7 @@ const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const wordOf = (s: CogginsStatus) => (s.state === "positive" ? "Positive" : s.state === "waiting" ? "At the lab" : s.state === "unclear" ? "No clear result" : s.state === "expired" ? `Expired ${days(-s.days)} ago` : `${days(s.days)} left`);
 
 /** The newest Coggins: when it was done, how long it counts, and a plain warning when it came back positive. */
-export function CogginsLine({ coggins }: { coggins: { testedOn: string; result: string | null; status: CogginsStatus } | null }) {
+export function CogginsLine({ coggins }: { coggins: { testedOn: string; result: unknown; status: CogginsStatus } | null }) {
   if (!coggins) return <p className="text-muted">No Coggins test on file.</p>;
   const { testedOn, result, status } = coggins, positive = status.state === "positive", unclear = status.state === "unclear", counts = !positive && !unclear && status.state !== "waiting";
   return (

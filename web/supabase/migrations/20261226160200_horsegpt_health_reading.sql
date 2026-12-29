@@ -75,7 +75,7 @@ $$;
 create function horsegpt.health_good_coggins(p_animal uuid)
 returns table (id uuid, occurred_on date, until date) language sql stable security definer set search_path = '' as $$
   select x.id, x.occurred_on, x.until
-    from (select r.id, r.occurred_on, w.said,
+    from (select r.id, r.occurred_on, r.details ->> 'result' as written,
                  coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
             from horsegpt.care_records r
             cross join lateral (select regexp_replace(translate(coalesce(r.details ->> 'result', ''), 'áéíóúüÁÉÍÓÚÜ', 'aeiouuAEIOUU'), '\m(non[\s-]?|un)reactive\M', 'negative', 'gi') as said) w
@@ -83,8 +83,7 @@ returns table (id uuid, occurred_on date, until date) language sql stable securi
              and (w.said !~* '\m(wait(ing)?|pending)\M'
                   or regexp_replace(w.said, '\m(wait(ing)?|pending|await(ing)?|still|yet|on|for|from|at|to|in|by|the|a|is|are|it|come|back|sent|drawn|blood|state|vet|labs?|laboratory|results?|tests?|coggins|eia|agid|elisa)\M', '', 'gi') ~ '[^\s.,;:()/-]')
            order by r.occurred_on desc, r.created_at desc limit 1) x
-   where x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos|not|non|never|prob|should|maybe|may be|might|likely|think)\M|posit|\mpos[aeo]?tiv|reactiv|inconclus|indetermina|equivocal|undetermined|uncertain|unclear|suspect|sospech|dudos|invalid|retest|pending|\mwait'
-     and x.said !~* '\m(possib|posib|probab|presum|hope|hoping|await|expect|assum|esper|quiza|todav|pendiente|creo|debe)|\ma[uú]n\M|tal vez|a lo mejor|n[''’]t\M|\?|\m(no|nunca)\s+(\w+\s+){0,3}neg';
+   where horsegpt.coggins_plain_negative(x.written); -- the one list of plain wordings, from 20261225139930
 $$;
 
 -- "Papers current": yes only while that answer hasn't run out. It never says a horse's papers are out of date.

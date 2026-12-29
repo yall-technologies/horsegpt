@@ -1,30 +1,49 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useRef, useState, type ReactNode } from "react";
 import type { FormResult } from "@/app/(app)/ride/actions";
 import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(app)/ride/actions-safety";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
+import { PhoneTime } from "./phone-time";
+import { forgetStartKey, startTry } from "./start-key";
 import { Button, ButtonLink } from "@core/ui/button";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was sent: try again." };
+// The answer was lost, so the phone can't know. A second tap is safe: every try carries the same key.
+const START_UNKNOWN: FormResult = { ok: false, message: "No signal. Your check-in may have started. Tap Start check-in again to be sure: it won't start twice." };
 type Person = { user_id: string; display_name: string; why: string };
+
+// React empties a form after each send. If the check-in didn't start, the picks on screen must still be the ones sent next.
+// React's own onReset is switched off at that moment, so this listens on the form itself.
+const keep = (e: Event) => e.preventDefault();
+function keepPicks(form: HTMLFormElement) {
+  form.addEventListener("reset", keep);
+  return () => form.removeEventListener("reset", keep);
+}
 
 export function SafetyStart({ people, horses }: { people: Person[]; horses: { id: string; name: string }[] }) {
   const router = useRouter();
   const [result, action, pending] = useActionState<FormResult, FormData>(async (p, fd) => {
+    // Two early taps are both kept and sent one after the other. A second check-in would leave the first one running with no one to end it.
+    if (p?.ok) return p;
+    // The typed time is this phone's time, and the server may never have been told this phone's zone.
+    fd.set("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const { key, number } = startTry();
+    fd.set("key", key);
+    fd.set("try", number);
     let r: FormResult;
-    try { r = await safetyStartAction(p, fd); } catch { r = NO_SIGNAL; }
-    if (r?.ok) router.refresh();
+    try { r = await safetyStartAction(p, fd); } catch { r = START_UNKNOWN; }
+    if (r?.ok) { forgetStartKey(); router.refresh(); }
     return r;
   }, null);
   const [picked, setPicked] = useState<string[]>([]);
   const [inH, setInH] = useState("2");
   const id = useId();
   return (
-    <form action={action} className="grid gap-5">
+    <form ref={keepPicks} action={action} className="grid gap-5">
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">When will you be back?</legend>
         <div className="flex flex-wrap gap-2">
@@ -71,12 +90,57 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
         )}
       </fieldset>
       <div><Button type="submit" variant="primary" icon="shield" disabled={pending}>{pending ? "Starting…" : "Start check-in"}</Button></div>
-      <FormNote result={result} />
+      {/* Neither "Saved" nor "Not saved" is known here, so this line stands without either. */}
+      {result === START_UNKNOWN
+        ? <p role="status" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">{START_UNKNOWN?.message}</p>
+        : <FormNote result={result} />}
     </form>
   );
 }
 
-export function SafetyActive({ backAt, late }: { backAt: string; late: boolean }) {
+/** The rider's call for help. One alert is on its way at a time, and it can always be tried again. */
+function useHelp(checkin: string | null) {
+  const [alert, setAlert] = useState<FormResult>(null);
+  // A new check-in starts clean: how an earlier call for help went is not about this ride, and must not come back when it ends.
+  const [seen, setSeen] = useState(checkin);
+  if (seen !== checkin) { setSeen(checkin); if (checkin) setAlert(null); }
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false);
+  const help = () => {
+    if (busy.current) return;
+    busy.current = true;
+    setSending(true);
+    let gone = false;
+    const send = async (lat: number | null, lng: number | null) => {
+      if (gone) return;
+      gone = true;
+      let result: FormResult;
+      try { result = await safetyAlertAction(lat, lng); } catch { result = { ok: false, message: "No signal: the alert didn't go out. If you're hurt, call 911." }; }
+      busy.current = false;
+      setAlert(result); setSending(false);
+    };
+    if (!("geolocation" in navigator)) { void send(null, null); return; }
+    // The phone's own time limit doesn't run while it waits for a yes to use the location, so an unanswered question can't hold the alert back.
+    setTimeout(() => void send(null, null), 10_000);
+    navigator.geolocation.getCurrentPosition((p) => void send(p.coords.latitude, p.coords.longitude), () => void send(null, null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 });
+  };
+  return { alert, sending, help };
+}
+
+/** The running check-in, or the form to start one. The call for help is kept here, so its answer still shows if the check-in ends meanwhile. */
+export function SafetyNow({ backAt, late, children }: { backAt: string | null; late: boolean; children: ReactNode }) {
+  const { alert, sending, help } = useHelp(backAt);
+  if (backAt) return <SafetyActive backAt={backAt} late={late} help={help} sending={sending} alert={alert} />;
+  return (
+    <>
+      {sending && <p role="status" className="font-semibold">Sending your call for help…</p>}
+      {alert && !alert.ok && <SentNote result={alert} />}
+      {children}
+    </>
+  );
+}
+
+function SafetyActive({ backAt, late, help, sending, alert }: { backAt: string; late: boolean; help: () => void; sending: boolean; alert: FormResult }) {
   const router = useRouter();
   const [done, doneAction, ending] = useActionState<FormResult, FormData>(async (p, fd) => {
     let r: FormResult;
@@ -84,30 +148,23 @@ export function SafetyActive({ backAt, late }: { backAt: string; late: boolean }
     if (r?.ok) router.refresh();
     return r;
   }, null);
-  const [alert, setAlert] = useState<FormResult>(null);
-  const [sending, setSending] = useState(false);
-  const help = () => {
-    setSending(true);
-    const send = async (lat: number | null, lng: number | null) => {
-      let r: FormResult;
-      try { r = await safetyAlertAction(lat, lng); } catch { r = { ok: false, message: "No signal: the alert didn't go out. If you're hurt, call 911." }; }
-      setAlert(r); setSending(false);
-    };
-    if (!("geolocation" in navigator)) { void send(null, null); return; }
-    navigator.geolocation.getCurrentPosition((p) => void send(p.coords.latitude, p.coords.longitude), () => void send(null, null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 });
-  };
   return (
     <div className="grid gap-4">
-      <p className="text-[18px]">
-        <span className="font-semibold">Check-in is on.</span> Back by {new Date(backAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.
-        {late && <span className="font-semibold text-error"> You&apos;re past your time: your watchers have been told.</span>}
-      </p>
+      {/* The buttons come first. The time, and Spanish words, arrive a moment after the page and can take another line:
+          above the buttons they would push "I need help" under a finger aimed at "I'm back safe". */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button variant="danger" className="min-h-20 text-[22px]" onClick={help} disabled={sending}>{sending ? "Sending…" : "I need help"}</Button>
+        {/* A form, not a plain button: a tap made before the page's scripts arrive is kept and sent once they do.
+            Neither way runs inside React's form step: "Sending…" would wait there until "I'm back safe" has its answer. */}
+        <form action={() => queueMicrotask(help)} onSubmit={(e) => { e.preventDefault(); help(); }} className="grid"><Button type="submit" variant="danger" className="min-h-20 text-[22px]" disabled={sending}>{sending ? "Sending…" : "I need help"}</Button></form>
         <form action={doneAction} className="grid"><Button type="submit" variant="primary" className="min-h-20 text-[20px]" disabled={ending}>{ending ? "Finishing…" : "I'm back safe"}</Button></form>
       </div>
       <SentNote result={alert} />
       {done && <FormNote result={done} />}
+      <p className="text-[18px]">
+        <span className="block font-semibold">Check-in is on.</span>
+        <span className="block">Back by <PhoneTime iso={backAt} day />.</span>
+        {late && <span className="block font-semibold text-error">You&apos;re past your time: your watchers have been told.</span>}
+      </p>
       <p className="flex flex-wrap items-center gap-2">
         <ButtonLink href="/ride/track" variant="secondary" icon="pin">Open the GPS tracker</ButtonLink>
         <span className="text-[15px] text-muted">While it runs, your location goes to your watchers every minute.</span>

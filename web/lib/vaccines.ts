@@ -1,6 +1,7 @@
 // AAEP core and risk-based vaccines with their intervals, and Coggins expiry. Pure functions, unit-tested in
 // tests/unit/vaccines.test.mjs. The vet decides what your horse needs: this only keeps the dates.
 import { addMonths, daysBetween } from "./care-dates.ts";
+import { plainNegative } from "./coggins-plain.ts";
 import { cleanResult } from "./coggins-words.ts";
 
 export type Source = { id: string; label: string; url: string; supports: string; checked: string };
@@ -88,8 +89,8 @@ export const isWaiting = (result: unknown) => {
   return /\b(wait(ing)?|pending)\b/i.test(said) && !/[^\s.,;:()/-]/.test(said.replace(STILL_OUT, ""));
 };
 
-/** Only a result that says negative makes a good paper. Blank, suspect, possible, hoped-for, retest and rejected ones don't. The database's badge reads it the same way. */
-export const isNegative = (result: unknown) => cleanResult(String(result ?? "")) === "negative" && /\bneg(ative)?\b/i.test(plain(result)) && !/\b(pos(itive)?|not|non|suspect|inconclusive|retest|possib\w*|presum\w*|wait(ing)?|pending)\b/i.test(plain(result));
+/** Only a plain negative makes a good paper: the one list in coggins-plain.ts, which the database keeps too. Blank, suspect, possible, hoped-for, retest and rejected ones don't. */
+export const isNegative = (result: unknown) => plainNegative(result);
 export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative. Check the paper." : "No result written down. Check the paper.");
 
 export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };
