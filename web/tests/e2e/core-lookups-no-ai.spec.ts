@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { newMember, newPro } from "./directory-seed";
 import { healthRecord } from "./horse-health-seed";
-import { signUpMember, sql } from "./helpers";
+import { checkA11y, signUpMember, sql } from "./helpers";
 
 // The core lookups open and answer from the database alone: once with every AI off, and once with an AI on, where the
 // pretend AI counts every time it is asked. The count has to stay the same. Which code can reach an AI at all is
@@ -93,22 +93,65 @@ for (const on of [false, true]) {
   });
 }
 
-test("with every AI off, a Coggins paper is kept, and its dates are checked and saved without one", async ({ page }) => {
-  const email = await signUpMember(page, "cogoff");
-  const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) select id, 'SAMPLE NO AI', 'gelding' from auth.users where email = $1 returning id", [email]);
-  await anAi(false);
+/** What the member handed over, as it stands in the reading line. */
+const inLine = (email: string) => sql<{ file_as: string | null; upload: string; status: string; attempts: number }>(
+  "select u.file_as, u.status as upload, j.status, j.attempts from horsegpt.uploads u join horsegpt.extraction_jobs j on j.upload_id = u.id join auth.users a on a.id = u.owner_id where a.email = $1 order by j.created_at desc limit 1", [email]);
+/** The reader looks at it while the AI is off, then the AI comes back and the member opens Uploads, which reads what waits. */
+async function waitThenRead(page: Page, email: string, as: string) {
   const before = await askedAi();
+  await page.goto("/uploads");
+  await expect(page.getByText("Waiting to be read")).toBeVisible();
+  // The reader took it, found no AI, and gave the try back.
+  await expect.poll(async () => (await sql<{ error: string | null }>("select j.error from horsegpt.extraction_jobs j join auth.users a on a.id = j.owner_id where a.email = $1", [email]))[0].error, { timeout: 30_000 }).toBe("Waiting for an AI");
+  expect((await inLine(email))[0]).toEqual({ file_as: as, upload: "queued", status: "queued", attempts: 0 });
+  expect(await askedAi()).toBe(before);
+  await anAi(true);
+  await sql("update horsegpt.extraction_jobs j set run_after = now() from auth.users a where a.id = j.owner_id and j.status = 'queued' and a.email = $1", [email]);
+  await page.goto("/uploads");
+  await expect.poll(async () => (await inLine(email))[0], { timeout: 30_000 }).toEqual({ file_as: null, upload: "saved", status: "done", attempts: 1 });
+  expect(await askedAi()).toBeGreaterThan(before);
+}
+
+test("a Coggins handed over with every AI off waits, and is filed when an AI is back; the member types nothing", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = await signUpMember(page, "cogoff");
+  // The pretend AI reads this name off every paper, so the paper is this horse's.
+  const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) select id, 'TEST HORSE', 'gelding' from auth.users where email = $1 returning id", [email]);
+  await anAi(false);
   await page.goto(`/health/coggins?horse=${id}`);
   const input = page.getByTestId("coggins-file");
   await expect(async () => { await input.setInputFiles(PHOTO); await expect(input).toHaveValue(""); }).toPass({ timeout: 10_000 });
-  await expect(page.getByRole("status").filter({ hasText: "HorseGPT's AI isn't available right now." })).toContainText("Saved to the horse's files.", { timeout: 30_000 });
-  const form = page.getByRole("form", { name: "Check the Coggins and save" });
-  await form.getByLabel("Test date (blood drawn)").fill("2026-10-01");
-  await form.getByRole("button", { name: "Save Coggins" }).click();
-  await expect(form.getByRole("status")).toContainText("tested 2026-10-01, good until 2027-10-01", { timeout: 20_000 });
-  const [kept] = await sql<{ n: number }>("select count(*)::int as n from horsegpt.uploads where animal_id = $1 and kind_hint = 'coggins'", [id]);
-  expect(kept.n).toBe(1);
-  expect(await askedAi()).toBe(before);
+  const said = page.getByRole("status").filter({ hasText: "The paper is saved. We'll read it" });
+  await expect(said).toContainText("nothing to type", { timeout: 30_000 });
+  await expect(page.getByRole("form", { name: "Check the Coggins and save" })).toHaveCount(0);
+  await checkA11y(page, "a Coggins that waits");
+  const records = () => sql<{ tested: string; until: string; due: string; result: string; mine: boolean }>(
+    "select occurred_on::text tested, expires_on::text until, next_due_on::text due, details->>'result' result, created_by = (select owner_id from horsegpt.animals where id = $1) mine from horsegpt.care_records where animal_id = $1 and kind = 'coggins'", [id]);
+  expect(await records()).toEqual([]);
+  await waitThenRead(page, email, "coggins");
+  expect(await records()).toEqual([{ tested: "2026-11-02", until: "2027-11-02", due: "2027-11-02", result: "negative", mine: true }]);
+  await page.goto("/health/shots");
+  await expect(page.getByText(/good until/i).first()).toBeVisible();
+  await page.goto("/notifications");
+  await expect(page.getByText("TEST HORSE's Coggins is saved")).toBeVisible();
+});
+
+test("a flyer handed over with every AI off waits, and becomes a draft event when an AI is back", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = await signUpMember(page, "flyoff");
+  await anAi(false);
+  await page.goto("/events/import");
+  await page.getByLabel("Flyer photo or PDF").setInputFiles(PHOTO);
+  await page.getByRole("button", { name: "Read the flyer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Your flyer is saved. We'll read it" })).toBeVisible({ timeout: 30_000 });
+  await checkA11y(page, "a flyer that waits");
+  await waitThenRead(page, email, "event_flyer");
+  await page.goto("/uploads");
+  await page.getByRole("link", { name: /horse-photo/ }).click();
+  await expect(page).toHaveURL(/\/events\/drafts\//, { timeout: 20_000 });
+  await expect(page.getByRole("textbox", { name: "Event name" })).toHaveValue("Cedar Draw Spring Barrel Bash");
+  const made = await sql<{ status: string; starts_on: string; classes: number }>("select e.status, e.starts_on::text, (select count(*)::int from horsegpt.classes c where c.event_id = e.id) classes from horsegpt.events e join auth.users a on a.id = e.owner_id where a.email = $1", [email]);
+  expect(made).toEqual([{ status: "draft", starts_on: "2027-04-17", classes: 3 }]);
 });
 
 test("the pretend AI does count, so a count that stays the same means something", async ({ page }) => {

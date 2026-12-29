@@ -1,19 +1,17 @@
 import "server-only";
 import { AiBlocked, aiReady, monthlyCap } from "@core/ai";
 import { liveNumbers } from "@core/policy/live";
-import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import type { Extraction, FileRead } from "../domain/extract-core";
 import { readResult } from "../domain/fields-from-read";
-import { BUCKET } from "../domain/uploads-data-shared";
+import { fileWaitingPaper, sendBack } from "./file-waiting-paper";
+import { jobFile, NO_AI, type Job, type NotDone, type Service } from "./job-file";
 import { kindOf } from "./kind-of";
 import { readIfAi } from "./read-if-ai";
 
-type Service = NonNullable<ReturnType<typeof supabaseService>>;
-type Job = { job_id: string; upload_id: string; file_path: string; mime_type: string; size_bytes: number };
 /** Files read moments ago, by their storage path, so the queue never pays the model twice for the same page. */
 export type KnownReads = ReadonlyMap<string, FileRead>;
-type Outcome = { read: FileRead; model: string | null; ms: number } | { error: string; retry: boolean; aiDown?: boolean; noAi?: boolean };
+type Outcome = { read: FileRead; model: string | null; ms: number } | NotDone;
 type Ask = () => Promise<boolean>;
 
 const WORKER = "app";
@@ -31,11 +29,10 @@ async function readJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Pr
   const kind = kindOf(job.mime_type, name);
   let bytes: Uint8Array | null = null;
   if (kind !== "video") {
-    if (!(await ready())) return { error: "no AI is allowed or reachable", retry: true, noAi: true };
-    if (!plainPath(job.file_path)) return { error: "file address not allowed", retry: false };
-    const { data, error } = await sb.storage.from(BUCKET).download(job.file_path);
-    if (error || !data) return { error: `file not downloaded: ${error?.message ?? "empty"}`, retry: !/not found/i.test(error?.message ?? "") };
-    bytes = new Uint8Array(await data.arrayBuffer());
+    if (!(await ready())) return NO_AI;
+    const file = await jobFile(sb, job);
+    if (!(file instanceof Uint8Array)) return file;
+    bytes = file;
   }
   const r = await readIfAi({ name, kind, size: Number(job.size_bytes), path: job.file_path, type: job.mime_type, sha256: file_sha256 }, bytes);
   return r.read ? { read: r.read, model: r.model, ms: r.ms } : { error: r.error ?? "not read", retry: true, aiDown: r.aiDown, noAi: r.noAi };
@@ -44,15 +41,20 @@ async function readJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Pr
 type Finished = "read" | "failed" | "ai_down" | "waiting";
 
 async function finishJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Promise<Finished> {
-  const out = await readJob(sb, job, known, ready).catch((e: Error): Outcome => ({ error: e.message, retry: true }));
+  const failed = (e: Error): NotDone => ({ error: e.message, retry: true });
+  // A Coggins or a flyer handed over while no AI was there is filed by itself; any other file gives lines to check.
+  const paper = await fileWaitingPaper(sb, job, ready).catch((e: Error) => ({ as: null, out: failed(e) }));
+  if (paper && "filed" in paper.out) return "read";
+  const out: Outcome = paper ? (paper.out as NotDone) : await readJob(sb, job, known, ready).catch(failed);
   const noAi = "error" in out && out.noAi === true;
   const aiDown = "error" in out && out.aiDown === true;
-  const { error } = "read" in out
+  const { data, error } = "read" in out
     ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms) })
     : noAi ? await sb.rpc("extraction_wait", { p_job: job.job_id })
     : aiDown ? await sb.rpc("extraction_put_back", { p_job: job.job_id })
     : await sb.rpc("extraction_fail", { p_job: job.job_id, p_error: out.error, p_retry: out.retry });
   if (error) console.error("[uploads] reading queue:", error.message);
+  if (paper?.as && data === "failed") await sendBack(sb, job, paper.as); // that was the last try
   if (noAi) return "waiting";
   if (aiDown) return "ai_down";
   return "read" in out && !error ? "read" : "failed";

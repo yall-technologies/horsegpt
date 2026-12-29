@@ -1,26 +1,26 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { AI_NOT_NOW, noAiNow, readStructured } from "@core/ai";
-import { livePrompt } from "@core/ai/prompts";
+import { AI_NOT_NOW } from "@core/ai";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { giveBack } from "@core/policy/give-back";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { checkCoggins, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "@features/uploads-documents";
+import { checkCoggins, formFromReading, type CogginsForm } from "@features/uploads-documents";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
-import { hasWords } from "@features/uploads-documents/server";
-import { pdfWords } from "@features/uploads-documents/server";
+import { keepCogginsToFile, readCoggins } from "@features/uploads-documents/server";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
 // (3) the member checks them and saveCogginsAction saves one Coggins care record with the good-until date as its
-// next due date, so it shows in Due soon, on the calendar and in Reminders before it runs out.
+// next due date, so it shows in Due soon, on the calendar and in Reminders before it runs out. When no AI can read it now, the paper waits in
+// line instead and is filed once it is read; the member types nothing.
 
-export type ReadResult = { ok: true; form: CogginsForm; read: boolean; message: string; filePath?: string } | { ok: false; message: string };
+export type ReadResult = { ok: true; form: CogginsForm; read: boolean; message: string; filePath?: string } | { ok: true; waiting: true; message: string } | { ok: false; message: string };
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 const MAX_READ_BYTES = 12_000_000;
+const KEPT = "The paper is saved. We'll read it and file the Coggins for you, so there's nothing to type. You'll get a notice when it's done.";
 
 export async function readCogginsAction(animalId: string, file: HorseFileIn): Promise<ReadResult> {
   if (!isUuid(animalId)) return { ok: false, message: "Pick a horse." };
@@ -32,7 +32,13 @@ export async function readCogginsAction(animalId: string, file: HorseFileIn): Pr
   // A file added before (same bytes) is kept once: read the kept copy, not the new one that was just removed.
   const path = kept.paths?.[0] ?? file.path;
   const res = await readFile(sb, userId, path, file);
-  return { ...res, ...(res.ok ? { filePath: path } : {}) } as ReadResult;
+  return "form" in res ? { ...res, filePath: path } : res;
+}
+
+/** Nobody can read it now: it keeps its place in line, and the reader files it later (services/file-waiting-paper.ts). */
+async function readLater(userId: string, path: string, why: string): Promise<ReadResult> {
+  return (await keepCogginsToFile(userId, path)) ? { ok: true, waiting: true, message: `${why} ${KEPT}` }
+    : { ok: false, message: `${why} The paper is saved to the horse's files, but it isn't in line to be read. Scan it again in a minute.` };
 }
 
 async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string, path: string, file: HorseFileIn): Promise<ReadResult> {
@@ -43,33 +49,19 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
     return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI couldn't open it: type the dates below." };
   }
   if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  // PDFs go to the AI as their printed text: our vision models take photos but refuse PDF files.
-  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-  let content: Parameters<typeof readStructured>[0]["messages"][number]["content"];
-  if (isPdf) {
-    const { text } = await pdfWords(bytes, { maxPages: 4, maxChars: 20_000, enough: 120 });
-    if (!hasWords(text)) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
-    content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }];
-  } else {
-    content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
-  }
   const stop = await aiReaderStop("papers");
-  if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
-  try {
-    const { output } = await readStructured({
-      job: "papers", system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },
-      messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
-    });
-    if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
-    const form = formFromReading(output);
-    if (form.testDate && !form.result && output.result.trim()) return { ok: true, form, read: true, message: `The paper's result reads "${output.result.trim()}". That isn't a plain negative or positive, so look at the paper before you save.` };
-    return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
-  } catch (e) {
-    console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));
-    if (noAiNow(e)) await giveBack(userId, "reader");
-    return { ok: true, form: blank, read: false, message: noAiNow(e) ? `Saved to the horse's files. ${AI_NOT_NOW} Type the dates below.` : "Saved to the horse's files. The AI is busy right now: type the dates below." };
+  if (stop) return readLater(userId, path, stop);
+  const r = await readCoggins(file, new Uint8Array(await data.arrayBuffer()), userId);
+  if (!r.read) {
+    if (r.why === "no_ai" || r.why === "no_words") await giveBack(userId, "reader");
+    if (r.why === "no_words") return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
+    console.error("[coggins] read failed:", r.error.slice(0, 300));
+    return readLater(userId, path, r.why === "no_ai" ? AI_NOT_NOW : "The AI is busy right now.");
   }
+  if (r.read.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
+  const form = formFromReading(r.read);
+  if (form.testDate && !form.result && r.read.result.trim()) return { ok: true, form, read: true, message: `The paper's result reads "${r.read.result.trim()}". That isn't a plain negative or positive, so look at the paper before you save.` };
+  return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
 }
 
 export type SaveResult = { ok: boolean; message: string } | null;

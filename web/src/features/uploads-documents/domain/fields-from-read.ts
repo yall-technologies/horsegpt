@@ -55,7 +55,7 @@ export function fieldsFromRead(read: FileRead): ReadField[] {
 }
 
 /** The model's own name, without the note that the backup key answered: the queue's list refuses spaces and brackets. */
-const plainModel = (model: string | null) => model?.replace(/ \(backup key\)$/, "") ?? null;
+export const plainModel = (model: string | null) => model?.replace(/ \(backup key\)$/, "") ?? null;
 
 export function readResult(read: FileRead, model: string | null, ms: number): ReadResult {
   return {

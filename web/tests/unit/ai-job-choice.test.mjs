@@ -137,6 +137,39 @@ test("a long paper read in parts waits when nobody was there, and uses a try whe
   assert.deepEqual(kept(), ["extraction_fail job-1"]);
 });
 
+// A Coggins and a flyer handed over while no AI was there are filed by the same line, by themselves.
+const COGGINS = { job: { ...paper(1, "image/jpeg"), file_path: "me/1/coggins.jpg" }, upload: { file_as: "coggins", file_tz: "America/Chicago", owner_id: "me", file_name: "coggins.jpg", horse: { name: "SAMPLE DASH", barn_name: null } },
+  say: JSON.stringify({ is_coggins: true, horse_name: "Sample Dash", test_date: "2026-11-02", expires_on: "", result: "Negative", lab: "", accession_no: "", vet_name: "", notes: "" }) };
+const FLYER = { job: { ...paper(1, "image/jpeg"), file_path: "me/1/flyer.jpg" }, upload: { ...COGGINS.upload, file_as: "event_flyer", file_name: "flyer.jpg", horse: null },
+  say: JSON.stringify({ is_event_flyer: true, name: "Sample Bash", kind: "show", starts_on: "2027-04-17", ends_on: null, venue: null, city: null, state: null, entries_close: null, payment_link: null, contact: null, about: null, stall_price: null, rv_price: null, classes: [] }) };
+const filed = () => world.rpc.filter(([name]) => name.startsWith("paper_"));
+
+for (const [what, sample, files] of [["Coggins", COGGINS, "paper_file_coggins"], ["flyer", FLYER, "paper_file_event"]]) {
+  test(`a ${what} to be filed waits with its tries while no AI is there, and is filed when one is back`, async () => {
+    for (const how of [{}, { own: true, ownAnswers: false }, { own: true, ownAnswers: "gone" }]) {
+      setWorld({ ...how, upload: sample.upload, jobs: [sample.job] });
+      assert.deepEqual(await drainReadQueue(), { read: 0, failed: 0, waiting: 1 });
+      assert.deepEqual([kept(), filed()], [["extraction_wait job-1"], []]);
+    }
+    setWorld({ own: true, say: sample.say, upload: sample.upload, jobs: [sample.job] });
+    assert.deepEqual(await drainReadQueue(), { read: 1, failed: 0, waiting: 0 });
+    assert.deepEqual([kept(), filed().map(([name]) => name)], [[], [files]]);
+  });
+  test(`a ${what} an AI can't make sense of uses a try, and the member is told only after the last one`, async () => {
+    for (const [failsAs, told] of [["queued", []], ["failed", ["paper_send_back"]]]) {
+      setWorld({ own: true, say: "no idea", failsAs, upload: sample.upload, jobs: [sample.job] });
+      assert.deepEqual(await drainReadQueue(), { read: 0, failed: 1, waiting: 0 });
+      assert.deepEqual([kept(), filed().map(([name]) => name)], [["extraction_fail job-1"], told]);
+    }
+  });
+}
+
+test("a Coggins with no date on it is sent back, with nothing filed", async () => {
+  setWorld({ own: true, say: COGGINS.say.replace("2026-11-02", ""), upload: COGGINS.upload, jobs: [COGGINS.job] });
+  await drainReadQueue();
+  assert.deepEqual([kept(), filed().map(([name]) => name)], [[], ["paper_send_back"]]);
+});
+
 test("a missing setting stops the run before any paper is taken", async () => {
   setWorld({ jobs: [paper(1)] });
   delete world.settings.ai_use_papers;

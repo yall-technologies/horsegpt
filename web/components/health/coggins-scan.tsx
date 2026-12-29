@@ -63,6 +63,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
     setBusy(null);
     if (!r) { setNote({ ok: false, text: "No signal, or the server didn't answer. Try again." }); return; }
     if (!r.ok) { setNote({ ok: false, text: r.message }); return; }
+    if ("waiting" in r) { setFilePath(""); setNote({ ok: true, text: r.message }); return; }
     setFilePath(r.filePath ?? path); setForm(r.form); setPaper((n) => n + 1); setNote({ ok: r.read, text: r.message });
   }
 

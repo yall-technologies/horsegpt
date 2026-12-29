@@ -15,7 +15,7 @@ const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(rea
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */
 export function setWorld(how = {}) {
-  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, jobs: [], asked: [], rpc: [], ...how });
+  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, upload: {}, failsAs: true, jobs: [], asked: [], rpc: [], ...how });
   world.settings = { ...started, ai_own_hosts: "1.1.1.1", ai_own_models: "ours, second", ...how.settings };
   skew += 10 * 60_000; // past every short memory the app keeps of its settings
 }
@@ -53,6 +53,7 @@ function database(url, init) {
     if (name === "upload_read_again") return json(world.inLine);
     if (name === "ai_reader_use") return json("ok");
     if (name === "extraction_claim_next") return json(world.jobs.splice(0, 1));
+    if (name === "extraction_fail") return json(world.failsAs);
     if (name === "ai_search_accounts") return json([]);
     return json(name === "svc_ai_month_cost" ? 0 : true);
   }
@@ -64,7 +65,7 @@ function database(url, init) {
   if (name === "feature_flags") return one({ enabled: world.cloud }, init.headers);
   if (name === "ai_accounts") return json(world.own ? [{ id: OWN_ID, runs_on: "own" }] : []);
   if (name === "prompts") return one({ body: "Sample instructions" }, init.headers);
-  if (name === "uploads") return one({ file_name: "paper.csv", file_sha256: "0", extractions: null }, init.headers);
+  if (name === "uploads") return one({ file_name: "paper.csv", file_sha256: "0", extractions: null, ...world.upload }, init.headers);
   return json([]);
 }
 

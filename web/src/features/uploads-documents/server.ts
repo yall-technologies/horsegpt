@@ -29,6 +29,8 @@ export { pdfWords } from "./services/pdf-words";
 export { newUploadId } from "./services/new-upload-id";
 export { heicAsJpeg } from "./services/heic-as-jpeg";
 export { readFlyer } from "./services/read-flyer";
+export { readCoggins } from "./services/read-coggins";
+export { keepCogginsToFile, keepFlyerToFile } from "./services/keep-to-file";
 export { type AppHorse } from "./domain/app-records-shared";
 export { findAppHorses } from "./services/find-app-horses";
 export { horsePath } from "./services/horse-path";

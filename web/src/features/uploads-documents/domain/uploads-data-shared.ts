@@ -39,9 +39,12 @@ export function fail<T>(e: { message?: string; code?: string } | null | undefine
 
 export type UploadFile = FileInfo & { type: string; sha256: string };
 
+export type FileAs = "coggins" | "event_flyer";
 export type UploadRow = {
   id: string; files: UploadFile[]; note: string | null; status: "reading" | "waiting" | "needs_review" | "saved" | "failed" | "cancelled";
   proposal: Proposal | null; extractions: Extraction[] | null; decisions: Decisions | null; record_id: string | null; created_at: string; lines_waiting?: boolean;
+  /** Set while the reader still has to file it by itself (a Coggins or a flyer), and why it sent the paper back. */
+  file_as?: FileAs | null; retake_tip?: string | null;
 };
 
 
@@ -56,7 +59,7 @@ export type MyUpload = { id: string; file_name: string | null; mime_type: string
 
 
 // One app upload (a batch of files) from its rows. Saved = the app tied the files to a horse (animal_id).
-export type ReviewRow = { id: string; note: string | null; review: { proposal?: Proposal; extractions?: Extraction[]; decisions?: Decisions } | null; member_status: string | null };
+export type ReviewRow = { id: string; note: string | null; review: { proposal?: Proposal; extractions?: Extraction[]; decisions?: Decisions } | null; member_status: string | null; file_as?: FileAs | null; retake_tip?: string | null };
 
 export function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = []): UploadRow {
   const st = rows.map((r) => r.status);
@@ -65,14 +68,16 @@ export function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = [])
   const nothing = reviews.length > 0 && reviews.every((r) => r.member_status === "nothing_saved");
   // A review the app already built (chat files waiting on the member's answers) means "Needs your review", not "Reading",
   // even while the backend's own reader still has the files queued.
-  const status: UploadRow["status"] = nothing ? "cancelled" : animal || st.every((s) => s === "saved") ? "saved"
+  // A paper the reader still has to file isn't saved yet, though it is already in a horse's files.
+  const toFile = reviews.find((r) => r.file_as) ?? null;
+  const status: UploadRow["status"] = nothing ? "cancelled" : (animal && !toFile) || st.every((s) => s === "saved") ? "saved"
     : mine || st.includes("needs_review") ? "needs_review"
     : st.some((s) => s === "queued" || s === "reading") && !stale(rows) ? "reading"
     : st.includes("queued") ? "waiting"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
     id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,
-    decisions: mine?.review?.decisions ?? null, record_id: animal,
+    decisions: mine?.review?.decisions ?? null, record_id: animal, file_as: toFile?.file_as ?? null, retake_tip: toFile?.retake_tip ?? null,
     created_at: rows.map((r) => r.created_at).sort()[0] ?? "",
     files: rows.map((r) => ({ name: r.file_name ?? "File", kind: kindOf(r.mime_type, r.file_name ?? ""), size: 0, path: null, type: r.mime_type, sha256: "" })),
   };

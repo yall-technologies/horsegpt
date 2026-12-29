@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUpload } from "../services/get-upload";
+import { madeEvent } from "../services/made-event";
 import { paperLines } from "../services/paper-lines";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { UploadReviewPage } from "./uploads/review-page";
 import { PaperLinesPage } from "./uploads/paper-lines-page";
 import { ReadAgain } from "./uploads/read-again";
+import { SentBackNote } from "./uploads/sent-back-note";
 import { WaitingNote } from "./uploads/waiting-note";
 
 export const uploadMetadata: Metadata = { title: "Check your upload" };
@@ -22,9 +24,12 @@ export async function UploadPage({ params }: { params: Promise<{ id: string }> }
   const files = read?.ok ? read.data : [];
   if (saved && files.length) return <PaperLinesPage files={files} horseId={r.data.record_id} />;
   if (saved) redirect(`/horses/a-${r.data.record_id}`);
+  const event = r.data.status === "saved" ? await madeEvent(id) : null;
+  if (event) redirect(`/events/drafts/${event}`);
   if (!r.data.proposal) {
     const st = r.data.status;
     if (st === "waiting") return <WaitingNote className="mt-4" action={{ label: "See your uploads", href: "/uploads" }} />;
+    if (st === "failed" && r.data.file_as) return <SentBackNote as={r.data.file_as} why={r.data.retake_tip} horseId={r.data.record_id} />;
     const canReadAgain = st === "failed" || st === "needs_review";
     const title = st === "failed" ? "I couldn't read these files" : st === "needs_review" ? "Read and waiting for you" : st === "cancelled" ? "Nothing saved" : "Still reading";
     if (files.length) return (

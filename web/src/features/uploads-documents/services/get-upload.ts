@@ -15,7 +15,7 @@ export async function getUpload(id: string): Promise<Result<UploadRow | null>> {
     rows = ((all.data ?? []) as MyUpload[]).filter((r) => r.id === id);
   }
   if (!rows.length) return ok(null);
-  const rev = await sb.from("uploads").select("id,note,review,member_status").eq("batch_id", id).neq("status", "undone");
+  const rev = await sb.from("uploads").select("id,note,review,member_status,file_as,retake_tip").eq("batch_id", id).neq("status", "undone");
   const [up] = await waitingIfNoAi([batchOf(id, rows, (rev.data ?? []) as ReviewRow[])]);
   return ok(up ?? null);
 }
