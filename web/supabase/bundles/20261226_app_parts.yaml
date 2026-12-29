@@ -1,0 +1,10 @@
+# Download my data and the horse merge read each app's part from one small list, so a new app never rewrites the shared functions.
+# Not run live. Waits for the owner's go by name. The code of the site needs no change with it, before or after.
+bundle: 20261226_app_parts
+branch: claude/project-thread-j7skte
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226169980_horsegpt_app_parts.sql
+    does: Adds one locked list and eight functions no member can call, and replaces four functions (my_data_export, horse_merge_lines, horse_merge_move, horse_merge_busy) with ones that read the list. Same names, answers and rights. Drops nothing and changes no saved row.
+    undo: undo/UNDO_20261226169980_horsegpt_app_parts.sql
+undo_in_order: [20261226169980]

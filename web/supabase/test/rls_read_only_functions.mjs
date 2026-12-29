@@ -18,7 +18,9 @@ await check("no function members can call is marked read-only and writes", async
       select f.oid, f.name, w.depth + 1 from f join writing w on w.oid <> f.oid and w.depth < $2 and position(w.name || '(' in f.prosrc) > 0
     )
     select distinct f.name from f join writing w using (oid)
-     where f.provolatile <> 'v' and (has_function_privilege('authenticated', f.oid, 'execute') or has_function_privilege('anon', f.oid, 'execute'))
+     where f.provolatile <> 'v' and (has_function_privilege('authenticated', f.oid, 'execute') or has_function_privilege('anon', f.oid, 'execute')
+       -- called by name from the list of app parts, so the walk above can't see the call
+       or f.name in (select 'horsegpt.' || fn from horsegpt_lockbox.app_parts where kind <> 'horse_move'))
      order by 1`, [WRITES, DEPTH]);
   if (rows.length) throw new Error(`mark these volatile: ${rows.map((r) => r.name).join(", ")}`);
 });

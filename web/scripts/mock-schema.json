@@ -16349,6 +16349,49 @@
     ]
    }
   ],
+  "horse_health_horse_lines": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "home",
+     "line"
+    ]
+   }
+  ],
+  "horse_health_horse_move": [
+   {
+    "args": [
+     "p_home",
+     "p_row",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_home",
+     "p_row",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "horse_health_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "horse_held_by": [
    {
     "args": [
@@ -20393,6 +20436,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "messages_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "money_lines": [
@@ -26183,6 +26234,61 @@
      "snapshot",
      "created_at"
     ]
+   }
+  ],
+  "shared_horse_busy": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "shared_horse_lines": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "home",
+     "line"
+    ]
+   }
+  ],
+  "shared_horse_move": [
+   {
+    "args": [
+     "p_home",
+     "p_row",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_home",
+     "p_row",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "shared_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "shared_with_me": [

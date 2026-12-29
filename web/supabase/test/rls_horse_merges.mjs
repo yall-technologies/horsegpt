@@ -117,7 +117,7 @@ await check("one merge at a time, Admin can switch it off, and nobody writes the
 
 await check("every table that names a horse is sorted: it moves, it stops the merge, or it stays", async () => {
   const leaves = ["ai_reviews", "app_runs", "barn_messages", "horse_alerts", "horse_cards", "horse_field_settings", "horse_limits", "horse_merges", "horse_record_answers", "horse_revisions", "horse_tag_notes", "horse_tags", "horse_uses", "horse_views", "result_upload_rows"];
-  const sorted = (await one(`select string_agg(pg_get_functiondef(p.oid), ' ') as src from pg_proc p where p.pronamespace = 'horsegpt'::regnamespace and p.proname in ('horse_merge_lines', 'horse_merge_busy')`)).src;
+  const sorted = (await one(`select string_agg(pg_get_functiondef(p.oid), ' ') as src from pg_proc p where p.pronamespace = 'horsegpt'::regnamespace and p.proname in (select fn from horsegpt_lockbox.app_parts where kind in ('horse_lines', 'horse_busy'))`)).src;
   const places = (await db.query(`select n.nspname || '.' || t.relname as home, t.relname as name, a.attname as col from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
     join pg_attribute a on a.attrelid = t.oid and a.attnum = c.conkey[1] where c.contype = 'f' and c.confrelid = 'horsegpt.animals'::regclass`)).rows;
   const missed = places.filter((p) => p.name !== "animal_ties" && !leaves.includes(p.name) && !sorted.includes(`from ${p.home} x where x.${p.col} = p_animal`)).map((p) => `${p.home}.${p.col}`);
