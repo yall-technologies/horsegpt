@@ -18,9 +18,11 @@ export function citedIds(text: string): Set<number> {
 export function splitFollowUps(text: string): { body: string; followUps: string[] } {
   const at = text.indexOf(FOLLOW);
   if (at >= 0) {
-    const followUps = text.slice(at + FOLLOW.length).split("|").map((q) => q.replace(/\s+/g, " ").trim())
+    // The suggested questions are one line. Anything a model still writes under it belongs to the answer.
+    const [line = "", ...under] = text.slice(at + FOLLOW.length).trimStart().split("\n");
+    const followUps = line.split("|").map((q) => q.replace(/\s+/g, " ").trim())
       .filter((q) => q.length > 2 && q.length <= BARE_140).slice(0, BARE_3);
-    return { body: text.slice(0, at).trimEnd(), followUps };
+    return { body: [text.slice(0, at).trimEnd(), under.join("\n").trim()].filter(Boolean).join("\n\n"), followUps };
   }
   // While streaming, hide a marker that has only partly arrived ("<", "<<fol"...).
   const tail = text.lastIndexOf("<");

@@ -152,7 +152,7 @@ AS $function$
   delete from horsegpt_lockbox.group_messages where id = p_id and sender_link = horsegpt_lockbox.my_link();
 $function$;
 -- Functions
--- The watch on timed jobs as it was (20261225139920).
+-- The watch on timed jobs as it was (20261226155500): a paper waiting for an AI isn't late until its next look is due.
 create or replace function horsegpt.job_work_left()
 returns table (job_name text, label text, every_minutes integer, waiting_since timestamptz, drops_after interval, mark uuid)
 language sql stable security definer set search_path = '' as $$
@@ -188,7 +188,8 @@ language sql stable security definer set search_path = '' as $$
     where coalesce((select (s.value #>> '{}')::boolean from horsegpt.system_settings s where s.key = 'delete_closed_accounts'), false)
   union all select 'paper-reading', 'Reading uploaded papers', 5,
     case when horsegpt.setting_int('upload_reader_batch') > 0 and not horsegpt.flag_on('stop_ai') then
-      (select min(j.created_at) from horsegpt.extraction_jobs j where j.status = 'queued' or (j.status = 'running' and j.started_at < now() - interval '15 minutes')) end, null, null
+      (select min(case when j.error = 'Waiting for an AI' then j.run_after else j.created_at end) from horsegpt.extraction_jobs j
+        where (j.status = 'queued' and (j.error is distinct from 'Waiting for an AI' or j.run_after <= now())) or (j.status = 'running' and j.started_at < now() - interval '15 minutes')) end, null, null
   union all select 'emails', 'Reminder and notice emails', 5,
     case when horsegpt.member_emails_on() then
       -- A job that runs but has no key for the email service has never begun: that counts as waiting since it first ran.

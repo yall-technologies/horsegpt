@@ -19823,20 +19823,6 @@
   "horsepage_home": [
    {
     "args": [
-     "p_thing"
-    ],
-    "required": [
-     "p_thing"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "kind",
-     "ref"
-    ]
-   },
-   {
-    "args": [
      "p_kind",
      "p_address"
     ],

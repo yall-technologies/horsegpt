@@ -223,7 +223,7 @@ begin
   update horsegpt.horse_id_photos x set updated_by = null where x.updated_by = old.id;
   update horsegpt.barn_horses x set client_user_id = nullif(x.client_user_id, old.id), billpayer_user_id = nullif(x.billpayer_user_id, old.id) where old.id in (x.client_user_id, x.billpayer_user_id);
   update horsegpt.bookings x set host_user_id = null where x.host_user_id = old.id;
-  update horsegpt.race_cards x set created_by = null where x.created_by = old.id;
+  -- A race stays or goes by its own rule when the account link is cut: race_cards_keep. Clearing the name here would skip that.
   -- A privacy request still says who asked.
   update horsegpt.data_requests x set user_id = null, requester_email = coalesce(x.requester_email, nullif(old.email, ''), 'no-email@account.invalid'),
          details = case when nullif(old.phone, '') is null then x.details else left(concat_ws(' ', x.details, 'Phone: ' || old.phone), 2000) end where x.user_id = old.id;

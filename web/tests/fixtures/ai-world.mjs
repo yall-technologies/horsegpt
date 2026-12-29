@@ -8,9 +8,9 @@ const OWN = "https://1.1.1.1/v1", OWN_MODEL = "ours"; // any public address: the
 const OWN_ID = "00000000-0000-4000-8000-0000000000a1";
 // The settings as the change files set them, so the test starts from the values the app starts from.
 const DIR = new URL("../../supabase/migrations/", import.meta.url);
-const SETTING = /\('([a-z0-9_]+)', '([^']*)'::jsonb, (?:true|false), (?:true|false), '/g;
+const SETTING = /\('([a-z0-9_]+)', '((?:[^']|'')*)'::jsonb, (?:true|false), (?:true|false), '/g;
 const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => [...readFileSync(new URL(f, DIR), "utf8").matchAll(SETTING)].map((m) => [m[1], JSON.parse(m[2])]))) };
+  .flatMap((f) => [...readFileSync(new URL(f, DIR), "utf8").matchAll(SETTING)].map((m) => [m[1], JSON.parse(m[2].replaceAll("''", "'"))]))) };
 
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */

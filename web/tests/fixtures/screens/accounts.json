@@ -39,12 +39,5 @@
   },
   "/programs/[slug]": {
     "address": "select '/programs/bfa'"
-  },
-  "/waiver/[id]": {
-    "make": [
-      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing",
-      "insert into horsegpt.waiver_forms (profile_id, title, body, kind, created_by) select p.id, 'Sample barn waiver', 'Sample words: riding is risky, and I ride at my own risk.', 'waiver', :member from horsegpt.profiles p where p.owner_id = :member order by p.created_at limit 1"
-    ],
-    "address": "select '/waiver/' || w.id from horsegpt.waiver_forms w where w.created_by = :member order by w.created_at desc limit 1"
   }
 }

@@ -80,12 +80,8 @@ AS $function$
   (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
-      -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
-      and not exists (select 1 from horsegpt.care_records c where c.animal_id = u.animal_id and (u.file_path = any (c.file_paths) or u.file_path = c.details ->> 'filePath')
-                         and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
-      and not exists (select 1 from horsegpt.care_record_history h where h.animal_id = u.animal_id and h.action = 'removed' and h.put_back_at is null
-                         and (h.before -> 'file_paths' ? u.file_path or u.file_path = h.before -> 'details' ->> 'filePath')
-                         and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
+      -- A photo or paper goes where its record goes, including a file saved under its older name, and stays kept after that record is taken off.
+      and not horsegpt.health_file_kept(u.animal_id, u.file_path)
     order by u.created_at desc limit 200);
 $function$;
 CREATE OR REPLACE FUNCTION horsegpt.my_listing_inquiries()

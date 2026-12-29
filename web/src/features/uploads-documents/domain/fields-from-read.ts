@@ -33,8 +33,12 @@ export function recordKind(read: FileRead): string {
 const has = (f: FactRead) => Boolean(f.value?.trim());
 const parentPath = (path: string) => [...path].map((c) => (c === "S" ? "sire" : "dam")).join(".");
 
+// A health paper names a vet and an owner, never a rider; and a place always has a letter in it.
+const notOnPaper = (read: FileRead, role: string) => read.document_kind === "health_paper" && role === "rider";
+const isLine = (read: FileRead, key: (typeof HORSE_FIELDS)[number][0]) => has(read.horse[key]) && (key !== "foaled_in" || /\p{L}/u.test(read.horse[key].value ?? ""));
+
 export function fieldsFromRead(read: FileRead): ReadField[] {
-  const horse = HORSE_FIELDS.filter(([key]) => has(read.horse[key])).map(([key, field, label]): ReadField => {
+  const horse = HORSE_FIELDS.filter(([key]) => isLine(read, key)).map(([key, field, label]): ReadField => {
     const { value, confidence, region, quote } = read.horse[key];
     return { grp: "horse", field, label, value, confidence, region, quote };
   });
@@ -42,7 +46,7 @@ export function fieldsFromRead(read: FileRead): ReadField[] {
     grp: "pedigree", field: parentPath(a.path), label: "Ancestor", value: a.name,
     value_json: { name: a.name, reg_no: a.reg_no, year: a.year }, confidence: a.confidence, region: a.region,
   }));
-  const people = read.people.map((p): ReadField => ({
+  const people = read.people.filter((p) => !notOnPaper(read, p.role)).map((p): ReadField => ({
     grp: "people", field: PERSON_FIELDS[p.role], label: p.role, value: p.name,
     value_json: { name: p.name, years: p.years }, confidence: p.confidence, region: p.region,
   }));
@@ -57,10 +61,11 @@ export function fieldsFromRead(read: FileRead): ReadField[] {
 /** The model's own name, without the note that the backup key answered: the queue's list refuses spaces and brackets. */
 const plainModel = (model: string | null) => model?.replace(/ \(backup key\)$/, "") ?? null;
 
-export function readResult(read: FileRead, model: string | null, ms: number): ReadResult {
+/** `more` holds the lines read with the paper's own form. */
+export function readResult(read: FileRead, model: string | null, ms: number, more: ReadField[] = []): ReadResult {
   return {
     kind: recordKind(read), report_date: isoDate(read.report_date), model: plainModel(model), ms,
     retake_tip: read.readable ? null : read.retake_tip?.trim() || PLAIN_RETAKE,
-    fields: read.readable ? fieldsFromRead(read) : [],
+    fields: read.readable ? [...fieldsFromRead(read), ...more] : [],
   };
 }

@@ -11,6 +11,8 @@ import { calculate } from "./calculate";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { Action, ToolCtx } from "../domain/tool-ctx";
 
+// Given only a button's name back, a model wrote one line about the button and never answered the question.
+const BUTTON_IS_NOT_THE_ANSWER = "The button will show under your answer, but the member has read nothing yet. Now answer their whole question in words, and name the button once.";
 const BARE_4 = 4;
 const BARE_6 = 6;
 const BARE_40 = 40;
@@ -105,7 +107,7 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
       const a = FEATURES[feature];
       if (!a) return { shown: "" };
       if (!actions.some((x) => x.href === a.href)) actions.push(a);
-      return { shown: a.label };
+      return { shown: a.label, note: BUTTON_IS_NOT_THE_ANSWER };
     },
   }),
   };

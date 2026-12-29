@@ -6,3 +6,6 @@ export function planNote(p: PlanNow | null | undefined): string | null {
   const left = p.questions_left_today == null ? "" : `, ${p.questions_left_today} left today`;
   return `\nThis member's plan is ${p.plan_name}: ${p.daily_cap} questions a day${left}. Only if they ask about their question limit, give these numbers and never say there is no limit. For any other question, leave the plan and the limit out of the answer.`;
 }
+
+export const adminLimitNote = (limit: number) =>
+  `\nThis member is an admin: the plan's daily number doesn't apply, only the safety limit of ${limit} questions in any 24 hours. Say so only if they ask about their question limit.`;

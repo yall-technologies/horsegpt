@@ -5,6 +5,8 @@ import { supabaseService } from "@core/supabase/service";
 // {{placeholders}} a prompt names, from lists that code owns (tool names, kinds). A missing prompt stops the caller.
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
+  | "chat.source_rule" | "chat.parents" | "chat.no_guess" | "chat.write_now" | "chat.check_note"
+  | "chat.check_looked_up" | "chat.check_look_up" | "chat.check_review" | "chat.check_missing" | "chat.check_unproven" | "chat.care_facts" | "chat.app_help"
   | "uploads.extract" | "uploads.flyer" | "uploads.coggins" | "money.receipt_read";
 
 const CACHE_MS = 60_000;
@@ -32,6 +34,8 @@ export function fillPrompt(text: string, vars: Record<string, string> = {}) {
     return v;
   });
 }
+
+export const promptText = body;
 
 export async function livePrompt(key: PromptKey, vars: Record<string, string> = {}) {
   return fillPrompt(await body(key), vars);

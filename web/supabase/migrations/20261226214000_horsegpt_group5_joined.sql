@@ -265,5 +265,7 @@ begin
   -- What Money keeps: my own books, my barns' books, and my side of a bill, a payment or a look somebody else gave me.
   || horsegpt.money_my_data()
   -- What Accounts, Plans, Invites and the thinking-ahead cards keep.
-  || horsegpt.accounts_my_data();
+  || horsegpt.accounts_my_data()
+  -- Race picks stay in the download, as 20261226169900 left them.
+  || horsegpt.racing_my_data();
 end $function$;

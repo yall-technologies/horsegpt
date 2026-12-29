@@ -1,9 +1,0 @@
-{
-  "/race-picks/[cardId]": {
-    "make": [
-      "insert into horsegpt.race_cards (created_by, track, race_date, race_no, distance, surface) select :member, 'Sample Downs', current_date + 3, 4, '6 furlongs', 'dirt' where not exists (select 1 from horsegpt.race_cards where created_by = :member)",
-      "insert into horsegpt.race_entries (card_id, program_no, horse_name, jockey, morning_line) select c.id, n::text, 'Sample Runner ' || n, 'Sample Jockey', (n + 2) || '-1' from horsegpt.race_cards c, generate_series(1, 4) n where c.created_by = :member and not exists (select 1 from horsegpt.race_entries e where e.card_id = c.id)"
-    ],
-    "address": "select '/race-picks/' || id from horsegpt.race_cards where created_by = :member order by created_at limit 1"
-  }
-}
