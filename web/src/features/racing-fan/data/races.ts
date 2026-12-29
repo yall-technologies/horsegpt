@@ -16,14 +16,20 @@ export type Share = { entry_id: string | null; picks: number | null; total: numb
 
 const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
-/** Races between two days, soonest first. */
-export async function listRaces(q: { from: string; to?: string; track?: string; discipline?: string }): Promise<Loaded<Race>> {
+/** Races between two days: today and ahead soonest first, then the days gone by newest first. Each half has its own limit, so a full calendar never pushes out the nearest races. */
+export async function listRaces(q: { from: string; to?: string; today: string; track?: string }): Promise<Loaded<Race>> {
   const { sb } = await db();
-  let s = sb.from("race_cards").select(RACE_COLS).gte("race_date", q.from);
-  if (q.to) s = s.lte("race_date", q.to);
-  if (q.track) s = s.ilike("track", q.track.replace(/[\\%_]/g, "\\$&"));
-  if (q.discipline) s = s.eq("discipline", q.discipline);
-  return loadRows<Race>(s.order("race_date", { ascending: false }).order("starts_at", { nullsFirst: false }).order("track").order("race_no").limit(RACES_READ));
+  const half = async (ahead: boolean): Promise<Loaded<Race>> => {
+    if (ahead ? q.to && q.to < q.today : q.from >= q.today) return { rows: [], state: "ok" };
+    let s = sb.from("race_cards").select(RACE_COLS).gte("race_date", ahead && q.from < q.today ? q.today : q.from);
+    if (!ahead) s = s.lt("race_date", q.today);
+    if (q.to) s = s.lte("race_date", q.to);
+    if (q.track) s = s.ilike("track", q.track.replace(/[\\%_]/g, "\\$&"));
+    return loadRows<Race>(s.order("race_date", { ascending: ahead }).order("starts_at", { ascending: ahead, nullsFirst: false }).order("track").order("race_no").order("id").limit(RACES_READ));
+  };
+  const [ahead, past] = await Promise.all([half(true), half(false)]);
+  const bad = [ahead, past].find((r) => r.state !== "ok");
+  return bad ? { rows: [], state: bad.state } : { rows: [...ahead.rows, ...past.rows], state: "ok" };
 }
 export async function racesByIds(ids: string[]): Promise<Loaded<Race>> {
   const { sb } = await db();
@@ -54,8 +60,9 @@ export async function myBest(cardId: string): Promise<boolean | null> {
 export async function pickedIn(ids: string[]): Promise<Set<string>> {
   const { sb, userId } = await db();
   if (!userId || !ids.length) return new Set();
-  const r = await loadRows<{ card_id: string }>(sb.from("race_picks").select("card_id").eq("user_id", userId).in("card_id", ids));
-  return new Set(r.rows.map((x) => x.card_id));
+  const parts = Array.from({ length: Math.ceil(ids.length / RACES_READ) }, (_, i) => ids.slice(i * RACES_READ, (i + 1) * RACES_READ));
+  const got = await Promise.all(parts.map((part) => loadRows<{ card_id: string }>(sb.from("race_picks").select("card_id").eq("user_id", userId).in("card_id", part))));
+  return new Set(got.flatMap((r) => r.rows.map((x) => x.card_id)));
 }
 export type Confirms = { agree: number; disagree: number; needed: number; mine: boolean | null };
 export async function confirmsOf(cardId: string): Promise<Confirms | null> {

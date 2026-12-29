@@ -5,7 +5,7 @@ import { CSV_FILE_MAX } from "../config/limits";
 import { parseRaceCsv } from "../domain/race-csv";
 import { CsvPreview } from "./csv-preview";
 
-const EXAMPLE = "1, Sample Dancer, Sample Jockey, Sample Trainer, 5-2\n2, Sample Comet, Sample Rider, Sample Barn, 3-1";
+const EXAMPLE = "1, Sample Dancer, Sample Jockey, Sample Trainer\n2, Sample Comet, Sample Rider, Sample Barn";
 const ROWS = 7;
 
 /** The horses of a new race: typed, pasted or read from a CSV file. */

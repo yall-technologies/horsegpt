@@ -4,7 +4,7 @@ import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { RUNNERS_MAX } from "../config/limits";
 import { runnersOf } from "../data/races";
-import { GONE, idIn, sorry, text } from "../data/said";
+import { GONE, RACE_NOT_LOADED, idIn, sorry, text } from "../data/said";
 import { OFF, raceOn } from "../data/race-on";
 
 /** The finish as typed: 1 is the winner, and two horses may share a place. */
@@ -12,8 +12,10 @@ export async function saveResults(_: ActionResult, f: FormData): Promise<ActionR
   if (!(await raceOn())) return OFF;
   const card = idIn(f, "card");
   if (!card) return GONE;
+  const field = await runnersOf(card);
+  if (field.state !== "ok") return RACE_NOT_LOADED;
   const finish: Record<string, number> = {};
-  for (const e of (await runnersOf(card)).rows) {
+  for (const e of field.rows) {
     const v = text(f, `pos-${e.id}`);
     if (!v) continue;
     const n = Number(v);
@@ -25,5 +27,5 @@ export async function saveResults(_: ActionResult, f: FormData): Promise<ActionR
   const { error } = await sb.rpc("race_card_results", { p_card: card, p_finish: finish });
   if (error) return sorry("results", error);
   revalidatePath("/race-picks", "layout");
-  return { ok: true, message: "Results saved. Everybody's picks are scored." };
+  return { ok: true, message: "Results saved. Picks are scored. Some points may wait until another member says the results are right." };
 }

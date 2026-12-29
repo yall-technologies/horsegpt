@@ -37,3 +37,10 @@ test("the switched-off words are in Spanish too", () => {
   assert.equal(words.length, 3);
   for (const w of words) assert.ok(es[w], w);
 });
+
+test("the level and badge names Race picks starts with are in Spanish too", () => {
+  const es = JSON.parse(read("src/core/i18n/es-ui.json")), rules = read("supabase/migrations/20261226157000_horsegpt_race_rules.sql");
+  const names = ["race_levels", "race_badges"].flatMap((k) => rules.match(new RegExp(`'${k}', '"([^"]+)"'`))[1].split("; ").map((x) => x.split(":")[0]));
+  assert.equal(names.length, 18);
+  for (const n of names) assert.ok(es[n], n);
+});

@@ -44,6 +44,7 @@ test("off closes Race picks and Fan games, open forms included, and on brings th
   for (const p of [`/${id}`, "", "/new", "/day", "/leaders", "/me", "/leagues", "/leagues/new", "/shows", "/words"].map((x) => `/race-picks${x}`).concat("/fan")) {
     await page.goto(p);
     await expect(page.getByText(NOTE), p).toBeVisible();
+    await expect(page.getByText("HorseGPT doesn’t take bets."), p).toBeVisible();
     await expect(page.getByText("Your picks, points and leagues are kept. Check back soon."), p).toBeVisible();
     await expect(page.getByText(track), p).toHaveCount(0);
     expect(await page.content(), `${p} sends nothing about the race`).not.toContain("Sample Dancer");

@@ -393,8 +393,12 @@ create or replace function horsegpt.race_board(p_from date, p_to date, p_card uu
 returns table (place integer, user_id uuid, name text, handle text, is_me boolean, races integer, points integer, winners integer, win_picks integer, exactas integer, was_place integer)
 language sql stable security definer set search_path = '' as $$
   with me as (select (select auth.uid()) id),
+  cards as materialized (
+    select c.id, c.track, c.discipline from horsegpt.race_cards c
+     where (p_card is null or c.id = p_card) and exists (select 1 from horsegpt.race_scores s where s.card_id = c.id and s.race_date between p_from and p_to)
+       and (c.class_id is null or horsegpt.race_class_ok(c.class_id))),
   rows_in as (
-    select s.*, s.race_date >= p_to as today from horsegpt.race_scores s join horsegpt.race_cards c on c.id = s.card_id
+    select s.*, s.race_date >= p_to as today from horsegpt.race_scores s join cards c on c.id = s.card_id
      where horsegpt.is_member() and horsegpt.race_on() and s.race_date between p_from and p_to and not s.held
        and (p_card is null or s.card_id = p_card)
        and (p_track is null or lower(btrim(c.track)) = lower(btrim(p_track)))

@@ -11,11 +11,11 @@ export async function FanStable({ ev }: { ev: FanEvent }) {
   const total = picks.rows.reduce((s, p) => s + p.points, 0);
   const first = scale?.fantasy_first_points;
   return (
-    <div className="grid gap-5">
-      <Card tone="cream" className="grid gap-3">
+    <div className="grid grid-cols-1 gap-5">
+      <Card tone="cream" className="grid grid-cols-1 gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[18px]">My stable ({picks.rows.length} of {most})</h2>
-          <p className="font-semibold">{total} {total === 1 ? "point" : "points"}</p>
+          <h2 className="text-[18px]">My stable{picks.state === "ok" && ` (${picks.rows.length} of ${most})`}</h2>
+          {picks.state === "ok" && <p className="font-semibold">{total} {total === 1 ? "point" : "points"}</p>}
         </div>
         <p className="text-[15px] text-muted">
           {ev.picks_open ? `Pick up to ${most} horse-and-rider pairs before the show starts.` : "Picks are closed."}{" "}
@@ -24,7 +24,7 @@ export async function FanStable({ ev }: { ev: FanEvent }) {
         </p>
         {picks.state === "error" ? <LoadFailed what="your picks" href={`/fan?event=${ev.id}`} />
           : picks.rows.length === 0 ? <p className="text-muted">No picks yet.</p> : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {picks.rows.map((p) => (
                 <li key={p.pick_key} className="flex items-center gap-3 rounded-[12px] border border-line bg-card p-3">
                   <div className="min-w-0 flex-1">

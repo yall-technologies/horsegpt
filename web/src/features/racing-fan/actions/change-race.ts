@@ -5,14 +5,15 @@ import type { ActionResult } from "@/components/community/action-form";
 import { LINK_MAX } from "../config/limits";
 import { newPostTime } from "../domain/post-time";
 import { oneRace } from "../data/races";
-import { GONE, SIGN_IN, idIn, sorry, text } from "../data/said";
+import { GONE, RACE_NOT_LOADED, SIGN_IN, idIn, sorry, text } from "../data/said";
 import { OFF, raceOn } from "../data/race-on";
 
 /** Post time and video links of a race I added. */
 export async function changeRace(_: ActionResult, f: FormData): Promise<ActionResult> {
   if (!(await raceOn())) return OFF;
   const id = idIn(f, "card");
-  const { race } = id ? await oneRace(id) : { race: null };
+  const { state, race } = id ? await oneRace(id) : { state: "none", race: null };
+  if (state !== "ok" && state !== "none") return RACE_NOT_LOADED;
   if (!race) return GONE;
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;

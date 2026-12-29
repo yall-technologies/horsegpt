@@ -22,7 +22,7 @@ export async function RacesHome({ searchParams }: { searchParams: Promise<Search
   const sp = await searchParams;
   if (sp.tab === "leaders") redirect("/race-picks/leaders");
   const facts = await tileFacts();
-  const [races, followed, settings] = await Promise.all([listRaces({ from: addDays(facts.today, -LIST_DAYS) }), followedAhead(facts.today), mySettings()]);
+  const [races, followed, settings] = await Promise.all([listRaces({ from: addDays(facts.today, -LIST_DAYS), today: facts.today }), followedAhead(facts.today), mySettings()]);
   const picked = await pickedIn(races.rows.map((r) => r.id));
   const sport = sp.sport ?? "", left = sp.left === "1", show = sp.show === "1";
   const rows = races.rows.filter((r) => (!sport || r.discipline === sport) && (!left || (!picked.has(r.id) && phaseOf(r, facts.lock, facts.now) === "open")));

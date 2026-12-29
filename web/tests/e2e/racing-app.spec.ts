@@ -155,7 +155,7 @@ test("my game: points, level, streaks, badges, a file to keep, and results that 
   await page.getByLabel("Hide results until I tap").check();
   await page.getByLabel("Who sees how you play").selectOption("only_me");
   await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.getByText(/saved/i).first()).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.goto("/race-picks/me");
   await expect(page.getByRole("link", { name: "Show my results" })).toBeVisible();
   await expect(page.getByText("1 winner in a row")).toHaveCount(0);

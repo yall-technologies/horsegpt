@@ -15,7 +15,7 @@ export function FanEvents({ events }: { events: Loaded<FanEvent> }) {
       action={{ label: "See events", href: "/events" }} />
   );
   return (
-    <ul className="grid gap-2" aria-label="Events">
+    <ul className="grid grid-cols-1 gap-2" aria-label="Events">
       {events.rows.map((e) => {
         const l = eventLabel({ startsOn: e.starts_on, endsOn: e.ends_on, resultsCount: e.results_in });
         return (

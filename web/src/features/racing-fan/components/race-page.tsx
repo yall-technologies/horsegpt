@@ -27,11 +27,11 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
   const race = found.race;
   if (found.state !== "ok" || !race) {
     return (
-      <>
-        <BackToRaces />
+      <div className="mx-auto grid max-w-[1000px] gap-4 [&>*]:min-w-0">
+        <div><BackToRaces /><NoBets /></div>
         {found.state === "missing" ? <EmptyState icon="flag" title="Race picks aren't switched on yet" body="Nothing was lost. Try again later." />
           : <ErrorState title="This race didn't load." body="It may be a weak signal. Reload the page to try again." />}
-      </>
+      </div>
     );
   }
   const d = await raceLoad(race);
@@ -61,7 +61,7 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
         {hidden && <ResultsHidden href={`/race-picks/${race.id}?show=1`} />}
         {official && !hidden && <ConfirmResults race={race} counts={d.confirms} userId={userId} />}
       </div>
-      <Field race={race} runners={d.runners} form={d.form.rows} shares={d.shares.rows} closed={!open} line={d.lineOn} hidden={hidden} canRun={canRun} />
+      <Field race={race} runners={d.runners} form={d.form} shares={d.shares.rows} closed={!open} line={d.lineOn} hidden={hidden} canRun={canRun} />
       <div className="grid gap-3">
         <PickSection cardId={race.id} open={open} loaded={d.picks.state === "ok"} horsesLoaded={d.runners.state === "ok"} mine={mine} best={d.best} times={d.bestOn ? (d.numbers?.race_best_times ?? null) : null} names={names} finish={finish} points={myPoints}
           options={rows.filter((e) => !e.scratched).map((e) => ({ id: e.id, label: names.get(e.id) ?? e.horse_name }))} />

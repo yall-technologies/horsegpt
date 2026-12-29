@@ -28,6 +28,7 @@ const SAID: [RegExp, string][] = [
   [/stream_url|replay_url/, "A video link has to start with https:// and have no spaces."],
 ];
 export const SIGN_IN: ActionResult = { ok: false, message: "Sign in first." };
+export const RACE_NOT_LOADED: ActionResult = { ok: false, message: "This race didn't load. Try again." };
 export const GONE: ActionResult = { ok: false, message: "That race isn't there any more." };
 
 export function sorry(what: string, e: { code?: string; message: string }): { ok: false; message: string } {

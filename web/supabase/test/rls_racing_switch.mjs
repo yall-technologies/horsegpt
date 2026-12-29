@@ -46,7 +46,7 @@ await check("nothing is missed: every table has the switch rule, and every funct
   const open = await rows(`select p.proname n from pg_proc p where p.pronamespace = 'horsegpt'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
     and p.prosrc ~ '\\m(${[...TABLES, "race_league_seats"].join("|")})\\M' and p.prosrc !~ 'race_on\\(' order by 1`);
   // These answer yes, no or a number to the row rules themselves, and give no row away.
-  same(open.map((r) => r.n), ["race_adds_left", "race_closed", "race_line_picked", "race_others_picked", "race_player_open", "race_typed_ok"], "functions that don't ask");
+  same(open.map((r) => r.n), ["race_adds_left", "race_card_shown", "race_closed", "race_others_picked", "race_player_open", "race_typed_ok"], "functions that don't ask");
 });
 
 await check("off: a member and an admin read nothing and write nothing, by table or by function", async () => {

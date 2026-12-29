@@ -19,7 +19,7 @@ export async function FanPage({ searchParams }: { searchParams: Promise<{ event?
   const ev = isUuid(sp.event) ? events.rows.find((e) => e.id === sp.event) : undefined;
   if (!ev) {
     return (
-      <div className="mx-auto grid max-w-[760px] gap-1">
+      <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-1">
         <PageHeader title="Fan games" sub="Pick a fantasy stable for a show, or score runs along with the judges. Points only: no money, no prizes." />
         <div className="mb-3 grid gap-1"><NoBets /><Link href="/race-picks" className={LINK}>Race picks</Link></div>
         {sp.event && events.state === "ok" && <p role="alert" className="error-box mb-3">That event isn&rsquo;t here. Pick one below.</p>}
@@ -31,7 +31,7 @@ export async function FanPage({ searchParams }: { searchParams: Promise<{ event?
   const base = `/fan?event=${ev.id}`;
   const shows = await readLiveFlag("race_shows");
   return (
-    <div className="mx-auto grid max-w-[760px] gap-1">
+    <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-1">
       <Link href="/fan" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />All events</Link>
       <PageHeader title={ev.name} sub={[showDates(ev), [ev.city, ev.state].filter(Boolean).join(", "), "Points only"].filter(Boolean).join(" · ")} />
       <div className="mb-1 grid gap-1">

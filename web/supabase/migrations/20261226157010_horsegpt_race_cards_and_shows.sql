@@ -91,20 +91,25 @@ returns boolean language sql stable security definer set search_path = '' as $$
         and case coalesce((select rp.shows from horsegpt.race_players rp where rp.user_id = p_user), 'members')
               when 'members' then true when 'friends' then horsegpt.are_friends((select auth.uid()), p_user) else false end);
 $$;
-create or replace function horsegpt.race_pick_open(p_card uuid, p_user uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select p_user = (select auth.uid()) or horsegpt.race_parent_of(p_user)
-    or ((horsegpt.race_closed(p_card) or coalesce((select s.value = 'false'::jsonb from horsegpt.system_settings s where s.key = 'race_picks_hidden'), false))
-        and horsegpt.race_player_open(p_user));
-$$;
-create policy race_picks_open on horsegpt.race_picks as restrictive for select to authenticated using (horsegpt.race_pick_open(card_id, user_id));
-
 -- A race from a show follows the show: once the show, class or rider is hidden, so is the race or the line.
 create or replace function horsegpt.race_class_ok(p_class uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.classes c where c.id = p_class and c.show_on_horsegpt and c.revoked_at is null
                    and not horsegpt.is_suppressed('event', c.event_id::text) and horsegpt.can_view_event(c.event_id));
 $$;
+-- The same question asked by a race's id, for what hangs on a race: its lines, picks and points.
+create or replace function horsegpt.race_card_shown(p_card uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.race_cards c where c.id = p_card and (c.class_id is null or horsegpt.race_class_ok(c.class_id)));
+$$;
+create or replace function horsegpt.race_pick_open(p_card uuid, p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_user = (select auth.uid()) or horsegpt.race_parent_of(p_user)
+    or ((horsegpt.race_closed(p_card) or coalesce((select s.value = 'false'::jsonb from horsegpt.system_settings s where s.key = 'race_picks_hidden'), false))
+        and horsegpt.race_card_shown(p_card) and horsegpt.race_player_open(p_user));
+$$;
+create policy race_picks_open on horsegpt.race_picks as restrictive for select to authenticated using (horsegpt.race_pick_open(card_id, user_id));
+
 create or replace function horsegpt.race_line_ok(p_show_entry uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.entries e where e.id = p_show_entry and horsegpt.rider_visible(e.rider_profile_id)
@@ -121,7 +126,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
                         or (s.target_kind = 'rider_name' and lower(s.value) in (lower(p_jockey), lower(p_trainer))));
 $$;
 create policy race_entries_show_open on horsegpt.race_entries as restrictive for select to authenticated
-  using (case when show_entry_id is null then horsegpt.race_typed_ok(card_id, horse_name, jockey, trainer) else horsegpt.race_line_ok(show_entry_id) end);
+  using (case when show_entry_id is null then horsegpt.race_typed_ok(card_id, horse_name, jockey, trainer) else horsegpt.race_card_shown(card_id) and horsegpt.race_line_ok(show_entry_id) end);
 
 create or replace function horsegpt.race_rules_now()
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -163,7 +168,7 @@ begin
     end if;
     new.source := 'typed'; new.event_id := null; new.class_id := null; new.status := 'open'; new.results_at := null; new.results_by := null;
     new.soon_told_at := null; new.go_round := 1; new.rules := horsegpt.race_rules_now();
-    new.tz := horsegpt.race_tz(new.tz);
+    new.tz := horsegpt.race_tz(new.tz); new.created_at := now();
     return new;
   end if;
   if old.source = 'show' then raise exception 'HG_SHOW_RACE: the show runs this one' using errcode = '42501'; end if;
@@ -176,7 +181,7 @@ begin
      and horsegpt.race_others_picked(old.id) and not horsegpt.is_admin() then
     raise exception 'HG_HAS_PICKS: members have picked in this race, so its name and day stay' using errcode = '42501';
   end if;
-  if (new.starts_at, new.status) is distinct from (old.starts_at, old.status) and new.status <> 'closed'
+  if (new.race_date <> old.race_date or (new.starts_at, new.status) is distinct from (old.starts_at, old.status) and new.status <> 'closed')
      and horsegpt.race_closed(old.id) and not horsegpt.is_admin() then
     raise exception 'HG_LOCKED: picks closed at post time' using errcode = '42501';
   end if;
@@ -234,10 +239,12 @@ begin
   end if;
   return new;
 end $$;
+-- Asked by the guard above when whoever added the race takes a horse out or renames it. Nobody else gets an answer.
 create or replace function horsegpt.race_line_picked(p_entry uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.race_entries e join horsegpt.race_picks p on p.card_id = e.card_id
-                  where e.id = p_entry and p_entry in (p.win_entry, p.place_entry, p.show_entry, p.exacta_first, p.exacta_second));
+  select (select exists (select 1 from horsegpt.race_picks p where p.card_id = e.card_id and e.id in (p.win_entry, p.place_entry, p.show_entry, p.exacta_first, p.exacta_second))
+            from horsegpt.race_entries e join horsegpt.race_cards c on c.id = e.card_id
+           where e.id = p_entry and horsegpt.race_on() and (c.created_by = (select auth.uid()) or horsegpt.is_admin()));
 $$;
 create trigger race_entries_guard before insert or update or delete on horsegpt.race_entries for each row execute function horsegpt.race_entry_guard();
 
@@ -302,10 +309,10 @@ returns table (entry_id uuid, picks integer, total integer) language sql stable 
 $$;
 
 revoke all on function horsegpt.race_closes_at(timestamptz, date), horsegpt.race_closed(uuid), horsegpt.race_player_open(uuid), horsegpt.race_parent_of(uuid), horsegpt.race_pick_open(uuid, uuid),
-  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_card_guard(), horsegpt.race_others_picked(uuid),
+  horsegpt.race_class_ok(uuid), horsegpt.race_card_shown(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_card_guard(), horsegpt.race_others_picked(uuid),
   horsegpt.race_entry_guard(), horsegpt.race_line_picked(uuid), horsegpt.race_pick_leave(), horsegpt.race_pick_shares(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.race_closes_at(timestamptz, date), horsegpt.race_closed(uuid), horsegpt.race_player_open(uuid), horsegpt.race_parent_of(uuid), horsegpt.race_pick_open(uuid, uuid),
-  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_others_picked(uuid),
+  horsegpt.race_class_ok(uuid), horsegpt.race_card_shown(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_others_picked(uuid),
   horsegpt.race_line_picked(uuid), horsegpt.race_pick_shares(uuid) to authenticated, service_role;
 
 insert into core.node_sources

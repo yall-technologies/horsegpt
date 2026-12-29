@@ -4,9 +4,9 @@ import type { FormLine } from "../data/races";
 import { ordinal } from "@/lib/social-core";
 import type { Race, Runner } from "../domain/race";
 
-type Props = { race: Pick<Race, "source">; runner: Runner; past: FormLine[]; share: number | null; line: boolean; finish: number | null };
+type Props = { race: Pick<Race, "source">; runner: Runner; past: FormLine[] | null; share: number | null; line: boolean; finish: number | null };
 
-/** One horse in the field: who rides and trains it, how it has done, and what members picked. */
+/** One horse in the field: who rides and trains it, how it has done, and what members picked. `past` is null when it didn't load. */
 export function RunnerCard({ race, runner: e, past, share, line, finish }: Props) {
   const who = [e.jockey && `${race.source === "show" ? "Rider" : "Jockey"}: ${e.jockey}`, e.trainer && `Trainer: ${e.trainer}`].filter(Boolean).join(" · ");
   return (
@@ -25,7 +25,8 @@ export function RunnerCard({ race, runner: e, past, share, line, finish }: Props
         </div>
         {line && <span className="text-right"><span className="block text-[13px] text-muted">Program line</span><span className="font-bold num">{e.morning_line ?? "None"}</span></span>}
       </div>
-      {past.length === 0 ? <p className="mt-1 text-[14px] text-muted">No past results on HorseGPT yet.</p> : (
+      {!past ? <p className="mt-1 text-[14px] text-muted">Past results didn&rsquo;t load. Reload the page to try again.</p>
+        : past.length === 0 ? <p className="mt-1 text-[14px] text-muted">No past results on HorseGPT yet.</p> : (
         <details className="mt-2">
           <summary className="min-h-12 cursor-pointer py-3 font-semibold text-teal-dark">Past results on HorseGPT ({past.length})</summary>
           <ul className="grid gap-1 pb-1 text-[15px]">

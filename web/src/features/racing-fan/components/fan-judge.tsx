@@ -13,7 +13,7 @@ export async function FanJudge({ ev, cls, base }: { ev: FanEvent; cls: string | 
   const pick = classes.rows.find((c) => c.class_id === cls) ?? need(classes.rows[0], "class");
   const runs = await classBoard(pick.class_id);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <p className="text-[15px] text-muted">Score each run the way you see it. When the official score posts, you&rsquo;ll see how close you were. Fan averages show once 3 fans have scored.</p>
       {classes.rows.length > 1 && (
         <nav aria-label="Classes" className="flex flex-wrap gap-2">
@@ -29,7 +29,7 @@ export async function FanJudge({ ev, cls, base }: { ev: FanEvent; cls: string | 
       <h2 className="text-[18px]">{pick.name}</h2>
       {runs.state === "error" ? <LoadFailed what="the runs" href={`${base}&tab=judge&class=${pick.class_id}`} />
         : runs.rows.length === 0 ? <EmptyState icon="horse" title="No runs yet" body="Runs show here as the show office posts them." />
-        : <ul className="grid gap-3">{runs.rows.map((r) => <FanRun key={r.result_id} run={r} />)}</ul>}
+        : <ul className="grid grid-cols-1 gap-3">{runs.rows.map((r) => <FanRun key={r.result_id} run={r} />)}</ul>}
       <FanJudgeBoard event={ev.id} href={`${base}&tab=judge`} />
     </div>
   );

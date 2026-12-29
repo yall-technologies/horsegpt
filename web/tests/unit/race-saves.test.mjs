@@ -9,6 +9,7 @@ const DOWN = { data: null, error: { code: "57014", message: "canceling statement
 world.userId = ME;
 const { changeRace } = await code("actions/change-race"), { takeBackPick } = await code("actions/take-back-pick"), { removeRunner } = await code("actions/remove-runner"), { savePick } = await code("actions/save-pick");
 const me = await code("data/me"), races = await code("data/races"), { allMyPicks } = await code("data/all-my-picks");
+const { saveResults } = await code("actions/save-results"), { myPicksCsv } = await code("services/my-picks-csv");
 
 /** Saves the post time and links form of a race that runs at 10 PM Pacific on Jan 10, from a phone in `tz`. Answers what was written. */
 async function savedFrom(tz, fields) {
@@ -83,4 +84,57 @@ test("long lists are read to the end, in one fixed order, and half a list is nev
     world.db = answer(1000);
     assert.deepEqual(await read(), { state: "error", rows: [] });
   }
+});
+
+/** A made-up race list, cut and sorted the way the database does it. */
+const calendar = (days) => client((q) => {
+  const all = (name) => q.filter((x) => x[0] === name).map((x) => x.slice(1));
+  let rows = days.map((d, i) => ({ id: String(i), race_date: d, starts_at: null, track: "Sample Downs", race_no: 1 }));
+  for (const [, v] of all("gte")) rows = rows.filter((r) => r.race_date >= v);
+  for (const [, v] of all("lte")) rows = rows.filter((r) => r.race_date <= v);
+  for (const [, v] of all("lt")) rows = rows.filter((r) => r.race_date < v);
+  const up = all("order").find(([k]) => k === "race_date")[1].ascending;
+  rows.sort((a, b) => (up ? 1 : -1) * a.race_date.localeCompare(b.race_date));
+  return { data: rows.slice(0, step(q, "limit")[0]), error: null };
+});
+const dayAt = (n) => new Date(Date.UTC(2027, 0, 10) + n * 86_400_000).toISOString().slice(0, 10);
+
+test("a full calendar never pushes out the nearest races, ahead or gone by", async () => {
+  world.db = calendar(Array.from({ length: 900 }, (_, i) => dayAt(i - 300)));
+  const r = await races.listRaces({ from: dayAt(-300), today: dayAt(0) });
+  assert.equal(r.state, "ok");
+  const got = r.rows.map((x) => x.race_date);
+  assert.deepEqual(got.slice(0, 3), [dayAt(0), dayAt(1), dayAt(2)], "today and ahead, soonest first");
+  assert.deepEqual(got.filter((d) => d < dayAt(0)).slice(0, 3), [dayAt(-1), dayAt(-2), dayAt(-3)], "gone by, newest first");
+  assert.equal(new Set(r.rows.map((x) => x.id)).size, got.length, "no race twice");
+  assert.deepEqual((await races.listRaces({ from: dayAt(5), to: dayAt(6), today: dayAt(0) })).rows.map((x) => x.race_date), [dayAt(5), dayAt(6)]);
+  assert.deepEqual((await races.listRaces({ from: dayAt(-6), to: dayAt(-5), today: dayAt(0) })).rows.map((x) => x.race_date), [dayAt(-5), dayAt(-6)]);
+  world.db = client((q) => (step(q, "lt") ? DOWN : { data: [], error: null }));
+  assert.deepEqual(await races.listRaces({ from: dayAt(-6), today: dayAt(0) }), { rows: [], state: "error" }, "half a list is not the list");
+});
+
+test("horse names that don't load stop the download; a horse taken off the list is named as that", async () => {
+  const pick = { card_id: CARD, win_entry: HORSE, place_entry: null, show_entry: null, exacta_first: null, exacta_second: null, race_cards: { race_date: "2026-06-01" } };
+  const answer = (names) => client((q) => {
+    const from = step(q, "from")?.[0];
+    if (from === "race_entries") return names;
+    if ((step(q, "range") ?? [0])[0] > 0) return { data: [], error: null };
+    if (from === "race_picks") return { data: [pick], error: null };
+    return { data: from === "race_cards" ? [{ id: CARD, track: "Sample Downs", race_no: 4, race_date: "2026-06-01", source: "typed" }] : [], error: null };
+  });
+  world.db = answer({ data: [{ id: HORSE, horse_name: "Sample Dancer" }], error: null });
+  assert.match(await myPicksCsv(), /Sample Dancer/);
+  world.db = answer({ data: [], error: null });
+  assert.match(await myPicksCsv(), /A horse no longer listed/);
+  world.db = answer(DOWN);
+  assert.equal(await myPicksCsv(), null);
+});
+
+test("a race that didn't load is never called gone, and never asked for its winner", async () => {
+  world.db = client(() => DOWN);
+  const again = { ok: false, message: "This race didn't load. Try again." };
+  assert.deepEqual(await changeRace(null, form({ card: CARD, time: "" })), again);
+  assert.deepEqual(await saveResults(null, form({ card: CARD, [`pos-${HORSE}`]: "1" })), again);
+  world.db = client(() => ({ data: [], error: null }));
+  assert.equal((await changeRace(null, form({ card: CARD, time: "" }))).message, "That race isn't there any more.");
 });

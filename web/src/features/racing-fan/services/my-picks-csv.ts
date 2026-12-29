@@ -25,9 +25,10 @@ export async function myPicksCsv(): Promise<string | null> {
   if (picks.state !== "ok" || scores.state !== "ok") return null;
   const races = await allRaces([...new Set(picks.rows.map((p) => p.card_id))]);
   if (!races) return null;
-  const names = await runnerNames(picks.rows.flatMap((p) => [p.win_entry, p.place_entry, p.show_entry, p.exacta_first, p.exacta_second]));
+  const { names, state } = await runnerNames(picks.rows.flatMap((p) => [p.win_entry, p.place_entry, p.show_entry, p.exacta_first, p.exacta_second]));
+  if (state !== "ok") return null;
   const points = new Map(scores.rows.map((s) => [s.card_id, s.points]));
-  const horse = (id: string | null) => (id ? names.get(id) ?? "" : "");
+  const horse = (id: string | null) => (id ? names.get(id) ?? "A horse no longer listed" : "");
   const lines = picks.rows.flatMap((p) => {
     const race = races.find((r) => r.id === p.card_id);
     return race ? [{ p, race }] : [];

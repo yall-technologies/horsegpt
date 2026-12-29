@@ -9,7 +9,7 @@ const mine = async (who) => { await as("authenticated", who); return (await one(
 const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "job_watch"];
 // Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
 const NOT_SHOWN = ["msg_removed"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226157000", "20261226156600"]];
+const APPS = [["20261225100000", "20261225139999"], ["20261226157000", "20261226157999"]];
 
 await check("every table the four apps and Racing added is in the download", async () => {
   await asOwner();
@@ -17,6 +17,7 @@ await check("every table the four apps and Racing added is in the download", asy
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
+  for (const t of ["race_scores", "race_confirms", "race_votes", "race_players", "race_leagues"]) assert(tables.includes(t), `${t} was never looked at`);
   assert(tables.length > 35, `only ${tables.length} tables looked at`);
   const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);

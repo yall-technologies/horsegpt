@@ -20,7 +20,7 @@ export async function DayPage({ searchParams }: { searchParams: Promise<{ track?
   const sp = await searchParams;
   const facts = await tileFacts();
   const day = isYmd(sp.date) ? sp.date! : facts.today, track = (sp.track ?? "").trim().slice(0, TRACK_MAX);
-  const [r, settings, clubs] = await Promise.all([listRaces({ from: day, to: day, track }), mySettings(), readLiveFlag("race_clubs")]);
+  const [r, settings, clubs] = await Promise.all([listRaces({ from: day, to: day, today: facts.today, track }), mySettings(), readLiveFlag("race_clubs")]);
   const races = [...r.rows].sort((a, b) => a.track.localeCompare(b.track) || a.race_no - b.race_no);
   const picked = await pickedIn(races.map((x) => x.id));
   const hidden = settings.hide_results && sp.show !== "1";

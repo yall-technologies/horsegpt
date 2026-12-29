@@ -25,7 +25,7 @@ export async function MyGamePage({ searchParams }: { searchParams: Promise<{ sho
   const none = !scores.rows.length && !picked.rows.length, failed = scores.state === "error" || picked.state !== "ok";
   return (
     <RaceFrame title="My game" tab="me" sub="Your points, streaks and picks."
-      action={none || failed ? undefined : <a href="/race-picks/me/csv" download className={buttonClass("secondary", "sm")}>Download my picks</a>}>
+      action={none || failed || hidden ? undefined : <a href="/race-picks/me/csv" download className={buttonClass("secondary", "sm")}>Download my picks</a>}>
       {scores.state === "missing" ? <EmptyState icon="flag" title="My game isn't switched on yet" body="Nothing was lost. Try again later." />
         : failed ? <ErrorState title="Your picks didn't load" body="Try again in a minute." />
         : (

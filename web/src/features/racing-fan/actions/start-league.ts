@@ -18,7 +18,7 @@ export async function startLeague(_: ActionResult, f: FormData): Promise<ActionR
   const lives = Number(text(f, "lives") || 1), fan = text(f, "fan_name", HORSE_MAX), fanKind = text(f, "fan_kind");
   if (name.length < 2) return { ok: false, message: "Give it a name." };
   if (kind === "league") {
-    if (!(game in GAMES)) return { ok: false, message: "Pick how the league is played." };
+    if (!Object.hasOwn(GAMES, game)) return { ok: false, message: "Pick how the league is played." };
     if (!isYmd(from) || !isYmd(to) || to < from) return { ok: false, message: "Pick a first and a last day. The last day can't be before the first." };
     if (!Number.isInteger(lives) || lives < 1 || lives > LIVES_MAX) return { ok: false, message: `Lives are 1 to ${LIVES_MAX}.` };
     if (game === "last_standing" && !(await readLiveFlag("race_best_pick"))) return { ok: false, message: "Last one standing goes by best picks, and those are switched off right now. Pick another way to play." };
@@ -32,5 +32,6 @@ export async function startLeague(_: ActionResult, f: FormData): Promise<ActionR
   });
   if (error) return /race_leagues_check/.test(error.message) ? { ok: false, message: "A season can run 366 days at most." } : sorry("start league", error);
   revalidatePath("/race-picks/leagues");
-  redirect(`/race-picks/leagues/${(data as { id: string }[])[0]?.id}`);
+  const made = (data as { id: string }[] | null)?.[0];
+  redirect(made ? `/race-picks/leagues/${made.id}` : "/race-picks/leagues");
 }
