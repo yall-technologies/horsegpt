@@ -30,7 +30,7 @@ export function FirstAidKit() {
       <p className="text-muted">{KIT_NOTE}</p>
       <p>Count what you have in <Link href="/barn/stock">Feed and supply stock</Link> (add each item by the name shown above).</p>
       <p className="text-[14.5px] text-muted" data-testid="kit-where">{whereNote(where)}</p>
-      <p className="text-[14.5px] text-muted">Kit contents follow the University of Minnesota and University of Florida first aid pages (checked 2026-12-16).</p>
+      <p className="text-[14.5px] text-muted">Kit contents follow the University of Minnesota and University of Florida first aid pages (checked Dec 16, 2026).</p>
     </div>
   );
 }

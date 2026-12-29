@@ -28,7 +28,7 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/crm/export": "/feed/contacts",
   "/statbook": "/results",
   "/barn/board": "/barn",
-  "/vet/vault": "/care",
+  "/vet/vault": "/health",
   "/breeding/row": "/breeding",
   "/papers": "/uploads",
   "/safety/family": "/parent/kids",

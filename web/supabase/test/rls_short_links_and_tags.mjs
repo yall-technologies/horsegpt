@@ -47,6 +47,24 @@ await check("a public record's short link still works signed out", async () => {
   assert(await found(link) === "1,1,1", "a public link broke for a member");
 });
 
+const horseLinks = async (horse, slug) => [
+  await count(`select count(*) n from horsegpt.resolve_uuid_permalink($1)`, [horse]),
+  await count(`select count(*) n from horsegpt.resolve_canonical_slug('horse', $1)`, [slug]), await count(LIST, [slug])].join();
+await check("a horse's short name follows who may see the horse, each time the owner changes it", async () => {
+  await asOwner();
+  const [owner, rider] = [await member(), await member()], slug = `sample-horse-${randomUUID().slice(0, 8)}`;
+  const { id } = await one(`insert into horsegpt.animals (owner_id, name, audience) values ($1, 'Sample Follows', 'members') returning id`, [owner]);
+  await db.query(`update core.slug_history set is_current = false where thing_uuid = $1`, [id]);
+  await db.query(`insert into core.slug_history (thing_uuid, namespace, slug, is_current) values ($1, 'horse', $2, true)`, [id, slug]);
+  for (const [audience, theirs] of [["members", "1,1,1"], ["owner", "0,0,0"], ["members", "1,1,1"], ["team", "0,0,0"]]) {
+    await as("authenticated", owner);
+    await db.query(`update horsegpt.animals set audience = $2 where id = $1`, [id, audience]);
+    assert(await horseLinks(id, slug) === "1,1,1", `the owner lost it at ${audience}`);
+    await as("authenticated", rider);
+    assert(await horseLinks(id, slug) === theirs, `wrong for a member at ${audience}`);
+  }
+});
+
 await check("tags: a visible record works; a teen's, a made-up one and a blocked member's are refused", async () => {
   await asOwner();
   const [rider, friend, teen] = [await member(), await member(), await teenAccount()];

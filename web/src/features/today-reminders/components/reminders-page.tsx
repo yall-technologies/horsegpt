@@ -6,7 +6,7 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { reminderKind } from "@/lib/barn-team";
-import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
+import { dayShort, timeIn, todayIn, addDays } from "@/lib/care-dates";
 import { myReminders } from "../data/reminders-data";
 import { listCalendar } from "../data/calendar-read";
 import { callName, listHorses } from "@/lib/data/care";
@@ -24,7 +24,7 @@ export async function RemindersPage() {
   const rules = await loadDaysheetRules();
   const intervals = intervalsOf(rules);
   const [rem, upcoming, due, horses] = await Promise.all([
-    myReminders(), listCalendar(today, addDays(today, rules.dueHorizonDays), tz), dueList(), listHorses(),
+    myReminders(tz), listCalendar(today, addDays(today, rules.dueHorizonDays), tz), dueList(), listHorses(),
   ]);
   const seen = new Set<string>();
   const items = upcoming.rows.filter((o) => !seen.has(o.id) && !!seen.add(o.id)).slice(0, rules.reminderPickLimit)
@@ -54,8 +54,8 @@ export async function RemindersPage() {
               <ul className="grid gap-3">
                 {rem.rows.map((r) => (
                   <ReminderRow key={r.id} id={r.id} kind={reminderKind(r.kind)} title={r.title}
-                    href={`/calendar?view=list&d=${ymdIn(r.occurs_at ?? r.due_at, tz)}`}
-                    when={r.occurs_at ? `${dayShort(ymdIn(r.occurs_at, tz))} ${timeIn(r.occurs_at, tz)}` : dayShort(ymdIn(r.due_at, tz))} />
+                    href={`/calendar?view=list&d=${r.day}`}
+                    when={r.occurs_at && !r.allDay ? `${dayShort(r.day)} ${timeIn(r.occurs_at, tz)}` : dayShort(r.day)} />
                 ))}
               </ul>
             </section>

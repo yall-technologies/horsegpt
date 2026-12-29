@@ -18,7 +18,7 @@ const THREAD_NAMES_SHOWN = 3;
 // says nothing when it has nothing (no made-up rows).
 export async function MeToday({ today, tz, mine }: { today: string; tz: string; mine: Occurrence[] }) {
   const [assigned, entries, threads] = await Promise.all([assignedItems({ onlyMine: true, days: ASSIGNED_AHEAD_DAYS }), myEntries(), listThreads()]);
-  const jobs = assigned.rows.filter((a) => a.status === "open" && ymdIn(a.occursAt, tz) <= today).slice(0, JOBS_SHOWN);
+  const jobs = assigned.rows.filter((a) => a.status === "open" && a.day <= today).slice(0, JOBS_SHOWN);
   const shows = entries.rows.filter((e) => e.status !== "scratched" && e.status !== "cancelled" && e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on)).slice(0, SHOWS_SHOWN);
   const waiting = threads.rows.filter((t) => t.unread > 0);
   const unread = waiting.reduce((n, t) => n + t.unread, 0);
@@ -56,7 +56,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
         <div>
           <p className="font-bold">Jobs for me</p>
           <ul className="mt-1 grid gap-1">
-            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="long-text"><Link href={`/calendar?view=list&d=${ymdIn(a.occursAt, tz)}`}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</li>)}
+            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="long-text"><Link href={`/calendar?view=list&d=${a.day}`}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</li>)}
           </ul>
           <Link href="/barn" className="text-[15px]">Open the barn</Link>
         </div>

@@ -1,15 +1,15 @@
 // Vital signs for the "Temperature, pulse, breathing" record. The numbers are saved in the record's existing
 // "result" text, e.g. "Temp 100.2°F, pulse 36 bpm, respiration 16/min, weight 1,150 lb".
-// Normal adult resting ranges follow the AAEP (American Association of Equine Practitioners) guidance:
-// temperature 99-101°F, pulse 28-44 beats/min, respiration 10-24 breaths/min.
+// The usual ranges are the ones every vitals screen uses: vitals-spec.ts, or what Admin set.
+import { vitalSpec, type VitalRanges } from "./vitals-spec.ts";
 
 export type VitalKey = "temp" | "pulse" | "resp" | "weight";
 
-export const VITALS: { key: VitalKey; label: string; unit: string; short: string; min?: number; max?: number; hint: string }[] = [
-  { key: "temp", label: "Temperature (°F)", unit: "°F", short: "Temp", min: 99, max: 101, hint: "Normal adult: 99 to 101°F" },
-  { key: "pulse", label: "Pulse (beats per minute)", unit: "bpm", short: "pulse", min: 28, max: 44, hint: "Normal adult at rest: 28 to 44 bpm" },
-  { key: "resp", label: "Breathing (breaths per minute)", unit: "/min", short: "respiration", min: 10, max: 24, hint: "Normal adult at rest: 10 to 24 per minute" },
-  { key: "weight", label: "Weight (lb)", unit: "lb", short: "weight", hint: "Optional" },
+export const VITALS: { key: VitalKey; label: string; unit: string; short: string }[] = [
+  { key: "temp", label: "Temperature (°F)", unit: "°F", short: "Temp" },
+  { key: "pulse", label: "Pulse (beats per minute)", unit: "bpm", short: "pulse" },
+  { key: "resp", label: "Breathing (breaths per minute)", unit: "/min", short: "respiration" },
+  { key: "weight", label: "Weight (lb)", unit: "lb", short: "weight" },
 ];
 
 export function parseVital(raw: string | null | undefined): number | null {
@@ -17,11 +17,17 @@ export function parseVital(raw: string | null | undefined): number | null {
   return String(raw ?? "").trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Which entered values fall outside the normal range. */
-export function outOfRange(values: Partial<Record<VitalKey, string>>): { key: VitalKey; label: string; value: number }[] {
+/** The usual range in words, for under the box. */
+export function usualWords(key: VitalKey, ranges?: VitalRanges): string {
+  const s = vitalSpec(key, "adult", ranges);
+  return s.low == null || s.high == null ? "Optional" : `Usual for a resting adult: ${s.low} to ${s.high}`;
+}
+
+/** Which entered values fall outside the usual range. */
+export function outOfRange(values: Partial<Record<VitalKey, string>>, ranges?: VitalRanges): { key: VitalKey; label: string; value: number }[] {
   return VITALS.flatMap((v) => {
-    const n = parseVital(values[v.key]);
-    return n !== null && ((v.min !== undefined && n < v.min) || (v.max !== undefined && n > v.max)) ? [{ key: v.key, label: v.label, value: n }] : [];
+    const n = parseVital(values[v.key]), s = vitalSpec(v.key, "adult", ranges);
+    return n !== null && ((s.low != null && n < s.low) || (s.high != null && n > s.high)) ? [{ key: v.key, label: v.label, value: n }] : [];
   });
 }
 

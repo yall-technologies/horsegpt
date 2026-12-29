@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useLang } from "@core/i18n/client";
+import { spanishSentence } from "@core/i18n/es-sentences";
 
 // Spanish for every screen. Screens are written in English; when the member picks Español, this swaps each
 // piece of screen text (and placeholder, label, title and alt text) for its Spanish version from
@@ -19,7 +20,7 @@ function swapText(node: Text, dict: Record<string, string>) {
   const raw = node.nodeValue;
   if (!raw || raw.length < 2) return;
   const key = norm(raw);
-  const es = key && dict[key];
+  const es = key && (dict[key] ?? spanishSentence(key));
   if (!es || es === key) return; // same word in both languages: writing it again would wake the watcher forever
   const lead = raw.match(/^\s*/)?.[0] ?? "";
   const tail = raw.match(/\s*$/)?.[0] ?? "";

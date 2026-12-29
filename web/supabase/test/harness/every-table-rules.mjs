@@ -15,7 +15,7 @@ export const MEMBERS_READ = [
   // Public horse, show and money records, with their sources.
   "ancestor_stubs", "data_sources", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
   "known_fact_sources", "known_facts", "lane2_money_once", "lane2_run_dedupe", "lane2_unclaimed_producers",
-  "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
+  "health_lists", "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other. Races are not here: a race made from a show's class opens only with that class, and picks
   // stay hidden until the race closes. What members do see of a typed race is tried in rls_racing_app.mjs.

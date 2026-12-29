@@ -26,11 +26,11 @@ const SIGN_IN = { ok: false as const, error: "Sign in again to save." };
 const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(s);
 
 // ---------------------------------------------------------------- vitals and weight
-export async function listReadings(horseId: string): Promise<Loaded<Reading>> {
+export async function listReadings(horseId: string, { toShare = false } = {}): Promise<Loaded<Reading>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
   const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
-    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement")
+    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement").in("only_me", toShare ? [false] : [false, true])
       .order("occurred_on", { ascending: false }).limit(500));
   const rows = r.rows.flatMap((x) => { const v = toReading(x.id, x.occurred_on, x.details); return v ? [v] : []; });
   return { rows, state: r.state };
@@ -152,11 +152,16 @@ export async function deletePlan(id: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   if (!isUuid(id)) return { ok: false, error: "That plan is gone." };
-  const { data } = await sb.from("medication_plans").select("calendar_event_id").eq("id", id).maybeSingle();
-  const ev = (data as { calendar_event_id: string | null } | null)?.calendar_event_id;
-  const { error } = await sb.from("medication_plans").delete().eq("id", id);
+  // Row security removes nothing without an error, so only a row that came back was removed.
+  const { data, error } = await sb.from("medication_plans").delete().eq("id", id).select("calendar_event_id");
   if (error) return savedError(error, "deletePlan");
-  if (ev) await sb.from("calendar_events").delete().eq("id", ev); // its doses leave the calendar too
+  const plan = (data as { calendar_event_id: string | null }[] | null)?.[0];
+  if (!plan) return { ok: false, error: "That plan wasn't removed." };
+  if (plan.calendar_event_id) { // its doses leave the calendar too
+    const left = await sb.from("calendar_events").delete().eq("id", plan.calendar_event_id).select("id");
+    if (left.error) return savedError(left.error, "deletePlan calendar");
+    if (!left.data?.length) return { ok: false, error: "The plan is removed, but its doses are still on the calendar. Delete them there." };
+  }
   return { ok: true, id };
 }
 
@@ -171,25 +176,25 @@ export async function alertsNear(state: string, days = 90): Promise<Loaded<Alert
   return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title, sourceName: a.source_name, sourceUrl: a.source_url })) };
 }
 
-type AlertRowFull = AlertRow & { created_at: string | null };
+type AlertRowFull = AlertRow & { created_at: string | null; lat: number | null; lng: number | null };
 /** Alerts for several states at once (a state and the ones next to it), newest first. addedOn is the day an admin copied it in ("last checked"). */
 export async function alertsForStates(states: string[], days = 90): Promise<Loaded<AlertView>> {
   const { sb, userId } = await db();
   if (!userId || states.length === 0) return { rows: [], state: "ok" };
   const since = new Date(Date.now() - Math.max(1, Math.min(days, 730)) * 86_400_000).toISOString().slice(0, 10);
-  const r = await loadRows<AlertRowFull>(sb.from("outbreak_alerts").select("id,disease,state,county,reported_on,title,source_name,source_url,created_at")
+  const r = await loadRows<AlertRowFull>(sb.from("outbreak_alerts").select("id,disease,state,county,reported_on,title,source_name,source_url,created_at,lat,lng")
     .in("state", states.map((x) => x.toUpperCase())).gte("reported_on", since).order("reported_on", { ascending: false }).limit(300));
   const tz = await getTz();
   return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title,
-    sourceName: a.source_name, sourceUrl: a.source_url, addedOn: a.created_at ? ymdIn(a.created_at, tz) : null })) };
+    sourceName: a.source_name, sourceUrl: a.source_url, addedOn: a.created_at ? ymdIn(a.created_at, tz) : null, lat: a.lat, lng: a.lng })) };
 }
 
-export type NewAlert = { disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string };
+export type NewAlert = { disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string; lat?: number | null; lng?: number | null };
 export async function addAlert(a: NewAlert): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const { data, error } = await sb.from("outbreak_alerts").insert({
-    disease: a.disease, state: a.state, county: a.county, reported_on: a.reportedOn, title: a.title, source_name: a.sourceName, source_url: a.sourceUrl,
+    disease: a.disease, state: a.state, county: a.county, reported_on: a.reportedOn, title: a.title, source_name: a.sourceName, source_url: a.sourceUrl, lat: a.lat ?? null, lng: a.lng ?? null,
   }).select("id").single();
   if (error || !data) {
     if (error?.code === "23505") return { ok: false, error: "That link is already on the list." };
@@ -224,12 +229,12 @@ export type ReportRow = {
 };
 type ReportRaw = { occurred_on: string; area_name: string; kind_name: string; title: string | null; details: Record<string, unknown> | null; provider_name: string | null; next_due_on: string | null; expires_on: string | null; file_paths: string[] | null };
 
-export async function careReport(horseId: string, from: string | null, to: string | null): Promise<Loaded<ReportRow>> {
+export async function careReport(horseId: string, from: string | null, to: string | null, { toShare = false } = {}): Promise<Loaded<ReportRow>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
-  const r = await loadRows<ReportRaw>(sb.rpc("care_report", { p_animal: horseId, p_area: null, p_from: from, p_to: to }));
+  const r = await loadRows<ReportRaw>(toShare ? sb.rpc("health_report_to_share", { p_animal: horseId, p_from: from, p_to: to }) : sb.rpc("care_report", { p_animal: horseId, p_area: null, p_from: from, p_to: to }));
   return { state: r.state, rows: r.rows.map((x) => ({ date: x.occurred_on, area: x.area_name, kind: x.kind_name, title: x.title, details: x.details ?? {}, provider: x.provider_name,
-    nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0 })) };
+    nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0, filePaths: [...new Set([...(x.file_paths ?? []), ...(typeof x.details?.filePath === "string" ? [x.details.filePath] : [])])] })) };
 }
 
 

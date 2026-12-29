@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ShareReport } from "@/components/health/share-report";
 import { VitalsChart } from "@/components/health/vitals-chart";
+import { ReportTable } from "@/components/health/report-table";
 import { PrintButton } from "@/components/riding/print-button";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink } from "@core/ui/button";
-import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { PRESETS, SECTIONS, allergyRows, baseline, monthsAgo } from "@/lib/care-report-plus";
+import { AT_A_GLANCE, PRESETS, SECTIONS, baseline, monthsAgo } from "@/lib/care-report-plus";
 import { callName, getHorse } from "@/lib/data/care";
 import { loadReport, parseQuery, queryString } from "@/lib/data/care-report";
-import { listShares, sharingOn, tokenFor } from "@/lib/data/care-share";
+import { LinksCard, healthLists } from "@features/horse-health/server";
 import { detailWords } from "@/lib/care-report";
 import { VITALS, series, type VitalKey } from "@/lib/vitals";
 import { getTz } from "@core/config/tz";
@@ -33,12 +31,10 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const facts = [horse.name !== name ? horse.name : null, horse.breed, horse.sex, horse.color, horse.foalYear ? `foaled ${horse.foalYear}` : null, horse.registryRef ? `registry ${horse.registryRef}` : null].filter(Boolean).join(" · ");
   const preset = PRESETS.find((p) => p.key === q.preset)!;
   const qs = queryString(q);
-  const h = await headers();
-  const base = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}`;
-  const live = (await listShares()).flatMap((s) => { const t = tokenFor(s.path, s.expiresAt); return t ? [{ path: s.path, expires: longDate(new Date(s.expiresAt * 1000).toISOString().slice(0, 10)), url: `${base}/api/care-share/${encodeURIComponent(t)}` }] : []; });
-  const usual = q.sections.includes("vitals") ? baseline(rep.input.readings, q.from ?? monthsAgo(today, 12)) : [];
-  const allergies = allergyRows(rep.input.rows);
-  const title = q.preset === "vet" ? "vet-visit summary" : q.preset === "sale" ? "sale packet" : "care report";
+  const { vitals: ranges } = await healthLists();
+  const usual = q.sections.includes("vitals") ? baseline(rep.input.readings, q.from ?? monthsAgo(today, 12), ranges) : [];
+  const allergies = rep.allergies;
+  const title = q.preset === "vet" ? "vet-visit summary" : q.preset === "sale" ? "sale packet" : q.preset === "emergency" ? "emergency card" : "care report";
   return (
     <div className="print-sheet mx-auto grid max-w-4xl gap-4">
       <style>{`@media print { @page { margin: 14mm } aside, header, nav, .no-print { display: none !important } main { overflow: visible !important } body, .h-dvh { height: auto !important; overflow: visible !important } tr, li { break-inside: avoid } section { break-inside: auto } }`}</style>
@@ -76,7 +72,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       {rep.missing ? <NotSwitchedOn what="Reports" />
         : rep.failed ? <ErrorState title="The report didn't load." body="Reload the page to try again." /> : (
           <>
-            {q.preset === "vet" && (
+            {AT_A_GLANCE.includes(q.preset) && (
               <section aria-labelledby="vs" className="grid gap-3 rounded-[16px] border border-line p-4">
                 <h2 id="vs" className="text-[20px]">At a glance</h2>
                 <div><h3 className="text-[17px]">Allergies and reactions</h3>{allergies.length === 0 ? <p className="text-muted">None on file.</p> : <ul className="list-disc pl-5">{allergies.map((a, i) => <li key={i} className="long-text">{longDate(a.date)}: {a.title || a.kind}{detailWords(a.details) ? ` (${detailWords(a.details)})` : ""}</li>)}</ul>}</div>
@@ -90,12 +86,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
               <section key={t.key} aria-labelledby={`sec-${t.key}`} className="grid gap-2">
                 <div className="flex flex-wrap items-baseline gap-3"><h2 id={`sec-${t.key}`} className="flex-1 text-[20px]">{t.label}</h2>
                   <a className="no-print inline-flex min-h-12 items-center font-semibold" href={`/care/${horse.id}/report/csv?${queryString(q, { section: t.key })}`} download>Download this section (CSV)</a></div>
-                {t.key === "vitals" && (["temp", "pulse", "resp", "weight"] as VitalKey[]).map((k) => { const pts = series(rep.input.readings, k); return pts.length > 1 ? <VitalsChart key={k} points={pts} vkey={k} title={VITALS[k].label} /> : null; })}
-                {t.rows.length === 0 ? <p className="text-muted">Nothing on file{q.from || q.to ? " in these dates" : ""}.</p> : (
-                  <table className="w-full border-collapse text-[15px]">
-                    <thead><tr className="border-b border-ink text-left">{t.columns.map((c) => <th key={c} scope="col" className="py-1.5 pr-3">{c}</th>)}</tr></thead>
-                    <tbody>{t.rows.map((r, i) => <tr key={i} className="border-b border-line align-top">{t.columns.map((_, j) => <td key={j} className={`long-text py-1.5 pr-3 ${j === 0 ? "num whitespace-nowrap" : ""}`}>{r[j] ?? ""}</td>)}</tr>)}</tbody>
-                  </table>)}
+                {t.key === "vitals" && (["temp", "pulse", "resp", "weight"] as VitalKey[]).map((k) => { const pts = series(rep.input.readings, k); return pts.length > 1 ? <VitalsChart key={k} points={pts} vkey={k} title={VITALS[k].label} ranges={ranges} /> : null; })}
+                {t.rows.length === 0 ? <p className="text-muted">Nothing on file{q.from || q.to ? " in these dates" : ""}.</p> : ( <ReportTable table={t} />)}
               </section>
             ))}
             {rep.tables.length === 0 && <p className="rounded-[16px] border border-line bg-card p-4 text-muted">Pick at least one section.</p>}
@@ -103,7 +95,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           </>
         )}
 
-      <Card className="no-print"><h2 className="mb-2 text-[19px]">Share this report</h2><ShareReport horseId={horse.id} query={qs} live={live} on={sharingOn()} /></Card>
+      <LinksCard animalId={horse.id} report={qs} emergency={q.preset === "emergency"} />
       <p className="text-[14px] text-muted">Made with HorseGPT. This report lists what was entered. It is not a veterinary document.</p>
     </div>
   );
