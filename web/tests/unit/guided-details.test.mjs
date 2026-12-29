@@ -5,7 +5,7 @@ import { barn, TODAY } from "./fixtures/agent-world.mjs";
 
 const HOME = "../../src/features/chat-ai/";
 const { AGENT_ACTIONS } = await import(`${HOME}config/agent-actions/index.ts`);
-const { detailsOf, pinDay } = await import(`${HOME}domain/guided/actions/details.ts`);
+const { assumedDay, detailsOf, pinDay } = await import(`${HOME}domain/guided/actions/details.ts`);
 const { proposeAll } = await import(`${HOME}services/guided/propose-all.ts`);
 const { confirmAction } = await import(`${HOME}services/confirm-action.ts`);
 const HIDDEN = ["event_slug", "class_id"], DAY_MS = 86_400_000;
@@ -56,3 +56,12 @@ for (const [key, args] of Object.entries(NO_DAY)) {
     assert.deepEqual(await saved(DAY_MS - 1), await saved(0));
   });
 }
+
+test("a day nobody said is shown as filled in, and a day that was said is not", () => {
+  const lines = (key, args) => detailsOf(pinDay(key, args, "2026-12-29"), assumedDay(key, args));
+  assert.deepEqual(lines("log_care", { horse: "Dusty", kind: "deworm" }), ["Horse: Dusty", "Kind: deworm", "Day: Dec 29, 2026 (today, because you didn't say a day)"]);
+  assert.deepEqual(lines("log_care", { kind: "deworm", date: "today" }), ["Kind: deworm", "Day: Dec 29, 2026"]);
+  assert.deepEqual(lines("add_expense", { amount: 40, date: "2026-12-20" }), ["Amount: $40", "Day: Dec 20, 2026"]);
+  assert.match(lines("add_training_plan", { weeks: 4 })[1], /^Starts: Dec 29, 2026 \(today, because/);
+  assert.deepEqual(lines("add_goal", { title: "Load quietly" }), ["Title: Load quietly"]);
+});

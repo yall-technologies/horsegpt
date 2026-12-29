@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { guidedFlow } from "../../src/features/chat-ai/domain/guided/flow.ts";
 import { SPECS } from "../../src/features/chat-ai/domain/guided/actions/specs/index.ts";
-import { detailsOf, pinDay } from "../../src/features/chat-ai/domain/guided/actions/details.ts";
+import { assumedDay, detailsOf, pinDay } from "../../src/features/chat-ai/domain/guided/actions/details.ts";
 import { barnOf } from "./barn.mjs";
 import { aiFor } from "./ai.mjs";
 import { emergency, limits, questionWords, words } from "./words.mjs";
@@ -18,7 +18,7 @@ const deps = {
   records: async () => records,
 };
 /** The card's lines as the member sees them, day and all. */
-const shown = (did) => (did?.propose ? [did.propose].flat().map(({ key, args }) => [key, ...detailsOf(pinDay(key, args, set.today))]) : undefined);
+const shown = (did) => (did?.propose ? [did.propose].flat().map(({ key, args }) => [key, ...detailsOf(pinDay(key, args, set.today), assumedDay(key, args))]) : undefined);
 const out = [];
 for (const m of set.messages.filter((x) => !only.length || only.includes(x.n))) {
   const got = [];

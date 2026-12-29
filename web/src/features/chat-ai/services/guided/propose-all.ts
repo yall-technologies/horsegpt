@@ -1,6 +1,6 @@
 // Puts what the member asked for on cards that wait for their tap.
 import "server-only";
-import { detailsOf, pinDay } from "../../domain/guided/actions/details";
+import { assumedDay, detailsOf, pinDay } from "../../domain/guided/actions/details";
 import type { Proposal } from "../../domain/guided/actions";
 import type { Made } from "../../domain/guided/chat-lines";
 import { cardHref } from "../card-href";
@@ -18,7 +18,7 @@ export async function proposeAll(list: readonly Proposal[], conversationId: stri
       return { state: "failed" as const, message: NOT_MADE };
     });
     if (got.state === "waiting") {
-      made.push({ waits: true, summary: got.summary, details: detailsOf(got.args) });
+      made.push({ waits: true, summary: got.summary, details: detailsOf(got.args, assumedDay(key, args)) });
       cards.push({ label: got.summary, href: cardHref(got.id) });
       continue;
     }
