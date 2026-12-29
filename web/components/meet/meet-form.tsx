@@ -1,9 +1,11 @@
 "use client";
 import { useActionState, useId } from "react";
-import { meetSetAction } from "@/app/(app)/meet/actions";
+import { meetDeleteAction, meetSetAction } from "@/app/(app)/meet/actions";
 import type { FormState } from "@/app/(app)/groups/actions";
 import { LOOKING_FOR, MEET_ABOUT_MAX } from "@/lib/groups-core";
 import { Button } from "@core/ui";
+import { buttonClass } from "@core/ui/button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 
 // Switch Meet on with a short card, or save changes. Off by default; nothing shows until you switch it on.
 export function MeetForm({ initial, on }: {
@@ -49,13 +51,23 @@ export function MeetForm({ initial, on }: {
   );
 }
 
-export function MeetOffForm() {
+export function MeetOffForm({ label = "Switch off Meet and hide my card" }: { label?: string }) {
   const [s, run, pending] = useActionState<FormState, FormData>(meetSetAction, {});
   return (
     <form action={run} className="grid gap-2">
       <input type="hidden" name="on" value="0" />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
-      <Button type="submit" disabled={pending} className="justify-self-start">{pending ? "Switching off…" : "Switch off Meet and hide my card"}</Button>
+      <Button type="submit" disabled={pending} className="justify-self-start">{pending ? "Switching off…" : label}</Button>
+    </form>
+  );
+}
+
+export function MeetDeleteForm() {
+  const [s, run, pending] = useActionState<FormState, FormData>(meetDeleteAction, {});
+  return (
+    <form action={run} className="grid gap-2">
+      {s.error && <p role="alert" className="error-box">{s.error}</p>}
+      <ConfirmButton label="Delete my card" confirmLabel="Tap again to delete" disabled={pending} className={buttonClass("danger", "md", "justify-self-start")} />
     </form>
   );
 }

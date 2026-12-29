@@ -3,7 +3,7 @@
 # Goes before the code of the same pull request.
 bundle: 20261226_test_rows_and_my_pages
 branch: claude/project-thread-ok16or
-after_live_entry: "20261226150000"
+after_live_entry: "20261226151000"
 apply_in_order:
   - file: migrations/20261226152000_horsegpt_hide_test_rows.sql
     does: Finishes the rule that hides test accounts' rows. Replaces fourteen functions, adds one function and nine policies. A group's member counts, numbers and badges leave test accounts out. Races typed by a test account stay visible. Deletes nothing and changes no saved row.

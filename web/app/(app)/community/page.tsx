@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { appSwitch } from "@core/switches/app-switch";
 import { Icon, PageHeader, type IconName } from "@core/ui";
 
 export const metadata: Metadata = { title: "Community" };
@@ -13,12 +14,13 @@ const PLACES: { href: string; title: string; body: string; icon: IconName }[] = 
 ];
 
 // The community hub: one card per place.
-export default function CommunityPage() {
+export default async function CommunityPage() {
+  const places = (await appSwitch("app_meet")) ? PLACES : PLACES.filter((p) => p.href !== "/meet");
   return (
     <>
       <PageHeader title="Community" sub="Help out, find work, rehome a horse, meet people and play along at shows." />
       <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-        {PLACES.map((p) => (
+        {places.map((p) => (
           <li key={p.href}>
             <Link href={p.href} className="flex h-full gap-3.5 rounded-[16px] border border-line bg-card p-4 text-ink no-underline transition-colors hover:bg-side hover:text-ink">
               <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border border-line bg-side text-teal"><Icon name={p.icon} size={24} /></span>

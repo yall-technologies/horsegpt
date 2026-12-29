@@ -6,6 +6,7 @@ import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.
 import { assert, one, rows, count, member, minor, admin, block, showWithField, postResults } from "./harness/wave5_groups-helpers.mjs";
 
 await check("meet: only opted-in adults see each other; mutual interest before messaging; block and report", async () => {
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'app_meet'`); // Meet starts off; undone with the check
   const a = await member(); const b = await member(); const c = await member(); const ad = await admin();
   await as("authenticated", a);
   await db.query(`select horsegpt.meet_set(true, 'Barrel racer looking for riding buddies', array['riding_buddy','dating'], 'Barrels', 'UT')`);
@@ -40,6 +41,7 @@ await check("meet: only opted-in adults see each other; mutual interest before m
   await mustFail(`update horsegpt.meet_profiles set hidden_at = null where user_id = $1`, [c], /permission denied|admin/);
 });
 await check("meet: a member who turns out to be under 18 disappears from Meet at once", async () => {
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'app_meet'`); // Meet starts off; undone with the check
   const a = await member(); const b = await member();
   for (const u of [a, b]) { await as("authenticated", u); await db.query(`select horsegpt.meet_set(true, 'hi')`); }
   await asOwner();

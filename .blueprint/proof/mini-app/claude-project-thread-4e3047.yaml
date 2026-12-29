@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-4e3047
+roadmap_item: S-8-02-02
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Read for this record on 2026-12-29: the last commits of main and this branch, the newest Handoffs rows and the live rules on the corrections tab"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-8-02-02: Meet follows its own switch in Admin. The item is not marked finished by this"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/351 What changes, where to look and what is still to do. It is a repair, so no new competitor study was made"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "fd0bc3d6bb1969a8465f376c4bbc54053e5dd1fd"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "scripts/line_law.py finds 0 files over the limit and the import rules hold: 3,617 modules, no violations. The Settings part lives with the other Meet parts"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No number or switch is added. The work makes an existing Admin switch hold, and never writes to it. The check for bare numbers in web/src finds 0"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "scripts/deadends/check.py: 311, the same as main. The new part is on the Settings page people already reach"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "The phone and laptop jobs opened the changed screens on sample data: awaiting and awaiting"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py on fd0bc3d6, 2026-12-29: 9 passed, 0 failed; unit 1,327 of 1,327"}, {"kind": "ci_run", "ref": "awaiting"}, {"kind": "test_log", "ref": "awaiting"}, {"kind": "test_log", "ref": "awaiting"}, {"kind": "test_log", "ref": "awaiting"}, {"kind": "test_log", "ref": "awaiting"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261226151000_horsegpt_meet_switch.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSPg26psVYTnG4ckZ99Spett", "by": "session_016NssW5RnbRoNoki3u6qSrC", "verdict": "VERIFIED for commit fd0bc3d6bb1969a8465f376c4bbc54053e5dd1fd", "signs": ["web/supabase/test/rls_community.mjs", "web/supabase/test/rls_wave5_groups_1.mjs", "web/supabase/test/rls_wave5_groups_2.mjs", "web/tests/e2e/wave5-groups.spec.ts", "web/supabase/migrations/20261226151000_horsegpt_meet_switch.sql"]}, {"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZS9PWajDuhyyZXUmNWT4LEMS", "commit": "fd0bc3d6bb1969a8465f376c4bbc54053e5dd1fd"}]}

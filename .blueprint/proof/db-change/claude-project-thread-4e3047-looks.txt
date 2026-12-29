@@ -1,0 +1,134 @@
+What was seen for branch claude/project-thread-4e3047, on code fd0bc3d6. None of it is Verified.
+What was seen rests on the tracker row's own latest result, from the copy of the tab taken on 2026-12-28. The items were not tested again here. What this change does to each one was written for this change on 2026-12-29.
+SAAS-009: open | where: tracker:SaaS Dept Audit row 31 | saw: the latest result of row 31 is "not proven" | no worse: four pages now also read one switch, and Settings reads the member's own card. Signed-in speed was not timed for it
+SAAS-014: open | where: tracker:SaaS Dept Audit row 36 | saw: the latest result of row 36 is "still fails live" | no worse: one small settings part is added and no picture, font or page. No slow phone reading was taken with it
+SAAS-017: open | where: tracker:SaaS Dept Audit row 39 | saw: the latest result of row 39 is "fails" | no worse: no app link file changes. The new link goes to the Settings page
+SAAS-019: open | where: tracker:SaaS Dept Audit row 41 | saw: the latest result of row 41 is "not finished" | no worse: a closed page says so and offers a next step, deleting asks for a second tap, and a failed save says so. Deleting a card has no undo
+SAAS-020: open | where: tracker:SaaS Dept Audit row 42 | saw: the latest result of row 42 is "fails" | no worse: no install file or store package changes
+SAAS-025: open | where: tracker:SaaS Dept Audit row 47 | saw: the latest result of row 47 is "fails" | no worse: this may make it slightly worse: deleting a Meet card is a new member action and the AI has no tool for it
+SAAS-028: open | where: tracker:SaaS Dept Audit row 50 | saw: the latest result of row 50 is "not proven" | no worse: two buttons are added and no word box, so there is nothing new to speak into
+SAAS-031: open | where: tracker:SaaS Dept Audit row 53 | saw: the latest result of row 53 is "not finished" | no worse: no results, vet, farrier or rulebook data is loaded or changed
+SAAS-035: open | where: tracker:SaaS Dept Audit row 57 | saw: the latest result of row 57 is "fails on the live app" | no worse: the results database is not touched. The one database file here is for the app's own database
+SAAS-038: open | where: tracker:SaaS Dept Audit row 60 | saw: the latest result of row 60 is "fails on the live app" | no worse: no data loader or timed job is added
+SAAS-039: open | where: tracker:SaaS Dept Audit row 61 | saw: the latest result of row 61 is "staged" | no worse: no founder report code changes
+SAAS-040: open | where: tracker:SaaS Dept Audit row 62 | saw: the latest result of row 62 is "not proven" | no worse: no table is added, so there is nothing new for a restore to cover
+SAAS-041: open | where: tracker:SaaS Dept Audit row 63 | saw: the latest result of row 63 is "fails as written" | no worse: no Stripe call, price or plan changes
+SAAS-047: open | where: tracker:SaaS Dept Audit row 69 | saw: the latest result of row 69 is "fails on the live app" | no worse: no payout or payout notice code changes
+SAAS-049: open | where: tracker:SaaS Dept Audit row 71 | saw: the latest result of row 71 is "not finished" | no worse: no order, delivery or seller payment step changes
+SAAS-051: open | where: tracker:SaaS Dept Audit row 73 | saw: the latest result of row 73 is "fails" | no worse: no W-9 screen or record is added or removed
+SAAS-053: open | where: tracker:SaaS Dept Audit row 75 | saw: the latest result of row 75 is "blocked" | no worse: no 1099 timing rule or payout date changes
+SAAS-054: open | where: tracker:SaaS Dept Audit row 76 | saw: the latest result of row 76 is "not live" | no worse: no expense, winnings or year-end summary changes
+SAAS-055: open | where: tracker:SaaS Dept Audit row 77 | saw: the latest result of row 77 is "fails" | no worse: no sale price or checkout changes, so no tax sum changes
+SAAS-056: open | where: tracker:SaaS Dept Audit row 78 | saw: the latest result of row 78 is "fails on the live app" | no worse: no path for a child's or a parent's earnings changes
+SAAS-057: open | where: tracker:SaaS Dept Audit row 79 | saw: the latest result of row 79 is "still not proven" | no worse: no company account or bookkeeping data is involved
+SAAS-058: open | where: tracker:SaaS Dept Audit row 80 | saw: the latest result of row 80 is "fails on the live app" | no worse: no cost or profit report changes, and no new paid service is used
+SAAS-059: open | where: tracker:SaaS Dept Audit row 81 | saw: the latest result of row 81 is "fails" | no worse: no reserve rule or money leaving the company is involved
+SAAS-060: open | where: tracker:SaaS Dept Audit row 82 | saw: the latest result of row 82 is "not finished" | no worse: no money record is written, changed or removed
+SAAS-062: open | where: tracker:SaaS Dept Audit row 84 | saw: the latest result of row 84 is "fails" | no worse: no sign-in cookie or shared ID code changes
+SAAS-063: open | where: tracker:SaaS Dept Audit row 85 | saw: the latest result of row 85 is "blocked" | no worse: no sign-in or text code step changes
+SAAS-065: open | where: tracker:SaaS Dept Audit row 87 | saw: the latest result of row 87 is "blocked" | no worse: no staff sign-in rule changes and no staff page is touched
+SAAS-066: open | where: tracker:SaaS Dept Audit row 88 | saw: the latest result of row 88 is "blocked" | no worse: no new server address opens. Seven database functions answer fewer people while the switch is off, and one read rule is added
+SAAS-070: open | where: tracker:SaaS Dept Audit row 92 | saw: the latest result of row 92 is "fails as a plan that can be followed today" | no worse: no key is added, changed or read in a new place
+SAAS-071: open | where: tracker:SaaS Dept Audit row 93 | saw: the latest result of row 93 is "blocked" | no worse: no text message is sent and no text wording changes
+SAAS-072: open | where: tracker:SaaS Dept Audit row 94 | saw: the latest result of row 94 is "blocked" | no worse: no contact list, sharing or contact download changes
+SAAS-073: open | where: tracker:SaaS Dept Audit row 95 | saw: the latest result of row 95 is "blocked" | no worse: no AI training use of anyone's words changes, for a child or an adult
+SAAS-074: open | where: tracker:SaaS Dept Audit row 96 | saw: the latest result of row 96 is "blocked" | no worse: no affiliate terms or commission rule changes
+SAAS-075: open | where: tracker:SaaS Dept Audit row 97 | saw: the latest result of row 97 is "blocked" | no worse: no legal page or company name changes
+SAAS-076: open | where: tracker:SaaS Dept Audit row 98 | saw: the latest result of row 98 is "blocked" | no worse: no auction rule or auction screen changes
+SAAS-077: open | where: tracker:SaaS Dept Audit row 99 | saw: the latest result of row 99 is "blocked" | no worse: no ownership terms or takedown page changes
+SAAS-078: open | where: tracker:SaaS Dept Audit row 100 | saw: the latest result of row 100 is "blocked" | no worse: no wallet or money movement between members changes
+SAAS-080: open | where: tracker:SaaS Dept Audit row 102 | saw: the latest result of row 102 is "blocked" | no worse: no brand name, logo or product name of ours is added
+SAAS-081: open | where: tracker:SaaS Dept Audit row 103 | saw: the latest result of row 103 is "blocked" | no worse: no uptime monitor or its address changes
+SAAS-082: open | where: tracker:SaaS Dept Audit row 104 | saw: the latest result of row 104 is "not proven" | no worse: no error report code changes
+SAAS-083: open | where: tracker:SaaS Dept Audit row 105 | saw: the latest result of row 105 is "fails" | no worse: no backup job changes and no table is added to back up
+SAAS-084: open | where: tracker:SaaS Dept Audit row 106 | saw: the latest result of row 106 is "fails" | no worse: this may make it worse: five click tests at each size and one database test file join runs already over the target
+SAAS-085: open | where: tracker:SaaS Dept Audit row 107 | saw: the latest result of row 107 is "fails" | no worse: no draw, entry or show query changes. The switch is read through the same shared reader other apps use
+SAAS-086: open | where: tracker:SaaS Dept Audit row 108 | saw: the latest result of row 108 is "blocked" | no worse: no spending alert is added and no paid service is called
+SAAS-087: open | where: tracker:SaaS Dept Audit row 109 | saw: the latest result of row 109 is "not finished" | no worse: no security header changes and no new outside address is contacted
+SAAS-089: open | where: tracker:SaaS Dept Audit row 111 | saw: the latest result of row 111 is "fails on the live app" | no worse: no scheduled job is added or changed
+SAAS-090: open | where: tracker:SaaS Dept Audit row 112 | saw: the latest result of row 112 is "fails on the live app" | no worse: no environment setting is added or renamed
+SAAS-096: open | where: tracker:SaaS Dept Audit row 118 | saw: the latest result of row 118 is "not proven" | no worse: the closed page and the Settings part were drawn at phone and laptop width by the click tests. A real phone is still needed
+SAAS-097: open | where: tracker:SaaS Dept Audit row 119 | saw: the latest result of row 119 is "fails on the live app" | no worse: no sample member or sample content is added. The tests use made-up members in a throwaway database
+SAAS-098: open | where: tracker:SaaS Dept Audit row 120 | saw: the latest result of row 120 is "fails on the live app" | no worse: this has run only in Chrome's engine. Safari and Firefox are still to be tried
+SAAS-099: open | where: tracker:SaaS Dept Audit row 121 | saw: the latest result of row 121 is "fails" | no worse: no page is added. The Settings part uses the Leave form the Meet page already had
+SAAS-100: open | where: tracker:SaaS Dept Audit row 122 | saw: the latest result of row 122 is "fails on the live app" | no worse: no release step changes. Meet, Settings, Community and Groups are four more pages a check after release has to open
+SAAS-102: open | where: tracker:SaaS Dept Audit row 124 | saw: the latest result of row 124 is "not finished" | no worse: the section copies the card, heading and button style Settings already used
+SAAS-103: open | where: tracker:SaaS Dept Audit row 125 | saw: the latest result of row 125 is "not proven" | no worse: no sign-up step is added or changed
+SAAS-106: open | where: tracker:SaaS Dept Audit row 128 | saw: the latest result of row 128 is "holds so far" | no worse: no competitor list or logged idea changes
+SAAS-107: open | where: tracker:SaaS Dept Audit row 129 | saw: the latest result of row 129 is "not finished" | no worse: no feedback form changes
+SAAS-108: open | where: tracker:SaaS Dept Audit row 130 | saw: the latest result of row 130 is "not finished" | no worse: no new screen address is added, so no plan row is owed for one
+SAAS-109: open | where: tracker:SaaS Dept Audit row 131 | saw: the latest result of row 131 is "not proven" | no worse: the new words name Meet and not HorseGPT, so a second brand has nothing to change
+SAAS-110: open | where: tracker:SaaS Dept Audit row 132 | saw: the latest result of row 132 is "blocked" | no worse: no walkthrough stop is added for the new Settings part
+SAAS-115: open | where: tracker:SaaS Dept Audit row 137 | saw: the latest result of row 137 is "staged" | no worse: no feed screen or first posts change
+SAAS-118: open | where: tracker:SaaS Dept Audit row 140 | saw: the latest result of row 140 is "fails on the live app" | no worse: this may make it slightly worse: while Meet is closed, members have one place fewer to come back to
+SAAS-119: open | where: tracker:SaaS Dept Audit row 141 | saw: the latest result of row 141 is "not finished" | no worse: every new line on the screen has its Spanish, 15 lines in all. No wallet wording changes
+SAAS-120: open | where: tracker:SaaS Dept Audit row 142 | saw: the latest result of row 142 is "fails on the live app" | no worse: no store listing or waitlist text changes
+SAAS-127: open | where: tracker:SaaS Dept Audit row 149 | saw: the latest result of row 149 is "fails on the live app" | no worse: no ad or staff review list changes. Reporting a member works as before, and a match's card can still be reported while Meet is closed
+SAAS-129: open | where: tracker:SaaS Dept Audit row 151 | saw: the latest result of row 151 is "blocked" | no worse: no sponsor or video money rule changes
+SAAS-130: open | where: tracker:SaaS Dept Audit row 152 | saw: the latest result of row 152 is "blocked" | no worse: no subscription charge or use of commissions to pay it changes
+SAAS-137: open | where: tracker:SaaS Dept Audit row 159 | saw: the latest result of row 159 is "staged" | no worse: no help guide is added or changed. The closed page explains itself in one sentence
+SAAS-138: open | where: tracker:SaaS Dept Audit row 160 | saw: the latest result of row 160 is "fails on the live app" | no worse: no public status page changes
+SAAS-140: open | where: tracker:SaaS Dept Audit row 162 | saw: the latest result of row 162 is "blocked" | no worse: no law request page changes. A member can now delete a saved Meet card without asking
+SAAS-141: open | where: tracker:SaaS Dept Audit row 163 | saw: the latest result of row 163 is "holds so far" | no worse: no second list of work is started. This work has its Handoffs rows and this pull request
+SAAS-142: open | where: tracker:SaaS Dept Audit row 164 | saw: the latest result of row 164 is "not finished" | no worse: no Drive file is touched by the code in this change
+SAAS-143: open | where: tracker:SaaS Dept Audit row 165 | saw: the latest result of row 165 is "not finished" | no worse: no owner ruling is changed. Whether Meet is open stays the owner's switch in Admin, and this never writes to it
+SAAS-144: open | where: tracker:SaaS Dept Audit row 166 | saw: the latest result of row 166 is "not proven" | no worse: no paid tool or trial is added
+SAAS-149: open | where: tracker:SaaS Dept Audit row 171 | saw: the latest result of row 171 is "not proven" | no worse: no ranch app screen or table changes
+SAAS-150: open | where: tracker:SaaS Dept Audit row 172 | saw: the latest result of row 172 is "not proven" | no worse: no path to another Yalls product is added
+SAAS-159: open | where: tracker:SaaS Dept Audit row 181 | saw: the latest result of row 181 is "fails on the live app" | no worse: no order, payout or share step changes
+SAAS-160: open | where: tracker:SaaS Dept Audit row 182 | saw: the latest result of row 182 is "fails live" | no worse: no payment call changes, so no charge can repeat because of it
+SAAS-161: open | where: tracker:SaaS Dept Audit row 183 | saw: the latest result of row 183 is "fails" | no worse: no record of who holds what money changes
+SAAS-163: open | where: tracker:SaaS Dept Audit row 185 | saw: the latest result of row 185 is "blocked" | no worse: no sponsor bank paper or payment partner is involved
+SAAS-164: open | where: tracker:SaaS Dept Audit row 186 | saw: the latest result of row 186 is "blocked" | no worse: no Stripe setting is needed or changed
+SAAS-165: open | where: tracker:SaaS Dept Audit row 187 | saw: the latest result of row 187 is "fails on the live app" | no worse: no traffic counting or marketing report changes
+SAAS-166: open | where: tracker:SaaS Dept Audit row 188 | saw: the latest result of row 188 is "not proven" | no worse: no uptime target or its alert changes
+SAAS-168: open | where: tracker:SaaS Dept Audit row 190 | saw: the latest result of row 190 is "fails on the live app" | no worse: no failure drill changes. If the switch can't be read the page still opens, and the database keeps its own answer
+SAAS-169: open | where: tracker:SaaS Dept Audit row 191 | saw: the latest result of row 191 is "fails live" | no worse: no server log line is added, so no private detail can reach a log from here
+SAAS-170: open | where: tracker:SaaS Dept Audit row 192 | saw: the latest result of row 192 is "not finished" | no worse: no recovery step changes and no recovery time is claimed
+SAAS-171: open | where: tracker:SaaS Dept Audit row 193 | saw: the latest result of row 193 is "fails on main" | no worse: no package or lock file changes
+SAAS-172: open | where: tracker:SaaS Dept Audit row 194 | saw: the latest result of row 194 is "fails" | no worse: no preview setup changes. The click tests run on a throwaway database
+SAAS-174: open | where: tracker:SaaS Dept Audit row 196 | saw: the latest result of row 196 is "blocked" | no worse: no AI decision about a member is added
+SAAS-175: open | where: tracker:SaaS Dept Audit row 197 | saw: the latest result of row 197 is "blocked" | no worse: no outside company is added
+SAAS-176: open | where: tracker:SaaS Dept Audit row 198 | saw: the latest result of row 198 is "fails live" | no worse: no barn sensor or hub code changes
+SAAS-177: open | where: tracker:SaaS Dept Audit row 199 | saw: the latest result of row 199 is "not proven" | no worse: no camera or device shut-off code changes
+SAAS-178: open | where: tracker:SaaS Dept Audit row 200 | saw: the latest result of row 200 is "fails live" | no worse: no battery or silent sensor alert changes
+SAAS-179: open | where: tracker:SaaS Dept Audit row 201 | saw: the latest result of row 201 is "fails on the live app" | no worse: no shared record is edited. Leaving and deleting need a signal, as saving did before
+SAAS-180: open | where: tracker:SaaS Dept Audit row 202 | saw: the latest result of row 202 is "fails on the live app" | no worse: no photo, video or file upload changes
+SAAS-182: open | where: tracker:SaaS Dept Audit row 204 | saw: the latest result of row 204 is "fails on the live app" | no worse: no partner app or partner key code changes
+SAAS-183: open | where: tracker:SaaS Dept Audit row 205 | saw: the latest result of row 205 is "blocked" | no worse: no store app work is added
+SAAS-184: open | where: tracker:SaaS Dept Audit row 206 | saw: the latest result of row 206 is "fails on the live app" | no worse: no partner address or its limits change
+SAAS-186: open | where: tracker:SaaS Dept Audit row 208 | saw: the latest result of row 208 is "fails" | no worse: no escrow or held payment step is added
+SAAS-187: open | where: tracker:SaaS Dept Audit row 209 | saw: the latest result of row 209 is "fails on the live app" | no worse: no dispute or evidence code changes
+SAAS-188: open | where: tracker:SaaS Dept Audit row 210 | saw: the latest result of row 210 is "fails on the live app" | no worse: no seller check or ad price rule changes
+SAAS-189: open | where: tracker:SaaS Dept Audit row 211 | saw: the latest result of row 211 is "fails on the live app" | no worse: no draw or entry order code changes
+SAAS-190: open | where: tracker:SaaS Dept Audit row 212 | saw: the latest result of row 212 is "fails on the live app" | no worse: no text delivery report is read or changed
+SAAS-191: open | where: tracker:SaaS Dept Audit row 213 | saw: the latest result of row 213 is "not finished" | no worse: no results record or its source label changes
+SAAS-192: open | where: tracker:SaaS Dept Audit row 214 | saw: the latest result of row 214 is "fails on the live app" | no worse: no outside results source is read or switched
+SAAS-193: open | where: tracker:SaaS Dept Audit row 215 | saw: the latest result of row 215 is "fails on the live app" | no worse: no horse matching rule changes
+SAAS-194: open | where: tracker:SaaS Dept Audit row 216 | saw: the latest result of row 216 is "fails" | no worse: no AI training choice changes
+SAAS-196: open | where: tracker:SaaS Dept Audit row 218 | saw: the latest result of row 218 is "fails on the live app" | no worse: no search box or kept search changes
+SAAS-197: open | where: tracker:SaaS Dept Audit row 219 | saw: the latest result of row 219 is "fails on the live app" | no worse: no repeated error handling or task making changes
+SAAS-198: open | where: tracker:SaaS Dept Audit row 220 | saw: the latest result of row 220 is "fails on the live app" | no worse: no chat catch-up code changes. A page already open keeps what it shows until the next tap
+SAAS-199: open | where: tracker:SaaS Dept Audit row 221 | saw: the latest result of row 221 is "holds so far" | no worse: no workflow file changes, so the small checks run where they did
+SAAS-200: open | where: tracker:SaaS Dept Audit row 222 | saw: the latest result of row 222 is "part staged" | no worse: no AI prompt, tool or weekly AI test changes
+SAAS-202: open | where: tracker:SaaS Dept Audit row 224 | saw: the latest result of row 224 is "fails on the live app" | no worse: no camera permission or phone top bar changes
+SAAS-207: open | where: tracker:SaaS Dept Audit row 229 | saw: the latest result of row 229 is "not finished" | no worse: the new words are plain and short, and use the parts the pages already had
+SAAS-208: open | where: tracker:SaaS Dept Audit row 230 | saw: the latest result of row 230 is "not finished" | no worse: no post, comment, group or alert changes. The Groups page only hides its Meet link while Meet is closed
+SAAS-209: open | where: tracker:SaaS Dept Audit row 231 | saw: the latest result of row 231 is "fails on the live app" | no worse: no listing or ownership proof step changes
+SAAS-210: open | where: tracker:SaaS Dept Audit row 232 | saw: the latest result of row 232 is "fails on the live app" | no worse: no release of money by a buyer changes
+SAAS-211: open | where: tracker:SaaS Dept Audit row 233 | saw: the latest result of row 233 is "fails on the live app" | no worse: no bid or live auction code changes
+SAAS-212: open | where: tracker:SaaS Dept Audit row 234 | saw: the latest result of row 234 is "fails" | no worse: no purchase path or app link file changes for Apple or Android
+SAAS-213: open | where: tracker:SaaS Dept Audit row 235 | saw: the latest result of row 235 is "fails on the live app" | no worse: the Face ID section keeps its place and its code. The Meet part sits just under it, only while Meet is closed and only for a member with a saved card
+SAAS-214: open | where: tracker:SaaS Dept Audit row 236 | saw: the latest result of row 236 is "fails on the live app" | no worse: no dose, medicine or offline keeping code changes
+SAAS-215: open | where: tracker:SaaS Dept Audit row 237 | saw: the latest result of row 237 is "fails on the live app" | no worse: no sitemap, robots file or search data changes
+SAAS-216: open | where: tracker:SaaS Dept Audit row 238 | saw: the latest result of row 238 is "fails on the live app" | no worse: no search spelling help or plan picker changes
+STEP-01: holds | where: tracker:Kinnon corrections | saw: the live rules were read on 2026-12-29.
+STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: on 2026-12-29 this work was joined onto main at 5fc763af, the commit that holds the five fixes.
+STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: the text says in plain words what changes, how it was tested and what is left.
+STEP-04: holds | where: tracker:Handoffs | saw: the 2026-12-29 rows on Meet's switch hold this work.
+STEP-05: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: the departments are answered line by line above.
+STEP-08: holds | where: tracker:Handoffs | saw: one commit holds the change, one the review's points and one the branch name in the database bundle.
+STEP-10: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: match, the gate and process proof stay red until the database step, the review and the roadmap item are in place. They must be green on the last commit before the merge.
+STEP-13: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: reviewed by session_016NssW5RnbRoNoki3u6qSrC, a session that built none of it; its verdict is cmsg_01XzXiq49e3ecnLuVyYxHkZSPg26psVYTnG4ckZ99Spett.
+STEP-06: holds | where: tracker:Handoffs | saw: the owner was told what works and what doesn't, and answered "Put it live, Meet opens" on 2026-12-29 02:47 UTC (cmsg_01XzXiq49e3ecnLuVyYxHkZS9PWajDuhyyZXUmNWT4LEMS).
+STEP-15: holds | where: https://github.com/yall-technologies/horsegpt/pull/351 | saw: the owner chose "Put it live, Meet opens" on 2026-12-29 02:47 UTC (cmsg_01XzXiq49e3ecnLuVyYxHkZS9PWajDuhyyZXUmNWT4LEMS). Undo: go back to the last build for the pages; the bundle has an undo file for the database, after a fresh backup.
