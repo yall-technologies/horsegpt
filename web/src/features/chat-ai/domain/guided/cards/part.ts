@@ -74,7 +74,8 @@ function money(cards: readonly Card[], { said }: PartAsk): Card[] {
   const part = EACH.test(said) ? "horses" : ON_WHAT.test(said) ? "kinds" : LAST.test(said) ? "last" : "total";
   // With no days said, all of it: the card says so. This month or this year was not asked.
   const all = cards.filter((c) => /-(?:all|period)$/.test(c.id));
-  return only(first(all, [part]));
+  // "What did I blow on entry fees" names the kind already, so the total is what is asked.
+  return only(first(all, part === "kinds" ? ["kinds", "total"] : [part]));
 }
 
 function rides(cards: readonly Card[], { said }: PartAsk): Card[] {
@@ -129,5 +130,6 @@ export function fitting(cards: readonly Card[], ask: PartAsk): Card[] {
   if (!subjects.length) return quotes;
   const of = (subject: Subject) => BY[subject]!(kinds.filter((k) => k.s === subject).map((k) => k.c), ask);
   const subject = settle(subjects, ask.said), found = subject ? of(subject) : [];
-  return found.length ? found : quotes;
+  // Records that hold a word say nothing about when the next one is due.
+  return found.length ? found : (NEXT.test(ask.said) || BEHIND.test(ask.said)) && subjects.length ? [] : quotes;
 }

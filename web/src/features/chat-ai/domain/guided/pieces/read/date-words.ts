@@ -1,6 +1,7 @@
 // Days said in words: today, last Tuesday, 3 days ago, a week from today.
 import { addDays, addMonths, daysBetween, weekday } from "../../../../../../../lib/care-dates.ts";
 import { dayIndex, MONTH, WEEK, weekStart, YEAR_MONTHS, type Lean } from "./calendar.ts";
+import { HOLIDAY_RULES } from "./holidays.ts";
 import { smallNumber, SMALL_NUMBER } from "./number-words.ts";
 
 export type Found = { day: string; sure: boolean } | null;
@@ -51,8 +52,10 @@ const inWeek = (name: string, today: string, which: string): Found => {
 export const WORD_RULES: Rule[] = [
   { pattern: /\b(?:the )?day before yesterday\b/, read: at(-TWO_DAYS) },
   { pattern: /\b(?:the )?day after tomorrow\b/, read: at(TWO_DAYS) },
+  { pattern: /\b(?:the )?night before last\b/, read: at(-TWO_DAYS) },
+  ...HOLIDAY_RULES,
   // Forms this reader does not work out. Taken so that no part of them is read as a day.
-  { pattern: /\b(?:the other day|(?:a )?few (?:days|weeks|months) (?:ago|back)|(?:last|this|next|over the) weekend|(?:\d+|a|one|two|three) (?:days?|weeks?) prior)\b/, read: none },
+  { pattern: /\b(?:(?:the )?other (?:day|night|week|morning|evening)|the (?:day|night|morning|week|month) (?:before|after)(?! (?:yesterday|tomorrow|last)\b) (?:the |that |my |our )?[a-z]+|the (?:day|night|morning) (?:before|after)\b(?=\s*(?:[.,?!]|$))|(?:a )?few (?:days|weeks|months) (?:ago|back)|(?:last|this|next|over the) weekend|(?:\d+|a|one|two|three) (?:days?|weeks?) prior)\b/, read: none },
   { pattern: new RegExp(`\\b(?:every|each)(?: other)? ${FULL}s?\\b|\\b${FULL}s\\b|\\bgood friday\\b`), read: none },
   { pattern: new RegExp(`\\b(?:first|second|third|fourth|fifth|last|1st|2nd|3rd|4th) ${FULL} (?:in|of) (?:the month|this month|last month|next month|${MONTH})\\b`), read: none },
   { pattern: new RegExp(`\\b(?:${FULL} )?(?:${COUNT} )?${UNIT} (?:ago ${ANCHOR}|from (?:last \\w+|next \\w+|${FULL}))\\b`), read: none },

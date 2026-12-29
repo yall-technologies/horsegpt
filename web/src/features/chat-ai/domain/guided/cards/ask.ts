@@ -1,5 +1,5 @@
 // What one message asks about, read by code: subjects, kinds of care, the stretch of days, and what can't be read.
-import { badDates, datesIn, numbersIn, periodsIn, rank, unreadDates, type Span } from "../pieces/index.ts";
+import { badDates, datesIn, numbersIn, periodsIn, rank, unreadDates, unreadPeriods, type Span } from "../pieces/index.ts";
 import { guessKind, type ExpenseKind } from "../../../../../../lib/expense-csv.ts";
 import { plainWords } from "../../../../../core/ai/plain-words.ts";
 import { addDays } from "../../../../../../lib/care-dates.ts";
@@ -20,6 +20,8 @@ export type Asked = {
   mixed: boolean;
   /** "More this month than last month": the earlier stretch to hold it against. Only money cards read it. */
   against: AskedPeriod | null;
+  /** The message asks. A day in one that only tells something does not carry over to the next. */
+  question: boolean;
   /** Asks how it compares with the time before. */
   compares: boolean;
 };
@@ -38,12 +40,25 @@ const AHEAD = /\b(?:due|next|coming up|upcoming)\b/i;
 /** No card reads run times or placings, and a ride entry with minutes is not an answer to them. */
 const COMPARES = /\b(?:more|less|fewer|higher|lower|compared?|up or down)\b.*\b(?:than|to|with)\b|\bmore or less\b|\bcompared?\b/i;
 const RUN_TIME = /\bwhat time\b|\bwhat (?:was|were)\b[^?.]*(?<!\b(?:last|first|next|this|that|each|every|any) )\btimes?\b(?! (?:of|to))|\b(?:how fast|clocked?|placed|placings?|what place)\b/i;
+const QUESTION = /\?|\b(?:who|what|when|where|which|how)(?:'?s|'?re)?\b|^\s*(?:is|are|was|were|did|do|does|has|have|had|any|total|show|list|tell me)\b/i;
+const TELLS = /\b(?:i|we|he|she|they)\b/i;
+const PAST_IT = /\b(?:ever|before|again|first|last time|since)\b/i;
 const FOLLOW_POINT = /\b(?:it|its|that|he|she|they|him|her|hers|his|their|them|that one|those)\b/i;
 /** Money that can't be told apart by kind in the expense list. */
 const NO_EXPENSE_KIND: Topic[] = ["worm", "fecal", "vaccine", "coggins", "certificate", "medication", "therapy"];
 const SPENDING = /\b(?:spend|spent|spending|handed|forked over|cost|costs|paid|pay|bills?|expenses?|blow|blew)\b|\bmoney\b.*\b(?:dropped|drop|gone|go|put|sunk)\b|\b(?:dropped|sunk)\b.*\b(?:money|dollars|bucks)\b|\bhow much (?:did|have) (?:i|we)\b|\bhow much (?:for|on)\b/i;
 
 export const isFollowUp = (message: string) => FOLLOW_OPEN.test(message) || FOLLOW_POINT.test(message);
+
+/** Says when the answer is wanted, not what it is about. */
+const AS_OF = /\bas of (?:today|now|right now)\b/gi;
+const blank = (message: string, pattern: RegExp) => message.replace(pattern, (said) => " ".repeat(said.length));
+/** Words for a stretch of time. One that no reader took into a day or a stretch would be left out of the answer. */
+const STRETCH = /\b(?:weeks?|months?|years?|weekends?|decades?|seasons?|recently|lately|nowadays|earlier)\b(?![ -]olds?\b)/gi;
+/** "For Saturday" is when it is needed, not when it was done. */
+const NEEDED_BY = /\b(?:for|by) (?:the |this |next )?$/i;
+/** A shoe that came off is no shoeing. */
+const LOST_SHOE = /\b(?:threw|throw|thrown|throws|lost|loses?|pull(?:ed|s)?|sprung|loose|missing)\b[^.?!]{0,25}\bshoes?\b|\bshoes?\b (?:is |was |came |come |fell |has )?(?:off|loose|missing|gone)\b/i;
 
 const matched = <T extends string>(message: string, lists: Partial<Record<T, string[]>>): T[] =>
   rank(message, (Object.keys(lists) as T[]).map((id) => ({ id, words: lists[id] ?? [] }))).map((r) => r.id as T);
@@ -54,15 +69,19 @@ function expenseKinds(message: string): ExpenseKind[] {
 }
 
 /** `about`: the subjects the AI named, when the word lists found none. A day then leans the way they do. */
-export function readAsk(message: string, today: string, about: readonly Subject[] = []): Asked {
+export function readAsk(raw: string, today: string, about: readonly Subject[] = []): Asked {
+  const message = blank(raw, AS_OF);
   let subjects: Subject[] = matched(message, SUBJECT_WORDS);
   let topics = matched(message, TOPIC_WORDS);
   const lean = subjects.includes("calendar") || about.includes("calendar") ? "future" : "past";
   const follow = FOLLOW_OPEN.test(message) && BARE_MONTH.test(message);
   const plan = STILL_GOOD.test(message);
-  const periods = plan ? [] : follow ? periodsIn(message.replace(BARE_MONTH, "in $1"), today) : periodsIn(message, today);
+  const all = plan ? [] : follow ? periodsIn(message.replace(BARE_MONTH, "in $1"), today) : periodsIn(message, today);
+  // "The day before yesterday" is that day, not yesterday.
+  const longer = plan ? [] : datesIn(message, today, lean);
+  const periods = all.filter((p) => !longer.some((d) => d.from <= p.from && d.to >= p.to && d.to - d.from > p.to - p.from));
   const month = follow ? BARE_MONTH.exec(message)! : null;
-  const days = (plan ? [] : datesIn(message, today, lean)).filter((d) => month || !periods.some((p) => d.from < p.to && p.from < d.to));
+  const days = longer.filter((d) => month || !periods.some((p) => d.from < p.to && p.from < d.to));
   const spans: Span[] = month ? [{ from: month.index, to: month.index + month[0].length }, ...days] : [...periods, ...days];
   const found: AskedPeriod[] = [
     ...periods.map((p) => ({ start: p.start, end: p.end, words: p.words })),
@@ -73,7 +92,9 @@ export function readAsk(message: string, today: string, about: readonly Subject[
   if (two) found.sort((a, b) => b.start.localeCompare(a.start));
   const runTime = RUN_TIME.test(message), notStored = runTime && AT_A_RUN.test(message);
   let mixed = false;
-  const unreadable = (runTime && !notStored) || (found.length > 1 && !two) || days.some((d) => !d.sure)
+  const loose = !plan && !ONE_BEFORE.test(message) && [...message.matchAll(STRETCH)].some((m) => !spans.some((s) => s.from <= m.index && m.index < s.to));
+  const wanted = topics.length > 0 && !spending && days.some((d) => NEEDED_BY.test(message.slice(0, d.from)));
+  const unreadable = loose || wanted || LOST_SHOE.test(message) || (!plan && unreadPeriods(message, today).length > 0) || (runTime && !notStored) || (found.length > 1 && !two) || days.some((d) => !d.sure)
     || (!plan && unreadDates(message, today, lean).length > 0 || badDates(message, today, lean).length > 0);
   let moneyKind: ExpenseKind | null = null;
   // Runs can be the ride log's or the cattle's.
@@ -93,7 +114,7 @@ export function readAsk(message: string, today: string, about: readonly Subject[
   return {
     subjects: [...new Set(subjects)], topics, period: found[0] ?? null, moneyKind, spans,
     numbers: numbersIn(message, spans).filter((n) => !(n.value === 1 && n.unit === null)).map((n) => n.raw), unreadable, mixed, against: two ? found[1]! : null,
-    notStored, compares: COMPARES.test(message),
+    notStored, compares: COMPARES.test(message), question: QUESTION.test(message) || subjects.length > 0 && !TELLS.test(message),
   };
 }
 
@@ -109,15 +130,17 @@ const WEEK_DAYS = 7, YEAR_CHARS = 4, MONTH_CHARS = 7;
 export function withBefore(now: Asked, before: Asked, opens: boolean, message = ""): Asked {
   const subjects = !now.subjects.length ? before.subjects : opens || !now.topics.length ? [...new Set([...now.subjects, ...before.subjects])] : now.subjects;
   const back = ONE_BEFORE.exec(message)?.[1]?.toLowerCase();
+  // A day told ("he threw a shoe yesterday") is no stretch asked about, and "ever" or "before that" asks past it.
+  const kept = AHEAD.test(message) || PAST_IT.test(message) ? null : before.period, told = kept !== null && !before.question && !back;
   const money = subjects.includes("money") && !now.subjects.includes("calendar");
   return {
     ...now,
     subjects: money ? ["money"] : subjects.filter((s) => s !== "money"),
     topics: money ? [] : now.topics.length ? now.topics : before.topics,
-    period: back && before.period ? oneBefore(back, before.period) : now.period ?? (AHEAD.test(message) ? null : before.period),
+    period: back && before.period ? oneBefore(back, before.period) : now.period ?? kept,
     moneyKind: money ? now.moneyKind ?? (now.topics.length ? expenseKinds(now.topics.map((t) => TOPIC_WORDS[t][0]!).join(" "))[0] ?? null : before.moneyKind) : null,
     mixed: now.mixed || (!now.topics.length && !now.moneyKind && before.mixed),
-    unreadable: now.unreadable || (!now.period && before.unreadable),
+    unreadable: now.unreadable || (!now.period && (before.unreadable || told)),
   };
 }
 
