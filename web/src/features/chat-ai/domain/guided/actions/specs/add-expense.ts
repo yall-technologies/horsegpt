@@ -1,0 +1,72 @@
+import { taken } from "../../../../../../core/ai/guided/index.ts";
+import type { Draft } from "../draft.ts";
+import { careEvent, money, notSpent, pastRecord, spending } from "../gates.ts";
+import { horseName } from "../horse.ts";
+import { exact, oneOf, replyNumber } from "../read-bits.ts";
+import type { Args } from "../types.ts";
+import type { Spec } from "../spec.ts";
+import { dayIn } from "../when.ts";
+
+const MOST = 1_000_000;
+const said = (value: string, words: string) => ({ value, pattern: new RegExp(`\\b(?:${words})\\b`) });
+// Words for each kind in lib/expense-csv.ts.
+const KINDS = [
+  said("vet", "vet|veterinarian|vet bill"), said("farrier", "farrier|shoeing|shoes|trim|reset"), said("dental", "dental|dentist|teeth|float"),
+  said("feed", "feed|hay|grain|alfalfa"), said("supplements", "supplements?"), said("bedding", "bedding|shavings|sawdust"), said("board", "board|boarding"),
+  said("training", "training|trainer"), said("entries", "entry fees?|entries|entry"), said("fuel", "fuel|gas|diesel"), said("hauling", "hauling|trailering"),
+  said("equipment", "equipment|tack|saddle|bridle"), said("insurance", "insurance"), said("breeding", "breeding|stud fee"), said("staff", "staff|wages"),
+  said("other", "other"),
+];
+const WHAT = "What was it for: vet, farrier, feed, board, fuel, entries, or something else?";
+const VENDOR = /\b(?:at|from|to|[Pp]aid) (?:the )?((?:Dr\. ?)?\p{Lu}[\p{L}\p{N}'&-]*(?: (?:\p{Lu}[\p{L}\p{N}'&-]*|&))*)/gu;
+const BEFORE_AMOUNT = /\b(?:paid|spent|cost|costs|charged|expense(?: of)?|bill(?: was| of)?)(?: (?:me|us|was))?\s*\$?$/;
+
+/** A name with capitals after "at", "from", "to" or "paid". */
+function vendorIn(draft: Draft): string | undefined {
+  for (const match of draft.message.matchAll(VENDOR)) {
+    const name = match[1]!, from = match.index + match[0].length - name.length, span = { from, to: from + name.length };
+    if (taken(span, draft.used) || /^(?:The|A|An|My)$/.test(name)) continue;
+    draft.take(span);
+    return name;
+  }
+  return undefined;
+}
+
+function amountIn(draft: Draft): number {
+  const given = replyNumber(draft, "amount");
+  const found = draft.numbers().filter((n) => n.unit === "money" || (n.unit === null && BEFORE_AMOUNT.test(draft.low.slice(0, n.from))));
+  if (given !== undefined) draft.take(...found, ...draft.numbers());
+  else {
+    if (found.length !== 1) draft.ask("amount", found.length ? "I see more than one amount. What was the total?" : "How much was it?");
+    if (/^\s*(?:each|apiece|a piece|a bale|a bag|per\b|a month|a week)/.test(draft.low.slice(found[0]!.to))) draft.ask("amount", "What was the total you paid?");
+    exact(draft, found[0]!, "amount");
+    draft.take(found[0]!);
+  }
+  const amount = given ?? found[0]!.value;
+  return amount > 0 && amount <= MOST ? amount : draft.ask("amount", "How much was it?");
+}
+
+function fill(draft: Draft): Args {
+  if (draft.find(/\b(?:split|half|owe|owes|will|going to|gonna|next|tomorrow|estimate|quote)\b/).length) {
+    draft.ask("extra", "I can only record money you already spent, as one total. Say what you paid.");
+  }
+  const payer = /\b(\p{Lu}\p{Ll}+) paid\b/u.exec(draft.message)?.[1];
+  if (payer && !/^(?:I|We|And|Just|Already)$/.test(payer)) draft.ask("extra", "I can only record money you paid yourself. If you paid it, say \"I paid\" and the amount.");
+  const horse = horseName(draft, false);
+  const date = dayIn(draft, "past", { question: "What day did you pay?" });
+  const vendor = vendorIn(draft);
+  const amount = amountIn(draft);
+  draft.claimAll(/\$|\b(?:paid|spent|expense|bill|receipt|cost|charged)\b/);
+  const kind = oneOf(draft, KINDS, "kind", WHAT) ?? draft.ask("kind", WHAT);
+  return { amount, kind, date, vendor, horse };
+}
+
+export const addExpense: Spec = {
+  key: "add_expense",
+  asks: "Record money that was spent",
+  words: ["paid", "spent", "expense", "bill", "receipt", "cost"],
+  gate: (low) => pastRecord(low) && !notSpent(low) && (spending(low) || money(low)) && !careEvent(low),
+  notes: { key: "notes", most: 500 },
+  horseOptional: true,
+  fill,
+};
