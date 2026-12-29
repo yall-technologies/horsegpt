@@ -44,7 +44,9 @@ export const settled = (v: string) => v !== "" && !v.startsWith("open:");
 export function compare(f: Field, copied: string, printed: string): "same" | "other" | "part" | "unclear" {
   const want = valueOf(f, printed);
   if (f.type === "date" || f.type === "number") {
-    const seen = [...new Set([...copied.matchAll(f.type === "date" ? ANY_DATE : NUMBER)].map((m) => valueOf(f, m[0])).filter((v): v is string => v !== null))];
+    // "2026-11-11-12" is an AI stuttering, no date: what runs on into more numbers says nothing.
+    const whole = (m: RegExpExecArray) => f.type !== "date" || !(/^\s?[/.-]\s?\d/.test(copied.slice(m.index + m[0].length)) || /\d\s?[/.-]$/.test(copied.slice(0, m.index)));
+    const seen = [...new Set([...copied.matchAll(f.type === "date" ? ANY_DATE : NUMBER)].filter(whole).map((m) => valueOf(f, m[0])).filter((v): v is string => v !== null))];
     // Weak AIs often stop halfway through a number. That is no other value, but no proof either.
     const digits = (v: string) => v.replace(/\D/g, ""), some = digits(copied);
     return seen.length === 1 && seen[0] === want ? "same" : some && digits(printed).includes(some) ? "part" : seen.length === 1 ? "other" : "unclear";
@@ -56,7 +58,13 @@ export function compare(f: Field, copied: string, printed: string): "same" | "ot
   // The whole value with only its label before it. Anything after it could change what it means.
   if (at > 0 && at + p.length === a.length && f.label.test(rest)) return "same";
   // The value is there, behind a label that was copied badly: no other value, but no proof either.
-  if (f.type === "text") return p.includes(a) ? "part" : a.endsWith(p) ? "unclear" : "other";
+  if (f.type === "text") {
+    // Weak AIs repeat themselves. A number copied twice, both times whole and right, is that number; a value with some of itself after it proves nothing.
+    const label = f.label.exec(flat(copied)), bare = label?.index === 0 ? letters(flat(copied).slice(label[0].length)) : a;
+    if (/\d/.test(p) && bare === p + p) return "same";
+    if (bare.startsWith(p) && bare.length > p.length && p.repeat(3).startsWith(bare) || bare.startsWith(p) && p.endsWith(bare.slice(p.length)) && bare.length > p.length) return "unclear";
+    return p.includes(a) ? "part" : a.endsWith(p) ? "unclear" : "other";
+  }
   const said = meaning(f, copied), real = want && settled(want) ? want : "";
   // A shorter copy will do for a result that isn't good news. For any other, every word counts.
   if (said === real && a.length >= 3 && p.includes(a) && real !== f.notWhile?.value) return "same";

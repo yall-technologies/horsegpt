@@ -154,7 +154,7 @@ export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => {
 /** The big line on top when it names a paper of its own, not a lab, a clinic or a place: clearly larger than the rest, and without a word of this paper's title. */
 export function ownName(paper: Paper, page: Printed): Line | null {
   const l = heading(page), all = page.map(tall).sort((a, b) => a - b), usual = all[Math.floor(all.length / 2)] ?? 0;
-  return l && page.length >= 5 && tall(l) >= usual * 1.2 && letters(l.text).length >= 8 && !paper.title.test(flat(l.text)) && (/\b(?:report|record|certificate|permit|form|agreement|contract|results?)\b/.test(flat(l.text)) || !/\b(?:laboratory|laboratorio|lab(?=$|\s*$)|center|centre|clinic|hospital|county|university|department|state of|inc|llc|association|registry|services?)\b/.test(flat(l.text).trim())) ? l : null;
+  return l && page.length >= 3 && tall(l) >= usual * 1.2 && letters(l.text).length >= 8 && !paper.title.test(flat(l.text)) && (/\b(?:report|record|certificate|permit|form|agreement|contract|results?)\b/.test(flat(l.text)) || !/\b(?:laboratory|laboratorio|lab(?=$|\s*$)|center|centre|clinic|hospital|county|university|department|state of|inc|llc|association|registry|services?)\b/.test(flat(l.text).trim())) ? l : null;
 }
 /** The paper's name is somewhere on the page, as a title or not. */
 export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
@@ -165,6 +165,13 @@ export function unexplained(paper: Paper, passes: Printed[]): string[] {
   const known = new Set(all.filter((d) => d.known).map((d) => d.day));
   // With four passes or more, rubbish that only one of them saw doesn't count.
   return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d) && (passes.length < 4 || new Set(all.filter((x) => x.day === d).map((x) => x.at)).size > 1));
+}
+/** The words are one date, and two passes or more found it beside a known label that isn't asked about, never without one. */
+export function explained(paper: Paper, passes: Printed[], words: string): boolean {
+  const days = [...new Set([...words.matchAll(ANY_DATE)].map((m) => dateOf(m[0])))], day = days.length === 1 ? days[0] : null;
+  if (!day || unexplained(paper, passes).length) return false;
+  const seen = passes.map((page) => namedValues(paper, unwrapped(paper, page), ANY_DATE).filter((x) => dateOf(x.words) === day));
+  return seen.filter((s) => s.length && s.every((x) => paper.fields.some((o) => o.type === "date" && o.notLabel?.test(flat(x.from?.text ?? ""))))).length >= 2;
 }
 /** The one date with a label nobody told the reader about: seen alike by two passes, with no other date left unexplained. The AI is asked what its label means. */
 export function leftOver(paper: Paper, passes: Printed[]): { label: string; found: (Found & { at: number })[] } | null {

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { readStructured } from "@core/ai";
 import { isItThereTask, LETTERS, Mark, markTask, meaningTask, NONE, OTHER_DATES, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
-import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, leftOver, markedInText, mentions, otherTitle, ownName, readable, titleOf, unexplained, type Found } from "./find";
+import { alsoSays, choiceWords, explained, find, heading, isLabel, labelPrinted, leftOver, markedInText, mentions, otherTitle, ownName, readable, titleOf, unexplained, type Found } from "./find";
 import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, signsIn, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
@@ -121,7 +121,9 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
   }
 
   // 1. One look at the whole paper. A good AI needs no more than this.
-  const titles = r.passes.flatMap((p, at) => { const l = titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => otherTitle(paper, p));
+  // A pass that read next to nothing can take any big word for the title.
+  const legible = r.passes.filter(readable).length ? readable : () => true;
+  const titles = r.passes.flatMap((p, at) => { const l = legible(p) && titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => otherTitle(paper, p));
   const labels = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p, paper))).length, named = titles.length > 0 && !other && labels > 0;
   // "No" is never taken while the paper is titled so, or carries the same labelled boxes, or couldn't be read.
   const mayBeNo = !titles.length && r.passes.some(readable) && (other || labels + (r.passes.some((p) => mentions(paper, p)) ? 1 : 0) < 2);
@@ -176,7 +178,11 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
       }
       if (again.filter((t) => compare(f, t, often) === "same").length >= 2 && !again.some((t) => compare(f, t, words) === "same")) return { words: often };
     }
-    if (need > 1 || often) return null;
+    // A third way of looking: the signs are counted on every picture. When the number of signs fits what the text reader saw and not what the AI keeps seeing
+    // (H146648 against H1466648), the AI is the one adding signs, and it may still pick from a list.
+    const tight = (v: string) => letters(v).length, bareOften = often && f ? letters(flat(often).replace(f.label, "")) : "", signs = spots.filter((s) => s.own).map((s) => signsIn(r.greys[s.at]!, s.own!));
+    const added = Boolean(f?.type === "text" && /\d/.test(words) && often && signs.length >= 2 && signs.every((n) => n === tight(words)) && bareOften.replace(/[^a-z0-9]/g, "").length !== tight(words));
+    if (need > 1 || (often && !added)) return null;
     for (let turn = 0, right = 0; turn < PICKS && time(); turn++) {
       const options = choices(f, words, turn, said.filter((s) => s.length < 60).slice(-1)), got = await ask(`pick from a list, ${turn + 1}`, about, pickTask(options), Pick, await show(turn + 1));
       const ok = got && options[LETTERS.indexOf(got.seen.letter || "?")] === words;
@@ -255,7 +261,8 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
       for (let i = 0; i < 4 && nothing < 2 && time(); i++) {
         if (f.optional && !claims[said]) { nothing = 2; break; }
         const got = await ask("is it there at all", said, isItThereTask(f), Words, whole(i % 2 === 0));
-        if (got && !letters(got.seen.words)) { nothing++; got.look.says = "same"; }
+        // A date that the text reader found on every good pass beside a label of its own, such as the day of the report, is no answer either.
+        if (got && (!letters(got.seen.words) || (f.type === "date" && explained(paper, r.passes, got.seen.words)))) { nothing++; got.look.says = "same"; }
       }
       if (nothing >= 2) { if (f.optional) proven[said] = { words: "", value: "", how: "not printed" }; else missing.push(said); }
     }
