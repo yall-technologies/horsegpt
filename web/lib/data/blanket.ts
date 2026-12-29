@@ -4,6 +4,7 @@ import { getTz } from "@core/config/tz";
 import { barnOf } from "./barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
+import type { BarnScope } from "@/lib/barn-scope";
 
 // Blanket profiles and your own blankets. No new tables:
 //   per-horse profile = care_records (area 'barn', kind 'blanket', details {profile: true, clipped, condition, age, shelter, runs, size_in}),
@@ -48,12 +49,12 @@ export async function saveBlanketProfile(horseId: string, p: HorseProfile, date:
 
 const num = (v: unknown) => { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? null : n; };
 
-export async function listOwnBlankets(): Promise<Loaded<OwnBlanket>> {
+export async function listOwnBlankets(scope: BarnScope | null = null): Promise<Loaded<OwnBlanket>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<{ id: string; name: string; animal_id: string | null; details: Record<string, unknown> | null }>(
-    sb.from("equipment").select("id,name,animal_id,details").eq("kind", "blanket").order("name").limit(500));
-  return { rows: r.rows.map((x) => ({
+  const r = await loadRows<{ id: string; name: string; animal_id: string | null; details: Record<string, unknown> | null; barn_id: string | null }>(
+    sb.from("equipment").select("id,name,animal_id,details,barn_id").eq("kind", "blanket").order("name").limit(500));
+  return { rows: r.rows.filter((x) => !scope || scope.ours(x.barn_id)).map((x) => ({
     id: x.id, name: x.name, horseId: x.animal_id,
     fillG: num(x.details?.fill_g), waterproof: typeof x.details?.waterproof === "boolean" ? x.details.waterproof : null,
     sizeIn: num(x.details?.size_in) ?? num(x.details?.size),

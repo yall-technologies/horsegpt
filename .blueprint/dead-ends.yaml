@@ -12,7 +12,6 @@ known:
   api-no-caller: []
   app-no-screen:
     - "app-store"
-    - "barn-manager"
     - "breeding-stallions"
     - "cattle-stock"
     - "directory-services"

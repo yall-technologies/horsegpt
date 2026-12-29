@@ -29,5 +29,6 @@ test("hand-off notes and shifts", () => {
 });
 test("repeat words and roles", () => {
   assert.equal(repeatWords("weekly", [1, 4]), "Every Monday and Thursday"); assert.equal(repeatWords("daily", null), "Every day"); assert.equal(repeatWords("none", null), "Does not repeat");
+  assert.equal(repeatWords("monthly", null), "Every month"); assert.equal(repeatWords("hourly", null, 6), "Every 6 hours"); assert.equal(repeatWords("weekly", [1], 2), "Every 2 weeks on Monday");
   assert.deepEqual(ROLE_TABLE.map((r) => r.role), ["owner", "manager", "staff", "farrier", "vet"]);
 });
