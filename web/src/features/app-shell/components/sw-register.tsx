@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { forgetPush, keepPushFresh } from "../hooks/push-device";
 
 // Registers the service worker so HorseGPT can be installed on a phone, and so pages a member opened
-// recently (horses, records, Today, chats, tools, roadside help) still open with no signal.
+// recently (horses, records, Today, chats, tools, roadside help, barn work) still open with no signal.
 export function ServiceWorkerRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

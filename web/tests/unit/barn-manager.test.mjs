@@ -16,6 +16,7 @@ import { comesBack, runsOn } from "../../lib/rounds.ts";
 import { feedLineWords } from "../../lib/feed-deep.ts";
 import { amountWords, unitWord } from "../../lib/unit-words.ts";
 import { WORK_FORMS } from "../../src/features/barn-manager/domain/forms/work.ts";
+import { readFileSync } from "node:fs";
 
 const TZ = "America/Denver", ID = "11111111-1111-4111-8111-000000000001";
 const form = (rows) => { const f = new FormData(); for (const [k, v] of rows) f.append(k, v); return f; };
@@ -130,6 +131,15 @@ test("a unit is said for one or for many, and a short one stays as it is", () =>
   assert.deepEqual([unitWord(1, "scoops"), unitWord(2, "scoop"), unitWord(40, "bale"), unitWord(1, "Bales"), unitWord(3, "lb"), unitWord(2, null)], ["scoop", "scoops", "bales", "Bale", "lb", ""]);
   assert.deepEqual([amountWords("6 bale"), amountWords("1 scoops"), amountWords("2.5 cup"), amountWords("a handful"), amountWords("")], ["6 bales", "1 scoop", "2.5 cups", "a handful", ""]);
 });
+test("a barn TV opens with nobody signed in, and barn work screens stay on the phone with no signal", () => {
+  const proxy = readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8");
+  const open = [...proxy.match(/const PUBLIC = \[([\s\S]*?)\];/)[1].matchAll(/\/(\^(?:\\.|[^/\\])*)\//g)].map((m) => new RegExp(m[1]));
+  assert.ok(open.some((r) => r.test("/tv")), "/tv asks for sign-in");
+  const keep = new RegExp(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8").match(/const KEEP = (\/.+\/);/)[1].slice(1, -1));
+  for (const path of ["/barn/feed", "/barn/stock", "/barn/team", "/barn/turnout", "/barn/checklists"]) assert.ok(keep.test(path), path);
+  for (const path of ["/barn/billing", "/barn/settings", "/barn/clients"]) assert.equal(keep.test(path), false, path);
+});
+
 test("the chore form names a price only for people with money access, so saving without it can't clear one", () => {
   const boxes = form([["count_total", "12"], ["client_user_id", ID], ["charge_cents", "15"]]);
   const plain = parseForm(WORK_FORMS.choreMore, boxes, TZ).values, priced = parseForm(WORK_FORMS.choreMorePriced, boxes, TZ).values;

@@ -59,8 +59,9 @@ test("a repair with a photo gets fixed, with what it cost", async ({ owner: page
 test("a machine past its service says so", async ({ owner: page }) => {
   await page.goto("/barn/machines");
   await fillForm(page, "Add a tool or machine", { Name: "Sample tractor", "Serial number": "SN-1", "Hours or miles now": "260", "Service every so many hours or miles": "250", "Last service at": "0" }, "Save", "Tool saved.");
-  await expect(page.getByText("Service due")).toBeVisible();
-  await expect(page.getByText(/10 hours over/)).toBeVisible();
+  const tools = page.getByRole("list", { name: "Tools and machines" });
+  await expect(tools.getByText("Service due")).toBeVisible();
+  await expect(tools.getByText(/10 hours over/)).toBeVisible();
 });
 
 test("an order comes in and the stock goes up", async ({ owner: page, ranch }) => {

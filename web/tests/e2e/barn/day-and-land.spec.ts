@@ -140,7 +140,7 @@ test("yesterday shows what was missed, and the gear page what needs a look", asy
   await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page.getByText("Nothing was set up or written down for this day.")).toBeVisible();
   await checkA11y(page, "one day report");
-  await page.goto("/kit");
+  await page.goto("/barn/machines");
   await expect(page.getByRole("list", { name: "Needs attention" })).toContainText("Old tractor");
   await expect(page.getByRole("list", { name: "Needs attention" })).toContainText("Being repaired");
   await checkA11y(page, "gear");
