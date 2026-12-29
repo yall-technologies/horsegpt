@@ -1,7 +1,7 @@
 import "server-only";
 import { AGENT_ACTIONS, ALREADY_GONE, isAgentKey, type AnyAgentAction } from "../config/agent-actions";
 import { canMove } from "../domain/agent-policy";
-import { Outcome } from "../domain/agent-engine-shared";
+import type { Outcome } from "../domain/agent-engine-shared";
 import { getLogRow } from "./get-log-row";
 import { move } from "./move";
 
