@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
+import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { noteEmptySearch } from "@core/data/note-empty-search";
 import { LoadFailed } from "@/components/social/states";
@@ -32,6 +33,7 @@ export async function FindPage({ searchParams }: { searchParams: Promise<Params>
   return (
     <div className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT." action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
+      <Link href="/pages" className="inline-flex min-h-12 items-center gap-1 font-semibold">My pages<Icon name="chevronRight" size={18} /></Link>
       <FindShortcuts />
       <FindForm s={s} terms={terms} />
       <SavedSearches s={s} guess={guess} />

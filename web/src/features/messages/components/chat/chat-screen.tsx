@@ -14,6 +14,7 @@ import { chatRules } from "../../services/rules";
 import { rows } from "../../services/rows";
 import { ChatList } from "../inbox/chat-list";
 import { MessagePageButton } from "../pages/message-page-button";
+import { ChatSafety } from "../chat-safety";
 import { ChatHeader } from "./chat-header";
 import { ChatRoom } from "./chat-room";
 
@@ -35,6 +36,7 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
       <aside aria-label="Your chats" className="sticky top-2 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto md:block"><ChatList rows={side.rows} current={head.chat} slim /></aside>
       <div className="grid min-w-0">
         <ChatHeader head={head} handle={handle} home={home} cash={cash} />
+        {head.other_id ? <ChatSafety chatId={head.chat} otherId={head.other_id} blocked={head.blocked} /> : null}
         {head.kind === "group" ? <div className="justify-self-end pt-1"><ReportButton kind="group" id={head.chat} what="this group" compact /></div> : null}
         <ScamWarning title="Check who this is" why={warn.person} />
         <ChatRoom key={`${head.chat}${jump ?? ""}`} head={head} me={me} rules={rules} people={people} replies={replies} list={messages.list} failed={messages.state === "error"} pulse={pulse} jumped={Boolean(jump)}
