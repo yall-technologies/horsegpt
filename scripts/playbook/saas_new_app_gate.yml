@@ -1,0 +1,57 @@
+name: gate
+# The one checker of a new app. scripts/playbook/saas_new_app.py puts it in .github/workflows/gate.yml.
+# In GitHub's settings, main must require both jobs: gate and gitleaks. Until it does, nothing here can stop a merge.
+on:
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every check and step answered with proof
+        id: answers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref || 'main' }}
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          git fetch -q origin "$BASE" && git worktree add -q --detach "$RUNNER_TEMP/base" "origin/$BASE"
+          judge="$RUNNER_TEMP/base/scripts/playbook/saas_checks.py"  # main's copy judges, not this branch's
+          PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE" --branch "$HEAD"
+      - name: The ways past those checks stay closed
+        if: ${{ success() || steps.answers.outcome == 'failure' }}  # missing answers must not hide the checks below
+        run: |
+          python3 scripts/playbook/saas_groups_test.py
+          python3 scripts/playbook/saas_claims_test.py
+      - name: No false certificate claim, no card numbers
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: python3 scripts/playbook/saas_claims.py
+      - name: Code rules
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
+      - name: "Run the gate: code checks"
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: bash scripts/portable_gate.sh
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No passwords or keys, in the whole history
+        run: |
+          case "$(uname -m)" in aarch64|arm64) target=linux_arm64 ;; *) target=linux_x64 ;; esac
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_${target}.tar.gz" | tar -xz gitleaks
+          ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="HEAD" .

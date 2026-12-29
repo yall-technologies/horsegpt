@@ -61,6 +61,7 @@ def build_specs(base: str) -> list[CheckSpec]:
         CheckSpec("catalog-ts", [py, str(ROOT / "scripts" / "blueprint" / "catalog_ts.py"), "--check"], ROOT),
         CheckSpec("no-md-files", [py, str(ROOT / "scripts" / "no_md.py")], ROOT),
         CheckSpec("saas-dept-gate", [py, str(ROOT / "scripts" / "saas_dept_gate.py")], ROOT),
+        CheckSpec("claims", [py, str(ROOT / "scripts" / "playbook" / "saas_claims.py")], ROOT),
         CheckSpec("stale-overwrite", [py, str(ROOT / "scripts" / "bloat_guard.py"), "--stale-base", base], ROOT),
         CheckSpec("ruff", ["ruff", "check", str(ROOT)], ROOT, optional_tool="ruff"),
     ]

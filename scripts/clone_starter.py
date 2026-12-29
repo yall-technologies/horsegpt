@@ -95,6 +95,20 @@ def install_claude(target: Path) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def install_checks(target: Path, answers: str) -> str:
+    """The list of checks every app must pass, sorted by what this one does. Made only where the list itself lives."""
+    maker = ROOT / "scripts" / "playbook" / "saas_new_app.py"
+    if not maker.is_file():
+        return "checks: NOT installed, as this is a copy; run saas_new_app.py where the shared list lives"
+    if not answers:
+        return f"checks: NOT installed; fill in the form from '{maker.name} questions' and run it with --answers"
+    done = subprocess.run([sys.executable, str(maker), "new", str(target), "--answers", answers],
+                          capture_output=True, text=True)
+    if done.returncode:
+        raise SystemExit(f"checks: {done.stderr.strip() or done.stdout.strip()}")
+    return f"checks: {done.stdout.strip()}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("target")
@@ -102,6 +116,8 @@ def main() -> int:
     parser.add_argument("--schema", required=True)
     parser.add_argument("--host", required=True)
     parser.add_argument("--from-env", action="store_true")
+    parser.add_argument("--answers", default="",
+                        help="the filled-in form from scripts/playbook/saas_new_app.py questions")
     args = parser.parse_args()
     target = Path(args.target).resolve()
     target.mkdir(parents=True, exist_ok=True)
@@ -112,6 +128,7 @@ def main() -> int:
     gate = target / "scripts" / "gate.sh"
     if not gate.exists():
         copy_file(ROOT / "scripts" / "portable_gate.sh", gate, args.project, args.schema, args.host)
+    print(install_checks(target, args.answers))  # before the keys, which can stop here
     ensure_git(target)
     install_git_hooks(target)
     install_claude(target)
