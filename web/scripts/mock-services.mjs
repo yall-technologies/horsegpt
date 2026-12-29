@@ -191,7 +191,12 @@ function streamReply(res, body) {
   }, 15);
 }
 
+// How many times anything asked the pretend AI, for the test that the core lookups never do.
+let askedAi = 0;
+
 const handler = (req, res) => {
+  if (req.url === "/asked-ai") return json(res, 200, { times: askedAi });
+  if (req.url.startsWith("/v1/")) askedAi += 1;
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
