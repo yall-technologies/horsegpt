@@ -1,0 +1,942 @@
+# Live look at PR 356, taken on horsegpt.com after it was merged. Look only: nothing was pressed, typed or sent in the signed-in browser. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-356-live-look
+roadmap_item: S-4-05-04
+status: backfill
+live_screens:
+  of: claude-project-thread-ok16or
+  looked_by: session_016NssW59tPaJbBeeqSqCgag
+  seen:
+    "/":
+      phone: de7338164bae0037dbbd8f3027d6a05a3921065f35c2baf777b0bdd27240bdac
+      laptop: 1c19f6b858f9471a93b71889be227e75d06207f5fc8adbee62f33d23342ead53
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /chat"]
+    "/account":
+      phone: 4809a426283f4bf11344658877c3798194cc07eef8d9eb99483416c7c61a7f03
+      laptop: 0ee47f21ce19812c788827def6708331f7b14acab4fa01e3d361bbaf691bc365
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/admin":
+      phone: 258911421c66b3d90cd7ce6215f430f076f58da9b1d497b022681bcdb6414509
+      laptop: f63196c90a5cbaa5afacb74891a046648207fa3e46e6fdcbf0026097520a85f8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "some tiles show warnings"]
+    "/admin/ai-accounts":
+      phone: 0435a5a37c4981429a6551aa19774311167246bbbc2c275b0663174100d62b8c
+      laptop: e82a31f5673e88dd87f37c2f2d9d2cba8534c3cadef93c30e8c8df470c4dc553
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "a setup hint shows"]
+    "/admin/claims":
+      phone: 9b7d92a2776ea5552af6c7445758af0395a4d006aaf02ab1cb9227151a89c831
+      laptop: 6a45ba7606497ecaa0211d514431a005a6eacbcf8fe9a283f4203b81d4fae186
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "no claims to show"]
+    "/admin/members/[no]":
+      phone: 9fc53843430d4c74bf209e406cad0c5fd4225b002cbc8224dd7dcb76408dfa47
+      laptop: 243c37c374e35ed4613c7996f9b15392a5483dec5cb2687c2f05e58b285052b8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "test member"]
+    "/admin/settings":
+      phone: d3d2dc6f2c5d5fac0fc59048e1f4a588de42a95e9c942c98b4b58a3bffc6ad63
+      laptop: 401187c4c9c742bf29fc72f343d1c9fd1f292a9782fe20e5bc5b3334052ce63d
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/admin/support/[id]":
+      phone: 0922867f56dfc0af3bec5838280c4e64fb52e20f6b867884b6480ae7a83620d2
+      laptop: e5e3fa845078eaa59df79fa50cda58cdaa6a96780d753a5ece5ea487bf1532c7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "test ticket", "the words \"Horse not found\" are further down the page"]
+    "/ai":
+      phone: 8c2cd7ce43588a17ac2e60c2662122da248d927bec4d5b31477b27d8c1959337
+      laptop: 70e0236450c8bd5582f0be0ebc0757f8267d3fabeedb79bf79d7b45fd536059e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /ai/activity"]
+    "/ai/do/[id]":
+      phone: 81aa44be2000a873f6617b80b9e79964289407a7bbe1a4d346d30fe277fe3f04
+      laptop: 09f1743fb285f7f91282ed784278466f9702479d3a374a15132211d47cf37973
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/areas/[slug]":
+      phone: b231353cca681513e5747de69085ca72d0bfefc2ccfadc9a637254fadf3b9150
+      laptop: ef5d106d6b2d9ebbc08fe13eb8e91460c9914f657f6ce08671fe72d0a1a4de90
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no records in this area yet"]
+    "/auctions/[id]":
+      phone: 7334cf12ef58e457a88a54674b81db6661c61b1fd9924b0829df511a1bc53faa
+      laptop: 633ec8c6ca885ab334b193ecefa74119c12adf021435c1fff200963864571ffb
+      kept: MacBook, dev/live-looks/2026-12-29-pr356-again
+      missing: ["no real record to open (made-up id, says \"No sale here\")"]
+    "/audit":
+      phone: aa2f666edcd6a32357834a8cbccebe5d3901a910d4a48387dc490d8317585989
+      laptop: e44ae73e7fa4ded45a761083f408a1a84c5ea99afbbb38f30b86760e04726384
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["nothing to check"]
+    "/barn-announcements":
+      phone: cd113c75836ef8ea4414e4ca7e6e8f616e4f5981b661feeb3238d124965c2851
+      laptop: 6266a7fbf4daf12c5db89dfc047ea80ab071faa727325b0ec7b43c4ec03d93b7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/barn/join/[code]":
+      phone: 41d6953fe408e910750b2732888dd7e03692aa331ca4f28b7801ccc21607cbbc
+      laptop: ebef50936ede01e8405f3743306ada05c5d97f56c9f1b67f94cd8e2aa112aff9
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (made-up code, says \"This invite link isn't right\")"]
+    "/barn/waivers":
+      phone: 0d55935392cbdab04566b50876dff696c6547397453b99ac775a520c0d698848
+      laptop: be33a9ef20f23ca4474226aa5eb2c52554f3a869bfd9cbcdcae1995c3f4a9ba2
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["laptop: last tab \"Waivers\" cut at the edge, the row scrolls"]
+    "/book":
+      phone: 2a74dbb1d7dd2ea11da4b7ed5773330f3ae43ebb2be3f86000ebfe42382dbe4e
+      laptop: e46466cbe1e2adc0fa3cd59f1c6fa80594fb7959aee5fe88e071b360a50522d4
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test lessons shown", "says texting is not switched on yet"]
+    "/book/[id]":
+      phone: 76d02a26ff2a4fa1796e050592f8b605a255b37fc20abe8fd5e41c700d00ee72
+      laptop: e6b12b0eca2cd407dc6f28963f88d30aa771bf34d5e70930aa383fb68d9cf1aa
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test lesson"]
+    "/book/manage":
+      phone: 74b6e90e77efc2417a0d7f70f1da1142626bf3c9d6d5d6156a827918f7fdd0d2
+      laptop: b72462ea94d4cea753ff3408389357ca487b2894c23eacc7d1ceb88e68054d59
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["nothing open yet"]
+    "/breeding/[id]":
+      phone: 1c93c422541a798191cd4cfacb30fc4231a2c0157945ed2454226447e3461270
+      laptop: c39d5e3bd7002fb111bd09364a69f9a0abc89f78281310955baba8b8eeae62d0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No breeding here\")"]
+    "/breeding/stallion/[animalId]":
+      phone: 5fe6e6266160a30049454d19a2429e6365d0b70a3e1750c978dc0792abb46ea5
+      laptop: 0470d202702766ec2170e678e1276e1248d24072d5a76192ebbf5153a91497a0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no bookings, stud fee not set"]
+    "/businesses/[slug]":
+      phone: 9c45330f5efa609f6ff370f2b8aecfbf0ff752c977a7cf2037a13cefc30dbea1
+      laptop: 09fe1d40fcb1ef8858ad3b9a6b89b531b745224add8a8a9b71fd9bcdebace4f4
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["map area blank at both sizes", "website, address and disciplines not listed", "not claimed"]
+    "/businesses/claim/[code]":
+      phone: f7782d1cd46a164fccd04b6a20b625c2a40630f1c1df3d5ff7b37b73c95b9b3d
+      laptop: 58200776ab101c6d774c5d6cb415b0131dc5f1a392abe84e67f68b1af6bac99c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (made-up code, says \"used up or expired\")"]
+    "/calendar":
+      phone: 97ff076b95ccc465e96a630c69513421ead3c8d098347fb9ca925316c66dd86b
+      laptop: e82d912ecc00bae291778ed77cc73e509995120785b24110524bcfed79e3e3d8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["laptop: Ask AI button covers a Saturday entry"]
+    "/card/[token]":
+      phone: 5f32c0d54c432795dbeee6a13b5da490016377569bfbe7ecd509b9146f49fc65
+      laptop: 2f69c8d83450006de06918b352fddb5895a518b0673f6f7d0573b867adec395e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"This card is closed\")"]
+    "/care/[horseId]":
+      phone: c71556841ad89626a99a418f134343a8066dafdf275396344edfb40a377cdd0e
+      laptop: 70704ad7ca6ac1242e50c0a8507622b66f0419926f39511dbfbe5b101e5a39fc
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no vaccine records", "no photo"]
+    "/chat":
+      phone: de7338164bae0037dbbd8f3027d6a05a3921065f35c2baf777b0bdd27240bdac
+      laptop: 1c19f6b858f9471a93b71889be227e75d06207f5fc8adbee62f33d23342ead53
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/chat/[id]":
+      phone: 149a414d95221c284e4aa991b25da8352269cbb2e20b0da841f79fab4b66b023
+      laptop: 085555809ad8d9ff4396bdfb3ec922c6c012c596020157be48ccc1eb68f8fad3
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the last question has no answer under it"]
+    "/claim/[token]":
+      phone: 4c1b196e33930d530474296f12986b53525a728fb286d17d2c5e625558d7c9d8
+      laptop: dfbd393a5f38acce40afebb65a02be04687e8a2d88981d9255c390e523c29081
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"This link can't claim this page\")"]
+    "/clubs":
+      phone: b83ecd7b135456e4e6850c456aa71ef8c44e43f29d7304198983df95881a1114
+      laptop: b4ee3acf35db0d6705ea1f59bb92ecd64086c460ec320702bf76e70462081d71
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /groups"]
+    "/community":
+      phone: 47d2a663009e6bfb7025cd02e1f1407a6b5b525caf1c08643c441959e27031dd
+      laptop: a7befbfe5ca7949106397c213123f965ffeb2568b551e881f96f423e6af8aa71
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/community/fundraisers/[id]":
+      phone: 5b026a09bc26ad4638b029db039169eaf0cedd14e9962ee46e0799361fe18573
+      laptop: a35c0f4ba095e3969f8649e32e4c651df87d2d6ee1f0df2f493cf946b3be47e5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test fundraiser", "no photo", "laptop: Ask AI button covers part of the payment text"]
+    "/community/fundraisers/[id]/edit":
+      phone: 82abc4a01884c1b2e49cfce26bcd421ef180004e524ca210236aa5721e5884e1
+      laptop: 157ffc8757a1d502bbff4a4e8b445af6376ec4b5282a91b9f804525ef6d5a9be
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["says only the page's admins can edit this"]
+    "/community/fundraisers/[id]/thanks":
+      phone: cd784daab2fd150fbc4dadefe7bc256e0c4955bf4edf0699a9c18e4762a69889
+      laptop: e14aa44d03f49da7bd039d0dcbefaf7038dfe434f778bafd09514c15f5fc01de
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"We couldn't find that gift\")"]
+    "/community/rescue/[id]":
+      phone: 519e6118044d5bd64ef998add44b4aa9908772754d2ed8a4bf76ce84a7000ad1
+      laptop: 5128034227c1c175b1c4e31dd652a610e8e4feba98a769086501133a3e898aa8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test horse", "no photo"]
+    "/community/rescue/[id]/edit":
+      phone: 4f6258ee15ba994a4eba768e2b9f93aa6624b679b4c2af92cdbf3a8e44d720b5
+      laptop: 0027664c61ef498f44a9684dee33ab42b209c5a85c271aa3f2e727724da24182
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["says only the person who listed it can edit"]
+    "/connect/cameras/[id]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: a856752c9b1a16ad427c52fbc0cdaa1ea3883c5a5758116e983ee404d51bd4a0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/corral":
+      phone: 9786bc8d17715b92bd10dacc34b16ae002e2416f175c83ffdd7daaa36147203c
+      laptop: 93239b9d82ba9e18a3ffc65724d587153c34ca7a07a7611a327e8414c767b3ff
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /feed"]
+    "/corral/groups":
+      phone: b83ecd7b135456e4e6850c456aa71ef8c44e43f29d7304198983df95881a1114
+      laptop: b4ee3acf35db0d6705ea1f59bb92ecd64086c460ec320702bf76e70462081d71
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /groups"]
+    "/corral/new":
+      phone: 675e4a5863d628d42e5cb8a2629526fa5fb904188f68157bc53ba6e5ba62f66f
+      laptop: 71df3ff43072edc1d598c76b3f96f1037508904e9093902003ebd82622d4522a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /feed/new"]
+    "/crm":
+      phone: 112bc8ea169ef79c095e867930e165fd92a5ca9dcdfd85f9314bd5a6407f40ca
+      laptop: 8338ab92c20f434f00a22e418a54b2c0ad0e1f37bfc66d87e877b3b742585a90
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["says \"No follows yet\""]
+    "/crm/follow":
+      phone: 2caf91972f3e7227cd55eb469fb0244b389a0b35b6383f55e304e68ab1073e23
+      laptop: 4f1df3b4fac1e8df0302f2152fd84a4c4dbe203351bf8ea15a0b7ad7196a2f6d
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /people", "the suggestions are test accounts"]
+    "/directory":
+      phone: 4d04648ff4dc47e76a50faf3997f103628db8930e7150596f95d662a66937c70
+      laptop: e7912bcc4c105b77f98a2f1fe72d84ec0eaa2747c866c50ea0d95b24b831e693
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["My pages link shows", "laptop picture is scrolled down slightly"]
+    "/directory/list":
+      phone: cdc09c6d8ca634283480c8a7c400364310d9a7df0de5255b7cd1d189c11e97b4
+      laptop: 43a8afaffa4a10e67f21d294b229b3e3bb9f75a80d6f5f1476c65ef9bb6a9032
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/e/[slug]":
+      phone: ad0e17a1279425923a5d0fc2852faaf83bd130ae0ff89031d2ba4fcbf656402b
+      laptop: 9a97813d30963dc0871b90cbd8d0ea98b524cc9a646ecd74ea10ce1f69857db9
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /events/[slug]", "test event"]
+    "/event/[id]":
+      phone: afe632c6d65ac834329904ffa0c06f81e59b935052c61edbb1f991b4cc5aabf2
+      laptop: 70d8c071ce3a0936c73c1df33241eb3bcb7056ba827d7831a10d72de7e0f2962
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test event", "says \"Running now\" but is dated Jan 16, 2027", "phone: Time column of the results table runs past the edge"]
+    "/event/[id]/manage":
+      phone: ffb880b7758ae5d65c05f66282c2f71d54b13d785c97330f271808fc500b0423
+      laptop: 78552f57c54f5881b1ea3a99aeccb4e65589e4c8ac5acc2415feb3c954d66490
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test event", "laptop: Ask AI button covers the State box"]
+    "/events/[slug]":
+      phone: ad0e17a1279425923a5d0fc2852faaf83bd130ae0ff89031d2ba4fcbf656402b
+      laptop: 05be188b25e51b45a02efaf92f56d51d76d8b85c4ea86405598bd69118a364c1
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test event", "says \"Coming up\" while its live board says running", "laptop: Ask AI button covers the follow button"]
+    "/events/[slug]/manage":
+      phone: ffb880b7758ae5d65c05f66282c2f71d54b13d785c97330f271808fc500b0423
+      laptop: 78552f57c54f5881b1ea3a99aeccb4e65589e4c8ac5acc2415feb3c954d66490
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /event/[id]/manage", "test event", "laptop: Ask AI button covers the State box"]
+    "/events/[slug]/watch":
+      phone: fcbec053366951f596c1c2382a20002dfc74600fc5a528ded1b08467a9843ae9
+      laptop: 0a77a0281a7d5afe3473b0b9e1af46e4246e917ed92978d3aa3ad7804623a3f0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /event/[id] on the Watch tab", "test event", "no video"]
+    "/fan":
+      phone: 7b55a35a7295b8e3b5b1292cd7e9ebd0e8866c6f0b6de99052448bcee86c5265
+      laptop: 8a470919a8e42a1a6100ef5e1b924f6919ba1e4037f507139a8e5e0434e43f05
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test event only"]
+    "/feed":
+      phone: 9786bc8d17715b92bd10dacc34b16ae002e2416f175c83ffdd7daaa36147203c
+      laptop: ad7553da0255d30dae7ecc9437a807bb161451daf90a967e24171cca508e54ff
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["one post links to a test event"]
+    "/feed/[id]":
+      phone: 6c9940ca4fc7ba33227daa5d4d5a26af5d4cc0e7453308993690c5e92161b36d
+      laptop: 0cae187dc31f8b628c8a382d7a3261d1b976ce2b97a4b533c31615b95ccfc36b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["one post linked to a test event"]
+    "/feed/[id]/history":
+      phone: 726e35279561d601a83244fda9fac8451340223c11e9681a6dc06b8d58177d7c
+      laptop: 5a2a2cd53563bcdbcd3adf11b8dc467be81a558c2389ecd2e019ef25bf06a266
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no older words to show"]
+    "/feed/explore":
+      phone: 8656282fc0cefdf286a828e612b83e05f2c9b667c97ef58055c23b02336802a9
+      laptop: 2d5d32170280298e7c7731d2ad89012bff22fbf8157612d17d9efcd1c347edd2
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the suggestions are test accounts"]
+    "/feed/mine":
+      phone: de1ec27d513b74012a2406182c22021a403346cf7e97963ca5d9c95a42752f43
+      laptop: a5881b1b63fa42e6c21fd795ce1e45577af4aa8d0b1157b2cec3de2c227104aa
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no drafts"]
+    "/feed/new":
+      phone: 675e4a5863d628d42e5cb8a2629526fa5fb904188f68157bc53ba6e5ba62f66f
+      laptop: 55fe39918ee4aa120f6ed19d7221be1568752754f3b34031ea707f75e9d846ab
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/feed/saved":
+      phone: 46fbf3d28b7e8164e082a0a0fcf670bae42f7c0aa8ad2745c12195b30e979dc2
+      laptop: 03610ede22c716c769fb48cf0ef2ce7aacdf4cdb909b60e2c7c5ab61616637fb
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["nothing saved"]
+    "/feed/settings":
+      phone: c50f293a25250cc03f4dc3aad3d0656a0dac878c40bbc2bb5f6e402797b9f3c3
+      laptop: 1e600325e9ceb1a415c2458310969304242b0923010fcfd375a88a730eee412b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/feed/stories/[owner]":
+      phone: c6e2baa043a9f7495a5bfb80e25957646b72fc3a6575f490c72c7e1ecbd497d5
+      laptop: 31e489589a23d060822a048a93ebec0ff019bd1730844ec5d7d3daac9aba2765
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No story here now\")"]
+    "/feed/topic/[tag]":
+      phone: df9854c5b9833cf6253a7bf5f1616c79f9279e292227c543762218fe65373ad3
+      laptop: 72a3e6d16f93c0b02afc5586ab5d0f38d5e767c1e28f5de7ce168c8542d31b67
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no posts on this topic yet"]
+    "/groups":
+      phone: b83ecd7b135456e4e6850c456aa71ef8c44e43f29d7304198983df95881a1114
+      laptop: b4ee3acf35db0d6705ea1f59bb92ecd64086c460ec320702bf76e70462081d71
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/groups/[slug]":
+      phone: 65096a307486fa6be954762cad208054e4830e3d32ee3f57f1af9e767e3413da
+      laptop: 53734271c01666aa3bcea8e77047a3ecd2b61a5b8286a13330ffb71cda9acc32
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the group's description is nonsense typing"]
+    "/groups/[slug]/chat":
+      phone: c14b8342bb9b18d6cbe722cbc8a9a5133746981305aa18961218641f585fb361
+      laptop: f6265770a31b5c1b262b161429dff5204d16e440993a7da14a5c2f1437007260
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no messages"]
+    "/groups/new":
+      phone: fedc5311fa91b4a26ed5d1faa7c3ef75e3b10e0ba75c9c30b9c5626fcf72ae9d
+      laptop: 541ec77240d921ce1e0917e67a803527f1da6a4c43a66fedc5331864a20403b5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/h/[slug]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: a856752c9b1a16ad427c52fbc0cdaa1ea3883c5a5758116e983ee404d51bd4a0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/health/coggins":
+      phone: d34f695ec3b9ade3a97ee10705a586c831dc2fc380b4358ecdec472dc81e7e2f
+      laptop: 9b18adb8b242232a90c809e459cacf1b6f3c9dc9f6b6eb828eede132fdae79dc
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no horse picked"]
+    "/health/first-aid/[slug]":
+      phone: a2c551acc51ce2eae8d1eaad1acae1d5a78d9ad6829fd63d9834143fedb4df9d
+      laptop: ff8591596e6b2f1675fdb06dc4fc9c41140588596e1a0e43c32e5fa35c0e53dd
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opened the Emergency card, not a guide (my pick)", "laptop: Ask AI button covers the end of a line"]
+    "/horse/[slug]":
+      phone: de5bc14983968732c9ce9c4323571b4bcbace8dc943abdd48f3006e3e41e594f
+      laptop: a5eda124527184ee38c04ac0a53d2b5fb1e456c7001df35372b1516e0b596476
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No horse here\")"]
+    "/horses":
+      phone: 13fbd65e561ada17e6a015f6b4b1d3e6e7a92d12643bd5b0de714f796556dc40
+      laptop: 4f2439388ef4a361ed7d7b3ece2292f158bf5586d758f256302efd031f0ea881
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["laptop: Ask AI button covers a star"]
+    "/horses/[id]":
+      phone: 7e3fa7a243542c8dff872f01b1412b88e41d8128981719baa4c771a9d3b24dc0
+      laptop: d835b93dc9e70717d3897aa07f88d48f19a264fd44db4e3b8b1f26bc77668797
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["breed, color and foaled say Not on file", "the name shows twice at the top"]
+    "/horses/[id]/audience":
+      phone: 94cd84a67b59bbd3f5967daf9a931e12b68608a33c554cc78ed52d50f9aab3fd
+      laptop: 61183e62c3aec9739831f55cc41fea570c0edc18f98c0fcc470dde251f53994a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["0 visits, 0 followers"]
+    "/horses/[id]/cards":
+      phone: 64ee9f1db19f488ce9b737df0dd8d25d8e857d9651eef67b4a8f9ad002222e98
+      laptop: 41646bc609455123ca88f8ba196a26cec2597c4129032c88c59f780b1280a7e9
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no open cards"]
+    "/horses/[id]/dna":
+      phone: bdb0bc110385cefde83a1cc9564b865b15d08db1095de2818f757189d79b4d10
+      laptop: 802a830a691fbb54df9d5bfb1b975410096964fcb236f4a0c983dda39870f83b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no registry record or tests"]
+    "/horses/[id]/edit":
+      phone: d0d2ea0f1002e7a7d6e6ee62328dbb2759ba4a782f7b75a7d281316501625e10
+      laptop: d38d497c361b3b780fa6b05ac811a15af94150170ed95509eb96fc2143881817
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["most facts empty"]
+    "/horses/[id]/history":
+      phone: 64bbaf657d044ac644e67bb56f4b7d824a2ef5f279d6ae91e7b037663d52cd97
+      laptop: 6735f9807fb7ccc3cc096c42889dbaf0019a454206a82d8e0b1d8322b52c68d6
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no changes yet"]
+    "/horses/[id]/passport":
+      phone: a29d0b33c4def48dea22cb9b68bf40ea6459a9e1ddf781d1eb0c95e1ad0a6670
+      laptop: a26c848b2efd3e9182e76aac3f0ab9e82765687a28c5f0fa906e638e031699de
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["most lines Not filled in", "Coggins and health certificate say Missing"]
+    "/horses/[id]/pedigree":
+      phone: c39e418df8e957629f7d03af2bb62fd8d923a57d91f133d8e7e11c248d1fffe4
+      laptop: 9052e097a1526211b77562c46ff3cff89f7dc3d3b5d1a4f184796c6584d60666
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["mostly Not on file"]
+    "/horses/[id]/people":
+      phone: c39ff7a270fe248b87c100e7fe43155c5f29e43004957d6e6c7f34f8b69d7c86
+      laptop: b7feed19b146c93daa10c0f9b0710cbafe69493ff4b14c157f6e7966830d10f6
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/people/[line]":
+      phone: 3bbaaf9647cc39ee8897260a4cbf3dfe8c8991bd1a038359a01d26981a83c441
+      laptop: 9bafe3c3348da7db8d4c24bb4dcd18c3769795b9ca93b2965aa7c2f846caa8ef
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/people/history":
+      phone: a5d5a5c5780624ed4ac6cde756422c642d544b78e7abafab385bf9f384466a43
+      laptop: 7ad70e8b88179105b9b7f61ef146aa81a9cb7676f7e51e084ff0530a4e1369fe
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/people/new":
+      phone: 6d46a282dcdd04f1a55afe2721fae191c3e466dc76463e9a8657c84c46985a71
+      laptop: 343fb910d9997b419f9ed757841060a3974799c8c6345de3b92ea811f7636cfe
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/people/sell":
+      phone: 5b0b540fa265196770182184b4bb9292c8e09d4522ce73a9611e03fab04fe6ab
+      laptop: 17bb7808f4851259f33b3f3114614e01d06834f4026244f33f6b172c2f3e54d0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["sale date starts as Dec 29 while it is still Dec 28 in Utah"]
+    "/horses/[id]/people/sell/paper":
+      phone: fe08d759aa0dbc9475fda5d1b27f03e20944dec382d136c536ec86720ab73449
+      laptop: 80b3f59f576e02209e536cd1f817894e6c681fb1649f678c650840415eab93c3
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the seller's full legal name is filled in with a first name and one letter only"]
+    "/horses/[id]/people/shares":
+      phone: 08403e5d6a41e648cb01cac83319068ad50ef8f3b83c3c8815b4dff0420fe9cb
+      laptop: 351fd60501b791b8b88272481c91abeb752478544fa7b52dbc8c119976621bb8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["sale date starts as Dec 29 while it is still Dec 28 in Utah"]
+    "/horses/[id]/people/shares/racing":
+      phone: 506adbe8d8b69229aac003edbb62654a98425379b102b092817cc0b03c84c775
+      laptop: 087edc22f5c0269f3241dae90f29afb590d4ab3b71dc0ab64c5d9e6d2e93e19b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no partnership, no race record"]
+    "/horses/[id]/poster":
+      phone: d24bc67fae8f9ba6c00fcada97f0b770fb585a4f20b4e534e093f7b0d199c2af
+      laptop: 10e8c847bcd8bfa342ed1e5e2168d744d5346183ade835f6972239db67d178a7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["says the horse isn't posted as missing"]
+    "/horses/[id]/record":
+      phone: 6ca7ea29c859fbb55334728321c62f94a4821475a38612b65f17a2f90c8a97a8
+      laptop: e86433e1e9774033751d93cac2ca4d7c97bcbf41e47c7ef747fd6d9da9e8fd45
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/safety":
+      phone: a1754195b8ee5de83ca8bdf41ced4beb5753847ff8bcda6a3ac0baa27cd2d24c
+      laptop: 6e0885cbd7344438ea4799f008dc5afdc4677d4e49c98809f33dfd5e3d8a577e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no emergency contacts or vet"]
+    "/horses/[id]/same":
+      phone: c3baf76a8583b2f5a642347cbbfba1bc541d16118f0410799db18e1af7bf6e28
+      laptop: c18b89ced4b491c7dd5a7173400bd39685332c32b0636d36760e04aebc7674da
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/horses/[id]/share":
+      phone: 9f5d16b2ff605adad2f85f91b7665a77cdd58f9479b4361275d2fc4170210f5c
+      laptop: dc8b06d5d942b7c752eabed4bd282581c716a194266693ce303958298b3d61bd
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/incentives/[program]":
+      phone: 3eada44df8f8361d30a0ffae95b17fd268ffd5dbf135b56c931d72b1028a26af
+      laptop: a23eb48ca9997b0e97ed0a072a5af1e29a2506e3429cbf5bf750047aecd60d34
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["one fee's rules text is cut mid-word", "a fee listed as 2026 has a 2023 due date"]
+    "/invite":
+      phone: c6dfe97a94386f808cfef57c72f84d4f7bfb13f3348c39d903cbbaa6d0436aa9
+      laptop: 86f8defaa8c8bc59c46eb248f97b3ee42c61a661348b91ad680dfe9b84422116
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the counts don't add up (12 opened, 13 joined)"]
+    "/invites":
+      phone: c6dfe97a94386f808cfef57c72f84d4f7bfb13f3348c39d903cbbaa6d0436aa9
+      laptop: 369f0e7bed11c8c57c2eab2a44a3b58c27c717d0c57b8b7b5a82897d9eb88d89
+      kept: MacBook, dev/live-looks/2026-12-29-pr356-again
+      missing: ["opens /invite", "the counts don't add up (12 opened, 13 joined)", "laptop: Ask AI button touches the Joined box"]
+    "/jobs/[id]":
+      phone: 39df23c12be13d66448807fab7844580cbc404acb1ab16e090d61f79395a504a
+      laptop: a2d4fc543dea175b8e12b6ee97f554746c14cef0f7e0f5297761fbbb0f0eab69
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test job"]
+    "/join/[code]":
+      phone: 07e1ce3db3bab32e43ea1908d5b81b513f763f4dea6542f5e75588228de5f370
+      laptop: 8fa7e036918b8d118b778dcca7aac17326cca3a57d7c1a1841fe2771eb718631
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (made-up code, says \"This invite can't be used\")"]
+    "/knowledge":
+      phone: c5cef61cbfd5eaf411399e37480986344a1501ec7ce009aa82a42e5cff7f94f5
+      laptop: 005ea00d6d7ce6a03c6b3b04d80589e385d421b1b2bf43364c5a042b5cc92849
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no notebooks"]
+    "/learn":
+      phone: 66476b40bf928522d00dc12d7c2d1f3534225ff59ea7c7aa31cc53eea207c9c3
+      laptop: 4bca428d30cc505f8502f6e26ed2c5396975a6232163621c26f121f3e03b7ab5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/courses/[slug]":
+      phone: 05b4c39333d6f075089cd50b9213ddd8f0a67e23be9a17d50395d3b7c5a4304c
+      laptop: e98b9fbd6388804aa29f31b01c6161d6b76ce84a83f076e2c3ba8b2a84b67ad6
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["phone: the picture in the Ask AI button was not loaded"]
+    "/learn/courses/[slug]/[lesson]":
+      phone: 237232c4401459af9376d249cb2df6f287ace0bdaa3ee30f48dd66175487da6b
+      laptop: ef88b346d4af4b00d26b7564e6e300dc673f87a9545cda5c476bfd21ae80f921
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/earnings":
+      phone: 5b4cf8788a2455ebb9dfa9db9966861c2ac81b4e13aa8237a8098da6e637a803
+      laptop: 109175b0657122d2f6785e5f4ea87267e432bae95da2db035b53f075c119ad2b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["all zeros", "says payouts to the wallet are coming soon"]
+    "/learn/glossary":
+      phone: a44f257e1c646296e65ed2fa332169a25ca6fc9e144fc5198221e4dc7a114c4b
+      laptop: 9d48716796371f7bfd766b8a28434737e544c1aa965a134aadefc9ea20162924
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/new":
+      phone: 43ff013c5f50786f8ae7eee6aa3922c99f7e373f1d1528ce0df0a850b72f445f
+      laptop: cad65f9ecf572a858e10e66f09119a74cfcff2d74da77be85183ae78cff02b5e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/patterns":
+      phone: 655e71fabd7ea6b9ecdf602a2ed1c2397e91e0a209eb5b1b794367c75fb6a6ee
+      laptop: 1450bafbcb1d8f1317ea5cb065ca8451a762f114a7bf4779d83283eebbf8c775
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/patterns/[id]":
+      phone: be416dc0734fee87867e0e5039d45777182142d2510de0d9c1c8bfe00f1ef4ef
+      laptop: fc990bb88b7f576187aa2acbf2615247cdc9a2583f9147bb21e5b35be35160a7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/quiz/[id]":
+      phone: e94b44df7d8037bb8456a1952e83e5040156142b75871fb61d48591b9c33f109
+      laptop: 44c5538fe066a7cb4ef119d6a2e0ce8635b7099878ef163a457cdaf41a81d84d
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/learn/videos":
+      phone: add0c1fe61468237ccfad62c9d046ba597bd2761ed361331b6247d57d681dd32
+      laptop: 53578b62d162fcf0ae077b853717917e37cb2fd6cc307cc288e9534048a05275
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test videos only"]
+    "/learn/videos/[id]":
+      phone: 5391046edb10555d323fc93bb80cc6414be9d62ba5a3f33041c1e77d994f34fb
+      laptop: 767f52db4c38866d62997cda9b9d59e1b07b7baec75a5282dee87900f05011ce
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test video"]
+    "/learn/voice":
+      phone: 9cf315d6e3ce155a1330841052d40a081ca83a447f16a185b008d491d298859d
+      laptop: a53e79013277af8a66dbe1c57a5625b22b856cc0c27e06f4ea7459c8cd6422d5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no voice notes yet"]
+    "/log":
+      phone: ef9d9597d09b0bceb28e3c54d44d9cdb634e74962428bd0a7b22851d10912555
+      laptop: fda77ad456dc8dcdca107d3ecd82e106cd8cd3eeea16efdad87a986f2575d8ff
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["phone: the hint text in the box is cut short"]
+    "/market":
+      phone: 5adfa3a3273acb6515f07702f4afc9e8042a104bf7ac28f620871e35c2032e42
+      laptop: c4a6b7fd5659d68012e8092b4ee6039f7e7954bca026176b5db408aff269166c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test ads (3), two with no photo", "laptop: Ask AI button covers part of an ad title"]
+    "/market/[id]":
+      phone: eb5776ac39efa1bb77c7b3ea6e77813e3957d1f03cc6533d37a0b51576767759
+      laptop: af3de4c79648be03a4f3aaa3dd31b7a08566d36f76189889f6e821f914327f95
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test ad", "no photo", "laptop: Ask AI button covers part of the Block seller button"]
+    "/market/[id]/edit":
+      phone: 834d9122249791efcc27b64b732fa662396d1cc369c43d5b31394314d243c8e0
+      laptop: e0b57814b286adc3b3418e762ec7d2314b2746379bf09f07391266ab29fac1e7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"That ad isn't one of yours\")"]
+    "/market/mine":
+      phone: 8a912f6414ea21b1a8aba02b555601464ea57b2516df92919f2dff9012fa5935
+      laptop: 2effb23717cef4708397da465d806fff4f82e3120fa63d3baa565e8550ff5232
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no ads posted"]
+    "/market/new":
+      phone: 34454c3339284b29cf11bfb777b424f0f25d9b6bd3ab5fc9e18018cfb75e36d4
+      laptop: 98a0d6aa6118d288aa3584cc45283f446fdc33e1fed33864cac855210029f2b7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/market/saved":
+      phone: 67c8023d658c81a7fedf89eb95a8cbc1648369a3cc406b482206955e3644e683
+      laptop: 38e304daaef3bb40289c53972e77b6cafd79257e7f734a92f056ffe2fd80a376
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["nothing saved"]
+    "/market/sellers/[id]":
+      phone: bc9f6575a8ea983472ce5ea412c48f7459c79d2d62a645b0430e61f51dea49a8
+      laptop: 7d74bf9ff1f3b0685fe0786487f3c62cf5f7aa4fb3b5262c266dff270ea15a0a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test seller", "ads with no photo"]
+    "/meet":
+      phone: 2509ecf87c2ba3be5673778d2deccd5f693fcd944ac3183273eceba9fc4144b7
+      laptop: c42855093521a930d0523ec74370476497c5fa29afadbab310052c6c3393ca59
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/members/[handle]":
+      phone: 192ce4c5b66db4a753dfb2a2b4aef53c8913c9c6d6d4c6773ecc36f54099ae20
+      laptop: 52fce84f4df90c89a134ce7a5a6c795f358d38c6a658e92d6b2be4cdce942bb0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["one post links to a test event"]
+    "/members/[handle]/followers":
+      phone: 1c503e5999abd8b8bb0f790d9aabb3b4fbe9f0025f83c7a86cc8ce0d4663562e
+      laptop: 7c790912d22d3fde5695f04c7eb8a0180f270207a3027b11a898320bd0ce08da
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["mostly test accounts"]
+    "/members/[handle]/following":
+      phone: c8589e73dec518a8e24668407eee1bf54179cd2ee6aff1fc903ab241127fd773
+      laptop: 793c6e23bd43f0a591b0601624f0c33d527e75f654286a98f7bb12c94ae97b0a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["one test account"]
+    "/messages/[id]":
+      phone: 427d9148f8de1404b6acbb0906963c5beaacec3044867d0a181ba2e4cb58c586
+      laptop: f869b5fc3093d23281b06267a4bd96041fb65c9e2cfd05db165cd1d8f9629414
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/not-found":
+      phone: b45c5e7d675b7ebb1ef84add4417b1f5bfb236648b12fac298ec788a93e8f0d7
+      laptop: b5c95d425a5a8efaa3765a14f417150e23acd87d77185b7a60f2be10246e0bbe
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["the site's own Page not found page, as it should be (404)"]
+    "/open/results/[what]/[src]/[ref]":
+      phone: 688389a635857c78fd1125c01bd33e41b748a05fc3a958afaf1250b541a26ea6
+      laptop: fa3777455e3d8be1e2822e78cb49f0af5880237002e36071045c537569415a48
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open", "opens /sign-in"]
+    "/p/[slug]":
+      phone: f41259a741713611247e6332a20f1108ab57311d04bb94bbbf3ff0942ccccbfa
+      laptop: ab0a89d1724da86206c40ce8643c618fb5d7f98decfc04fa7002dbb7e59975d5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /profiles/[slug]", "not claimed, no photos", "phone: the \"Post as\" button runs past the right edge"]
+    "/pages":
+      phone: 76455bc97dcbc34c7828d295d989e9bfa71a109916d7200170ff532c8161208b
+      laptop: d7c95c6dabf053d0499ad22b86a5596331bbd19208015ec1d2f166410c8f9468
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/parent/[teen]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: d64135e6fe53a437e15f13690c0a80e75b2cff4b91755f96891d0a44fe070f4e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/parent/[teen]/messages/[thread]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: d64135e6fe53a437e15f13690c0a80e75b2cff4b91755f96891d0a44fe070f4e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/person/[slug]":
+      phone: f03184b511178ec4ba8dd668a783dd5f315e35307be26ab91d004492f55fba7c
+      laptop: f17451ce127df082746dedd20e94f6bd30f775e76edcb9efbdbfd12aff44b7ea
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No person here\")"]
+    "/print/draw/[classId]":
+      phone: b45c5e7d675b7ebb1ef84add4417b1f5bfb236648b12fac298ec788a93e8f0d7
+      laptop: b5c95d425a5a8efaa3765a14f417150e23acd87d77185b7a60f2be10246e0bbe
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/producer/events/[id]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: 4dbe78e8cb3776982d574ca27aca1bc7c1d9bcebe342d545024c5808b1363f8c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/producer/events/[id]/checkin":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: f5bf3c5585345b99f887af53250174901277ef9c79a49d0e4ec8f160aa7bc8e5
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/producer/events/[id]/score/[classId]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: 4dbe78e8cb3776982d574ca27aca1bc7c1d9bcebe342d545024c5808b1363f8c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/profiles/[slug]":
+      phone: f41259a741713611247e6332a20f1108ab57311d04bb94bbbf3ff0942ccccbfa
+      laptop: f33bb48b59562e80463d0bae58aac1fda591aff9cd076a48ca8e0c5c2fa28334
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["not claimed, no photos", "phone: the \"Post as\" button runs past the right edge"]
+    "/profiles/[slug]/animals/new":
+      phone: 7242a5ad12e9443f88cc5e482bf93e0f33268e886c5a883cf3a64b7cfdc3d9bf
+      laptop: 6125ff71656cdfd4951883657bfa0e64a997ccf6c776fe90fc14ff4aa5e7ad5e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/profiles/[slug]/claim":
+      phone: 29f65902caa61d0268cd007f1c2c9cb9ee29a53e4f0f018fa327a47bbf6823c7
+      laptop: f390248c45d7dcb574324ca49ba5207bd28b6901a7375b782beb0261f0dd5489
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/profiles/[slug]/contacts":
+      phone: 9ee56366ca91b965a40385f7376731f96ec86507e1fc206e10d87c4173eaae62
+      laptop: fb0575eeed441e6a8e892038eb7dd7756ec95716b91424e0b270cd6faf574924
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["nobody has shared yet"]
+    "/profiles/[slug]/edit":
+      phone: 319c544784eddc84d729c74b58f3a7563afc9ad22a59fb9b6a8081ba20903783
+      laptop: bf03a2b04473624a48444748de9789ec2be1c0d7a9059a22324300e1947eede3
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["dates and venue empty"]
+    "/profiles/[slug]/followers":
+      phone: 2c3ad58116c4830b7ca4ad8b003f871100da04a1dc20529354d43d45ac5159f9
+      laptop: 4b7df50a07e60620bcc39f117846613628d0e0a77cc3e7800723968677878308
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no followers yet"]
+    "/profiles/[slug]/people/[line]":
+      phone: bf7877a8b0ac0a651b337a715078415fb6c6581d16cf2fc46dc7f50147a37945
+      laptop: a19b2a3431958a55b1be244d849f1e168f1e88f67986035f8ceb61b77495d76c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"This person isn't on the list anymore\")"]
+    "/profiles/[slug]/people/history":
+      phone: 12e8e8424071b75a4c941c2e44d24b3b3c5415cdd4c16787db489559cc3c29c9
+      laptop: ae381e267d31703b6947105fe3dd006863a4c385864a7dc2a65187c582b1bb76
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no changes yet"]
+    "/profiles/[slug]/people/new":
+      phone: e4ec2cf6a72d1aebe63f61b5e4e3dc818521e64ddb9e6870c7016c7d4fcd4294
+      laptop: d3cff35648b2d16facb93845f74d0d6e7f547683aa3cc3b322ef8b0ab7ea63d6
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["start date begins as Dec 29 while it is still Dec 28 in Utah"]
+    "/race-picks":
+      phone: 4a59d8b0094e406b7cf1615e5c805b34bc2af4b926e6a0ca3ef6080ba0f0767a
+      laptop: 35aa23a02d61c9c19f8a2c600c7402f4b0f1120ea8179923f3c61669341fa318
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test races only", "races dated Dec 16 still say \"Picks open\""]
+    "/race-picks/[cardId]":
+      phone: 8bc9c354445dc3fe5e79016dc96cfdd794468c99d629157c6d20cda8df96bd48
+      laptop: 3e65db57aa98f07b301ca9f43632277f748fce57a9aff9afb343b76bd60b8269
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["test race", "dated Dec 16 but still says \"Picks open\"", "laptop: Ask AI button covers the Show box"]
+    "/race-picks/new":
+      phone: ab580e9dd57c146573c2d99114c49af5cf2a256201ec35214a3d70136ae53b25
+      laptop: fe60a836870b55fdcc30d2c3ff73c54c9feb103067ac1a4b165fa7fc33121661
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/reactivate":
+      phone: de7338164bae0037dbbd8f3027d6a05a3921065f35c2baf777b0bdd27240bdac
+      laptop: 13764b753352afa73b15622c7e28bd86dc978d880b1a600ba36873548e5a5129
+      kept: MacBook, dev/live-looks/2026-12-29-pr356-again
+      missing: ["opens /chat, as it should for an open account"]
+    "/records/[horseId]":
+      phone: 7e3fa7a243542c8dff872f01b1412b88e41d8128981719baa4c771a9d3b24dc0
+      laptop: d835b93dc9e70717d3897aa07f88d48f19a264fd44db4e3b8b1f26bc77668797
+      kept: MacBook, dev/live-looks/2026-12-29-pr356-again
+      missing: ["opens the horse's own page, as it should", "breed, color and foaled say Not on file", "sire says UNKNOWN", "no photo", "the name shows twice at the top"]
+    "/reminders":
+      phone: 54de9d2ba1849e3acdee64439aeb8b96a1ee0a218fdf0825de448258163190c7
+      laptop: 9049873973453a98cd4fc8e86b4c5e8b067c76c49a6e14ec8a8b0d975845d8a1
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["3 overdue"]
+    "/results/challenges/[id]":
+      phone: 18e139e77275c63c1608b6ee0130c8a054f373a46fd3cf633a55e3552bc51019
+      laptop: 17d0e912747775c951200740684350747b79e4253d52ac61b45a5e4fa6dfeb15
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No challenge here\")"]
+    "/results/event/[src]/[ref]":
+      phone: 151021535cd15394ce554a14ba994e1f4b74255bdd6a6d1d754aa7bd5bcc2a30
+      laptop: 10b5d818e8a42bc5bb0e653764f6ef2df06e73c3f43299146a35e80d26d80f64
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No event here\")"]
+    "/results/events/[what]/[name]":
+      phone: 845446b7e8899e2af3ab6141132674caf9474abe0762a1dbf0647742de4101e8
+      laptop: 1a953e3587b8c590fc1135fc77f04d14486b33a210223758679954c9dea0586a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No events here\")"]
+    "/results/horse/[src]/[ref]":
+      phone: de625ab9f5d1ec9319f294e6973bada51a1ab66187765242524648704308c111
+      laptop: 3085d095f67029a078d8ad7c80a63897187f95c08d91629516957bfa2c9a1030
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No results page here\")"]
+    "/results/rider/[src]/[ref]":
+      phone: de625ab9f5d1ec9319f294e6973bada51a1ab66187765242524648704308c111
+      laptop: 3085d095f67029a078d8ad7c80a63897187f95c08d91629516957bfa2c9a1030
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"No results page here\")"]
+    "/results/run/[run]":
+      phone: ff6d33e326460d4f16a2673d441b3e71c78de641e1edb8fcc33fbf0a6ad5a877
+      laptop: a9c707f52ec75acae34ee3bf377df4a37b4c459b1df86ca4ce7e650a2c4b25d8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"We can't find this run\")"]
+    "/ride/[id]":
+      phone: 8d9242385d6a7eb0ce05fd7ec64b88cfff342fed6332cac0f9aba3eeab958295
+      laptop: ac05d43f96da1f02b8ffb9b93ca765a423499c0d72cf864f2ad3003ba15ba8b7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/rules/[key]":
+      phone: 98ed1dd41b4290c8690c5151e5e733ba64d004aa1b1750e1e674548c515fae08
+      laptop: 382fc3ad2b93bb5c6dadc1c6acd68e1db3451f32d776df7b3e7231fb19dbe77b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/sales/catalogs/[sale]":
+      phone: 8307e1d61ebfe4ccb7579879a0daa335c3760a606ad1d79a48bea326e16c79c2
+      laptop: 6e8a3acf11adbbd1f720186e174ed9962adf1d39b64aaa540123b92ca98b70d1
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["laptop: the logo and the picture in the Ask AI button were not loaded", "laptop: Ask AI button covers part of a line"]
+    "/settings":
+      phone: 1968061de13a0312aca1a54db3286d611e7011c212366fac01c40923eae5373d
+      laptop: 49110522abbb6b8dfe769ab07ce961d2b570ee946bfc8a1302a65d7c584666b7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/setup":
+      phone: 065be80544bd38fe75c9a68258e0fbd9323c31b74b7e25cdba859ada2baab312
+      laptop: 93b2293dfe75e99c270ea3521b5875a5992f7cb4d26535c689ca3080d2e807b2
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/setup/chat":
+      phone: 17d7e253040c3e224e6a42d57bca14520256bab083be0dc3f1bf1f9d79946399
+      laptop: c52988d0f46ba179d30f6dfff4f48340550e6bbf77154035e1e0554d8182c373
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["phone: the words on the parent button fill it edge to edge"]
+    "/sign-in":
+      phone: 688389a635857c78fd1125c01bd33e41b748a05fc3a958afaf1250b541a26ea6
+      laptop: fa3777455e3d8be1e2822e78cb49f0af5880237002e36071045c537569415a48
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["stays on the sign-in form while signed in"]
+    "/sires/[key]":
+      phone: 1b9cab634893100dfd0e57f196d24c0168434c538d2f518dfe95f6f45f5da24c
+      laptop: 7492b37d3ec69da8ae23b85b6941f730bd761e002e553e37911abc52e6f5e2e7
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (the made-up id shows as the page title)"]
+    "/sites/[slug]":
+      phone: c57e5b2ed808ce40d18c78ac7e1fe868a17cf1ab46073b8618f53c4be376f75f
+      laptop: 482d82ca3157d5b4fa32a99b2069525ef0b80b26bb05d91dc4e90446ef5ef0a3
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"Site not found\")"]
+    "/stallions/[name]":
+      phone: 7e6147f450a6147f5516caa3ae3d768f83b3baad613853e4ee1754bbb4ddf07c
+      laptop: 0bf5bd508b8cf2ef671a11073f078491dbb9ef83f10d95ec835c89b91d44fb2c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["a year is missing before the dash in the line under the name (\"–2027\")", "laptop: Ask AI button sits over the list"]
+    "/studio":
+      phone: 4f0a64f19bc793dd6e350d55777d1a8fa3f4b9b6ef9e8c88c389496790e7bb83
+      laptop: ce006dab47fdb92d7a81f35606b5875d541f566dea91371d24f7caf4a461663c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "some tiles show warnings"]
+    "/studio/asks":
+      phone: 50f030916bcb36ea88872ccc362832fb288d8b30caad04f8e05663cf5af592e9
+      laptop: aec1380d1da95d684f2a27b198ebfff213744685e61a23fcab3e2b0d86d052c8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "no asks yet"]
+    "/studio/builder":
+      phone: fc4e589e12546dd583855e527fcfffd3debf448879ca3189884916f7b0566fb2
+      laptop: afe03e6d6ab69c4cb1bd20fd7462c068048b3aea375afc61c1625cf96e66fee8
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "no builder runs yet"]
+    "/studio/knowledge":
+      phone: 819e1bf6ee9ab45370674c42f184efc886cde73a557fba1dfeeb997e46970922
+      laptop: b63ade181dfd7d9390df32ae69bfeb1be41e397b6a602178dba1615fb81460d1
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "no notebooks yet"]
+    "/studio/open-ag":
+      phone: 9c362f6ca04a17675fac8598e67370a9a769bc61db0d53399fd252e8c88f44e1
+      laptop: 68ca5709cc078ce720d5e6fcb9ca0fbe188aa01953a3dc5e57eac4e8a0923072
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com", "no partner has a key yet"]
+    "/studio/roadmap":
+      phone: 517d76d9839bb4fdc2d1d41045b58f57d51067e673e58436e8f8fbb646e789ee
+      laptop: 053e6112c2c8640ce288130b89ab85049a1ce3cd8527c0db864a39ac68a28aa1
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/studio/rules":
+      phone: 444895dd42e56172ea3fd4ed277876d5131bbc497e19fe52e8f23eb3a666ab0c
+      laptop: 5600246f5080cbd3cef80470e9b1456053bb007536c82d18a7032848b35a6e9e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/studio/settings":
+      phone: d3d2dc6f2c5d5fac0fc59048e1f4a588de42a95e9c942c98b4b58a3bffc6ad63
+      laptop: 5ba74f46dd2e2d168e287ccf2d68a1d3f751ebcc195016f7969039dee980fa98
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/studio/starter":
+      phone: 07b8f53e187c02deef55276ecb78e4cc017a51b4a596720367da6bca28f4549d
+      laptop: d2d318658c8f296d656bef121041a3cbec1f1630cc0e08c069baf02767601b0d
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/studio/switches":
+      phone: c1c9a8aa1509f654a462e95f551cab3ad458700e6e8410f5c3e340426ab646fc
+      laptop: 28d7ca71fa7dfc479ce69c90c21cdb2fe93589ddf60a92b367115985df29fb8a
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens on admin.horsegpt.com"]
+    "/support/[id]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: b735da6c73839898a9bd10b487e8929a265e3f837fef0eceff01caec032a58ef
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/tag/[token]":
+      phone: 9d4a69fb458b7a79c41de0aa1405f05ccc9bf47c821fa6179c46f9035f3fdae3
+      laptop: db819c9ae7238561720b7c4eaad3ff8e8cdbd7034662225b01553253b8a3d5ce
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says \"This tag isn't in use\")"]
+    "/today":
+      phone: 8a2950914031b81c31a8095c5e93c35c8b8a5aa12696228e6ed4843771eab4c8
+      laptop: a30a776826ec6475a64c25ddef9d09fac260be54cb49b73922d3d22999a9e6ad
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["phone: the hint text in Quick log is cut short"]
+    "/tools/calculators/[slug]":
+      phone: 4cc45ce3e6b4a904af4ab4c818e6522789501b4e9072729655cac07142202632
+      laptop: 2810b97d40c7d7d4b857aad8e4bb224464f3607d0549edd57b41614bcb04b53b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/travel/haul":
+      phone: 5d16fe9c3f71b81e134d4385d0d8d1e5a54e755c4ba36aac52eb178ae66582d0
+      laptop: 4528a9ea0e37898576659ce061fbfd4c5864a20b979d59799cd265bd990066de
+      kept: MacBook, dev/live-looks/2026-12-29-pr356-again
+      missing: ["no open posts yet", "laptop: Ask AI button covers part of the Spaces open box", "laptop: the Leaving on date box runs into the box beside it"]
+    "/travel/trips/[id]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: 1be26434e56a7099ccecfa979b4fe7b153a686bc8ae8150ce00400360c3f0a1b
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
+    "/u/[handle]":
+      phone: 75098ebddb09805831c1a84d0c9034912a67bd729b7975ffcede4e486664a159
+      laptop: 0ea86c3f3b72972b34eac15312f4b52815ced2dd5f6041d028aa33217530055c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["opens /members/[handle]", "one post links to a test event", "phone: the profile photo was not loaded yet"]
+    "/uploads":
+      phone: 9b54a33a9806c9d9561a3e6aafefdd62221685ccf0e1dc2dbf4156b43df1b544
+      laptop: 12c1b29fad8e2da6f4cb5ef93d50fa4e5ef906451139c4f322b7218f125a920c
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["most files say \"Needs your review\""]
+    "/uploads/[id]":
+      phone: cbc104483351e516dccab44b652672a5fa35c5ce57a97ac82bf0a32e6817b8eb
+      laptop: 5ea025f9e3bd710791ee06abb6c5c1a5af67b6decfc0e9988a1032cbe1158d41
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["a real upload waiting for review", "registration number, foaled in and bred by say UNKNOWN"]
+    "/vet/[horseId]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: 873afb49feeee9efba9022e645845510f1534143997345e4881e88fe66a5aaf0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["says Page not found (opened with one of the owner's own horses, but the vet page only shows a vet's patients and there are none)"]
+    "/video/new/[kind]":
+      phone: 38bdc527c5dd84a4dea6c32d7aa03e1b973520ab8745933d0926397ce3593aec
+      laptop: a9a31bd9234aaf210c385ea14fcf3a6c6cfdeda159404d0d64741179cc180e4e
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: []
+    "/waiver/[id]":
+      phone: f6365d6c759d3239a08dbe02685d3b11a85d79f79b3c998bf5d9366ee472be70
+      laptop: a856752c9b1a16ad427c52fbc0cdaa1ea3883c5a5758116e983ee404d51bd4a0
+      kept: MacBook, dev/live-looks/2026-12-29-pr356
+      missing: ["no real record to open (says Page not found)"]
