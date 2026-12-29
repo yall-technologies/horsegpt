@@ -4,6 +4,18 @@ drop trigger if exists tradingpost_refund_guard on horsegpt.tradingpost_orders;
 drop policy if exists dealpapers_parent on horsegpt.dealpapers;
 drop policy if exists dealpapers_quiet on horsegpt.dealpapers;
 delete from core.node_sources where home_table in ('market_case_notes', 'market_offers', 'market_payments', 'market_saver_prices', 'market_visits');
+CREATE OR REPLACE FUNCTION horsegpt.guard_listing_inquiry()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if (select auth.uid()) is not null and not horsegpt.listing_is_mine(old.listing_id)
+     and new.status is distinct from old.status and new.status <> 'closed' then
+    raise exception 'HG_INQUIRY_LOCKED: only the seller can answer, accept or decline' using errcode = '42501';
+  end if;
+  return new;
+end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.can_review_listing(p_listing uuid, p_seller uuid)
  RETURNS boolean
  LANGUAGE sql

@@ -289,6 +289,9 @@ begin
      and (p_offer is not null or l.parent_ok is distinct from 'yes' or l.price_cents is distinct from p_cents) then
     raise exception 'HG_SELLER_PARENT: a linked parent has not said yes to this price' using errcode = '42501';
   end if;
+  if p_kind = 'ad' and (select auth.uid()) <> l.seller_id and horsegpt.is_minor_account((select auth.uid())) then
+    raise exception 'HG_ADULT_ANSWERS: an adult on this page answers with a price' using errcode = '42501';
+  end if;
   insert into horsegpt.tradingpost_orders (id, listing_uuid, horse_uuid, seller_id, buyer_id, amount_cents, status, idempotency_key, kind, offer_id, lot_id, deposit_cents, terms)
   values (v_id, p_listing, l.animal_id, l.seller_id, p_buyer, p_cents, 'open', 'deal-' || v_id, p_kind, p_offer, p_lot, p_deposit, case when not v_quiet then v_terms end);
   if not v_many then
@@ -399,6 +402,8 @@ begin
     return p_offer;
   end if;
   if l.status <> 'active' then raise exception 'HG_TAKEN: the ad has another deal or is down' using errcode = '22023'; end if;
+  -- somebody under 18 who helps run a page can say no for it, but an adult on the page agrees to a price or sends one
+  if v_seller and v_me <> l.seller_id and horsegpt.is_minor_account(v_me) then raise exception 'HG_ADULT_ANSWERS: an adult on this page answers with a price' using errcode = '42501'; end if;
   v_ask := p_answer = 'accept' and horsegpt.market_parent_first(l.seller_id, o.buyer_id);
   if v_ask and not horsegpt.is_linked_parent(null, l.seller_id) then
     if l.seller_id = v_me then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
@@ -461,6 +466,20 @@ begin
   perform horsegpt.notify(o.buyer_id, 'account', 'market_parent', case when p_yes then 'Your parent said yes. Your offer is with the seller' else 'Your parent said no to your offer' end, null, '/market/offers', (select auth.uid()), 'market_offer', p_offer);
 end $$;
 
+-- Offers sent the older way, as a message about an ad, follow the same rule: no price is agreed there by somebody under 18.
+create or replace function horsegpt.guard_listing_inquiry()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if (select auth.uid()) is not null and not horsegpt.listing_is_mine(old.listing_id)
+     and new.status is distinct from old.status and new.status <> 'closed' then
+    raise exception 'HG_INQUIRY_LOCKED: only the seller can answer, accept or decline' using errcode = '42501';
+  end if;
+  if new.kind = 'offer' and new.status = 'accepted' and old.status is distinct from 'accepted' and horsegpt.is_minor_account((select auth.uid())) then
+    raise exception 'HG_ADULT_ANSWERS: an adult answers this one' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
 -- Buying at the asking price, or at the special price sent to people who saved the ad.
 create or replace function horsegpt.market_buy(p_listing uuid, p_special uuid, p_seen bigint default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -493,6 +512,7 @@ begin
   if not horsegpt.is_member() or not horsegpt.listing_is_mine(p_listing) then raise exception 'HG_NOT_YOURS: ad' using errcode = '42501'; end if;
   select * into l from horsegpt.listings where id = p_listing for update;
   if l.status <> 'active' then raise exception 'HG_NOT_LIVE: the ad is not up' using errcode = '22023'; end if;
+  if l.seller_id <> (select auth.uid()) and horsegpt.is_minor_account((select auth.uid())) then raise exception 'HG_ADULT_ANSWERS: an adult on this page answers with a price' using errcode = '42501'; end if;
   if p_cents is null or p_cents < 1 or l.price_cents is null or p_cents >= l.price_cents then raise exception 'HG_BAD_OFFER: the special price has to be lower than the price on the ad' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.market_saver_prices s where s.listing_id = p_listing and s.created_at > now() - make_interval(days => v_gap)) then raise exception 'HG_TOO_SOON: % days between special prices', v_gap using errcode = '22023'; end if;
   insert into horsegpt.market_saver_prices (listing_id, amount_cents, expires_at) values (p_listing, p_cents, now() + make_interval(days => horsegpt.setting_int('saver_offer_days', 3))) returning id into v_id;
