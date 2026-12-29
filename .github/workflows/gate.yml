@@ -76,6 +76,15 @@ jobs:
         run: |
           python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
           python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py && python3 scripts/playbook/saas_screens_test.py && python3 scripts/playbook/changed_screens_test.py && python3 scripts/playbook/saas_urgent_test.py && python3 scripts/playbook/click_parts_test.py
+      - name: "The build laws in AGENTS.yaml: no .md file, no outside package or address, no dropped table"
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: |
+          judge="$RUNNER_TEMP/base/scripts/playbook/build_laws.py"  # main's copy judges, not this branch's
+          [ -f "$judge" ] || judge=scripts/playbook/build_laws.py  # only until the check is on main
+          PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE"
+          python3 scripts/playbook/build_laws_test.py
       - name: No newer work is wiped out by an old copy
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
