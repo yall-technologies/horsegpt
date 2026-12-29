@@ -1,4 +1,4 @@
-// Test accounts' rows never reach a real member or a signed-out visitor (migration 20261226150900). A test account and a real member each make
+// Test accounts' rows never reach a real member or a signed-out visitor (migration 20261226152000). A test account and a real member each make
 // the same things; then every table and every plain search is read as someone else, looking for the marked names.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_hide_test_rows.mjs
 import pg from "pg";

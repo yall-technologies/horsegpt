@@ -1,4 +1,4 @@
--- Undo of 20261226150900_horsegpt_hide_test_rows.sql: puts the nine earlier functions back, word for word, and removes the nine policies.
+-- Undo of 20261226152000_horsegpt_hide_test_rows.sql: puts the nine earlier functions back, word for word, and removes the nine policies.
 drop policy if exists booking_offers_hide_test on horsegpt.booking_offers;
 drop policy if exists club_barns_hide_test on horsegpt.club_barns;
 drop policy if exists corral_groups_hide_test on horsegpt.corral_groups;
