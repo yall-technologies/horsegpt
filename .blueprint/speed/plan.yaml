@@ -13,12 +13,12 @@ top_three:
     what: Don't run every click test again when only .blueprint/proof/ changed and GitHub passed the same files today, under 12 hours ago.
     files: [scripts/playbook/click_reuse.py, scripts/playbook/click_reuse_test.py, .github/workflows/web-ci.yml]
   - id: joined-go-lives
-    state: idea; the owner decides how many pieces one yes may cover
+    state: built and off, on a draft pull request (scripts/harness/confidence_gate.py); needs an outside review and the owner's yes
     what: >-
       Join finished pieces that don't touch each other on the collecting branch and test them once together, with one
       record and one card that names each piece. Every merge to main today makes all the others join, test and sign again.
   - id: check-before-review
-    state: idea
+    state: being built on its own branch (scripts/harness/preflight.py)
     what: >-
       Make the faults reviewers keep finding into tests a builder runs before asking for a review, so fewer come back.
 left_out:

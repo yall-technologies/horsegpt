@@ -19,7 +19,7 @@ A, B, C = ("a" * 40, "b" * 40, "c" * 40)
 
 
 def piece(number: int = 1, files=("web/app/(app)/barn/page.tsx",), **more) -> pc.Piece:
-    given = {"lines": 40, "failed": 0, **more}
+    given = {"lines": 40, "failed": 0, "needs_person": (), **more}
     return pc.Piece(number, f"Piece {number}", f"b{number}", f"{number:040x}", frozenset(files), **given)
 
 
@@ -27,13 +27,17 @@ class Score(unittest.TestCase):
     def test_a_small_safe_screen_goes_live_by_itself(self) -> None:
         self.assertEqual(cg.route(piece(), RULES), (cg.LIVE, 100, []))
 
+    def test_a_piece_nobody_looked_into_never_goes_by_its_score(self) -> None:
+        self.assertEqual(cg.route(pc.Piece(1, "", "b", A, frozenset(["web/a.tsx"]), 1, failed=0), RULES)[0], cg.CARD)
+
     def test_risky_files_always_wait_for_a_person(self) -> None:
         for f in ("web/supabase/migrations/20270101_x.sql", "web/supabase/undo/UNDO_x.sql", "web/supabase/config.toml",
                   "web/proxy.ts", "web/app/auth/callback/route.ts", "web/src/features/accounts-signin/index.ts",
                   "web/src/core/access/layers.ts", "web/src/core/policy/settings.ts", "web/lib/Auth-Helper.ts",
                   "web/src/features/plans-billing/domain/x.ts", "web/app/api/stripe/webhook/route.ts",
                   "web/app/(app)/wallet/send/page.tsx", "web/app/(app)/pay/page.tsx", "web/lib/money-plus.ts",
-                  "web/lib/invoices.ts", "web/.env.example", "web/src/core/config/env.ts", "scripts/backup_crypto.py"):
+                  "web/lib/invoices.ts", "web/.env.example", "web/src/core/config/env.ts", "scripts/backup_crypto.py",
+                  "web/app/legal/requests/page.tsx"):
             with self.subTest(f):
                 kind, points, why = cg.route(piece(files=[f]), RULES)
                 self.assertEqual(kind, cg.ALONE)

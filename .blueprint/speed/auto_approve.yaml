@@ -34,7 +34,7 @@ points_off:
             "**/*minor*", "**/*teen*/**", "**/*teen*", "**/*youth*", "**/*child*", "**/*kids*/**", "**/*parent*/**",
             "**/*parent*", "**/*guardian*", "**/*privacy*/**", "**/*privacy*", "**/*consent*", "**/*audience*",
             "**/*visib*", "**/*permission*", "**/*access*/**", "**/*access*", "**/*block*", "**/*safety*/**",
-            "**/*safety*", "**/*guard*", "web/src/core/ai/**", "**/admin/**", "**/admin-*/**"]
+            "**/*safety*", "**/*guard*", "web/src/core/ai/**", "**/admin/**", "**/admin-*/**", "**/legal/**"]
     # The same subjects by their words, on any added or removed line, wherever the file is.
     words: ['\benv\b', 'service_role', 'security\s+definer', 'row\s+level\s+security', '\bpolicy\b', '\bfunction\s+\w+\.',
             '(create|replace|alter|drop)\s+(or\s+replace\s+)?(function|policy|table|trigger|view|role|schema)\b',

@@ -41,7 +41,7 @@ class Piece:
     failed: int | None = None  # reviews that said no; None when nobody could tell
     waits_for: tuple[str, ...] = field(default=())  # what keeps it from being finished
     letters: int = 0  # added plus removed, so one endless line isn't small
-    needs_person: tuple[str, ...] = ()  # why no score is enough for it
+    needs_person: tuple[str, ...] = ("nobody looked at what it changes",)  # why no score is enough for it
 
 
 def git(where: Path, *args: str, env: dict | None = None, feed: str | None = None) -> str:

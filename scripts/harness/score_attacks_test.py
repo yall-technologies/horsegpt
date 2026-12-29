@@ -10,9 +10,9 @@ from unittest import mock
 import batch_merge as bm
 import confidence_gate as cg
 import pieces as pc
-from batch_merge_test import LINE, MSG, PEOPLE, RULES, World
+from batch_merge_test import BEFORE, LATER, LINE, MSG, NOON, PEOPLE, RULES, World
 from pieces import Trouble, git
-from plain import bones, cant_tell
+from plain import SCREENS, cant_tell
 
 PICTURE = {"web/public/one.png": "a\n"}
 SQL = {"web/supabase/migrations/1_x.sql": "drop table x;\n"}
@@ -61,6 +61,17 @@ class Verdict(World):
             self.assertIn(NOTHING, self.step())
         self.rows[-1][1] = "NOT VERIFIED: PR 12"  # somebody else's
         self.assertIn("Opened", self.step())
+
+    def test_a_newer_no_that_landed_higher_up_still_counts(self) -> None:
+        built = self.finished(1, PICTURE)
+        for stamp, word in ((LATER, NOTHING), ("no time", NOTHING), (NOON, NOTHING), (BEFORE, "Opened")):
+            with self.subTest(stamp):
+                self.assertIn(word, self.step([[stamp, f"FAILED: must fix. Commit {built}", "x"], *self.rows]))
+
+    def test_the_row_must_say_the_reviewer_built_none_of_it(self) -> None:
+        built = self.finished(1, PICTURE)
+        self.rows[-1][1] = f"VERIFIED for commit {built} by session_reviewer. I built this and reviewed it myself"
+        self.assertIn(NOTHING, self.step())
 
     def test_a_no_after_the_join_stops_the_merge(self) -> None:
         built = self.finished(1, PICTURE)
@@ -201,24 +212,15 @@ class Subjects(World):
             with self.subTest(text[:40]):
                 self.assertEqual(self.kind({"web/lib/x.ts": text}), cg.ALONE)
 
-    def test_only_words_change(self) -> None:
-        old = '<p className="a">Pick a day, then go.</p>\n{mine && <b>Yours</b>}\n<i>{n > 18 ? <A/> : null}</i>\n'
-        self.save("main", {"web/app/x.tsx": old}, new=False)
-        for new, live in ((old.replace("Pick a day", "Choose a day"), True), (old.replace('"a"', '"b"'), True),
-                          (old.replace('"a"', '"hidden"'), False), (old.replace("mine &&", "true &&"), False),
-                          (old.replace("18", "13"), False),
-                          (old.replace("{mine && <b>Yours</b>}", "<b>Yours</b>"), False),
-                          (old.replace("Pick a day", "Pick a {day}"), False)):
-            with self.subTest(new):
-                git(self.root, "fetch", "-q")
-                self.assertEqual(self.kind({"web/app/x.tsx": new}) == cg.LIVE, live)
-
-    def test_code_that_looks_like_words(self) -> None:
-        for a, b in (("useState<boolean>(true); const x = <A/>", "useState<boolean>(false); const x = <A/>"),
-                     ("a > 18 ? <A/>", "a > 13 ? <A/>"), ("return <A/>", "return null"),
-                     ("[<A/>, mine]", "[<A/>, all]")):
-            with self.subTest(a):
-                self.assertNotEqual(bones(a), bones(b))
+    def test_only_words_on_a_listed_screen_change(self) -> None:
+        old, new = "<p>Pick a day, then go.</p>\n{mine && <b>Yours</b>}\n", "<p>Choose a day, then go.</p>\n"
+        listed, other = SCREENS[0], "web/app/(app)/horses/page.tsx"
+        self.save("main", {listed: old, other: old}, new=False)
+        git(self.root, "fetch", "-q")
+        rest = old.split("\n", 1)[1]
+        self.assertEqual(self.kind({listed: new + rest}), cg.LIVE)
+        self.assertNotEqual(self.kind({other: new + rest}), cg.LIVE)
+        self.assertNotEqual(self.kind({listed: new + rest.replace("mine", "true")}), cg.LIVE)
 
 
 class RealRepository(unittest.TestCase):

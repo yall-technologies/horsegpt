@@ -29,6 +29,8 @@ SETTINGS = ROOT / ".blueprint" / "speed" / "auto_approve.yaml"
 ITSELF = ("scripts/harness/confidence_gate.py", "scripts/harness/confidence_gate_test.py", "scripts/harness/pieces.py",
           "scripts/harness/batch_merge.py", "scripts/harness/batch_merge_test.py", "scripts/harness/hub.py",
           "scripts/harness/batch_checks.py", "scripts/harness/plain.py", "scripts/harness/telling.py",
+          "scripts/harness/batch_checks_test.py", "scripts/harness/plain_test.py",
+          "scripts/harness/score_attacks_test.py",
           "scripts/playbook/**", ".blueprint/playbooks/**", ".blueprint/speed/auto_approve.yaml",
           ".github/workflows/**")  # GitHub's own checks hold this up, so they count as part of it
 FULL, FLOOR_LIVE, FLOOR_CARD, MOST = 100, 90, 80, 4
@@ -39,7 +41,7 @@ CAUGHT_PATHS = {
     "risky": ("web/supabase/migrations/1_x.sql", "web/proxy.ts", "web/src/core/access/a.ts", "web/lib/auth/a.ts",
               "web/lib/billing/a.ts", "web/lib/payment.ts", "web/.env", "web/lib/data/horse-privacy.ts",
               "web/lib/minor.ts", "web/lib/teen/a.ts", "web/lib/parent-view.ts", "web/src/core/ai/injectionGuard.ts",
-              "web/vercel.json"),
+              "web/vercel.json", "web/app/legal/a.tsx"),
     "machinery": (".github/x.yml", "scripts/a.py", "AGENTS.yaml", "web/tests/a.spec.ts", "web/lib/a.test.ts")}
 CAUGHT_WORDS = ('process["env"].X', "process.env.X", "service_role", "alter policy p on t using (true)", "auth.uid()",
                 "disable row level  security", "create or replace function f()", "delete from horsegpt.animals",
@@ -53,6 +55,8 @@ NO = re.compile(r"\s*(?:NOT VERIFIED\b(?! YET)|FAILED\b)")
 YES = re.compile(r"\s*VERIFIED\b(?! or\b)")
 DOUBT = re.compile(r"\bNOT VERIFIED\b|\bFAILED\b|WITHDR[AE]W|TAKEN BACK|\bBLOCKED\b|\bHOLD\b|\bMUST FIX\b|"
                    r"READY FOR REVIEW", re.I)
+STAMP = re.compile(r"\s*(\d{4}-\d\d-\d\d \d\d:\d\d)")
+BUILT_NONE = re.compile(r"\bbuilt none of\b", re.I)
 SHORT_COMMIT = re.compile(r"\b[0-9a-f]{7,40}\b")
 VERDICT_CELLS = slice(1, 4)  # the status stands in the second, third or fourth column
 SEC_PER_MIN = 60
@@ -179,9 +183,16 @@ def failed_reviews(said: list[tuple[bool, str, str]], number: int, commits: set[
 
 
 def doubted_since(rows: list[list[str]], passed: int, number: int, commits: set[str]) -> str:
-    """The first row below the passing one that names this work and says anything but VERIFIED about it."""
+    """The first newer row that names this work and says anything but VERIFIED about it. New rows sometimes land in the
+    middle of the tab, so a row higher up is older only when its own time says so."""
+    def when(row: list[str]) -> str:
+        found = STAMP.match(row[0])
+        return found[1] if found else ""
+
+    at = when(rows[passed])
+    older = {i for i in range(passed) if at and "" < when(rows[i]) < at}
     mine = re.compile(rf"(?:PR|pull request|pull/|#)\s*#?{number}\b", re.I)
-    for r in rows[passed + 1:]:
+    for r in (r for i, r in enumerate(rows) if i != passed and i not in older):
         text = "\n".join(r)
         named = mine.search(text) or any(c.startswith(s) for s in SHORT_COMMIT.findall(text) for c in commits)
         if named and not any(YES.match(cell) for cell in r[VERDICT_CELLS]) and (word := DOUBT.search(text)):
@@ -204,6 +215,8 @@ def with_history(p: Piece, rows: list[list[str]] | None, base: str, reviewed: st
         waits = (f"a newer row in Handoffs says {word} about it",)
     elif not reviewer or reviewer not in "\n".join(rows[passed[-1]]):
         person = ("the VERIFIED row in Handoffs doesn't name the reviewing thread its record names",)
+    elif not BUILT_NONE.search("\n".join(rows[passed[-1]])):
+        person = ("the VERIFIED row in Handoffs doesn't say its reviewer built none of it",)
     return replace(p, failed=failed_reviews(said, p.number, commits), waits_for=(*p.waits_for, *waits),
                    needs_person=(*p.needs_person, *person))
 
