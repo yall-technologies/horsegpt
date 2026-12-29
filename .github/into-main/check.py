@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-PLACE = ".github/into-main"
+PLACE = ".blueprint/into-main"  # not .github/: the gate refuses app work and a .github/ file in one pull request
 NAMES = f"{PLACE}/collecting.yaml"
 MESSAGE = re.compile(r"cmsg_[0-9A-Za-z]{20,}")
 MAX_BYTES = 20_000

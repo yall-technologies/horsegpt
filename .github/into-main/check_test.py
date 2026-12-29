@@ -26,7 +26,8 @@ NEXT = names("claude/two")
 FIX = {"pull_request": 7, "branch": "claude/two", "approval": MSG, "owner_words": "yes put it live",
        "why": "members cannot sign in at all"}
 EMERGENCY = f"{check.PLACE}/emergency/7.yaml"
-REAL = Path(check.__file__).with_name("collecting.yaml")
+HOME = ".github/into-main"
+REAL = check.ROOT / check.NAMES
 
 
 def ask(branch: str, mine: object = MAIN, same: bool = True, rivals: tuple = (), main: dict = MAIN,
@@ -114,6 +115,14 @@ class IntoMain(unittest.TestCase):
         self.assertTrue(check.real_words(why))
         self.assertIsInstance(real["warn_above_open_pull_requests"], int)
 
+    def test_app_work_can_carry_the_handover(self) -> None:
+        """The gate refuses a rule file beside app work, so neither file a branch adds here may be one."""
+        rules = yaml.safe_load((check.ROOT / "scripts/playbook/saas_departments.yaml").read_text())["rule_files"]
+        for path in (check.NAMES, EMERGENCY):
+            self.assertFalse(path.startswith(tuple(rules)), path)
+            self.assertTrue(path.startswith(".blueprint/"), path)
+        self.assertTrue(f"{HOME}/check.py".startswith(tuple(rules)))
+
 
 class WholeRun(unittest.TestCase):
     """Runs the check as GitHub does: main checked out, the pull request only fetched, stand-ins for
@@ -123,10 +132,11 @@ class WholeRun(unittest.TestCase):
         hold = tempfile.TemporaryDirectory()
         self.addCleanup(hold.cleanup)
         self.root, self.bin = Path(hold.name, "repo"), Path(hold.name, "bin")
-        (self.root / check.PLACE).mkdir(parents=True)
+        for place in (HOME, check.PLACE):
+            (self.root / place).mkdir(parents=True)
         self.bin.mkdir()
         self.git("init", "-q", "-b", "main")
-        self.write("check.py", Path(check.__file__).read_text())
+        (self.root / HOME / "check.py").write_text(Path(check.__file__).read_text())
         self.write("collecting.yaml", yaml.safe_dump(MAIN))
         self.main = self.commit()
         self.git("remote", "add", "origin", str(self.root))
@@ -168,7 +178,7 @@ class WholeRun(unittest.TestCase):
         tool.chmod(0o700)
         env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "REPO": "o/r", "HEAD_REPO": "o/r",
                "NUMBER": "7", "HEAD": branch, "HEAD_SHA": sha}
-        return subprocess.run([sys.executable, str(self.root / check.PLACE / "check.py")], env=env, capture_output=True,
+        return subprocess.run([sys.executable, str(self.root / HOME / "check.py")], env=env, capture_output=True,
                               text=True)
 
     def test_right_branch_in_and_stray_out(self) -> None:
@@ -177,7 +187,7 @@ class WholeRun(unittest.TestCase):
 
     def test_a_pull_request_that_edits_the_check_itself(self) -> None:
         self.git("checkout", "-qb", "claude/two")
-        self.write("check.py", "raise SystemExit(0)\n")
+        (self.root / HOME / "check.py").write_text("raise SystemExit(0)\n")
         self.assertEqual(self.run_it("claude/two", self.commit()).returncode, 1)
 
     def test_two_handovers_before_anything_merged(self) -> None:
