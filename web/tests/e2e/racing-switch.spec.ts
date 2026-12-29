@@ -32,7 +32,7 @@ test("off closes Race picks and Fan games, open forms included, and on brings th
   await adding.getByLabel("Date", { exact: true }).fill(new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10));
   await adding.getByLabel("Horses in the race").fill("1, Sample Dust\n2, Sample Moon");
   await flip(false);
-  await page.getByRole("button", { name: "Save my pick" }).click();
+  await page.getByRole("button", { name: "Update my pick" }).click();
   await expect(page.getByText(SAVED).or(page.getByText(NOTE)).first()).toBeVisible();
   await shot("form");
   await adding.getByRole("button", { name: "Save race" }).click();
