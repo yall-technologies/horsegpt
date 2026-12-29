@@ -5,6 +5,7 @@ import { LoadFailed } from "@/components/social/states";
 import { ShareOut } from "@/components/social/share-out";
 import { CopyButton } from "@core/ui/copy-button";
 import { myPages } from "../data/pages";
+import { SHARE_NOTE } from "../domain/pages";
 import { FoundPages } from "./found-pages";
 import { MyPageCard } from "./my-page-card";
 
@@ -29,7 +30,7 @@ export async function PagesPage({ searchParams }: { searchParams: Promise<{ q?: 
           <div className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
             <Link href={own} className="text-[18px] font-semibold long-text">{`${me.firstName} ${me.lastName}`.trim()}</Link>
             <p className="break-all text-[15.5px]"><span className="text-muted">Your own page </span><strong>{own}</strong></p>
-            <div className="flex flex-wrap items-start gap-2"><CopyButton path={own} label="Copy link" /><ShareOut path={own} what="my page" /></div>
+            <div className="flex flex-wrap items-start gap-2"><CopyButton path={own} label="Copy link" /><ShareOut path={own} what="my page" note={SHARE_NOTE} /></div>
           </div>
         )}
         {mine.state === "error" ? <LoadFailed what="your pages" href="/pages" />

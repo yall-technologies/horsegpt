@@ -4,7 +4,7 @@ import { CopyButton } from "@core/ui/copy-button";
 import { BizForm, Fold, TextField } from "@features/directory-services";
 import { Badge, ButtonLink } from "@core/ui";
 import { saveAddress } from "../actions/save-address";
-import { homeOfMine, seenText, shareOf, shortStart, sortText, type MyPage } from "../domain/pages";
+import { homeOfMine, SHARE_NOTE, seenText, shareOf, shortStart, sortText, type MyPage } from "../domain/pages";
 import { ShareCode } from "./share-code";
 
 const SHORTEST = 3, LONGEST = 60;
@@ -20,7 +20,7 @@ export function MyPageCard({ p }: { p: MyPage }) {
       {p.place && <p className="text-[15px] text-muted long-text">{p.place}</p>}
       <p className="break-all text-[15.5px]"><span className="text-muted">Address </span><strong>{path}</strong></p>
       <div className="flex flex-wrap items-start gap-2">
-        <CopyButton path={path} label="Copy link" /><ShareOut path={path} what={p.name} />
+        <CopyButton path={path} label="Copy link" /><ShareOut path={path} what={p.name} note={SHARE_NOTE} />
         {p.kind === "page" && p.slug && <ButtonLink href={`/profiles/${p.slug}/edit`} size="sm">Change page</ButtonLink>}
       </div>
       {!p.fixed && (
@@ -32,7 +32,7 @@ export function MyPageCard({ p }: { p: MyPage }) {
           {p.old.length > 0 && <p className="text-[15px] text-muted long-text">Also opens this page: {p.old.map((o) => shortStart(p) + o).join(", ")}</p>}
         </Fold>
       )}
-      <Fold title="Code to scan"><ShareCode path={path} name={p.name} file={`${p.address ?? p.slug ?? "horse"}-code.png`} /></Fold>
+      <Fold title="Code to scan"><ShareCode path={path} name={p.name} file={`${p.address ?? p.slug ?? "horse"}-code`} /></Fold>
     </li>
   );
 }

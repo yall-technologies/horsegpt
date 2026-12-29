@@ -6,6 +6,6 @@ branch: claude/project-thread-7u8qjd
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226155000_horsegpt_page_addresses.sql
-    does: Adds seven functions and two Admin settings. A member picks a short address for a page or horse they run, and an old address keeps working. Nobody can call the old horsepages_publish any more. Changes no saved row.
+    does: Adds twelve functions and three Admin settings. A member picks a short address for a page or horse they run, and an old address keeps working. Staff can take an address away. Owners can no longer write in the address book by hand. Nobody can call the old horsepages_publish any more. Changes no saved row.
     undo: undo/UNDO_20261226155000_horsegpt_page_addresses.sql
 undo_in_order: [20261226155000]
