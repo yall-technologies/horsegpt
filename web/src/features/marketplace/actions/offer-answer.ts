@@ -22,5 +22,7 @@ export async function answerOffer(_: FormResult, f: FormData): Promise<FormResul
   revalidatePath("/market/offers");
   // A counter replaces this row with a new one, so the word about it goes at the top of the page.
   if (answer === "counter") redirect("/market/offers?done=counter");
+  // No deal came back: the seller is under 18 and their parent is asked first.
+  if (answer === "accept" && !r.id) return say(true, "Your yes is saved. It's a deal once the seller's parent or guardian says yes. We told them.");
   return say(true, SAID[answer] ?? "");
 }

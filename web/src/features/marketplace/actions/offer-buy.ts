@@ -14,5 +14,6 @@ export async function buyAd(_: FormResult, f: FormData): Promise<FormResult> {
   revalidatePath(`/market/${listing}`);
   if (!r.ok) return say(false, r.error);
   revalidatePath("/market/offers");
-  redirect(`/market/deals/${r.id}`);
+  // No deal yet: a special price from a seller under 18 waits for their parent.
+  redirect(r.id ? `/market/deals/${r.id}` : "/market/offers?done=parent");
 }

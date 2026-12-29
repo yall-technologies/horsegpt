@@ -1,12 +1,19 @@
 // Where an offer or a visit stands, in words, and how long an offer has left.
 export const OFFER_STATUS: Record<string, string> = {
   waiting_parent: "Waiting for a parent to say yes",
+  waiting_seller_parent: "Waiting for the seller's parent or guardian to say yes",
   open: "Waiting for an answer",
   accepted: "Accepted",
   declined: "Declined",
   taken_back: "Taken back",
   expired: "Ran out of time",
 };
+/** Where an offer on an ad by a seller under 18 stands once a parent is asked. mine: the reader is that seller. */
+export function sellerParentWords(status: string, answer: string | null, mine: boolean): string | null {
+  if (status === "waiting_seller_parent") return mine ? "Waiting for your parent or guardian to say yes" : "Waiting for the seller's parent or guardian to say yes";
+  if (status === "declined" && answer === "no") return mine ? "Your parent or guardian said no" : "The seller's parent or guardian said no";
+  return null;
+}
 export const VISIT_KIND: Record<string, string> = { visit: "Visit", trial: "Trial", vet_check: "Vet check" };
 export const VISIT_STATUS: Record<string, string> = { asked: "Waiting for the seller", yes: "Set", no: "That time does not work", called_off: "Called off" };
 

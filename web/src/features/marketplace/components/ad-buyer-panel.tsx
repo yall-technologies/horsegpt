@@ -34,7 +34,7 @@ export async function AdBuyerPanel({ ad }: { ad: Ad }) {
     iAmUnder18(),
   ]);
   const deal = deals.rows.find((d) => d.listing_id === ad.id && !d.cancelled_at && d.status !== "refunded");
-  const open = offers.rows.find((o) => o.mine && (o.status === "open" || o.status === "waiting_parent"));
+  const open = offers.rows.find((o) => o.mine && (o.status === "open" || o.status === "waiting_parent" || o.status === "waiting_seller_parent"));
   const saver = (special.data?.[0] ?? null) as { id: string; amount_cents: number } | null;
   const firstReply = typeof reply.data === "string" ? reply.data : "";
   const live = ad.status === "active";

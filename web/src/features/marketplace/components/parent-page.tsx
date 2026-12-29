@@ -12,11 +12,11 @@ import { ChildActivity } from "./child-activity";
 import { Box, linkClass, Section } from "./section";
 import { VisitCard, type Visit } from "./visit-card";
 
-type Waiting = { what: "ad" | "offer" | "order" | "paper"; id: string; listing_id: string | null; title: string; cents: number | null; child: string };
+type Waiting = { what: "ad" | "offer" | "accept" | "order" | "paper"; id: string; listing_id: string | null; title: string; cents: number | null; child: string; who: string | null; note: string | null };
 type Child = { user_id: string; display_name: string };
 
-const WANTS = { ad: "Wants to post an ad", offer: "Wants to make an offer", order: "Wants to order from a shop", paper: "Has a paper for you to read and sign" } as const;
-const PRICE = { ad: "Asking price", offer: "Offer", order: "Order total", paper: "Price" } as const;
+const WANTS = { ad: "Wants to post an ad", offer: "Wants to make an offer", accept: "Wants to accept an offer", order: "Wants to order from a shop", paper: "Has a paper for you to read and sign" } as const;
+const PRICE = { ad: "Asking price", offer: "Offer", accept: "Offer", order: "Order total", paper: "Price" } as const;
 
 /** What a linked child is waiting on a parent to say yes or no to. */
 export async function ParentPage({ searchParams }: { searchParams: Promise<{ done?: string; child?: string }> }) {
@@ -46,6 +46,9 @@ export async function ParentPage({ searchParams }: { searchParams: Promise<{ don
               <p className="font-semibold">{WANTS[w.what]}</p>
               <p className="long-text" data-no-translate>{w.title}</p>
               {w.cents !== null && <p><span className="text-muted">{PRICE[w.what]}</span> <span className="font-bold num">{usd(Number(w.cents))}</span></p>}
+              {w.who && <p><span className="text-muted">Buyer</span> <span data-no-translate>{w.who}</span></p>}
+              {w.what === "accept" && w.note && <p><span className="text-muted">Buyer said</span> <span className="whitespace-pre-line long-text" data-no-translate>{w.note}</span></p>}
+              {w.what === "accept" && <p>If you say yes, a deal opens at this price. Until then nothing is agreed.</p>}
               {w.listing_id && <Link href={`/market/${w.listing_id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>See the ad</Link>}
               {w.what === "paper" ? <div><ButtonLink href={`/deal-papers/${w.id}`} variant="primary">Read and sign</ButtonLink></div> : <AdActForm action={answerAsParent} className="grid gap-2">
                 <input type="hidden" name="what" value={w.what} />

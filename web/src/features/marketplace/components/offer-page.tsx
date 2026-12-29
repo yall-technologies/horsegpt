@@ -13,7 +13,7 @@ import { readRows } from "../data/call";
 import { iAmUnder18 } from "../data/shop-read";
 import { QUIET_LINE } from "../domain/deal-state";
 import { isUuid, TEXT } from "../domain/form";
-import { OFFER_STATUS, timeLeft } from "../domain/offer-words";
+import { OFFER_STATUS, sellerParentWords, timeLeft } from "../domain/offer-words";
 import { AdActForm } from "./ad-act-form";
 import { ParentWrites } from "./parent-writes";
 import { Box, linkClass, Section } from "./section";
@@ -21,11 +21,12 @@ import { Fact, VisitCard, type Visit } from "./visit-card";
 
 type Offer = {
   id: string; listing_id: string; title: string; photo_path: string | null; asking_cents: number | null; amount_cents: number; deposit_cents: number | null;
-  note: string | null; status: string; mine: boolean; from_buyer: boolean; my_turn: boolean; other_label: string; expires_at: string; order_id: string | null;
+  note: string | null; status: string; mine: boolean; from_buyer: boolean; my_turn: boolean; other_label: string; expires_at: string; order_id: string | null; seller_parent: string | null;
 };
 type Deal = { id: string; title: string; amount_cents: number; status: string; side: string; other_name: string; done_at: string | null; cancelled_at: string | null; problem_at: string | null; cancel_asked_at: string | null };
 
 const dealWords = (d: Deal) => (d.cancelled_at ? "Called off" : d.status === "refunded" ? "Money given back" : d.done_at || d.status === "settled" ? "Done" : d.problem_at ? "A problem is open" : d.cancel_asked_at ? "One side asked to call it off" : "Going on");
+const ASKED = "waiting_seller_parent";
 const link = `${linkClass} inline-flex min-h-11 items-center`;
 
 /** Offers sent and got, visits asked for, and the member's deals. */
@@ -35,12 +36,14 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
   if (!userId) redirect("/sign-in?next=/market/offers");
   const offersOn = await readLiveFlag("market_offers");
   const [offers, visits, deals, minor] = await Promise.all([
-    offersOn ? readRows<Offer>("market_offers_list", { p_listing: null }) : Promise.resolve({ rows: [] as Offer[], failed: false }),
+    readRows<Offer>("market_offers_list", { p_listing: null }),
     readRows<Visit>("market_visits_list"),
     readRows<Deal>("market_deals_list", { p_order: null, p_cases: false }),
     iAmUnder18(),
   ]);
-  const urls = await signPaths(offers.rows.map((o) => o.photo_path ?? ""));
+  // Switched off, only what already waits for a parent still shows, so either side can take it back.
+  const rows = offers.rows.filter((o) => offersOn || o.status === ASKED);
+  const urls = await signPaths(rows.map((o) => o.photo_path ?? ""));
 
   return (
     <div className="mx-auto grid max-w-[900px] gap-4">
@@ -51,15 +54,19 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
       {sp.done === "counter" && <Notice>Your price is sent.</Notice>}
       {sp.done === "accept" && isUuid(sp.deal) && <Notice><span>You said yes.</span> <Link href={`/market/deals/${sp.deal}`} className="underline">Open the deal</Link></Notice>}
 
+      {sp.done === "parent" && <Notice>You said yes to the price. It&rsquo;s a deal once the seller&rsquo;s parent or guardian says yes too.</Notice>}
+
       <Section id="offers" title="Offers">
         {!offersOn && <p>Offers are switched off right now. Ask the seller by message.</p>}
-        {offers.failed && <p role="alert">Your offers didn&rsquo;t load. Refresh to try again.</p>}
+        {offersOn && offers.failed && <p role="alert">Your offers didn&rsquo;t load. Refresh to try again.</p>}
         {offersOn && !offers.failed && !offers.rows.length && <EmptyState icon="ribbon" title="No offers yet" body="Offers you send and offers on your ads show here." action={{ label: "Browse the marketplace", href: "/market" }} />}
         <ul className="grid gap-3" aria-label="Offers">
-          {offers.rows.map((o) => {
+          {rows.map((o) => {
             const iMade = o.mine === o.from_buyer;
-            const left = o.status === "open" ? timeLeft(o.expires_at) : "";
-            const canTakeBack = iMade && (o.status === "open" || o.status === "waiting_parent");
+            const asked = o.status === ASKED;
+            const mySale = minor && !o.mine;
+            const left = o.status === "open" || asked ? timeLeft(o.expires_at) : "";
+            const canTakeBack = asked || (iMade && (o.status === "open" || o.status === "waiting_parent"));
             return (
               <li key={o.id} aria-label={o.title}>
                 <Box>
@@ -76,9 +83,13 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
                     {o.asking_cents !== null && <Fact label="Asking">{usd(Number(o.asking_cents))}</Fact>}
                     {o.deposit_cents !== null && <Fact label="Deposit">{usd(o.deposit_cents)}</Fact>}
                     {o.note && <Fact label="Note"><span data-no-translate={o.note === QUIET_LINE ? undefined : true}>{o.note}</span></Fact>}
-                    <Fact label="Where it stands">{o.my_turn ? "Your turn to answer" : OFFER_STATUS[o.status] ?? "Closed"}</Fact>
+                    <Fact label="Where it stands">{o.my_turn ? "Your turn to answer" : sellerParentWords(o.status, o.seller_parent, mySale) ?? OFFER_STATUS[o.status] ?? "Closed"}</Fact>
                     {left && <Fact label="Time left">{left}</Fact>}
                   </dl>
+                  {asked && (mySale
+                    ? <p role="note" className="notice">You and the buyer agree on the price. It&rsquo;s a deal once your parent or guardian says yes. We told them.</p>
+                    : <p role="note" className="notice">You both agree on the price. It&rsquo;s a deal once the seller&rsquo;s parent or guardian says yes. Don&rsquo;t pay before then.</p>)}
+                  {o.my_turn && mySale && <p className="text-[15px] text-muted">You&rsquo;re under 18, so your parent or guardian has to say yes too before it&rsquo;s a deal.</p>}
                   {o.order_id && <Link href={`/market/deals/${o.order_id}`} className={link}>Open the deal</Link>}
                   <AdActForm action={answerOffer} className="grid gap-2">
                     <input type="hidden" name="offer" value={o.id} />

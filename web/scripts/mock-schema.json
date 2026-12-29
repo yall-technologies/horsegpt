@@ -4327,6 +4327,7 @@
    "status",
    "answers",
    "too_low",
+   "seller_parent",
    "sent_at",
    "expires_at",
    "answered_at",
@@ -22950,6 +22951,18 @@
     "type": "integer"
    }
   ],
+  "market_ask_parent": [
+   {
+    "args": [
+     "p_offer"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "market_buy": [
    {
     "args": [
@@ -23438,7 +23451,8 @@
      "other_label",
      "expires_at",
      "created_at",
-     "order_id"
+     "order_id",
+     "seller_parent"
     ]
    }
   ],
@@ -23480,6 +23494,20 @@
     "type": "text"
    }
   ],
+  "market_parent_first": [
+   {
+    "args": [
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "market_parent_waiting": [
    {
     "args": [],
@@ -23493,7 +23521,9 @@
      "title",
      "cents",
      "child",
-     "at"
+     "at",
+     "who",
+     "note"
     ]
    }
   ],

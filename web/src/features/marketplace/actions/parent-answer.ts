@@ -7,6 +7,7 @@ import { id, LOST, say, text, type FormResult } from "../domain/form";
 const ASKS: Record<string, [fn: string, arg: string]> = {
   ad: ["listing_parent_answer", "p_listing"],
   offer: ["market_offer_parent", "p_offer"],
+  accept: ["market_offer_parent", "p_offer"],
   order: ["shop_order_parent", "p_order"],
 };
 
