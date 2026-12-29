@@ -25,13 +25,14 @@ export function candidates(message: string, deps: ActDeps): Candidate[] {
   const low = bare(message);
   const pages = PAGES.filter((p) => deps.allowed.has(p.key) && p.gate(low));
   if (pages.length) return pages;
-  return SPECS.filter((spec) => deps.allowed.has(spec.key) && spec.gate(low));
+  const all = SPECS.filter((spec) => deps.allowed.has(spec.key) && spec.gate(low)), leads = all.filter((spec) => spec.leads);
+  return leads.length ? leads : all;
 }
 
-async function records(spec: Spec, deps: ActDeps): Promise<Records | null> {
-  const out: Records = { calendar: [], goals: [], ads: [], tags: [] };
+async function records(spec: Spec, message: string, deps: ActDeps): Promise<Records | null> {
+  const out: Records = { calendar: [], goals: [], ads: [], tags: [], shows: [] };
   for (const need of spec.needs ?? []) {
-    const rows = await deps.load[need]();
+    const rows = await deps.load[need](message);
     if (!rows) return null;
     Object.assign(out, { [need]: rows });
   }
@@ -41,7 +42,7 @@ async function records(spec: Spec, deps: ActDeps): Promise<Records | null> {
 async function run(spec: Candidate, message: string, deps: ActDeps, state: State): Promise<Read> {
   if ("say" in spec) return { result: { say: spec.say, link: spec.link }, key: spec.key };
   if (!deps.horses) return { result: { say: "I couldn't read your horses just now. Try again in a minute." } };
-  const rows = await records(spec, deps);
+  const rows = await records(spec, message, deps);
   if (!rows) return { result: { say: "I couldn't read your records just now. Try again in a minute." } };
   // A reply is read the same way the message is: "tmrw" is tomorrow there too.
   const answers = Object.fromEntries(Object.entries(state.answers).map(([field, said]) => [field, tidy(said, deps.today, deps.horses ?? []) ?? said]));

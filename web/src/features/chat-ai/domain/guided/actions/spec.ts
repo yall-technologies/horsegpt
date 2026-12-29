@@ -9,6 +9,8 @@ export type Spec = {
   words: string[];
   /** Does the folded message ask for this? */
   gate: (low: string) => boolean;
+  /** Its words settle it: the other actions are not considered beside it. */
+  leads?: boolean;
   needs?: Need[];
   /** The text field that takes words nothing else used. */
   notes?: { key: string; most: number };

@@ -3,10 +3,12 @@ import type { QuestionWords } from "../../is-question.ts";
 
 export type Turn = { role: "user" | "assistant"; content: string };
 export type OpenItem = { id: string; title: string; kind: string; on: string; horseIds: string[] };
-export type Records = { calendar: OpenItem[]; goals: string[]; ads: string[]; tags: string[] };
+/** An event the member can enter, with only the classes that are open. */
+export type OpenShow = { slug: string; name: string; on: string; place: string; classes: { id: string; name: string }[] };
+export type Records = { calendar: OpenItem[]; goals: string[]; ads: string[]; tags: string[]; shows: OpenShow[] };
 export type Need = keyof Records;
-/** Each loader answers null when its list could not be read. */
-export type Loaders = { [K in Need]: () => Promise<Records[K] | null> };
+/** Each loader answers null when its list could not be read. The message lets a long list be searched. */
+export type Loaders = { [K in Need]: (message: string) => Promise<Records[K] | null> };
 
 export type ActDeps = {
   today: string;

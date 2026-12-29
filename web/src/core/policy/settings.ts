@@ -61,6 +61,11 @@ export const SETTINGS = {
   chat_hello_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 500 },
   chat_own_lookups: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_button_lookups: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  // The guided flow for small AIs (change file 20261229040000).
+  chat_guided_flow: { table: S, kind: "boolean", owner: "chat-ai" },
+  chat_guided_choices: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 20 },
+  chat_guided_reply_tokens: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 500 },
+  chat_guided_unknown: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },

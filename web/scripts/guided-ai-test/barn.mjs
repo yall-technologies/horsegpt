@@ -37,6 +37,7 @@ export function barnOf(set) {
     goals: async () => set.goals.filter((g) => !g.met).map((g) => g.title),
     ads: async () => set.ads.map((a) => a.title),
     tags: async () => set.stock.map((s) => String(s.tag)),
+    shows: async () => (set.shows ?? []).map((e) => ({ slug: e.slug, name: e.name, on: e.on, place: e.place, classes: e.classes.filter((c) => c.open).map(({ id, name }) => ({ id, name })) })),
   };
   return { records, load };
 }
