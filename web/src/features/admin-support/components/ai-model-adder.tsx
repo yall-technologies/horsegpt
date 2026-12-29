@@ -6,13 +6,13 @@ import { fetchAiModelsAction } from "../services/fetch-ai-models-action";
 import { saveAiModelAction } from "../services/save-ai-model-action";
 
 /** Adds models to one account: fetch its live list and tick some, or type a model id by hand. No fixed dropdown. */
-export function AiModelAdder({ account, baseUrl, have }: { account: string; baseUrl: string; have: readonly string[] }) {
+export function AiModelAdder({ account, have }: { account: string; have: readonly string[] }) {
   const id = useId();
   const [list, setList] = useState<string[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const fetchList = () => start(async () => {
-    const r = await fetchAiModelsAction(account, baseUrl);
+    const r = await fetchAiModelsAction(account);
     if (r.ok) { setList(r.models.filter((m) => !have.includes(m))); setNote(null); } else { setList(null); setNote(r.reason); }
   });
   return (

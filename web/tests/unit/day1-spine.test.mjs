@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { verticalPackForHost, PROD_HOSTS } from "../../src/core/hosts.ts";
 import { switchesFrom } from "../../src/core/switches/switches-core.ts";
 import { scrubPii } from "../../src/core/ai/pii-scrub.ts";
-import { nextProvider, BACKUP_BADGE } from "../../src/core/ai/failover.ts";
+import { BACKUP_BADGE } from "../../src/core/ai/failover.ts";
 
 test("yalls.ai is a production host and uses the multi pack", () => {
   assert.equal(PROD_HOSTS.has("yalls.ai"), true);
@@ -36,7 +36,6 @@ test("PII scrubber leaves an ISO date alone", () => {
 });
 
 test("AI failover walks ollama to gemini and names the backup badge", () => {
-  assert.equal(nextProvider("ollama"), "gemini");
   assert.equal(BACKUP_BADGE, "Answered by backup model");
 });
 

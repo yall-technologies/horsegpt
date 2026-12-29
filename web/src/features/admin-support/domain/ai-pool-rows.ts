@@ -5,5 +5,5 @@ export type AiPool = {
   accounts: { id: string; label: string; base_url: string; share_of_traffic: number; enabled: boolean; has_key: boolean; runs_on: "own" | "cloud"; failures: number; cooldown_until: string | null; last_error: string | null; state: AccountState }[];
   models: { id: string; account_id: string; model_id: string; source: "fetched" | "typed"; reads_images: boolean; enabled: boolean }[];
   presets: { slug: string; member_label: string; description: string; enabled: boolean; sort_order: number }[];
-  links: { preset_slug: string; model_id: string; priority: number }[];
+  links: { preset_slug: string; model_id: string; priority: number; timeout_ms: number | null }[];
 };

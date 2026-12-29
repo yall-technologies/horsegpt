@@ -19,7 +19,7 @@ async function account(url = "https://ai.example.test/v1") {
 
 await check("cloud AI starts off, every job starts with our own computers first, and an account starts as cloud", async () => {
   assert((await one("select enabled from horsegpt.feature_flags where key = 'cloud_ai'")) === false, "cloud AI is on");
-  assert((await one("select string_agg(value #>> '{}', ',') from horsegpt.system_settings where key like 'ai\\_use\\_%'")) === Array(6).fill("own_first").join(), "a job starts another way");
+  assert((await one("select string_agg(value #>> '{}', ',') from horsegpt.system_settings where key like 'ai\\_use\\_%'")) === Array(7).fill("own_first").join(), "a job starts another way");
   assert((await one("select runs_on from horsegpt.ai_accounts where id = $1", [await account()])) === "cloud", "a new account counts as our own");
 });
 

@@ -6,18 +6,20 @@ import { listAiPool } from "../services/list-ai-pool";
 import { aiJobsNow } from "../services/ai-jobs-now";
 import { AiAccountForm } from "./ai-account-form";
 import { AiModelAdder } from "./ai-model-adder";
+import { AiAccountTest } from "./ai-account-test";
 import { AiPresetForm } from "./ai-preset-form";
 
 export const aiAccountsMetadata: Metadata = { title: "AI accounts" };
 
-/** Admin AI accounts: the presets members pick, the models behind each, and the Ollama accounts that serve them. */
+/** Admin AI accounts: the presets members pick, the models behind each, and the accounts that serve them, each any address that speaks the OpenAI-style protocol. */
 export async function AiAccountsPage() {
   const { pool, error } = await listAiPool();
   const now = error ? null : await aiJobsNow(pool);
   const acct = new Map(pool.accounts.map((a) => [a.id, a]));
+  const linkOf = (slug: string, model: string) => pool.links.find((l) => l.preset_slug === slug && l.model_id === model);
   const choices = (slug: string) => pool.models.map((m) => ({
     id: m.id, name: `${m.model_id} on ${acct.get(m.account_id)?.label ?? "?"}${m.enabled ? "" : " (off)"}`,
-    priority: pool.links.find((l) => l.preset_slug === slug && l.model_id === m.id)?.priority ?? null,
+    priority: linkOf(slug, m.id)?.priority ?? null, timeout: linkOf(slug, m.id)?.timeout_ms ?? null,
   }));
   return (
     <>
@@ -45,7 +47,8 @@ export async function AiAccountsPage() {
             <div className="grid gap-4 rounded-[12px] border border-line p-4">
               <AiAccountForm row={a} />
               <p className="text-[15px]">Models: {pool.models.filter((m) => m.account_id === a.id).map((m) => m.model_id).join(", ") || "none yet"}</p>
-              <AiModelAdder account={a.id} baseUrl={a.base_url} have={pool.models.filter((m) => m.account_id === a.id).map((m) => m.model_id)} />
+              <AiAccountTest account={a.id} label={a.label} models={pool.models.filter((m) => m.account_id === a.id).map((m) => ({ id: m.id, name: m.model_id }))} />
+              <AiModelAdder account={a.id} have={pool.models.filter((m) => m.account_id === a.id).map((m) => m.model_id)} />
             </div>
           </Section>
         ))}

@@ -233,7 +233,8 @@
    "preset_slug",
    "model_id",
    "priority",
-   "row_uuid"
+   "row_uuid",
+   "timeout_ms"
   ],
   "ai_presets": [
    "slug",
@@ -8614,7 +8615,8 @@
      "p_preset",
      "p_model",
      "p_priority",
-     "p_reason"
+     "p_reason",
+     "p_timeout_ms"
     ],
     "required": [
      "p_preset",
@@ -9043,7 +9045,8 @@
      "model_id",
      "reads_images",
      "priority",
-     "api_key"
+     "api_key",
+     "timeout_ms"
     ]
    }
   ],

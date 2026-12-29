@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { liveNumbers, liveText } from "@core/policy/live";
-import { makeProvider, type BillingSource, type ChatModel, type ProviderKind } from "../port";
+import { makeProvider, type BillingSource, type ChatModel, type EmbeddingModel, type ProviderKind } from "../port";
 import { orderPool } from "./order";
 import { keyRests, restKey } from "./key-health";
 import { platformKeys, platformPicks, type FallbackRoute } from "./platform-default";
@@ -18,10 +18,13 @@ import { reportAccount } from "./report";
 // through the service role only. Healthy accounts only: the circuit breaker keeps cooling ones out.
 // The built-in cloud accounts (server environment keys) answer only when cloud is allowed and Admin has no usable
 // cloud account. Each use is logged. A place that isn't allowed is never asked.
-export type Slot = { label: string; model: ChatModel; billing: BillingSource; account?: string; rests?: () => boolean; failed?: (e: unknown) => void };
-type Row = { account_id: string; account_label: string; kind: ProviderKind; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string };
+// provider and modelId are kept apart: provider is the account's name in Admin, modelId is exactly what the account calls
+// the model. label joins them for logs only and is never saved. seat = the account or built-in key behind it.
+export type Slot = { provider: string; modelId: string; label: string; seat: string; timeoutMs?: number; model: ChatModel; embedder: () => EmbeddingModel; billing: BillingSource; account?: string; rests?: () => boolean; failed?: (e: unknown) => void };
+type Row = { account_id: string; account_label: string; kind: ProviderKind; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string; timeout_ms?: number | null };
 type PlacedRow = Row & { share: number; place: Place };
 
+const BUILTIN = ["ollama", "ollama-backup"] as const; // the main and the backup key of the server environment
 const FALLBACK_ROUTES: readonly string[] = ["fast", "tools", "deep", "vision"];
 
 async function builtinSlots(preset: string): Promise<Slot[]> {
@@ -32,7 +35,8 @@ async function builtinSlots(preset: string): Promise<Slot[]> {
   console.warn("ai pool: using the built-in cloud account", preset);
   return Promise.all(picks.map(async (p) => {
     const provider = await makeProvider({ kind: "ollama", apiKey: p.apiKey, baseUrl: process.env.OLLAMA_BASE_URL, label: "Platform default", billing: "platform" });
-    return { label: `ollama/${p.model}${p.keyIndex ? " (backup key)" : ""}`, model: provider.chatModel(p.model), billing: provider.billing,
+    const name = BUILTIN[p.keyIndex] ?? BUILTIN[0];
+    return { provider: name, modelId: p.model, label: `${name}/${p.model}`, seat: name, model: provider.chatModel(p.model), embedder: () => provider.embeddingModel(p.model), billing: provider.billing,
       rests: () => keyRests(p.keyIndex, keyCount), failed: (e: unknown) => restKey(p.keyIndex, e, dials.ai_account_cooldown_seconds) };
   }));
 }
@@ -55,8 +59,9 @@ async function poolRows(preset: string): Promise<PlacedRow[]> {
 async function openSlot(r: PlacedRow): Promise<Slot[]> {
   try {
     const p = await makeProvider({ kind: r.kind, apiKey: r.api_key, baseUrl: r.base_url, label: r.account_label, billing: "platform" });
-    if (r.place === "own" && !(await answersNow(r.account_id, r.base_url, r.api_key))) throw new Error("This computer didn't answer.");
-    return [{ label: `${r.kind}/${r.model_id}`, model: p.chatModel(r.model_id), billing: p.billing, account: r.account_id }];
+    if (r.place === "own" && !(await answersNow(r.account_id, r.base_url, r.api_key, r.timeout_ms))) throw new Error("This computer didn't answer.");
+    return [{ provider: r.account_label, modelId: r.model_id, label: `${r.account_label}/${r.model_id}`, seat: r.account_id, timeoutMs: r.timeout_ms ?? undefined,
+      model: p.chatModel(r.model_id), embedder: () => p.embeddingModel(r.model_id), billing: p.billing, account: r.account_id }];
   } catch (e) {
     await reportAccount(r.account_id, false, (e as Error).message);
     return [];

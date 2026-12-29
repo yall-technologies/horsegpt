@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
 import type { FormState } from "../components/reason-form";
 import { parseAiPreset } from "../domain/parse-ai-preset";
+import { parseAiWait } from "../domain/parse-ai-wait";
 import { adminReason } from "./admin-reason";
 
 const PRIORITY = /^[1-9]$/;
@@ -20,9 +21,12 @@ export async function saveAiPresetAction(_: FormState, f: FormData): Promise<For
   for (const [k, v] of f.entries()) {
     if (!k.startsWith("prio:")) continue;
     const val = String(v);
-    if (val === String(f.get(`was:${k.slice(KEY_PREFIX)}`) ?? "")) continue; // unchanged: nothing to write or log
+    const model = k.slice(KEY_PREFIX), typed = String(f.get(`wait:${model}`) ?? "").trim();
+    if (val === String(f.get(`was:${model}`) ?? "") && (val === "" || typed === String(f.get(`waswait:${model}`) ?? ""))) continue; // unchanged: nothing to write or log
+    const wait = parseAiWait(typed);
+    if (wait !== null && typeof wait !== "number") return wait;
     if (val !== "" && !PRIORITY.test(val)) return { error: "Priority is 1 to 9, or Off." };
-    const { error } = await sb.rpc("admin_set_preset_model", { p_preset: p.slug, p_model: k.slice(KEY_PREFIX), p_priority: val === "" ? null : Number(val), p_reason: who.reason });
+    const { error } = await sb.rpc("admin_set_preset_model", { p_preset: p.slug, p_model: model, p_priority: val === "" ? null : Number(val), p_timeout_ms: wait, p_reason: who.reason });
     if (error) return { error: "A model choice didn't save. Try again." };
   }
   revalidatePath("/admin/ai-accounts");

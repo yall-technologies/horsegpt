@@ -150,7 +150,7 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
   ]);
   const t0 = Date.now();
   if (usePplx)
-    await recordUsage({ label: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: d.research_cost_per_search_usd * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
+    await recordUsage({ provider: "perplexity", model: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: d.research_cost_per_search_usd * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
   const failed: string[] = [];
   const providers: string[] = [];
   const take = (name: string, r: PromiseSettledResult<WebHit[]>) => {

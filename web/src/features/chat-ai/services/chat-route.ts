@@ -14,7 +14,7 @@ import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citer } from "../domain/source-numbers";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
-import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
+import { monthlyCap, scrubPii, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { aboutMember } from "./about-member";
@@ -98,7 +98,6 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const [deviceLang, emergencyWords] = await Promise.all([getLang(), liveText("ai_emergency_words")]);
   const check = checkQuestion(scrubPii(parsed.data.message).text, emergencyWords, deviceLang);
   const message = check.text;
-  const isBackupModel = (modelId: string | null) => Boolean(modelId && nextProvider("ollama") && BACKUP_BADGE && modelId.toLowerCase().includes("backup"));
   const choice = parsed.data.model ?? "fast";
   const sb = (apiOwner ? supabaseService() : await supabaseServer()) as Sb | null;
   if (!sb) return NextResponse.json({ error: "Public API is not switched on yet." }, { status: 503 });
@@ -225,7 +224,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
-      return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
+      return NextResponse.json({ conversationId, reply, backup: result.backup });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
       await uncount(e);
@@ -257,7 +256,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         if (data === true) stop.abort();
       }, BARE_1000);
       try {
-        let model = "";
+        let model = "", backup = false;
         for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
@@ -267,10 +266,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
-          else if (ev.type === "done") model = ev.model;
+          else if (ev.type === "done") ({ model, backup } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(written.text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
+        send({ type: "done", reply: await save(written.text.trim() || (actions.length ? READY : EMPTY), model), backup });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.

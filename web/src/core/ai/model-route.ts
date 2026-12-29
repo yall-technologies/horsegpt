@@ -1,6 +1,8 @@
 // Which model route a chat question takes (see lib/ai.ts). Pure, so it is unit tested.
 export type ModelChoice = "fast" | "deep";
 export type Route = "fast" | "tools" | "deep" | "vision";
+/** Everything Admin puts models behind: the four kinds of answer, and turning text into numbers for look-ups. */
+export type Preset = Route | "embed";
 
 const SMALL_TALK = /^(hi|hey|hello|howdy|thanks|thank you|thx|ok|okay|cool|great|good (morning|night|evening)|yes|no|yep|nope)[\s!.?]*$/i;
 const DEEP_WORDS = /\b(compare|versus|vs\.?|pros and cons|plan|strategy|step[- ]by[- ]step|explain why|in depth|in-depth|research|analy[sz]e|breakdown|cross(es)? (on|with)|cross well|which (stallion|sire)s?|best way|program for|schedule for|budget|business plan|lesson)\b/i;

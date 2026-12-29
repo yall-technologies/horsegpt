@@ -16,7 +16,7 @@ export async function listAiPool(): Promise<{ pool: AiPool; error: string | null
     sb.from("ai_accounts").select("id, label, base_url, share_of_traffic, enabled, has_key, runs_on, failures, cooldown_until, last_error").order("label"),
     sb.from("ai_models").select("id, account_id, model_id, source, reads_images, enabled").order("model_id"),
     sb.from("ai_presets").select("slug, member_label, description, enabled, sort_order").order("sort_order"),
-    sb.from("ai_preset_models").select("preset_slug, model_id, priority").order("priority"),
+    sb.from("ai_preset_models").select("preset_slug, model_id, priority, timeout_ms").order("priority"),
   ]);
   const empty: AiPool = { accounts: [], models: [], presets: [], links: [] };
   const err = a.error ?? m.error ?? p.error ?? l.error;

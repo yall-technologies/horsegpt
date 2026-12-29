@@ -9,6 +9,7 @@ export type { AiJob } from "./job-places";
 export { reportAccount } from "./report";
 export { presetLabels, type PresetLabels } from "./presets";
 export { listAccountModels, type ModelList } from "./list-models";
+export { testAccount, type AccountTest } from "./test-account";
 export { orderPool, type PoolRow } from "./order";
 export { checkPlatformKeys } from "./check-keys";
 export { searchAccounts, type SearchAccount } from "./search-accounts";

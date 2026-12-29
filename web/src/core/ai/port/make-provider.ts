@@ -28,5 +28,5 @@ export async function makeProvider(cfg: ProviderConfig): Promise<LLMProviderPort
   const baseURL = await baseUrlFor(cfg);
   const label = cfg.label ?? cfg.kind;
   const sdk = createOpenAICompatible({ name: label, baseURL, apiKey: cfg.apiKey, fetch: noRedirectFetch });
-  return { kind: cfg.kind, label, billing: cfg.billing, chatModel: (name) => sdk.chatModel(name) };
+  return { kind: cfg.kind, label, billing: cfg.billing, chatModel: (name) => sdk.chatModel(name), embeddingModel: (name) => sdk.embeddingModel(name) };
 }
