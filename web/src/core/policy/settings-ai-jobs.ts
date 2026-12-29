@@ -10,6 +10,8 @@ export const AI_JOB_SETTINGS = {
   ai_use_facts: { table: S, kind: "text", owner: "admin-support", maxLength: 20 },
   ai_use_photos: { table: S, kind: "text", owner: "admin-support", maxLength: 20 },
   ai_use_ads: { table: S, kind: "text", owner: "admin-support", maxLength: 20 },
+  ai_own_hosts: { table: S, kind: "text", owner: "admin-support", maxLength: 500 },
+  ai_own_models: { table: S, kind: "text", owner: "admin-support", maxLength: 1000 },
   ai_builtin_model_fast: { table: S, kind: "text", owner: "admin-support", maxLength: 120 },
   ai_builtin_model_tools: { table: S, kind: "text", owner: "admin-support", maxLength: 120 },
   ai_builtin_model_deep: { table: S, kind: "text", owner: "admin-support", maxLength: 120 },

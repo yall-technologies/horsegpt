@@ -9044,6 +9044,20 @@
     "type": "bigint"
    }
   ],
+  "ai_use_give_back": [
+   {
+    "args": [
+     "p_user",
+     "p_what"
+    ],
+    "required": [
+     "p_user",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "animal_ancestor_set": [
    {
     "args": [
@@ -27282,6 +27296,20 @@
      "computed_division",
      "differs"
     ]
+   }
+  ],
+  "upload_read_again": [
+   {
+    "args": [
+     "p_owner",
+     "p_ids"
+    ],
+    "required": [
+     "p_owner",
+     "p_ids"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "upload_ready": [

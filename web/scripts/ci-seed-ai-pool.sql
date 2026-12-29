@@ -9,6 +9,8 @@ declare
   v_model uuid;
   v_preset text;
 begin
+  update horsegpt.system_settings set value = '"127.0.0.1"'::jsonb where key = 'ai_own_hosts';
+  update horsegpt.system_settings set value = '"mock"'::jsonb where key = 'ai_own_models';
   insert into horsegpt.ai_accounts (label, kind, base_url, share_of_traffic, has_key, runs_on)
   values ('Test AI (CI only)', 'ollama', 'https://127.0.0.1:4443/v1', 100, true, 'own')
   returning id into v_account;

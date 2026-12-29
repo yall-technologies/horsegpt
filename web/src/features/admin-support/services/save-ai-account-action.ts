@@ -2,10 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
 import { checkEndpoint } from "@core/net";
+import { isOwnHost } from "@core/ai";
+import { liveText } from "@core/policy/live";
 import type { FormState } from "../components/reason-form";
 import { parseAiAccount } from "../domain/parse-ai-account";
 import { adminReason } from "./admin-reason";
 
+const NOT_LISTED = "That address isn't in the list of our own computers. Add it in Settings, AI jobs, then save this again.";
 const PLACE_FAILED = "Where it runs didn't save. Check the values and try again.";
 
 /** Adds or changes an AI account. The address must be https and resolve only to public hosts (SSRF block);
@@ -15,6 +18,7 @@ export async function saveAiAccountAction(_: FormState, f: FormData): Promise<Fo
   if ("error" in who) return who;
   const row = parseAiAccount((k) => (f.has(k) ? String(f.get(k)) : null));
   if ("error" in row) return row;
+  if (row.runs_on === "own" && !isOwnHost(row.base_url, await liveText("ai_own_hosts"))) return { error: NOT_LISTED };
   const checked = await checkEndpoint(row.base_url);
   if (!checked.ok) return { error: checked.reason };
   const sb = (await supabaseServer()).schema("horsegpt");

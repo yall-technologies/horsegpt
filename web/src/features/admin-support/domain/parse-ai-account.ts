@@ -1,9 +1,10 @@
+import { couldBeOwn } from "@core/ai/pool/own-computer";
+
 /** Reads the AI account form. Shape only: the server checks the address resolves to a public host, the database
  *  checks every bound again. The key is optional on a change (blank keeps the stored one). */
 export type AiAccountInput = { id: string | null; label: string; base_url: string; share: number; enabled: boolean; key: string | null; runs_on: "own" | "cloud" };
 const SHARE_MAX = 100;
 const KEY_MIN = 8;
-const OLLAMA_CLOUD = /^https:\/\/([^/]*\.)?ollama\.com(:|\/|$)/i;
 const LABEL = { min: 2, max: 60 } as const;
 
 export function parseAiAccount(get: (k: string) => string | null): AiAccountInput | { error: string } {
@@ -18,6 +19,6 @@ export function parseAiAccount(get: (k: string) => string | null): AiAccountInpu
   if (!id && !key) return { error: "A new account needs its key." };
   if (key && key.length < KEY_MIN) return { error: "That key looks too short." };
   const runs_on = get("runs_on") === "own" ? "own" : "cloud";
-  if (runs_on === "own" && OLLAMA_CLOUD.test(base_url)) return { error: "ollama.com is a cloud service, so it can't be marked as our own computer." };
+  if (runs_on === "own" && !couldBeOwn(base_url)) return { error: "That address is a cloud service or isn't a plain address, so it can't be marked as our own computer." };
   return { id, label, base_url, share, enabled: get("enabled") === "true", key, runs_on };
 }

@@ -19,6 +19,8 @@ test("with no AI allowed, chat says so, and a paper waits with its tries left un
   await page.getByLabel("Your question").fill("How do I cool out a barrel horse?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(`${NOT_NOW} Your question is saved in this chat, and the rest of HorseGPT still works.`)).toBeVisible();
+  // Nobody was there to answer, so the question isn't counted.
+  await expect.poll(async () => (await sql<{ n: number }>("select count(*)::int n from horsegpt_lockbox.question_log q join horsegpt_lockbox.links l on l.link_id = q.link_id join auth.users a on a.id = l.user_id where a.email = $1", [email]))[0].n).toBe(0);
 
   await page.goto("/chat?attach=1");
   await page.getByTestId("attach-files").setInputFiles(PHOTO);
@@ -34,11 +36,19 @@ test("with no AI allowed, chat says so, and a paper waits with its tries left un
     "select j.status, j.attempts, j.error from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.owner_id where a.email = $1", [email]);
   await expect.poll(async () => (await job())[0]).toEqual({ status: "queued", attempts: 0, error: "Waiting for an AI" });
 
+  // A paper that failed before goes back in line on "Read again", so "it will be read by itself" is true.
+  await sql("with j as (update horsegpt.extraction_jobs j set status = 'failed' from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and a.email = $1 returning j.upload_id) update horsegpt.uploads u set status = 'failed' from j where u.id = j.upload_id", [email]);
+  await page.reload();
+  await page.getByRole("button", { name: /read again/i }).click();
+  await expect(page.getByText(/will be read by itself when the AI is back/)).toBeVisible({ timeout: 30_000 });
+  const newest = async () => (await sql<{ status: string; attempts: number }>("select j.status, j.attempts from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.owner_id where a.email = $1 order by j.created_at desc limit 1", [email]))[0];
+  await expect.poll(newest).toEqual({ status: "queued", attempts: 0 });
+
   await runsOn("own");
-  await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and a.email = $1", [email]);
+  await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and j.status = 'queued' and a.email = $1", [email]);
   await page.goto("/uploads"); // opening the list reads what waits
-  await expect.poll(async () => (await job())[0]?.status, { timeout: 30_000 }).toMatch(/done|needs_review/);
-  expect((await job())[0].attempts).toBe(1);
+  await expect.poll(async () => (await newest()).status, { timeout: 30_000 }).toMatch(/done|needs_review/);
+  expect((await newest()).attempts).toBe(1);
   await page.reload();
   await expect(page.getByRole("link", { name: /horse-photo/ })).toBeVisible();
   await expect(page.getByText("Waiting to be read")).toHaveCount(0);
@@ -53,7 +63,19 @@ test("an admin picks the AI for a job and says where an account runs, and both a
     await page.goto("/admin/ai-accounts");
     const account = page.locator("form", { has: page.getByRole("button", { name: "Save Test AI (CI only)" }) });
     await expect(account.getByLabel("Runs on")).toHaveValue("own");
+    await expect(page.getByText("No AI can do these jobs right now:")).toHaveCount(0);
+    await runsOn("cloud");
+    await page.reload();
+    await expect(page.getByText("No AI can do these jobs right now:")).toBeVisible();
     await checkA11y(page, "AI accounts");
+    // Our own computer has to be one Admin named; a cloud address is refused.
+    await account.getByLabel("Address (https only)").fill("https://ollama.com./v1");
+    await account.getByLabel("Runs on").selectOption("own");
+    await account.getByRole("textbox", { name: /^Reason/ }).fill(reason);
+    await account.getByRole("button", { name: "Save Test AI (CI only)" }).click();
+    await expect(account.getByText(/can't be marked as our own computer/)).toBeVisible();
+    await runsOn("own");
+    await page.reload();
     await page.getByRole("link", { name: "Settings, AI jobs" }).click();
     await expect(page).toHaveURL(/settings#ai-jobs$/);
     const group = page.locator("details", { has: page.getByRole("heading", { name: "AI jobs", exact: true }) });

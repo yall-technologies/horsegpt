@@ -7,6 +7,7 @@ import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { giveBack } from "@core/policy/give-back";
 import { AI_NOT_NOW } from "@core/ai";
 import { stripLocation } from "@core/photos/strip-location";
 
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   const { read, error, noAi } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);
   if (!read) {
     console.error("[events] flyer read:", error);
+    if (noAi) await giveBack(me.userId, "reader");
     if (noAi) return back(`${AI_NOT_NOW} You can still fill in the event yourself.`);
     return back("I couldn't read that flyer. Try a sharper, straight-on photo, or the PDF.");
   }

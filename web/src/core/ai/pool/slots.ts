@@ -1,12 +1,14 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
-import { liveNumbers } from "@core/policy/live";
+import { liveNumbers, liveText } from "@core/policy/live";
 import { makeProvider, type BillingSource, type ChatModel, type ProviderKind } from "../port";
 import { orderPool } from "./order";
 import { keyRests, restKey } from "./key-health";
 import { platformKeys, platformPicks, type FallbackRoute } from "./platform-default";
 import { builtinModels } from "./builtin-models";
 import { placesFor } from "./places-for";
+import { isOwnHost, isOwnModel } from "./own-computer";
+import { answersNow } from "./answers-now";
 import type { AiJob, Place } from "./job-places";
 import { NoModelAvailable } from "./no-model";
 import { reportAccount } from "./report";
@@ -35,21 +37,25 @@ async function builtinSlots(preset: string): Promise<Slot[]> {
   }));
 }
 
-/** The pool's healthy rows, each with where its account runs. An account with no place on file counts as cloud. */
+/** The pool's healthy rows, each with where it runs. Ours only when the account says so and Admin named both its address and its model; everything else is cloud. */
 async function poolRows(preset: string): Promise<PlacedRow[]> {
   const sb = supabaseService();
   if (!sb) return [];
-  const [pool, accounts] = await Promise.all([sb.rpc("ai_pool", { p_preset: preset }), sb.from("ai_accounts").select("id, runs_on")]);
+  const [pool, accounts, hosts, models] = await Promise.all([
+    sb.rpc("ai_pool", { p_preset: preset }), sb.from("ai_accounts").select("id, runs_on"), liveText("ai_own_hosts"), liveText("ai_own_models"),
+  ]);
   const error = pool.error ?? accounts.error;
   if (error) { console.error("ai pool", error.message); return []; }
   const own = new Set(((accounts.data ?? []) as { id: string; runs_on: string }[]).filter((a) => a.runs_on === "own").map((a) => a.id));
-  return ((pool.data ?? []) as Row[]).map((r) => ({ ...r, share: r.share_of_traffic, place: own.has(r.account_id) ? "own" : "cloud" }));
+  const ours = (r: Row) => own.has(r.account_id) && isOwnHost(r.base_url, hosts) && isOwnModel(r.model_id, models);
+  return ((pool.data ?? []) as Row[]).map((r) => ({ ...r, share: r.share_of_traffic, place: ours(r) ? "own" : "cloud" }));
 }
 
-// An account whose address can't be used right now is left out and rests; it never stops the others.
-async function openSlot(r: Row): Promise<Slot[]> {
+// An account whose address can't be used right now, or a computer of ours that isn't there, is left out and rests; it never stops the others.
+async function openSlot(r: PlacedRow): Promise<Slot[]> {
   try {
     const p = await makeProvider({ kind: r.kind, apiKey: r.api_key, baseUrl: r.base_url, label: r.account_label, billing: "platform" });
+    if (r.place === "own" && !(await answersNow(r.account_id, r.base_url, r.api_key))) throw new Error("This computer didn't answer.");
     return [{ label: `${r.kind}/${r.model_id}`, model: p.chatModel(r.model_id), billing: p.billing, account: r.account_id }];
   } catch (e) {
     await reportAccount(r.account_id, false, (e as Error).message);

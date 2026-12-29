@@ -4,7 +4,7 @@
 import { createServer } from "node:net";
 import { readFileSync, readdirSync } from "node:fs";
 
-const OWN = "https://1.1.1.1/v1"; // any public address: the pretend world answers it, nothing is sent
+const OWN = "https://1.1.1.1/v1", OWN_MODEL = "ours"; // any public address: the pretend world answers it, nothing is sent
 const OWN_ID = "00000000-0000-4000-8000-0000000000a1";
 // The settings as the change files set them, so the test starts from the values the app starts from.
 const DIR = new URL("../../supabase/migrations/", import.meta.url);
@@ -15,8 +15,8 @@ const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(rea
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */
 export function setWorld(how = {}) {
-  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", settings: { ...started }, jobs: [], asked: [], rpc: [], ...how });
-  if (how.settings) world.settings = { ...started, ...how.settings };
+  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, jobs: [], asked: [], rpc: [], ...how });
+  world.settings = { ...started, ai_own_hosts: "1.1.1.1", ai_own_models: "ours, second", ...how.settings };
   skew += 10 * 60_000; // past every short memory the app keeps of its settings
 }
 let skew = 0;
@@ -33,6 +33,13 @@ delete process.env.SEARCH_PERPLEXITY;
 // An address where nothing listens, so "can't be reached" is a real refused connection.
 const nobody = await new Promise((done) => { const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(`http://127.0.0.1:${port}/`)); }); });
 
+// A computer that takes the whole question and then drops the line, as one does when what it was sent knocks it over.
+let droppingAt;
+async function hangsUp() {
+  droppingAt ??= await new Promise((done) => { const s = createServer((c) => c.once("data", () => c.destroy())); s.listen(0, "127.0.0.1", () => { s.unref(); done(`http://127.0.0.1:${s.address().port}/`); }); });
+  return droppingAt;
+}
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const one = (row, headers) => (String(new Headers(headers).get("accept")).includes("object") ? json(row) : json([row]));
 
@@ -42,7 +49,9 @@ function database(url, init) {
   if (url.pathname.includes("/rpc/")) {
     const body = JSON.parse(init.body ?? "{}");
     world.rpc.push([name, body]);
-    if (name === "ai_pool") return json(world.own ? [{ account_id: OWN_ID, account_label: "Ours", kind: "ollama", base_url: OWN, share_of_traffic: 100, model_id: "ours", priority: 1, api_key: "sample" }] : []);
+    if (name === "ai_pool") return json(world.own && (world.presets?.includes(body.p_preset) ?? true) ? [{ account_id: OWN_ID, account_label: "Ours", kind: "ollama", base_url: world.ownAddress, share_of_traffic: 100, model_id: world.ownModel, priority: 1, api_key: "sample" }] : []);
+    if (name === "upload_read_again") return json(world.inLine);
+    if (name === "ai_reader_use") return json("ok");
     if (name === "extraction_claim_next") return json(world.jobs.splice(0, 1));
     if (name === "ai_search_accounts") return json([]);
     return json(name === "svc_ai_month_cost" ? 0 : true);
@@ -59,8 +68,10 @@ function database(url, init) {
   return json([]);
 }
 
-function ai(who, answers, init, real) {
+async function ai(who, answers, init, real) {
   world.asked.push(who);
+  if (answers === "dropped") return real(await hangsUp());
+  if (typeof answers === "number") return json({ error: { message: "sample trouble" } }, answers);
   if (answers === "refused") return json({ error: { message: "payment required" } }, 402);
   if (!answers) return real(nobody);
   const said = { id: "x", created: 1, model: "sample" };
@@ -73,7 +84,9 @@ const real = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   if (url.host === "db.test") return database(url, init);
-  if (url.host === "1.1.1.1") return ai("own", world.ownAnswers, init, real);
+  // "Are you there?" asks for the list of models. ownAnswers "gone": there when asked that, gone when the question comes.
+  if (url.host === "1.1.1.1" && url.pathname.endsWith("/models")) return world.ownAnswers === true || world.ownAnswers === "dropped" || world.ownAnswers === "gone" || world.ownThere ? json({ data: [] }) : real(nobody);
+  if (url.host === "1.1.1.1") return ai("own", world.ownAnswers === "gone" ? false : world.ownAnswers, init, real);
   if (url.pathname.endsWith("/web_search")) { world.asked.push("cloud search"); return json({ results: [] }); }
   if (url.host === "ollama.com") return ai("cloud", world.cloudAnswers, init, real);
   if (url.host.endsWith("wikipedia.org")) { world.asked.push("wikipedia"); return json({}); }

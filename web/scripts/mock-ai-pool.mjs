@@ -10,6 +10,9 @@ export const reports = [];
 // Our own computer, so the click tests run with cloud AI off, the way the app starts.
 export const mockAccounts = [{ id: ACCOUNT, label: "Pretend AI", kind: "ollama", base_url: BASE, share_of_traffic: 100, enabled: true, has_key: true, runs_on: "own", failures: 0, cooldown_until: null, last_error: null }];
 
+// The address and model count as ours only because the settings name them, the same as live.
+export const mockOwn = { ai_own_hosts: new URL(BASE).hostname, ai_own_models: "mock" };
+
 const row = (preset) => ({
   account_id: ACCOUNT, account_label: "Pretend AI", kind: "ollama", base_url: BASE, share_of_traffic: 100,
   model_id: "mock", reads_images: preset === "vision", priority: 1, api_key: "mock-key",

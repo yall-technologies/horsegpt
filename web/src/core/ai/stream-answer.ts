@@ -9,6 +9,7 @@ import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
 import { partsOf } from "./parts-of";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
+import { neverLooked } from "./service-down";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
 
@@ -28,6 +29,7 @@ export type AnswerEvent =
 // fails before it has written any answer text.
 export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }): AsyncGenerator<AnswerEvent> {
   const errors: string[] = [];
+  let untouched = true;
   const endsAt = Date.now() + TOTAL_STREAM_MS;
   const dials = await liveDials();
   const route = routeOf(opts, dials);
@@ -77,10 +79,11 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used()), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
       slot.failed?.(e);
+      if (!neverLooked(e)) untouched = false;
       failedProvider = kind;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, ERROR_CHARS));
     }
   }
-  throw new NoModelAvailable(errors.join(" | "));
+  throw new NoModelAvailable(errors.join(" | "), { untouched });
 }

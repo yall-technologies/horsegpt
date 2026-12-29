@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
 import { supabaseServer, getMe, type Me } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { answer, streamAnswer, NoModelAvailable, presetLabels } from "@core/ai";
+import { answer, streamAnswer, NoModelAvailable, noAiNow, presetLabels } from "@core/ai";
+import { giveBack } from "@core/policy/give-back";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
@@ -200,6 +201,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const intent = parseIntent(message);
   const intentBtn = intent ? intentAction(intent) : null;
   if (intentBtn) actions.push(intentBtn);
+  // A question no AI was there to answer doesn't count against the member's limits.
+  const uncount = async (e: unknown) => { if (!apiOwner && noAiNow(e)) await giveBack(me.userId, "question"); };
   const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
@@ -225,6 +228,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
+      await uncount(e);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
       return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
     }
@@ -277,6 +281,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           console.info("chat stopped", `${Date.now() - t0}ms`);
         } else {
           console.error("chat failed", (e as Error).message);
+          await uncount(e);
           if (intentBtn && e instanceof NoModelAvailable) {
             send({ type: "text", text: HERE });
             send({ type: "done", reply: await save(HERE, null) });

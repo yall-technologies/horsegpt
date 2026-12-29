@@ -8,7 +8,8 @@ import { storedFilesOf } from "./stored-files-of";
 import { matchContext } from "./match-context";
 import { readIfAi } from "./read-if-ai";
 import { unreadableRead } from "./unreadable-read";
-import { WAITING_NOTE } from "../domain/uploads-ai-shared";
+import { NOT_WAITING_NOTE, WAITING_NOTE } from "../domain/uploads-ai-shared";
+import { backInLine } from "./back-in-line";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 
@@ -35,14 +36,16 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
     if (!bytes.ok) return { file, r: { read: null, model: null, error: bytes.error, ms: 0, pages: null } };
     return { file, r: await readIfAi(file, bytes.data) };
   }));
+  const noAi = reads.filter((x) => !x.r.read && "noAi" in x.r && x.r.noAi).length;
+  const waits = noAi > 0 && (await backInLine(me.userId, [id])) >= noAi;
   await readQueueLater(reads.map((x) => ({ path: x.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.file.name);
   if (unread.length) console.error("[uploads] read again, not read:", reads.filter((x) => !x.r.read).map((x) => `${x.file.name}: ${x.r.error}`).join(" | "));
-  if (reads.every((x) => !x.r.read && "noAi" in x.r && x.r.noAi)) return NextResponse.json({ uploadId: id, error: WAITING_NOTE, unread }, { status: 503 });
+  if (noAi === reads.length) return NextResponse.json({ uploadId: id, error: waits ? WAITING_NOTE : NOT_WAITING_NOTE, unread }, { status: 503 });
   if (unread.length === reads.length) {
     return NextResponse.json({ uploadId: id, error: `I still couldn't read ${unread.length === 1 ? "it" : "them"}. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
-  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name, "noAi" in r && r.noAi) }));
+  const extractions: Extraction[] = reads.map(({ file, r }) => ({ file: { ...file, pages: r.pages }, read: r.read ?? unreadableRead(file.name, waits && "noAi" in r && r.noAi) }));
   const ctx = await matchContext(extractions);
   const proposal = buildProposal(extractions, ctx);
   await saveReview(id, { note: up.data.note, proposal, extractions });

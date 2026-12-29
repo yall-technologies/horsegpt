@@ -4,6 +4,7 @@ export { poolSlots, type Slot } from "./slots";
 export { NoModelAvailable, noAiNow } from "./no-model";
 export { placesFor } from "./places-for";
 export { aiReady } from "./ai-ready";
+export { isOwnHost, isOwnModel } from "./own-computer";
 export type { AiJob } from "./job-places";
 export { reportAccount } from "./report";
 export { presetLabels, type PresetLabels } from "./presets";

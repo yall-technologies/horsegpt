@@ -19,3 +19,6 @@ export const IMAGE_TYPES: Record<string, string> = { heic: "image/heic", heif: "
 
 // What a member reads about a file no AI could look at yet.
 export const WAITING_NOTE = "HorseGPT's AI isn't available right now. It will be read by itself when the AI is back, so you don't need to add it again.";
+
+// The same, for a file that is not in line (it was read or saved before).
+export const NOT_WAITING_NOTE = "HorseGPT's AI isn't available right now, so it can't be read again yet. What was saved before is still here.";

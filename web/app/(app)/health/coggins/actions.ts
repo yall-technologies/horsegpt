@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { AI_NOT_NOW, noAiNow, readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { giveBack } from "@core/policy/give-back";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
@@ -66,6 +67,7 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
   } catch (e) {
     console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));
+    if (noAiNow(e)) await giveBack(userId, "reader");
     return { ok: true, form: blank, read: false, message: noAiNow(e) ? `Saved to the horse's files. ${AI_NOT_NOW} Type the dates below.` : "Saved to the horse's files. The AI is busy right now: type the dates below." };
   }
 }
