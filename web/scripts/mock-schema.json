@@ -23785,16 +23785,22 @@
      "p_expected_back",
      "p_watchers",
      "p_animal",
-     "p_key"
+     "p_key",
+     "p_try"
     ],
     "required": [
      "p_expected_back",
      "p_watchers",
      "p_animal",
-     "p_key"
+     "p_key",
+     "p_try"
     ],
-    "returns": "value",
-    "type": "uuid"
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "expected_back_at"
+    ]
    }
   ],
   "safety_watching": [

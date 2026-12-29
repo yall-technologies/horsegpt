@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, request, test, type Page } from "@playwright/test";
 import { finishSetup, joinWithCode, setupInvite, signUpMember, sql, uniqueEmail } from "./helpers";
 import { userId } from "./wave6-ride-helpers";
 
@@ -120,6 +120,44 @@ for (const lang of LANGS) {
       expect((await checkinsOf(rider)).map((c) => c.status)).toEqual(["done", "active"]);
     });
   }
+
+  test(`${lang}: a first Start that was held up and lands after the second never writes over it`, async ({ page }) => {
+    const { rider } = await riderAndWatcher(page, lang);
+    await openReady(page, lang);
+    // The first Start leaves the phone and is stuck on the way: the phone gives up on it, and the server hasn't seen it yet.
+    const sent: { url: string; headers: Record<string, string>; data: Buffer }[] = [];
+    await page.route(isPage, async (route) => {
+      const r = route.request();
+      if (r.method() !== "POST") return route.fallback();
+      sent.push({ url: r.url(), headers: await r.allHeaders(), data: r.postDataBuffer()! });
+      await route.abort("connectionreset");
+    });
+    await page.getByRole("checkbox", { name: /Wren W/ }).check();
+    await page.getByText(say(lang, "In 5 hours"), { exact: true }).click();
+    await button(page, lang, "Start check-in").click();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(button(page, lang, "Start check-in")).toBeEnabled();
+    await page.unrouteAll({ behavior: "wait" });
+    await page.getByText(say(lang, "In 1 hour"), { exact: true }).click();
+    await button(page, lang, "Start check-in").click();
+    await expect(page.getByText(say(lang, "Check-in is on."))).toBeVisible();
+    // Now it lands, from outside the page, so its answer reaches nobody.
+    const { url, headers, data } = sent[0]!;
+    const late = await request.newContext();
+    const land = async () => {
+      const kept = Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "content-length" && k !== "accept-encoding");
+      expect((await late.post(url, { headers: Object.fromEntries(kept), data })).status()).toBe(200);
+    };
+    await land();
+    expect(await checkinsOf(rider), "the newer time back must stand").toEqual([{ status: "active", hours: 1 }]);
+    await page.reload();
+    await button(page, lang, "I'm back safe").click();
+    await expect(startTitle(page, lang)).toBeVisible();
+    // Nor does it start a check-in nobody can end, once the rider is back.
+    await land();
+    expect((await checkinsOf(rider)).map((c) => c.status)).toEqual(["done"]);
+    await late.dispose();
+  });
 
   test(`${lang}: with the cell number banner open, the buttons stay where they first showed`, async ({ page }, info) => {
     const { rider, watcher } = await riderAndWatcher(page, lang);

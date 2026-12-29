@@ -1,15 +1,20 @@
 import { uuid } from "./tracker-store";
 
-// One key for every try of the same Start. If the answer to a try is lost, the next try carries the same key, and the server
-// gives back the check-in it already started. Kept on the phone, because a rider with a weak signal often reloads the page.
+// One key for every try of the same Start, and which try this is. If the answer to a try is lost, the next try carries the same key,
+// and the server gives back the check-in it already started. The number tells it which picks are the newest: a first try held up on
+// the way can land after the second, and must not write over it. Kept on the phone, because a rider with a weak signal often
+// reloads the page. A count and not the time, because a phone's clock can be changed.
 const KEY = "hg-checkin-start";
 let held = "";
 
-export function startKey(): string {
+/** The key, and the number of this try. Every call is a new try. */
+export function startTry(): { key: string; number: string } {
   try { held = localStorage.getItem(KEY) || held; } catch { /* private mode: this page still remembers it */ }
-  held ||= uuid();
+  const [key = "", last = ""] = held.split("|");
+  const next = { key: key || uuid(), number: String((Number(last) || 0) + 1) };
+  held = `${next.key}|${next.number}`;
   try { localStorage.setItem(KEY, held); } catch { /* as above */ }
-  return held;
+  return next;
 }
 
 /** The check-in is on. The next Start is a new one. */

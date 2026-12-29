@@ -10,7 +10,7 @@ apply_in_order:
     does: "The readiness check reads the horse's newest Coggins and asks for a plain negative result in date. The rule that links a Coggins to its horse as a certificate asks the same, and the links already written are gone over once by it. The papers on a shared horse card use the same list. Adds three functions that only the server can call. Changes no member record."
     undo: undo/UNDO_20261225139930_horsegpt_coggins_plain_negative.sql
   - file: migrations/20261225139940_horsegpt_safety_start_once.sql
-    does: "Adds one empty column to the ride check-ins and one function that starts a check-in once, however many times the same Start is sent. The older function stays. Changes no saved check-in."
+    does: "Adds two empty columns to the ride check-ins and one function that starts a check-in once, however many times the same Start is sent, and never uses a try that lands after a newer one. The older function stays. Changes no saved check-in."
     undo: undo/UNDO_20261225139940_horsegpt_safety_start_once.sql
   - file: migrations/20261226100000_horsegpt_vault_walls.sql
     does: Adds one function and two notebook rules, and replaces the notebook search function. Changes no saved row.

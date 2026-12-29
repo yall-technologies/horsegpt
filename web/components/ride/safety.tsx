@@ -7,7 +7,7 @@ import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(a
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
 import { PhoneTime } from "./phone-time";
-import { forgetStartKey, startKey } from "./start-key";
+import { forgetStartKey, startTry } from "./start-key";
 import { Button, ButtonLink } from "@core/ui/button";
 import { HorseOptions } from "@/components/horses/horse-options";
 
@@ -31,7 +31,9 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
     if (p?.ok) return p;
     // The typed time is this phone's time, and the server may never have been told this phone's zone.
     fd.set("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
-    fd.set("key", startKey());
+    const { key, number } = startTry();
+    fd.set("key", key);
+    fd.set("try", number);
     let r: FormResult;
     try { r = await safetyStartAction(p, fd); } catch { r = START_UNKNOWN; }
     if (r?.ok) { forgetStartKey(); router.refresh(); }
