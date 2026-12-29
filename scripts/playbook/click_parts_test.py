@@ -160,6 +160,23 @@ class Workflow(unittest.TestCase):
         for command in ("npm run typecheck", "npm run test:unit", "npm run build"):
             self.assertIn(command, said)
 
+    def test_the_build_leaves_types_to_the_types_job_on_github_only(self) -> None:
+        runs = [s.get("run") for s in self.jobs["types"]["steps"]][-2:]
+        self.assertEqual(runs, ["npx next typegen", "npm run typecheck"])
+        built = [s for s in self.jobs["app"]["steps"] if s.get("run") == "npm run build"]
+        self.assertEqual([s["env"]["TYPES_CHECKED_BESIDE"] for s in built], ["1"])
+        config = (ROOT / "web/next.config.ts").read_text()
+        self.assertEqual(config.count("ignoreBuildErrors"), 1)
+        self.assertIn("ignoreBuildErrors: typesCheckedBeside }", config)
+        for only in ('process.env.GITHUB_ACTIONS === "true"', "!process.env.VERCEL;"):
+            self.assertIn(only, config)
+
+    def test_only_a_job_nobody_waits_for_saves_the_build_cache(self) -> None:
+        saves = [n for n, j in self.jobs.items() for s in j.get("steps", [])
+                 if ".next/cache" in str(s.get("with")) and "cache/restore@" not in s["uses"]]
+        self.assertEqual(saves, ["next-cache"])
+        self.assertFalse([n for n, j in self.jobs.items() if "next-cache" in j.get("needs", [])])
+
     def test_the_two_halves_of_lint_leave_nothing_out(self) -> None:
         half, rest = ([s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
                       for n in ("lint-src", "lint-rest"))
@@ -191,7 +208,7 @@ class Workflow(unittest.TestCase):
 
     def test_no_job_can_run_long(self) -> None:
         for name, job in self.jobs.items():
-            most = 4 if name.startswith("clicks-") or name == "rls" else 2
+            most = 4 if name.startswith("clicks-") or name in ("rls", "next-cache") else 2
             self.assertLessEqual(job["timeout-minutes"], most, name)
 
     def test_nothing_in_the_file_lets_a_red_step_pass(self) -> None:
