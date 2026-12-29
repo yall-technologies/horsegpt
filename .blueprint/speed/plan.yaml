@@ -1,0 +1,31 @@
+# Where building time goes, and what takes it away. Measured from GitHub's own run times, Dec 26 to 29, 2026.
+# The order of app work is not here: it is in the go-live order. Rules are not here: see AGENTS.yaml handover.rules_home.
+measured: 2026-12-29
+found:
+  - Verified work waits for its turn to go live. Four pieces waited about 7, 10, 19 and 43 hours after VERIFIED.
+  - A green web-ci run took 33 minutes (middle value of 108) before the click tests were split, and 17 (of 63) after.
+  - Since the split, 36 of 128 pull request runs changed only proof papers after the same code had passed. 445 minutes.
+  - 86 Handoffs rows say NOT VERIFIED, second looks counted on their own. Each means a new commit and new tests.
+  - 151 handoffs from full threads in just over three days. Pick-up took 3 minutes (middle value of 52), in parallel.
+top_three:
+  - id: reuse-click-tests
+    state: built, on a draft pull request; needs an outside review and the owner's yes
+    what: Don't run every click test again when only .blueprint/proof/ changed and GitHub passed the same files today, under 12 hours ago.
+    files: [scripts/playbook/click_reuse.py, scripts/playbook/click_reuse_test.py, .github/workflows/web-ci.yml]
+  - id: joined-go-lives
+    state: built and off, on a draft pull request (scripts/harness/confidence_gate.py); needs an outside review and the owner's yes
+    what: >-
+      Join finished pieces that don't touch each other on the collecting branch and test them once together, with one
+      record and one card that names each piece. Every merge to main today makes all the others join, test and sign again.
+  - id: check-before-review
+    state: being built on its own branch (scripts/harness/preflight.py)
+    what: >-
+      Make the faults reviewers keep finding into tests a builder runs before asking for a review, so fewer come back.
+left_out:
+  context-mode: >-
+    Elastic License 2.0, not open source. It runs code with the thread's own files, network and keys, rewrites what
+    every tool shows, and had a run of security holes this month. scripts/harness/quiet.py does the useful part.
+  worktrunk: Safe, but each cloud thread is already its own copy, and plain git worktree covers the rest.
+  faster-git-settings: >-
+    Tried on a cloud machine. git status 57 ms before, 69 ms after. The file watcher does not exist on Linux and the
+    background upkeep needs a scheduler the machine lacks. They may help on a Mac; not measured there.

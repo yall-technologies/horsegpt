@@ -50,6 +50,43 @@ handover:
         Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
         rebuilding finished work needs a reason and Kinnon's yes.
 
+# How to work fast without skipping a check. The rules themselves stay on the tab named in handover.rules_home, and the
+# order of work stays in the go-live order; this section is only the way of working. Numbers: .blueprint/speed/plan.yaml.
+working_fast:
+  aim:
+    - Look for the step that costs the most time and remove it whole, before polishing small ones. Measure before and after.
+    - Perfect and working comes before fast. No check is skipped or weakened to save time.
+    - No placeholder, sample data, TODO or half-wired part is handed over as finished.
+  build_order: [look for what exists, write the plan in a few lines, write the test and see it fail, build, run it, save]
+  proof_before_done:
+    - Types, lint and the tests for the change pass, and you ran them yourself on the final code.
+    - A speed claim carries its before and after times and how they were measured.
+  save_reading:
+    - Run long commands through scripts/harness/quiet.py. It shows the failures and the end, and keeps the whole log in a file.
+    - Read with rg and line ranges, never a whole long file or log. Ask for independent reads in one go.
+    - Write the Handoffs row and the project note before the thread fills up, not after.
+  side_by_side:
+    - >-
+      Local copies only: git worktree add --detach .worktrees/<name>. Remove each with git worktree remove. Nothing but
+      the one branch is pushed.
+    - Two copies never share a database or an app port.
+  fewer_test_runs:
+    - Finish the code, get GitHub green, then push the proof record by itself. A push that changes only .blueprint/proof/
+      reuses the click tests that just passed (scripts/playbook/click_reuse.py). Mixed with code, they all run again.
+    - Don't push the record while the click tests still run. It cancels them, and they start over.
+  finished_work:
+    - >-
+      scripts/harness/confidence_gate.py scores finished pull requests and prints the card to ask with;
+      scripts/harness/batch_merge.py joins up to four that share no file. Going live by the score is off until the owner
+      turns it on, and then only for the wording and pictures listed in scripts/harness/plain.py.
+    - A reviewer's VERIFIED row names the full commit id and the reviewer's own session id, and says "I built none of it".
+  outside_tools:
+    superpowers: >-
+      Allowed, pinned: python3 scripts/harness/superpowers.py installs it on this machine only. Its plans and specs go
+      in the pull request or a .yaml file, never a .md file, and it never asks the owner about something settled.
+    context_mode: Not used. Reasons in .blueprint/speed/plan.yaml.
+    worktrunk: Not needed. Plain git worktree does the same here.
+
 stage_0_preflight:
   description: Run all 10 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
