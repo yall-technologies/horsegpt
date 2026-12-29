@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: lookups-without-ai
+saved_commit: 37ec5b113eedd4b45bf985a197aa5aa6f863d79e
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "Lookups done. Coggins and flyers waiting in line is half done, not reviewed"
+left: "Click tests, build, review"
+read_it: "git diff origin/main...origin/claude/unfinished-lookups-without-ai"
