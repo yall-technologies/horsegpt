@@ -1,0 +1,26 @@
+-- Undo of 20261226203500_horsegpt_event_sponsors.sql. Put the older web version back first.
+delete from core.node_sources where home_table in ('sponsor_slots', 'sponsor_asks', 'sponsor_offers', 'sponsor_offer_claims', 'sponsor_counts', 'event_thanks');
+drop table if exists horsegpt.event_thanks;
+drop table if exists horsegpt.sponsor_counts;
+drop table if exists horsegpt.sponsor_offer_claims;
+drop table if exists horsegpt.sponsor_offers;
+drop table if exists horsegpt.sponsor_asks;
+drop table if exists horsegpt.sponsor_slots;
+alter table horsegpt.event_sponsors drop column if exists class_id, drop column if exists gives_for;
+drop function if exists horsegpt.sponsor_slot_save(uuid,uuid,jsonb);
+drop function if exists horsegpt.sponsor_slot_drop(uuid);
+drop function if exists horsegpt.sponsor_board(text);
+drop function if exists horsegpt.sponsor_ask(uuid,text,text,text);
+drop function if exists horsegpt.sponsor_ask_drop(uuid);
+drop function if exists horsegpt.sponsor_asks_list(uuid);
+drop function if exists horsegpt.sponsor_ask_answer(uuid,boolean,boolean);
+drop function if exists horsegpt.sponsor_offer_save(uuid,uuid,jsonb);
+drop function if exists horsegpt.sponsor_offers_list(uuid);
+drop function if exists horsegpt.sponsor_offer_claim(uuid,boolean);
+drop function if exists horsegpt.sponsor_offer_use(uuid,text);
+drop function if exists horsegpt.sponsor_seen(uuid[],text);
+drop function if exists horsegpt.sponsor_report(uuid);
+drop function if exists horsegpt.event_thanks_can(uuid);
+drop function if exists horsegpt.event_thanks_save(uuid,text);
+drop function if exists horsegpt.event_thanks_list(uuid);
+drop function if exists horsegpt.event_thanks_hide(uuid,boolean);

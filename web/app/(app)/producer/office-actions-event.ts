@@ -40,19 +40,6 @@ export async function addScheduleAction(_: OfficeResult, f: FormData): Promise<O
   return done("Added to the schedule.");
 }
 
-export async function addSponsorAction(_: OfficeResult, f: FormData): Promise<OfficeResult> {
-  const o = await office(f);
-  if (!o.a) return o.error ?? null;
-  const name = str(f, "name", 120);
-  const site = str(f, "website", 300);
-  if (!name) return no("Add the sponsor's name.");
-  if (site && !/^https:\/\/\S+$/.test(site)) return no("The website should start with https://");
-  const r = await insertRow("event_sponsors", { event_id: o.a.event.id, name, website: site || null, level: opt(f, "level", 40), thanks_text: opt(f, "thanks", 500) }, "The sponsor");
-  if (!r.ok) return no(r.error);
-  refresh(o.a.event.id);
-  return done(`Added ${name}.`);
-}
-
 // ---------- Staff, volunteers, sanctions ----------
 
 export async function addStaffAction(_: OfficeResult, f: FormData): Promise<OfficeResult> {
