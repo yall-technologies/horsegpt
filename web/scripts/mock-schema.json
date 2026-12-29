@@ -544,7 +544,8 @@
    "model",
    "ms",
    "created_at",
-   "row_uuid"
+   "row_uuid",
+   "verdict"
   ],
   "answer_test_runs": [
    "id",
@@ -554,7 +555,15 @@
    "passed",
    "total",
    "notes",
-   "started_by"
+   "started_by",
+   "kind",
+   "real_ai",
+   "code_version",
+   "test_set",
+   "right_count",
+   "handed_on",
+   "unproven",
+   "wrong"
   ],
   "app_runs": [
    "id",
@@ -7263,6 +7272,38 @@
     "type": "void"
    }
   ],
+  "admin_ai_answers": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "answers",
+     "sign_typical_ms",
+     "sign_slow_ms",
+     "before_typical_ms",
+     "before_slow_ms",
+     "lookup_typical_ms",
+     "lookup_slow_ms",
+     "first_typical_ms",
+     "first_slow_ms",
+     "total_typical_ms",
+     "total_slow_ms",
+     "ai_calls",
+     "lookups",
+     "tries",
+     "tokens_read",
+     "tokens_written",
+     "tokens_per_second",
+     "from_ai",
+     "from_small_ai",
+     "from_saved"
+    ]
+   }
+  ],
   "admin_ai_chat_open": [
    {
     "args": [
@@ -7302,6 +7343,32 @@
      "total_calls",
      "last_model",
      "last_outcome"
+    ]
+   }
+  ],
+  "admin_ai_speed": [
+   {
+    "args": [
+     "p_days",
+     "p_model"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "area",
+     "model",
+     "day",
+     "tries",
+     "failed",
+     "stopped",
+     "try_typical_ms",
+     "try_slow_ms",
+     "answers",
+     "answer_typical_ms",
+     "answer_slow_ms",
+     "first_typical_ms",
+     "first_slow_ms"
     ]
    }
   ],
@@ -9576,6 +9643,21 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "answer_test_save_run": [
+   {
+    "args": [
+     "p_run",
+     "p_reason",
+     "p_items"
+    ],
+    "required": [
+     "p_run",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "answer_test_start": [

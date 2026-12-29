@@ -9,6 +9,7 @@ import { FilterLinks, when } from "./bits";
 const BARE_1000 = 1000;
 export const metadata: Metadata = { title: "Answer test run (admin)" };
 const PAGE = 50;
+const VERDICT = { right: { tone: "ok", word: "Got right" }, handed_on: { tone: "teal", word: "Handed on" }, unproven: { tone: "warn", word: "Unproven" }, wrong: { tone: "danger", word: "Wrong" } } as const;
 
 export async function AnswerTestRun({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string; page?: string }> }) {
   await requireAdmin();
@@ -36,14 +37,15 @@ export async function AnswerTestRun({ params, searchParams }: { params: Promise<
           { key: "nosource", label: `Missing a source (${noSource.length})`, href: href("nosource") },
           { key: "all", label: `All (${results.rows.length})`, href: href("all") }]} />
       </div>
-      {list.length === 0 ? <EmptyState icon="check" title={show === "all" ? "No answers recorded" : "Nothing here"} body={show === "failed" ? "Every answer in this run passed." : undefined} />
+      {results.rows.length === 0 && run.total ? <EmptyState icon="check" title="Only the totals were saved for this run" body="The answers themselves were not sent in with it." />
+        : list.length === 0 ? <EmptyState icon="check" title={show === "all" ? "No answers recorded" : "Nothing here"} body={show === "failed" ? "Every answer in this run passed." : undefined} />
         : (
           <ul className="grid gap-3">
             {slice.map((r) => (
               <li key={r.question_id}>
                 <Card className="grid gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={r.passed ? "ok" : "danger"}>{r.passed ? "Passed" : "Failed"}</Badge>
+                    <Badge tone={r.verdict ? VERDICT[r.verdict].tone : r.passed ? "ok" : "danger"}>{r.verdict ? VERDICT[r.verdict].word : r.passed ? "Passed" : "Failed"}</Badge>
                     {r.answer_test_questions?.expects_source && <Badge tone={r.cited ? "teal" : "warn"}>{r.cited ? "Cited a source" : "No source"}</Badge>}
                     {r.ms != null && <span className="text-[14px] text-muted tabular-nums">{(r.ms / BARE_1000).toFixed(1)} s</span>}
                   </div>

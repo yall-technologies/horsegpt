@@ -73,7 +73,7 @@ export async function adminOverview(): Promise<Overview> {
       count(sb.from("answer_reports").select("id", head).eq("status", "open")),
       count(sb.from("knowledge_sources").select("id", head)),
       loadRows<{ id: string; started_at: string; passed: number | null; total: number | null; model: string | null }>(
-        sb.from("answer_test_runs").select("id,started_at,passed,total,model").not("finished_at", "is", null).order("started_at", { ascending: false }).limit(1)),
+        sb.from("answer_test_runs").select("id,started_at,passed,total,model").eq("kind", "chat").eq("real_ai", true).not("finished_at", "is", null).order("started_at", { ascending: false }).limit(1)),
     ]);
   return { members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, reportedAnswers, knowledge,
     lastRun: { state: runs.state, run: runs.rows[0] ?? null } };

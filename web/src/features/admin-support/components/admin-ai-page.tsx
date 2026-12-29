@@ -3,18 +3,26 @@ import Link from "next/link";
 import { requireAdmin } from "../server/admin";
 import { aiUsage, configuredModels, listRuns, monthToDateUsd } from "../server/admin-quality";
 import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { aiSpeed, aiTargets, testRuns } from "../server/ai-monitor";
+import { AiAccuracy, type Picks } from "./ai-accuracy";
+import { AiSpeed, type AiView } from "./ai-speed";
+import { AiTargets } from "./ai-targets";
 import { DataTable, FilterLinks, NotOnYet, Section, StatTile, day, num, td, usd } from "./bits";
 
 const BARE_30 = 30;
 const BARE_50 = 50;
-export const metadata: Metadata = { title: "AI and cost (admin)" };
+const MODEL_LETTERS = 120;
+export const metadata: Metadata = { title: "AI speed, accuracy and cost (admin)" };
+type Search = Picks & { days?: string; part?: string; model?: string };
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
 
-export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+export async function AiCost({ searchParams }: { searchParams: Promise<Search> }) {
   await requireAdmin();
-  const { days: raw = "30" } = await searchParams;
+  const { days: raw = "30", part, model, ...picks } = await searchParams;
   const days = RANGES.some(([k]) => k === raw) ? Number(raw) : BARE_30;
-  const [{ usage, top, capUsd }, runs, mtd] = await Promise.all([aiUsage(days), listRuns(BARE_50), monthToDateUsd()]);
+  const view: AiView = { days, part: part === "paper" ? "paper" : "chat", model: typeof model === "string" && model ? model.slice(0, MODEL_LETTERS) : null };
+  const [{ usage, top, capUsd }, runs, mtd, { speed, times }, tests, targets] = await Promise.all([aiUsage(days), listRuns(BARE_50), monthToDateUsd(),
+    aiSpeed(days, view.model), testRuns(), aiTargets()]);
   const models = configuredModels();
   const cap = capUsd ?? models.capUsd; // the admin setting first, then AI_MONTHLY_CAP_USD, then 500
   const byModel = new Map<string, { calls: number; tin: number; tout: number; cents: number }>();
@@ -30,7 +38,10 @@ export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: 
   const seen = [...new Set(runs.rows.map((r) => r.model).filter(Boolean))] as string[];
   return (
     <>
-      <PageHeader title="AI models and cost" sub="Which models answer, how many calls they take and what they cost. Read from the usage records; nothing is estimated." />
+      <PageHeader title="AI speed, accuracy and cost" sub="How fast the AI answers, how often it is right, and what it costs. A number nobody measured says so." />
+      <AiTargets targets={targets} times={times.rows[0] ?? null} runs={tests.rows} />
+      <AiSpeed view={view} speed={speed} times={times} />
+      <AiAccuracy runs={tests} picks={picks} keep={{ days: String(days), part: view.part, ...(view.model ? { model: view.model } : {}) }} />
       <Section id="models" title="Models in use" sub="Accounts, models, presets, priorities and traffic shares are set on the AI accounts page.">
         <p className="text-[15px]"><Link href="/admin/ai-accounts" className="font-semibold text-teal underline">Open AI accounts</Link> to add an account, fetch or type its models, and choose which models stand behind each preset members pick.</p>
         <p className="text-[15px] text-muted">Monthly AI cap: <strong className="text-ink">{usd(cap * 100)}</strong>
@@ -39,19 +50,19 @@ export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: 
           {seen.length > 0 && <> Models seen in answer test runs: {seen.join(", ")}.</>}</p>
       </Section>
       <Section id="usage" title="Usage and cost">
-        <FilterLinks label="Date range" current={String(days)} items={RANGES.map(([k, l]) => ({ key: k, label: `Last ${l}`, href: `/admin/ai?days=${k}` }))} />
+        <FilterLinks label="Date range" current={String(days)} items={RANGES.map(([k, l]) => ({ key: k, label: `Last ${l}`, href: `/admin/ai?days=${k}#usage` }))} />
         {usage.state === "error" ? <ErrorState title="Usage didn't load" body="Reload the page to try again." />
           : usage.state === "missing" ? <NotOnYet what="The AI usage record" icon="database"
-              body="Each AI call will be written with its model, tokens and cost. Until then there is no cost data to show, so this page shows none." />
-          : usage.rows.length === 0 ? <EmptyState icon="chat" title="No AI calls recorded in this range" body="Cost shows up here after members ask questions." />
+              body="Each AI try will be written with its model, tokens and cost. Until then there is no cost data to show, so this page shows none." />
+          : usage.rows.length === 0 ? <EmptyState icon="chat" title="No AI tries recorded in this range" body="Cost shows up here after members ask questions." />
           : (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatTile label={`Cost, last ${days} days`} n={usd(total.cents)} state="ok" />
-                <StatTile label="AI calls" n={total.calls} state="ok" />
-                <StatTile label="Cost per call" n={total.calls ? usd(total.cents / total.calls) : "—"} state="ok" />
+                <StatTile label="AI tries" n={total.calls} state="ok" />
+                <StatTile label="Cost per try" n={total.calls ? usd(total.cents / total.calls) : "—"} state="ok" />
               </div>
-              <DataTable caption="Usage by model" head={["Model", "Calls", "Tokens in", "Tokens out", "Cost"]}>
+              <DataTable caption="Usage by model" head={["Model", "Tries", "Tokens in", "Tokens out", "Cost"]}>
                 {[...byModel.entries()].sort((a, b) => b[1].cents - a[1].cents).map(([model, m]) => (
                   <tr key={model}>
                     <td className={`${td} long-text`}>{model}</td>
@@ -72,7 +83,7 @@ export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: 
                 <div className="grid content-start gap-2">
                   <h3>Members who used the most</h3>
                   {top.state !== "ok" || top.rows.length === 0 ? <p className="text-muted">No per-member numbers yet.</p> : (
-                    <DataTable caption="Top members by AI cost" head={["Member", "Calls", "Cost"]}>
+                    <DataTable caption="Top members by AI cost" head={["Member", "Tries", "Cost"]}>
                       {top.rows.map((u) => (
                         <tr key={u.member_no}>
                           <td className={td}><Link href={`/admin/members/${u.member_no}`}>{u.display_name}</Link></td>
