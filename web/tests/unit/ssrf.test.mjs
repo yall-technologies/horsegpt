@@ -15,3 +15,11 @@ test("public addresses pass", () => {
     assert.equal(isBlockedAddress(ip), false, ip);
   }
 });
+
+test("an inside IPv4 address hidden in an IPv6 one is blocked, in hex or dotted, long or short", () => {
+  for (const ip of ["::ffff:a9fe:a9fe", "[::ffff:a00:1]", "::ffff:7f00:1", "0:0:0:0:0:ffff:c0a8:101", "::FFFF:AC10:1", "::a00:1", "::7f00:1", "::10.0.0.1",
+    "2002:a00:1::", "2002:7f00:1::1", "2002:a9fe:a9fe:0:0:0:0:1", "0:0:0:0:0:0:0:1", "0:0:0:0:0:0:0:0", "64:ff9b::a00:1", "2001:db8::1", "2001:0:a00:1::", "fe80::1%eth0", "ff02::1", "fc00::1", "febf::1"]) {
+    assert.equal(isBlockedAddress(ip), true, ip);
+  }
+  for (const ip of ["::ffff:808:808", "2002:808:808::1", "2606:4700:4700:0:0:0:0:1111", "2001:4860:4860::8888", "2a00:1450:4001::"]) assert.equal(isBlockedAddress(ip), false, ip);
+});

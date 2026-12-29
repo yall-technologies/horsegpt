@@ -10,12 +10,12 @@ import { partsOf } from "./parts-of";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
 import { neverLooked } from "./service-down";
+import { plainError } from "./plain-error";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE } from "./failover";
 import { firstWordWait } from "./first-word";
 
 const BARE_120 = 120;
-const ERROR_CHARS = 200;
 
 export type AnswerEvent =
   | { type: "step" } // a new model step starts: text from earlier steps was only thinking out loud
@@ -54,7 +54,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "text-delta") {
           raw += part.text;
           const clean = withoutLookupCode(raw), text = clean.slice(shown.length);
-          if (text) { shown = clean; wrote = true; outLen += text.length; yield { type: "text", text }; }
+          if (text) { shown = clean; wrote = true; wait.over(); outLen += text.length; yield { type: "text", text }; }
         }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
@@ -75,11 +75,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     } catch (e) {
       const stopped = opts.signal.aborted;
       await recordUsage({ provider: slot.provider, model: slot.modelId, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used()), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
-      if (stopped || wrote) throw e;
+      if (stopped) throw new Error("stopped");
+      if (wrote) throw new Error(plainError(e));
       slot.failed?.(e);
       if (!neverLooked(e)) untouched = false;
-      errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
-      console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, ERROR_CHARS));
+      errors.push(`${slot.label}: ${plainError(e)}`);
+      console.error("model failed, trying next", slot.label, plainError(e));
     } finally { wait.stop(); }
   }
   throw new NoModelAvailable(errors.join(" | "), { untouched });

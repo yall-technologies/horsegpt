@@ -21,7 +21,7 @@ const row = (preset) => ({
 /** Answers the pool functions; undefined for anything else. */
 export function rpcAiPool(name, body) {
   switch (name) {
-    case "ai_pool": return PRESETS.includes(body.p_preset) ? [row(body.p_preset)] : [];
+    case "ai_pool_waits": return PRESETS.includes(body.p_preset) ? [{ ...row(body.p_preset), timeout_ms: null }] : [];
     case "ai_search_accounts": return [];
     case "ai_account_report": reports.push({ account: body.p_account, ok: body.p_ok, error: body.p_error ?? null }); return null;
     case "ai_account_secret": return body.p_account === ACCOUNT ? "mock-key" : null;

@@ -5,9 +5,9 @@ import { recordUsage, type UsageCtx } from "./usage";
 import { NoModelAvailable } from "./models";
 import { trySlots } from "./try-slots";
 import { neverLooked } from "./service-down";
+import { plainError } from "./plain-error";
 
 const MS = 1000;
-const ERROR_CHARS = 200;
 
 /** Turns texts into numbers for look-ups by meaning, with the models Admin put behind the preset "embed".
  *  Numbers from two models can't be compared, so only accounts that run the SAME model stand in for each other.
@@ -27,7 +27,7 @@ export async function embedTexts(opts: { texts: string[]; model?: string; usage?
     } catch (e) {
       slot.failed?.(e);
       if (!neverLooked(e)) untouched = false;
-      errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
+      errors.push(`${slot.label}: ${plainError(e)}`);
       await recordUsage({ ...seat, ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }

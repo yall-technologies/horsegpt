@@ -2,7 +2,7 @@
 -- Before: the waits were fixed in the code; the usage list said only "ollama" or "other"; a long account name could not be saved there.
 -- Now: each model behind a preset can have its own wait before the next one is asked; the usual waits are four settings that start at
 -- today's numbers; the usage list takes the account's whole name; and a preset and a setting exist for turning text into numbers (embeddings).
--- Adds one column, five settings and one preset. Changes two functions and two length rules. Changes no saved row. Holds no key.
+-- Only adds: two columns, five settings, one preset and two functions beside the old ones. Takes nothing away, changes no saved row, holds no key.
 -- Goes before the code of the same pull request; the code before it keeps working with this in place.
 -- NOT APPLIED: waits for the owner's go by name. Undo: supabase/undo/UNDO_20261226169920_horsegpt_ai_adapter.sql
 
@@ -29,15 +29,12 @@ on conflict (slug) do nothing;
 
 alter table horsegpt.ai_preset_models add column timeout_ms integer check (timeout_ms between 500 and 110000);
 
--- The same bounds as ai_accounts.label (60) and ai_models.model_id (120), so the name of the AI that answered always fits.
-alter table horsegpt.ai_usage drop constraint ai_usage_provider_check,
-  add constraint ai_usage_provider_check check (provider is null or char_length(provider) <= 60);
-alter table horsegpt.upload_log drop constraint upload_log_model_check,
-  add constraint upload_log_model_check check (model is null or char_length(model) <= 120);
+-- The account's whole name (same bound as ai_accounts.label). The older provider column stays as it was, 30 letters at most, for the code that is live now.
+alter table horsegpt.ai_usage add column provider_label text check (provider_label is null or char_length(provider_label) <= 60);
 
 -- Puts a model behind a preset at a priority (1 = tried first) with its own wait (null = the usual one), or takes it off (p_priority null).
-drop function horsegpt.admin_set_preset_model(text, uuid, int, text);
-create or replace function horsegpt.admin_set_preset_model(p_preset text, p_model uuid, p_priority int, p_reason text, p_timeout_ms int default null)
+-- A new name: horsegpt.admin_set_preset_model stays as it is for the live code, and leaves a saved wait alone.
+create function horsegpt.admin_set_preset_model_wait(p_preset text, p_model uuid, p_priority int, p_reason text, p_timeout_ms int)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform horsegpt.ai_admin_guard(p_reason);
@@ -50,12 +47,12 @@ begin
   perform horsegpt.audit_write('ai_preset.model', 'ai_preset', p_preset, null,
     jsonb_build_object('model', p_model, 'priority', p_priority, 'timeout_ms', p_timeout_ms), p_reason);
 end $$;
-revoke all on function horsegpt.admin_set_preset_model(text, uuid, int, text, int) from public, anon;
-grant execute on function horsegpt.admin_set_preset_model(text, uuid, int, text, int) to authenticated;
+revoke all on function horsegpt.admin_set_preset_model_wait(text, uuid, int, text, int) from public, anon;
+grant execute on function horsegpt.admin_set_preset_model_wait(text, uuid, int, text, int) to authenticated;
 
 -- Server only: the healthy candidates for a preset, with keys from Vault and each one's own wait.
-drop function horsegpt.ai_pool(text);
-create or replace function horsegpt.ai_pool(p_preset text)
+-- A new name, because it gives back one more column than horsegpt.ai_pool, which stays for the live code.
+create function horsegpt.ai_pool_waits(p_preset text)
 returns table (account_id uuid, account_label text, kind text, base_url text, share_of_traffic int,
   model_id text, reads_images boolean, priority int, api_key text, timeout_ms int)
 language plpgsql stable security definer set search_path = '' as $$
@@ -72,5 +69,5 @@ begin
       order by pm.priority, a.label'
     using p_preset;
 end $$;
-revoke all on function horsegpt.ai_pool(text) from public, anon, authenticated;
-grant execute on function horsegpt.ai_pool(text) to service_role;
+revoke all on function horsegpt.ai_pool_waits(text) from public, anon, authenticated;
+grant execute on function horsegpt.ai_pool_waits(text) to service_role;

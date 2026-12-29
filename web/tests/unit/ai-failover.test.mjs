@@ -9,7 +9,7 @@ import { setWorld, world } from "../fixtures/ai-world.mjs";
 
 const { z } = await import("zod");
 const { answer, streamAnswer, extractJson, readStructured, embedTexts, testAccount, BACKUP_BADGE } = await import("@core/ai");
-const { takeNext, accountSaidNo } = await import("@core/ai/failover");
+const { takeNext, accountSaidNo, mayMoveOn } = await import("@core/ai/failover");
 
 const ONE = "8.8.8.8", TWO = "9.9.9.9", THREE = "1.0.0.1"; // any public addresses: the pretend world answers them
 const SAY = '{"ok":true}', MODEL = "gemma4:31b";
@@ -35,7 +35,7 @@ const streamed = async () => { let done, text = ""; for await (const e of stream
 const JOBS = [
   ["chat as it is written", streamed],
   ["a whole answer", () => answer(ask)],
-  ["learning facts", () => extractJson({ job: "facts", system: "s", prompt: "p", parse: JSON.parse })],
+  ["learning facts", () => extractJson({ job: "facts", system: "s", prompt: "p", parse: (t) => { try { return JSON.parse(t); } catch { return null; } } })],
   ["reading papers", () => readStructured({ job: "papers", system: "s", messages: ask.messages, schema: z.object({ ok: z.boolean() }) })],
   ["look-up numbers", () => embedTexts({ texts: ["a", "b"] })],
 ];
@@ -59,8 +59,8 @@ for (const [name, run] of JOBS) {
   });
 }
 
-test("a silent AI is left after its own wait, in chat and on papers", async () => {
-  for (const [name, run] of [JOBS[0], JOBS[3], JOBS[4]]) {
+test("a silent AI is left after its own wait, on every kind of job", async () => {
+  for (const [name, run] of JOBS) {
     pool({ [ONE]: silent, [TWO]: works }, [seat(ONE, 1, { timeout_ms: 500 }), seat(TWO, 2)]);
     const t0 = performance.now();
     await run();
@@ -94,7 +94,7 @@ test("a refusal costs no wait: the next AI is asked at once", async () => {
 });
 
 test("an account that said no isn't asked again while another account waits", async () => {
-  for (const [status, order] of [[401, [ONE, TWO]], [402, [ONE, TWO]], [429, [ONE, TWO]], [500, [ONE, ONE, TWO]]]) {
+  for (const [status, order] of [[401, [ONE, TWO]], [402, [ONE, TWO]], [403, [ONE, TWO]], [429, [ONE, ONE, TWO]], [500, [ONE, ONE, TWO]]]) {
     pool({ [ONE]: says(status), [TWO]: works }, [seat(ONE, 1), seat(ONE, 2, { model_id: "second" }), seat(TWO, 3)]);
     await answer(ask);
     assert.deepEqual(world.asked, order, String(status));
@@ -148,12 +148,15 @@ test("Test connection says in one word how it went, and asks nothing of cloud wh
   assert.deepEqual([world.saved[0].provider, world.saved[0].model, world.saved[0].job], ["Barn AI", MODEL, "test:test"]);
   assert.deepEqual([await said(says(401)), await said(says(402)), await said(says(404)), await said(says(429)), await said(says(503))], ["key_refused", "no_credits", "model_missing", "busy", "provider_down"]);
   assert.equal(await said(silent, {}, { settings: { ai_whole_reply_seconds: 5 } }), "timed_out");
+  const t0 = performance.now();
+  assert.equal(await said(silent, { timeoutMs: 500 }), "timed_out");
+  assert.ok(performance.now() - t0 < 3000, "the model's own wait counts, not the general one");
   assert.equal(await said(works, {}, { cloud: false }), "cloud_off");
   assert.deepEqual(world.asked, []);
 });
 
 test("Test connection never reaches inside our own network", async () => {
-  for (const base_url of ["https://169.254.169.254/v1", "https://10.0.0.5/v1", "https://127.0.0.1/v1", "https://localhost/v1", "http://8.8.8.8/v1", "https://user:pass@8.8.8.8/v1"]) {
+  for (const base_url of ["https://169.254.169.254/v1", "https://10.0.0.5/v1", "https://127.0.0.1/v1", "https://[::ffff:169.254.169.254]/v1", "https://[::ffff:10.0.0.1]/v1", "https://[2002:7f00:1::]/v1", "https://localhost/v1", "http://8.8.8.8/v1", "https://user:pass@8.8.8.8/v1"]) {
     pool({ [ONE]: works }, []);
     assert.equal((await testAccount({ ...account, base_url })).result, "address_refused", base_url);
     assert.deepEqual(world.asked, []);
@@ -166,5 +169,93 @@ test("the line keeps its order until an account says no", () => {
   assert.equal(takeNext(line, no).n, 1);
   no.add("a");
   assert.deepEqual([takeNext(line, no).n, takeNext(line, no).n, takeNext(line, no)], [3, 2, undefined]);
-  assert.deepEqual([400, 401, 402, 403, 429, 500].filter((statusCode) => accountSaidNo({ statusCode })), [401, 402, 403, 429]);
+  assert.deepEqual([400, 401, 402, 403, 429, 500].filter((statusCode) => accountSaidNo({ statusCode })), [401, 402, 403]);
+});
+
+test("what was sent is refused: the next AI isn't asked", async () => {
+  for (const [name, run] of JOBS) for (const status of [400, 413, 422]) {
+    pool({ [ONE]: says(status), [TWO]: works }, [seat(ONE, 1), seat(TWO, 2)]);
+    await assert.rejects(run(), name);
+    assert.deepEqual(world.asked, [ONE], `${name} after ${status}`);
+  }
+  assert.deepEqual([400, 401, 402, 403, 404, 408, 413, 415, 422, 429, 500, 503].filter((statusCode) => mayMoveOn({ statusCode })), [401, 402, 403, 404, 408, 429, 500, 503]);
+  assert.equal(mayMoveOn(new Error("no connection")), true);
+});
+
+test("a model that isn't there, or nobody at the address, moves on", async () => {
+  for (const [name, run] of JOBS) for (const first of [says(404), async () => { throw new TypeError("fetch failed"); }]) {
+    pool({ [ONE]: first, [TWO]: works }, [seat(ONE, 1), seat(TWO, 2)]);
+    await run();
+    assert.deepEqual(world.asked, [ONE, TWO], name);
+  }
+});
+
+test("an AI that stopped for its own safety rules is the last one asked, for facts and papers", async () => {
+  const stopped = async () => json({ id: "x", created: 1, model: "sample", choices: [{ index: 0, message: { role: "assistant", content: "" }, finish_reason: "content_filter" }] });
+  for (const [name, run] of [JOBS[2], JOBS[3]]) {
+    pool({ [ONE]: stopped, [TWO]: works }, [seat(ONE, 1), seat(TWO, 2)]);
+    await assert.rejects(run(), name);
+    assert.deepEqual(world.asked, [ONE], name);
+  }
+});
+
+test("a picture goes only to models Admin says can see; text goes to all", async () => {
+  const seats = [seat(ONE, 1, { reads_images: false }), seat(TWO, 2, { reads_images: true })];
+  const read = (content) => readStructured({ job: "papers", system: "s", messages: [{ role: "user", content }], schema: z.object({ ok: z.boolean() }) });
+  const picture = [{ type: "text", text: "Read it" }, { type: "file", data: new Uint8Array([1, 2, 3]), mediaType: "image/jpeg" }];
+  pool({ [ONE]: works, [TWO]: works }, seats);
+  await read(picture);
+  assert.deepEqual(world.asked, [TWO]);
+  pool({ [ONE]: works, [TWO]: works }, seats);
+  await read([{ type: "text", text: "Read it" }]);
+  assert.deepEqual(world.asked, [ONE]);
+  pool({ [ONE]: works }, seats.slice(0, 1));
+  await assert.rejects(read(picture), (e) => e.untouched && e.down);
+  assert.deepEqual(world.asked, [], "nobody who can see: the paper waits, nobody guesses");
+});
+
+// Chat words first, then a look-up, then a slow start on the next step.
+const steps = (firstWords, slowMs) => {
+  let n = 0;
+  return async (_url, init) => {
+    const line = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "x", created: 1, model: "sample", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+    const sse = (body) => new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+    if (n++ === 0) return sse(`${firstWords ? line({ role: "assistant", content: firstWords }) : ""}${line({ role: "assistant", tool_calls: [{ index: 0, id: "c1", type: "function", function: { name: "look", arguments: "{}" } }] })}${line({}, "tool_calls")}data: [DONE]\n\n`);
+    await new Promise((ok, no) => { const t = setTimeout(ok, slowMs); init.signal.addEventListener("abort", () => { clearTimeout(t); no(init.signal.reason); }); });
+    return sse(`${line({ role: "assistant", content: SAY })}${line({}, "stop")}data: [DONE]\n\n`);
+  };
+};
+const { tool } = await import("@core/ai");
+const looks = async () => { let text = "", model; const tools = { look: tool({ description: "look", inputSchema: z.object({}), execute: async () => "found" }) };
+  for await (const e of streamAnswer({ ...ask, tools, signal: new AbortController().signal })) { if (e.type === "step") text = ""; if (e.type === "text") text += e.text; if (e.type === "done") model = e.modelLabel; } return { text, model }; };
+
+test("chat: once words were shown, a slow next step isn't cut; before any words, it is", async () => {
+  pool({ [ONE]: steps("Let me look.", 1200), [TWO]: works }, [seat(ONE, 1, { timeout_ms: 500 }), seat(TWO, 2)]);
+  assert.equal((await looks()).text, SAY);
+  assert.deepEqual(world.asked, [ONE, ONE], "nobody else was asked");
+  pool({ [ONE]: steps("", 1200), [TWO]: works }, [seat(ONE, 1, { timeout_ms: 500 }), seat(TWO, 2)]);
+  assert.ok((await looks()).model.endsWith(BACKUP_BADGE));
+  assert.deepEqual(world.asked, [ONE, ONE, TWO]);
+});
+
+test("a service that repeats the key in its refusal: the key is in no log, no error and nothing saved", async () => {
+  const KEY = "sk-sample-do-not-show-123456";
+  const echo = async (_url, init) => json({ error: { message: `Wrong key ${new Headers(init.headers).get("authorization")}` } }, 401);
+  const notAList = async (_url, init) => new Response(`Wrong ${new Headers(init.headers).get("authorization")}`);
+  const brokenOff = async (_url, init) => new Response(`data: ${JSON.stringify({ id: "x", created: 1, model: "s", choices: [{ index: 0, delta: { role: "assistant", content: "Some words" }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ error: { message: `Wrong key ${new Headers(init.headers).get("authorization")}` } })}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+  const lines = [], kept = {};
+  for (const k of ["log", "info", "warn", "error"]) { kept[k] = console[k]; console[k] = (...a) => lines.push(a.map((x) => (x instanceof Error ? `${x.message} ${x.stack}` : String(x))).join(" ")); }
+  try {
+    const { listAccountModels } = await import("@core/ai");
+    for (const [name, run] of JOBS) for (const service of name === JOBS[0][0] ? [echo, notAList, brokenOff] : [echo, notAList]) {
+      pool({ [ONE]: service }, [seat(ONE, 1, { api_key: KEY })]);
+      const e = await run().then(() => null, (x) => x);
+      assert.ok(e, `${name} gave no error`);
+      lines.push(`${e.message} ${e.stack} ${JSON.stringify(e)} ${String(e.cause)}`, JSON.stringify(world.saved), JSON.stringify(world.rpc));
+    }
+    pool({ [ONE]: notAList }, []);
+    lines.push(JSON.stringify(await listAccountModels(`https://${ONE}/v1`, KEY)), JSON.stringify(await testAccount({ ...account, key: KEY })));
+  } finally { Object.assign(console, kept); }
+  assert.deepEqual(lines.filter((l) => /sk-sample|do-not-show|Wrong/.test(l)), []);
+  assert.ok(lines.some((l) => l.includes("key_refused (401)")), "the short word is kept");
 });

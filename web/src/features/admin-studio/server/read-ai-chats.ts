@@ -92,7 +92,7 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
   }
   const usageQuery = sb
     .from("ai_usage")
-    .select("id, conversation_id, user_id, job, provider, model, outcome, ms, input_tokens, output_tokens, cost_usd, created_at")
+    .select("id, conversation_id, user_id, job, provider, provider_label, model, outcome, ms, input_tokens, output_tokens, cost_usd, created_at")
     .order("created_at", { ascending: false })
     .limit(USAGE_ROW_LIMIT);
   // Member chats open only through the admin-only database functions, as the signed-in admin.
@@ -110,6 +110,7 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
     user_id: string | null;
     job: string;
     provider: string;
+    provider_label: string | null;
     model: string;
     outcome: string;
     ms: number;
@@ -123,7 +124,7 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
     conversationId: u.conversation_id,
     userId: u.user_id,
     job: u.job,
-    provider: u.provider,
+    provider: u.provider_label ?? u.provider,
     model: u.model,
     outcome: u.outcome,
     ms: u.ms,

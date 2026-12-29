@@ -49,8 +49,8 @@ function database(url, init) {
   if (url.pathname.includes("/rpc/")) {
     const body = JSON.parse(init.body ?? "{}");
     world.rpc.push([name, body]);
-    if (name === "ai_pool" && world.pool) return json(world.pool);
-    if (name === "ai_pool") return json(world.own && (world.presets?.includes(body.p_preset) ?? true) ? [{ account_id: OWN_ID, account_label: "Ours", kind: "ollama", base_url: world.ownAddress, share_of_traffic: 100, model_id: world.ownModel, priority: 1, api_key: "sample" }] : []);
+    if (name === "ai_pool_waits" && world.pool) return json(world.pool);
+    if (name === "ai_pool_waits") return json(world.own && (world.presets?.includes(body.p_preset) ?? true) ? [{ account_id: OWN_ID, account_label: "Ours", kind: "ollama", base_url: world.ownAddress, share_of_traffic: 100, model_id: world.ownModel, priority: 1, api_key: "sample" }] : []);
     if (name === "upload_read_again") return json(world.inLine);
     if (name === "ai_reader_use") return json("ok");
     if (name === "extraction_claim_next") return json(world.jobs.splice(0, 1));
