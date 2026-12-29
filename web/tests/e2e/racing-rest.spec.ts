@@ -6,6 +6,7 @@ import { another, good, signUp } from "./social-seed";
 // The smaller links of Race picks and Fan games, each really pressed, and Fan games inside a phone's width. Everybody and everything here is made up.
 
 const DAY = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+const TAG = randomUUID().slice(0, 5);
 const main = (page: Page) => page.getByRole("main");
 
 async function typed(owner: string, track: string, starts: string, horse = "Sample Dancer"): Promise<{ id: string; horses: string[] }> {
@@ -22,7 +23,7 @@ async function show(owner: string): Promise<{ ev: string; cls: string }> {
   const [ev] = await sql<{ id: string }>(`select id from horsegpt.events where slug = $1`, [slug]);
   const [cls] = await sql<{ id: string }>(`insert into horsegpt.classes (event_id, name, discipline, show_on_horsegpt) values ($1, 'Open Reining With A Long Class Name', 'reining', true) returning id`, [ev.id]);
   await sql(`insert into horsegpt.entries (event_id, class_id, entrant_id, horse_name, rider_name, status) values
-    ($1, $2, $3, 'Sample Spin Doctor', 'Sample Rider A', 'entered'), ($1, $2, $3, 'Sample Slide Away', 'Sample Rider B', 'entered')`, [ev.id, cls.id, owner]);
+    ($1, $2, $3, 'Sample Spin Doctor ${TAG}', 'Sample Rider A', 'entered'), ($1, $2, $3, 'Sample Slide Away ${TAG}', 'Sample Rider B', 'entered')`, [ev.id, cls.id, owner]);
   return { ev: ev.id, cls: cls.id };
 }
 /** While `during` runs, one member finds nothing in one table. Nobody else notices. */
@@ -42,7 +43,7 @@ const cutOff = (page: Page) => page.evaluate(() => [...(document.querySelector("
 test("Fan games stay inside the screen, in English and in Spanish", async ({ page, context, baseURL }) => {
   const me = await signUp(page, "fan-fit"), { ev, cls } = await show(me.id);
   await page.goto(`/fan?event=${ev}`);
-  await expect(main(page).getByText("Sample Spin Doctor").first()).toBeVisible();
+  await expect(main(page).getByText(`Sample Spin Doctor ${TAG}`).first()).toBeVisible();
   for (const lang of ["en", "es"]) {
     await context.addCookies([{ name: "hg_lang", value: lang, url: baseURL! }]);
     for (const path of ["/fan", `/fan?event=${ev}`, `/fan?event=${ev}&tab=board`, `/fan?event=${ev}&tab=judge&class=${cls}`]) {
@@ -101,7 +102,7 @@ test("a show's own video links and a horse's past results open", async ({ page }
   await expect(page.getByRole("heading", { level: 1, name: /Open Reining/ })).toBeVisible();
   const address = new URL(page.url()).pathname;
   await sql(`insert into horsegpt.event_streams (event_id, class_id, title, url, kind) values ($1, $2, 'Sample main ring', 'https://example.com/ring', 'live')`, [ev, cls]);
-  await sql(`insert into horsegpt.results (event_id, class_id, horse_name, rider_name, place, score, status) values ($1, $2, 'Sample Spin Doctor', 'Sample Rider A', 1, 74.5, 'official')`, [ev, cls]);
+  await sql(`insert into horsegpt.results (event_id, class_id, horse_name, rider_name, place, score, status) values ($1, $2, 'Sample Spin Doctor ${TAG}', 'Sample Rider A', 1, 74.5, 'official')`, [ev, cls]);
   await page.goto(address);
   const video = page.getByRole("list", { name: "Video" }).getByRole("link", { name: "Watch live: Sample main ring" });
   await expect(video).toHaveAttribute("href", "https://example.com/ring");
