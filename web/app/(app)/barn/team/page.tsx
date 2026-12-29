@@ -129,7 +129,7 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
 async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awaited<ReturnType<typeof myBarns>>["rows"][number]; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; today: string; tz: string }) {
   const [slots, items, lists, series] = await Promise.all([choreSlots(barn.barn_id, tz, { edit: powers.edit, money: powers.owner || (powers.team && barn.can_see_money) }), assignedItems({ onlyMine: false, includeUnassigned: true, barn: barn.barn_id, days: 30 }), listChecklists(barn.barn_id), choreSeries(barn.barn_id)]);
   const plans = new Map(series.map((x) => [x.eventId, x]));
-  const firstOf = (id: string) => { const x = plans.get(id); return x ? { date: ymdIn(x.startsAt, tz), time: x.allDay ? null : hmIn(x.startsAt, tz) } : undefined; };
+  const firstOf = (id: string) => { const x = plans.get(id); return x ? { date: x.day, time: x.allDay ? null : hmIn(x.startsAt, tz) } : undefined; };
   const canAdd = powers.edit;
   return (
     <div className="grid gap-6">
@@ -148,7 +148,7 @@ async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awai
           <ul className="grid gap-3">
             {items.rows.map((a) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={canAdd} canClaim={powers.team} extra={slots[choreKey(a.eventId, a.originalAt)]?.node} asks={slots[choreKey(a.eventId, a.originalAt)]?.asks} mine={meId ? a.assignees.includes(meId) : false}
               a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done", skipped: a.status === "skipped",
-                repeat: a.repeat, byday: plans.get(a.eventId)?.byday ?? [], interval: plans.get(a.eventId)?.interval, first: firstOf(a.eventId), planned: { date: ymdIn(a.originalAt, tz), time: a.allDay ? null : hmIn(a.originalAt, tz) }, time: a.allDay ? null : hmIn(a.occursAt, tz), date: a.day, notes: a.notes, barn: barn.barn_id }} />)}
+                repeat: a.repeat, byday: plans.get(a.eventId)?.byday ?? [], interval: plans.get(a.eventId)?.interval, first: firstOf(a.eventId), planned: { date: a.plannedDay, time: a.allDay ? null : hmIn(a.originalAt, tz) }, time: a.allDay ? null : hmIn(a.occursAt, tz), date: a.day, notes: a.notes, barn: barn.barn_id }} />)}
           </ul>
         )}
       </section>

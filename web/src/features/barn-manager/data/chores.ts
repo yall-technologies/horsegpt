@@ -1,5 +1,4 @@
 import "server-only";
-import { ymdIn } from "@/lib/care-dates";
 import { assignedItems, type Assigned } from "@/lib/data/barn-team";
 import { barnPrices } from "./prices";
 import { barnRows } from "./rows";
@@ -35,7 +34,7 @@ export async function barnChores(barn: string, tz: string, days = 1): Promise<{ 
     state: items.state,
     rows: list.map((a) => {
       const mine = reports.filter((r) => r.event_id === a.eventId && same(r.occurs_at, a.originalAt));
-      return { ...a, more: moreOf(a.eventId), reports: mine, state: stateOf(a.status, mine), day: ymdIn(a.occursAt, tz) };
+      return { ...a, more: moreOf(a.eventId), reports: mine, state: stateOf(a.status, mine), day: a.day };
     }),
   };
 }

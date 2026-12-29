@@ -3,6 +3,7 @@ import { ymdIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { db, type Saved } from "@core/data/db";
 import { friendly } from "./barn-team";
+import { daysOf } from "./calendar";
 import { loadRows } from "@core/data/safe";
 import { SIGN_IN, write } from "./barn-deep-shared";
 
@@ -53,11 +54,13 @@ export async function skipChoreOnce(eventId: string, at: string): Promise<Saved>
   const r = await sb.rpc("calendar_complete", { p_event: eventId, p_occurs_at: at, p_action: "skip" });
   return r.error ? { ok: false, error: friendly(r.error.message) } : { ok: true, id: eventId };
 }
-export type ChoreSeries = { eventId: string; title: string; repeat: string; byday: number[]; interval: number; assignees: string[]; startsAt: string; allDay: boolean; notes: string | null };
+export type ChoreSeries = { eventId: string; title: string; repeat: string; byday: number[]; interval: number; assignees: string[]; startsAt: string; allDay: boolean; notes: string | null; day: string };
 export async function choreSeries(barn: string): Promise<ChoreSeries[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
+  const tz = await getTz();
   const r = await loadRows<{ id: string; title: string; repeat_freq: string; repeat_byday: number[] | null; repeat_interval: number; assignees: string[] | null; starts_at: string; all_day: boolean; notes: string | null }>(
     sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,all_day,notes").eq("barn_id", barn).neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
-  return r.rows.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, allDay: x.all_day, notes: x.notes }));
+  const dated = await daysOf(r.rows.map((x) => ({ ...x, event_id: x.id, occurs_at: x.starts_at, all_day: x.all_day })), tz);
+  return dated.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, allDay: x.all_day, notes: x.notes, day: x.day }));
 }

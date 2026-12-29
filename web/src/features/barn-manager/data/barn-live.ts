@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 
-// Barn settings live in system_settings. They are not in the shared settings list, so this folder reads them.
+// Barn settings live in system_settings. This folder reads the live rows the admin panel can change.
 const NUMBERS = {
   barn_photos_max: { min: 1, max: 30 },
   barn_history_days: { min: 7, max: 3650 },
