@@ -59,7 +59,7 @@ _VISIBLE = {
     "corral": ("Barn Corral", "Posts, groups & live rooms", "Community",
                "Cream wooden gate", TEAL, "13+", ["photos", "notifications"], "/corral"),
     "horsepages": ("Open HorsePages", "Public barn & horse pages", "Community",
-                   "Teal map pin", TEAL, "9+", ["location"], "/directory"),
+                   "Teal map pin", TEAL, "9+", [], "/pages"),
     "crm": ("Follow CRM", "Follow people, barns & horses", "Business",
             "Cream ledger tab", TEAL, "13+", [], "/crm"),
     "business-studio": ("Owner Studio", "Codes, kits & schedulers", "Business",
