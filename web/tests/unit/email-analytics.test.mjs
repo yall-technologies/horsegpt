@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { escapeHtml, inviteEmail, receiptEmail, safeLink, sendWith, formatMoney } from "../../src/core/email/core.ts";
-import { scrubUrl, scrubEventProps } from "../../src/features/admin-support/domain/analytics-core.ts";
-import { scrubSentryEvent } from "../../src/features/admin-support/domain/sentry-options.ts";
+import { scrubText, scrubUrl, scrubEventProps } from "../../src/features/admin-support/domain/analytics-core.ts";
+import { scrubSentryEvent, sentryOptions, sentryServerOptions } from "../../src/features/admin-support/domain/sentry-options.ts";
 import { safeNext, passwordProblem } from "../../src/features/accounts-signin/domain/safe-next.ts";
 
 const SITE = "https://horsegpt.com";
@@ -88,6 +88,55 @@ test("Sentry events lose personal data", () => {
   assert.equal(ev.user, undefined);
   assert.equal(ev.breadcrumbs[0].data.url, "/join/[code]");
   assert.ok(!ev.breadcrumbs[0].data.to.includes("code=x"));
+});
+
+test("addresses are cleaned in links and in text", () => {
+  for (const path of ["/join/", "/claim/", "/businesses/claim/", "/barn/join/", "/card/", "/tag/", "/api/care-share/", "/api/calendar-feed/"]) {
+    assert.equal(scrubUrl(`${SITE}${path}Ab.C-1_2`), `${SITE}${path}[code]`);
+    assert.equal(scrubText(`GET ${path}Ab.C-1_2 failed`), `GET ${path}[code] failed`);
+  }
+  assert.equal(scrubUrl("/card/Ab1/picture?x=1"), "/card/[code]/picture?x=1");
+  assert.equal(scrubText("/sign-in?back=%2Fjoin%2FAb1&x=1"), "/sign-in?back=%2Fjoin%2F[code]&x=1");
+  assert.equal(scrubText('Failed: "https://horsegpt.com/x?token=s3cret&x=1" at 9:00'), 'Failed: "https://horsegpt.com/x?token=[removed]&x=1" at 9:00');
+  assert.equal(scrubText("?email=pat%40example.com"), "?email=[removed]");
+  for (const same of ["GET /join/[code]", "app/%5Bcode%5D/join/%5Bcode%5D/page.js", "/profiles/double-m/claim", "/tools/stall-card/h1", "Pick a card / tag", "/feed/topic/colts"]) {
+    assert.equal(scrubText(same), same);
+    assert.equal(scrubText(scrubText(same)), same);
+  }
+});
+
+test("addresses in an error report are cleaned", () => {
+  const live = { url: "/join/s3cret" };
+  const ev = scrubSentryEvent({
+    transaction: "/join/s3cret", message: "no page at /claim/s3cret", request: { url: "/card/s3cret", method: "GET", query_string: "code=s3cret" },
+    contexts: { nextjs: { request_path: "/tag/s3cret?email=s3cret" } }, exception: { values: [{ type: "Error", value: "GET /api/care-share/s3cret 500" }] },
+    breadcrumbs: [{ message: "[Fast] /join/s3cret", data: { arguments: ["/join/s3cret", { a: ["/join/s3cret"] }] } }], tags: { url: "/join/s3cret" }, timestamp: 5,
+    sdkProcessingMetadata: live,
+  });
+  assert.equal(ev.sdkProcessingMetadata, live); // Sentry's own notes, never sent
+  assert.equal(live.url, "/join/s3cret"); // and never changed
+  assert.ok(!JSON.stringify({ ...ev, sdkProcessingMetadata: null }).includes("s3cret"));
+  assert.equal(ev.transaction, "/join/[code]");
+  assert.equal(ev.exception.values[0].type, "Error");
+  assert.equal(ev.timestamp, 5);
+});
+
+test("Sentry gets error reports only: no page speed and no visit counts", () => {
+  const browser = sentryOptions();
+  assert.ok(!("tracesSampleRate" in browser) && !("tracesSampler" in browser), "any rate switches page speed on");
+  assert.equal(browser.sendClientReports, false);
+  assert.ok(!/true/.test(JSON.stringify(browser.dataCollection)));
+  for (const kind of ["userInfo", "cookies", "httpHeaders", "urlQueryParams", "stackFrameVariables", "databaseQueryData"]) assert.equal(browser.dataCollection[kind], false, kind);
+  assert.deepEqual(browser.dataCollection.httpBodies, []);
+  const kept = browser.integrations(["Dedupe", "BrowserTracing", "BrowserSession", "ProcessSession", "GlobalHandlers"].map((name) => ({ name })));
+  assert.deepEqual(kept.map((i) => i.name), ["Dedupe", "GlobalHandlers", "CleanFeedback"]);
+  const feedback = kept.at(-1).processEvent({ type: "feedback", request: { url: "/join/s3cret" }, breadcrumbs: [{ message: "x" }], contexts: { feedback: { message: "The box is stuck" } } });
+  assert.equal(feedback.request.url, "/join/[code]");
+  assert.equal(feedback.breadcrumbs, undefined);
+  assert.equal(feedback.contexts.feedback.message, "The box is stuck");
+  const server = sentryServerOptions();
+  assert.equal(server.tracesSampler(), 0, "a setting or a caller can't switch it on");
+  assert.equal(server.beforeSend({ transaction: "GET /join/s3cret" }).transaction, "GET /join/[code]");
 });
 
 test("safeNext keeps people on this site; password rules", () => {

@@ -152,11 +152,16 @@ export async function deletePlan(id: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   if (!isUuid(id)) return { ok: false, error: "That plan is gone." };
-  const { data } = await sb.from("medication_plans").select("calendar_event_id").eq("id", id).maybeSingle();
-  const ev = (data as { calendar_event_id: string | null } | null)?.calendar_event_id;
-  const { error } = await sb.from("medication_plans").delete().eq("id", id);
+  // Row security removes nothing without an error, so only a row that came back was removed.
+  const { data, error } = await sb.from("medication_plans").delete().eq("id", id).select("calendar_event_id");
   if (error) return savedError(error, "deletePlan");
-  if (ev) await sb.from("calendar_events").delete().eq("id", ev); // its doses leave the calendar too
+  const plan = (data as { calendar_event_id: string | null }[] | null)?.[0];
+  if (!plan) return { ok: false, error: "That plan wasn't removed." };
+  if (plan.calendar_event_id) { // its doses leave the calendar too
+    const left = await sb.from("calendar_events").delete().eq("id", plan.calendar_event_id).select("id");
+    if (left.error) return savedError(left.error, "deletePlan calendar");
+    if (!left.data?.length) return { ok: false, error: "The plan is removed, but its doses are still on the calendar. Delete them there." };
+  }
   return { ok: true, id };
 }
 

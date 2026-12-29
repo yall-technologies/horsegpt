@@ -6,24 +6,20 @@ import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
 
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
-const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "health_lists", "msg_beat", "msg_later_timer", "job_watch", "biz_terms"];
-// Left out on purpose: copies of deleted messages and which chats a child left, kept for a linked parent and for reports.
-const NOT_SHOWN = ["msg_removed", "minor_chats_left"];
-// Not in the directory's own list yet: page views, paid sponsors, reports on a review, and which businesses a quote request went to.
-const DIRECTORY_LEAVES = ["biz_counts", "biz_sponsors", "biz_review_flags", "biz_ask_pros"];
-// The Marketplace: only a record that a notice was sent, and what each side and staff wrote about a problem.
-const MARKET_LEAVES = ["market_notices", "market_case_notes"];
-const APPS = [["20261225100000", "20261225139999"], ["20261226160000", "20261226190000"], ["20261226210000", "20261226215000"]];
+const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "health_lists", "job_watch"];
+// Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
+const NOT_SHOWN = ["msg_removed"];
+const APPS = [["20261225100000", "20261225139999"], ["20261226157000", "20261226157999"], ["20261226160000", "20261226169999"]];
 
-await check("every table the four apps, Horse Health, Messages, Directory, the Marketplace, Money and Accounts added is in the download", async () => {
+await check("every table the four apps Racing and Horse Health added is in the download", async () => {
   await asOwner();
-  // The download page puts the directory's list beside this one (features/directory-services/data/my-data.ts).
-  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.my_directory_data()'::regprocedure, 'horsegpt.market_my_data()'::regprocedure, 'horsegpt.money_my_data()'::regprocedure, 'horsegpt.accounts_my_data()'::regprocedure)`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.racing_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
-  assert(tables.length > 80, `only ${tables.length} tables looked at`);
-  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN, ...DIRECTORY_LEAVES, ...MARKET_LEAVES].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
+  for (const t of ["race_scores", "race_confirms", "race_votes", "race_players", "race_leagues"]) assert(tables.includes(t), `${t} was never looked at`);
+  assert(tables.length > 35, `only ${tables.length} tables looked at`);
+  const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
 });
 

@@ -41,6 +41,8 @@ test("the shots view shows a positive still waiting to be confirmed, not the old
   for (const result of ["Positive, confirmation pending", "Positivo, pending", "Positivo, pendiente de confirmar", "Reactive, waiting on the state lab"])
     assert.deepEqual([seen(result).testedOn, seen(result).result, seen(result).status.state], ["2026-12-01", result, "positive"], result);
   for (const result of ["Negativo, positivo, pending", "+, pending", "Suspect, pending"]) assert.deepEqual([seen(result).testedOn, seen(result).status.state], ["2026-12-01", "unclear"], result);
-  // A test with no answer yet still leaves the last answer standing.
-  assert.deepEqual([seen("Waiting on the lab").testedOn, seen("Waiting on the lab").status.state], ["2026-06-01", "ok"]);
+  // A test with no answer yet: the older negative doesn't stand in for it, as at event check-in, and an older positive still warns.
+  assert.deepEqual([seen("Waiting on the lab").testedOn, seen("Waiting on the lab").status.state], ["2026-12-01", "waiting"]);
+  const over = shotsFor("h1", [rec("coggins", "2026-12-01", { result: "Waiting on the lab" }), rec("coggins", "2026-06-01", { result: "Positive" })], T, { ageYears: 9 }).coggins;
+  assert.deepEqual([over.testedOn, over.status.state], ["2026-06-01", "positive"]);
 });

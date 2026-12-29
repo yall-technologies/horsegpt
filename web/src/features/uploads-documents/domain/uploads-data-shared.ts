@@ -40,13 +40,13 @@ export function fail<T>(e: { message?: string; code?: string } | null | undefine
 export type UploadFile = FileInfo & { type: string; sha256: string };
 
 export type UploadRow = {
-  id: string; files: UploadFile[]; note: string | null; status: "reading" | "needs_review" | "saved" | "failed" | "cancelled";
+  id: string; files: UploadFile[]; note: string | null; status: "reading" | "waiting" | "needs_review" | "saved" | "failed" | "cancelled";
   proposal: Proposal | null; extractions: Extraction[] | null; decisions: Decisions | null; record_id: string | null; created_at: string; lines_waiting?: boolean;
 };
 
 
-// A batch still "queued" with no review after 30 minutes was never read (the app reads files while you wait):
-// show "Couldn't read" instead of "Reading" forever.
+// A file still "queued" after 30 minutes is waiting for an AI: it is saved, its tries are left and the timed job reads it, so it says
+// "Waiting to be read". One that has been "reading" that long never finished: "Couldn't read".
 const STALE_MS = STALE_MINUTES * MS_PER_MINUTE;
 
 const stale = (rows: { created_at: string }[]) => rows.every((r) => Date.now() - Date.parse(r.created_at) > STALE_MS);
@@ -68,6 +68,7 @@ export function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = [])
   const status: UploadRow["status"] = nothing ? "cancelled" : animal || st.every((s) => s === "saved") ? "saved"
     : mine || st.includes("needs_review") ? "needs_review"
     : st.some((s) => s === "queued" || s === "reading") && !stale(rows) ? "reading"
+    : st.includes("queued") ? "waiting"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
     id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,

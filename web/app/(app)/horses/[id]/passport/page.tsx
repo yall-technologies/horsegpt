@@ -8,8 +8,7 @@ import { fmtDay, todayIn } from "@/lib/care-dates";
 import { loadNumbers } from "@/lib/data/horse-numbers";
 import { getHorse, getHorseAccess } from "@/lib/data/horses";
 import { getUnits } from "@/lib/data/riding";
-import { papersFor } from "@features/horse-health/server";
-import { cogginsAnswer } from "@features/uploads-documents";
+import { healthNumbers, papersFor, withEndDate } from "@features/horse-health/server";
 import { formatHeight } from "@/lib/units";
 import { getTz } from "@core/config/tz";
 import { getMe, supabaseServer } from "@core/supabase/server";
@@ -23,10 +22,11 @@ export default async function PassportPage({ params }: { params: Promise<{ id: s
   const id = access.animalId;
   if (!id || !horse || !me) notFound();
   const sb = await supabaseServer();
-  const [identity, numbers, papers, gallery, rules, units, tz, kind] = await Promise.all([loadIdentity(id), loadNumbers(id), papersFor([id]), loadGallery(id, me.userId, access.photoPath),
-    identityRules(), getUnits(), getTz(), sb.from("animals").select("species").eq("id", id).maybeSingle()]);
+  const [identity, numbers, papers, gallery, rules, units, tz, kind, health] = await Promise.all([loadIdentity(id), loadNumbers(id), papersFor([id]), loadGallery(id, me.userId, access.photoPath),
+    identityRules(), getUnits(), getTz(), sb.from("animals").select("species").eq("id", id).maybeSingle(), healthNumbers()]);
   const today = todayIn(tz);
   const have = papers.byHorse.get(id);
+  const coggins = withEndDate(have?.coggins, health), certificate = withEndDate(have?.health_certificate, health);
   const dates = (p?: { date: string; expiresOn: string | null }) => (p ? `${fmtDay(p.date)}${p.expiresOn ? ` to ${fmtDay(p.expiresOn)}` : ""}` : null);
   const height = identity.heights[0];
   const name = horse.callName || horse.name;
@@ -39,7 +39,7 @@ export default async function PassportPage({ params }: { params: Promise<{ id: s
       <PassportCard passport={{ name: horse.name, callName: horse.callName, photo: access.photoUrl, numbers: numbers.rows, photos: identity.photos,
         facts: [["Kind", wordFor(SPECIES, kind.data?.species)], ["Breed", horse.breed], ["Sex", horse.sex ? wordFor(SEXES, horse.sex) : null], ["Color", horse.color], ["Foaled", horse.foaled ? fmtDay(horse.foaled) : null],
           ["Height", height ? `${formatHeight(height.inches, units.height)}, ${fmtDay(height.measured_on)}` : null], ["Sire", horse.sire], ["Dam", horse.dam], ["Markings", horse.markings ?? null]],
-        papers: access.canEdit ? [["Coggins", paperState(have?.coggins && { ...have.coggins, answer: cogginsAnswer(have.coggins.result) }, today, rules.paperSoonDays), dates(have?.coggins)], ["Health certificate", paperState(have?.health_certificate, today, rules.paperSoonDays), dates(have?.health_certificate)]] : null }} />
+        papers: access.canEdit ? [["Coggins", paperState(coggins, today, rules.paperSoonDays), dates(coggins)], ["Health certificate", paperState(certificate, today, rules.paperSoonDays), dates(certificate)]] : null }} />
       {access.canEdit && (
         <>
           <p>Fix a name, color or marking under <Link href={`/horses/${encodeURIComponent(ref)}/edit`}>Edit horse</Link>. Numbers are on its <Link href={`/horses/${encodeURIComponent(ref)}?tab=info`}>Info tab</Link>. A new Coggins goes in with <Link href={`/health/coggins?horse=${id}`}>Scan Coggins</Link>.</p>

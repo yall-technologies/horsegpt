@@ -10,6 +10,7 @@ const FIRST = "20261226160000", at = (dir) => new URL(`../${dir}/`, import.meta.
 const files = readdirSync(at("migrations")).filter((f) => f.endsWith(".sql") && f.slice(0, 14) >= FIRST).sort();
 const run = async (dir, name) => {
   await asOwner();
+  await db.query("select set_config('request.jwt.claims', '', true)"); // The go-live job has no member signed in.
   await db.query("set constraints all immediate");
   await db.query(readFileSync(new URL(name, at(dir)), "utf8").replace(/^\s*(begin|commit);\s*$/gim, "")).catch((e) => { throw new Error(`${name}: ${e.message}`); });
 };
@@ -192,4 +193,33 @@ await check("dates and reminders on the calendar stay as they were, for the same
   const before = await dates(); await undo(); eq(await dates(), before, "undone"); await redo(); eq(await dates(), before, "again");
   ok((await raw("care_records", r.record_id)).calendar_event_id, "the record has its date again");
 });
+
+await check("undo and redo: health access that was given for a number of days keeps its end", async () => {
+  const w = await world();
+  await enter(w.O); const r = await add(w.dash, "injury", "health");
+  await asOwner();
+  for (const [who, days] of [[w.X, -1], [w.N, 20], [w.C, 20]]) await db.query("insert into horsegpt.horse_shares (animal_id, user_id, role, can_see_health, granted_by, health_until) values ($1, $2, 'trainer', true, $3, now() + make_interval(days => $4))", [w.dash, who.id, w.O.id, days]);
+  const shares = async () => { await asOwner(); return (await rows("select to_jsonb(s) j from horsegpt.horse_shares s where animal_id = $1 order by user_id", [w.dash])).map((x) => x.j); };
+  const seen = async () => { const out = []; for (const who of [w.X, w.N, w.V]) { await enter(who); out.push(await sees(r.record_id)); } return out; };
+  const before = await shares();
+  eq(await seen(), [0, 1, 1], "before");
+  await undo(); eq(await seen(), [0, 0, 1], "undone: only the share with no end");
+  await redo(); eq(await seen(), [0, 1, 1], "again"); eq(await shares(), before, "the same dates"); eq(await aside(true), 0, "nothing left behind");
+  await undo(); await enter(w.O); await db.query("update horsegpt.horse_shares set revoked_at = now() where animal_id = $1 and user_id = $2", [w.dash, w.N.id]);
+  await redo(); eq(await seen(), [0, 0, 1], "one the owner ended meanwhile stays ended");
+  await asOwner(); eq((await one("select can_see_health h from horsegpt.horse_shares where animal_id = $1 and user_id = $2", [w.dash, w.N.id])).h, false, "and shut");
+});
+
+await check("undo: a file saved under its older name stays out of an ad too", async () => {
+  const w = await world(); await asOwner(); const buyer = await member();
+  const f = await file(w.O, w.dash, "Scanned paper");
+  await enter(w.O); const r = await add(w.dash, "coggins", "travel", { details: { file_path: f.file_path } }); await keep(w.O, r.record_id);
+  await asOwner(); await db.query("set local session_replication_role = replica");
+  const ad = (await one("insert into horsegpt.listings (seller_id, kind, title, animal_id, share_records, status, expires_at) values ($1, 'horse_sale', 'Sample ad', $2, true, 'active', now() + interval '9 days') returning id", [w.O.id, w.dash])).id;
+  await db.query("set local session_replication_role = origin");
+  const shown = async () => { await enter(buyer); return cnt("select count(*) n from horsegpt.listing_shared_records($1)", [ad]); };
+  eq(await shown(), 0, "before"); await undo(); eq(await shown(), 0, "undone"); await redo(); eq(await shown(), 0, "again");
+  eq((await raw("uploads", f.id)).animal_id, w.dash, "back on the horse");
+});
+
 await finish();

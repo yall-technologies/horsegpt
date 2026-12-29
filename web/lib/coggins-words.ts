@@ -1,4 +1,5 @@
-// What the words of a Coggins result say, in English or Spanish. The only reader: scans, the gate and the health pages all ask it.
+// What the words of a Coggins result say, in English or Spanish. The one wide reader: scans, the gate and the health pages all ask it.
+// Which wordings count as a plain negative is a list of its own (coggins-plain.ts, the same as the database's).
 export type CogginsResult = "negative" | "positive" | "";
 /** Lower case with the accents off, so "salió" and "salio" read the same however they were typed. */
 const flat = (v: string | null | undefined) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'");

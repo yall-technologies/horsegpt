@@ -12,7 +12,7 @@ export { parseAiAccount, type AiAccountInput } from "./domain/parse-ai-account";
 export { parseAiModel } from "./domain/parse-ai-model";
 export { parseAiPreset, type AiPresetInput } from "./domain/parse-ai-preset";
 export type { AiPool } from "./domain/ai-pool-rows";
-export { sentryOptions, scrubSentryEvent } from "./domain/sentry-options";
+export { sentryOptions, sentryServerOptions, scrubSentryEvent } from "./domain/sentry-options";
 export { scrubUrl, scrubEventProps } from "./domain/analytics-core";
 export { DIRECTORY_EVENTS, TRACKED_EVENTS, isTrackedEvent, cleanEventProps, parseTrackProps, trackAttrs } from "./domain/analytics-events";
 export type { TrackedEvent } from "./domain/analytics-events";

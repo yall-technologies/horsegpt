@@ -1,12 +1,12 @@
 // Per-horse view of vaccines, Coggins and deworming from care records. Pure, unit-tested in tests/unit/shots-view.test.mjs.
 import { fecPlan, parseEpg, type EggLines, type FecPlan } from "./parasite.ts";
-import { VACCINES, cogginsStatus, isWaiting, vaccineStatus, vaccinesIn, type CogginsStatus, type Vaccine, type VaccineStatus } from "./vaccines.ts";
+import { VACCINES, cogginsStatus, decidingCoggins, vaccineStatus, vaccinesIn, type CogginsStatus, type Vaccine, type VaccineStatus } from "./vaccines.ts";
 
 export type ShotRecord = { horseId: string; kind: string; on: string; title: string | null; details: Record<string, unknown> | null; expiresOn?: string | null };
 /** What Admin set: the vaccine list, how early each thing shows as due, how long a Coggins lasts, and the egg count lines. */
 export type ShotRules = { vaccines: Vaccine[]; vaccineSoonDays: number; cogginsSoonDays: number; cogginsMonths: number; eggs: EggLines };
 export type HorseShots = {
-  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; result: unknown; status: CogginsStatus } | null;
+  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; result: string | undefined; status: CogginsStatus } | null;
   fec: { epg: number | null; on: string } | null; lastDewormOn: string | null; plan: FecPlan;
 };
 
@@ -23,13 +23,13 @@ export function shotsFor(horseId: string, records: ShotRecord[], today: string, 
   const lastBy = new Map<string, string>();
   for (const r of mine) if (r.kind === "vaccine") for (const k of keysOf(r, o.rules?.vaccines)) if (!lastBy.has(k)) lastBy.set(k, r.on);
   const vaccines = (o.rules?.vaccines ?? VACCINES).map((v) => vaccineStatus(v, lastBy.get(v.key) ?? null, today, !!o.shortInterval, o.rules?.vaccineSoonDays));
-  const tests = mine.filter((r) => r.kind === "coggins"), cog = tests.find((r) => !isWaiting(r.details?.result)) ?? tests[0];
+  const cog = decidingCoggins(mine.filter((r) => r.kind === "coggins"), (r) => r.details?.result);
   const fecRec = mine.find((r) => r.kind === "fecal_count");
   const epg = fecRec ? (typeof fecRec.details?.epg === "number" ? (fecRec.details.epg as number) : parseEpg(String(fecRec.details?.result ?? ""))) : null;
   const lastDewormOn = mine.find((r) => r.kind === "deworm")?.on ?? null;
   return {
     horseId, vaccines,
-    coggins: cog ? { testedOn: cog.on, result: cog.details?.result, status: cogginsStatus(cog.on, today, o.rules?.cogginsSoonDays, { result: cog.details?.result, months: o.rules?.cogginsMonths, expiresOn: cog.expiresOn }) } : null,
+    coggins: cog ? { testedOn: cog.on, result: typeof cog.details?.result === "string" ? cog.details.result : undefined, status: cogginsStatus(cog.on, today, o.rules?.cogginsSoonDays, { result: cog.details?.result, months: o.rules?.cogginsMonths, expiresOn: cog.expiresOn }) } : null,
     fec: fecRec ? { epg, on: fecRec.on } : null, lastDewormOn,
     plan: fecPlan({ lastEpg: epg, lastFecOn: fecRec?.on ?? null, lastDewormOn, ageYears: o.ageYears, today, eggs: o.rules?.eggs }),
   };

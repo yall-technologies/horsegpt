@@ -26,6 +26,9 @@ async function another(browser: Browser, tag: string): Promise<{ page: Page; ema
   const email = await signUpMember(page, tag);
   return { page, email, close: () => ctx.close() };
 }
+// Admin's switch for Meet starts off.
+const meetSwitch = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = 'app_meet'`, [on]);
+test.afterAll(async () => { await meetSwitch(false); });
 const uuidOk = (v: string) => /^[0-9a-f-]{36}$/.test(v);
 
 test("start a club; a second member joins, posts and chats; a non-member can't read either", async ({ page, browser }) => {
@@ -159,6 +162,7 @@ test("fantasy: pick a stable before the show; official results give points on th
 });
 
 test("meet: two adults switch it on and match; a member under 18 never sees it", async ({ page, browser }) => {
+  await meetSwitch(true); // starts off, and goes back off after this file
   // Other runs may have left people switched on, so every card is found by this run's own words.
   const tag = randomUUID().slice(0, 6);
   const aboutA = `Barrel racer looking for people to haul with ${tag}.`;

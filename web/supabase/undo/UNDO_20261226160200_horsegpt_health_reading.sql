@@ -7,10 +7,24 @@ create or replace function horsegpt.can_see_record_file(p_name text)
 returns boolean language sql stable security definer set search_path to '' as $$
   select exists (select 1 from horsegpt.uploads u where u.file_path = p_name and horsegpt.can_see_upload(u.id));
 $$;
+drop function if exists horsegpt.health_file_kept(uuid, text, uuid);
 drop function if exists horsegpt.health_report_to_share(uuid, date, date);
 drop function if exists horsegpt.health_papers_badge(uuid);
 drop function if exists horsegpt.health_good_coggins(uuid);
 drop function if exists horsegpt.health_open_records(uuid);
+-- Event check-in's own rule as it was (20261225139930).
+create or replace function horsegpt.coggins_standing(p_horse uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select c.id
+    from (select r.id, r.occurred_on, r.details ->> 'result' as said,
+                 coalesce(r.expires_on, r.next_due_on, (r.occurred_on + interval '12 months')::date) as until
+            from horsegpt.care_records r
+           where r.animal_id = p_horse and r.kind = 'coggins'
+           order by r.occurred_on desc, r.created_at desc
+           limit 1) c
+   where horsegpt.coggins_plain_negative(c.said) and c.until >= current_date
+     and c.occurred_on <= current_date + 1; -- a day ahead is still today in some time zones
+$$;
 CREATE OR REPLACE FUNCTION horsegpt._horse_can(p_user uuid, p_animal uuid, p_area text, p_write boolean)
  RETURNS boolean
  LANGUAGE plpgsql

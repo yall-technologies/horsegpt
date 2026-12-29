@@ -46,7 +46,8 @@ export function namesDrug(text: string | null | undefined, names: string[]): boo
 }
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function findWithdrawal(drugName: string | null | undefined, list: Withdrawal[] = WITHDRAWALS): Withdrawal | null {
-  const found = list.find((w) => namesDrug(drugName, w.match)) ?? null;
+  // A mix can name more than one medicine on the list: the longest wait counts.
+  const found = list.filter((w) => namesDrug(drugName, w.match)).reduce<Withdrawal | null>((most, w) => (most && most.days >= w.days ? most : w), null);
   return found?.days === 0 && !onlyThis(drugName ?? "", found.match) ? null : found;
 }
 // "No wait" is only said for the medicine by itself. Zyrtec-D, or a mix with something else, holds a second drug the list doesn't clear.
@@ -54,6 +55,11 @@ const PLAIN = /\b(hcl|hydrochloride|dihydrochloride|tablets?|tabs?|pills?|capsul
 function onlyThis(drug: string, names: string[]): boolean {
   const rest = names.reduce((s, m) => s.replaceAll(m, " "), drug.toLowerCase()).replace(/\d+/g, " ").replace(PLAIN, " ");
   return !/[a-z]/.test(rest);
+}
+/** Are these two names the same medicine? "Bute" on a plan and "Phenylbutazone paste" in the log are. */
+export function sameMedicine(a: string, b: string, list: Withdrawal[] = WITHDRAWALS): boolean {
+  if (a.trim().toLowerCase() === b.trim().toLowerCase()) return a.trim() !== "";
+  return list.some((w) => namesDrug(a, w.match) && namesDrug(b, w.match));
 }
 export const withdrawalByKey = (k: string | null | undefined) => WITHDRAWALS.find((w) => w.key === k) ?? null;
 
@@ -63,13 +69,13 @@ export type Clearance =
 
 const noWait = (w: Withdrawal) => `${w.label}: ${w.note ?? "the list has no wait for it."}`;
 
-/** Last day given -> the first day the USEF detection time has passed, and days left from today. */
+/** Last day given -> the first whole day after the USEF detection time has passed, and days left from today. The wait runs from the hour of the dose, so the day it runs out isn't clear yet. */
 export function clearance(drugName: string, lastGivenYmd: string | null, today: string, list: Withdrawal[] = WITHDRAWALS): Clearance {
   const w = findWithdrawal(drugName, list);
   if (!w) return { known: false, message: ASK_YOUR_VET };
   if (w.days === 0 && !lastGivenYmd) return { known: false, message: noWait(w) };
   if (!lastGivenYmd) return { known: false, message: `${w.label}: the list says ${w.days} day${w.days === 1 ? "" : "s"}. Give a dose first to see the date.` };
-  const clearOn = addDays(lastGivenYmd, w.days);
+  const clearOn = addDays(lastGivenYmd, w.days === 0 ? 0 : w.days + 1);
   const daysLeft = Math.max(0, daysBetween(today, clearOn));
   const clear = daysLeft === 0;
   return { known: true, label: w.label, days: w.days, clearOn, daysLeft, clear,

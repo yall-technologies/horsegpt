@@ -2,10 +2,13 @@ import { NotSwitchedOn } from "@/components/riding/dialog";
 import { BarnForm, UnitsForm } from "@/components/riding/settings-forms";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
+import { MeetSettings } from "@/components/meet/meet-settings";
 import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";
 import { SettingsLinks } from "./settings-links";
+import { FaceIdSection } from "./face-id-section";
+import { UsageChoice } from "./usage-choice";
 
 const BARE_10 = 10;
 export async function SettingsPage() {
@@ -28,6 +31,12 @@ export async function SettingsPage() {
             <BarnForm current={s.barn} />
           </section>
         </>
+        <FaceIdSection />
+        <section id="privacy" aria-labelledby="h-privacy" className="rounded-[16px] border border-line bg-card p-4 md:p-6">
+          <h2 id="h-privacy" className="mb-4">Privacy choices</h2>
+          <UsageChoice />
+        </section>
+        <MeetSettings />
         <section id="calendar-link" aria-labelledby="h-cal" className="rounded-[16px] border border-line bg-card p-4 md:p-6">
           <h2 id="h-cal" className="mb-4">Phone calendar link</h2>
           {feeds.state === "missing" ? <NotSwitchedOn what="Calendar links" />

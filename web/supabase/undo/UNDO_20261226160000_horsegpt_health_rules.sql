@@ -1,6 +1,6 @@
 -- Undo of 20261226160000_horsegpt_health_rules.sql. Undo the later health files first and put the older web version back.
 -- Records of the three new kinds stay, and so do those kinds while a record uses them.
--- The last look before the owners' choices go: anything in a group an owner keeps is set aside (see UNDO_20261226190000), and so are the choices.
+-- The last look before the owners' choices go: anything in a group an owner keeps is set aside (see UNDO_20261226169900), and so are the choices.
 select horsegpt_lockbox.health_set_aside();
 drop function horsegpt_lockbox.health_set_aside();
 delete from horsegpt.horse_field_settings where group_key in ('medical', 'regimens', 'feed', 'papers', 'papers_badge');

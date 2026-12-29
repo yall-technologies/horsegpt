@@ -28,7 +28,7 @@ export function VisitForm({ horse, horseName, today }: { horse: string; horseNam
         </div>
         <p className="mt-1 text-[15px] text-muted">{t.about}</p>
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Day" htmlFor={`${id}-date`}><TextInput id={`${id}-date`} name="date" type="date" defaultValue={today} max={today} required /></Field>
         <Field label="Short title" htmlFor={`${id}-headline`} hint="Optional, like lameness work-up"><TextInput id={`${id}-headline`} name="headline" maxLength={100} autoComplete="off" aria-describedby={`${id}-headline-hint`} /></Field>
       </div>

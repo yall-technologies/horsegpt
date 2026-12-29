@@ -36,4 +36,5 @@ export const DIRECTORY_SETTINGS = {
   business_clients_max: { table: S, kind: "integer", owner: "directory-services", min: 10, max: 50000 },
   booking_wait_tell: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 50 },
   search_alerts_max: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 200 },
+  page_address_words: { table: S, kind: "text", owner: "horsepages", maxLength: 4000 },
 } as const satisfies Record<string, PolicySpec>;

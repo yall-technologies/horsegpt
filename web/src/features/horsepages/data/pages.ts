@@ -6,9 +6,9 @@ import { addressProblem, homeOf, type FoundPage, type MyPage } from "../domain/p
 export const myPages = async (): Promise<Loaded<MyPage>> => loadRows<MyPage>((await supabaseServer()).rpc("my_horsepages"));
 export const findPages = async (q: string): Promise<Loaded<FoundPage>> => loadRows<FoundPage>((await supabaseServer()).rpc("horsepages_find", { p_q: q }));
 
-/** The page or horse a short address stands for, or null when there is none this person may know about. */
-export async function homeOfThing(thing: string): Promise<string | null> {
-  const { rows } = await loadRows<{ kind: "page" | "horse"; ref: string }>((await supabaseServer()).rpc("horsepage_home", { p_thing: thing }));
+/** The page or horse a short address stands for, or null when there is none this person may open. */
+export async function homeOfAddress(kind: "page" | "horse", address: string): Promise<string | null> {
+  const { rows } = await loadRows<{ kind: "page" | "horse"; ref: string }>((await supabaseServer()).rpc("horsepage_home", { p_kind: kind, p_address: address }));
   return rows[0] ? homeOf(rows[0].kind, rows[0].ref) : null;
 }
 

@@ -106,26 +106,6 @@ export async function addTrailer(name: string): Promise<Saved> {
   return { ok: true, id: (data as { id: string }).id };
 }
 
-// ---- Coggins and health certificates ------------------------------------------------------------
-export type Paper = { animalId: string; kind: "coggins" | "health_certificate"; date: string; expiresOn: string | null; answer?: CogginsAnswer };
-/** The newest Coggins and health certificate for each horse. */
-export async function latestPapers(animalIds: string[]): Promise<{ byHorse: Map<string, { coggins?: Paper; cvi?: Paper }>; failed: boolean }> {
-  const byHorse = new Map<string, { coggins?: Paper; cvi?: Paper }>();
-  if (!animalIds.length) return { byHorse, failed: false };
-  const { sb } = await db();
-  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,details")
-    .in("animal_id", animalIds).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
-  const out = loaded((data ?? []) as { animal_id: string; kind: Paper["kind"]; occurred_on: string; expires_on: string | null; details: { result?: unknown } | null }[], error, "latestPapers");
-  for (const r of out.rows) {
-    const cur = byHorse.get(r.animal_id) ?? {};
-    const p: Paper = { animalId: r.animal_id, kind: r.kind, date: r.occurred_on, expiresOn: r.expires_on, ...(r.kind === "coggins" ? { answer: cogginsAnswer(r.details?.result) } : {}) };
-    if (r.kind === "coggins" && !cur.coggins) cur.coggins = p;
-    if (r.kind === "health_certificate" && !cur.cvi) cur.cvi = p;
-    byHorse.set(r.animal_id, cur);
-  }
-  return { byHorse, failed: out.failed };
-}
-
 // ---- trip on the calendar (horsegpt.calendar_events, linked by trip_id) --------------------------
 export async function tripCalendarEvent(tripId: string): Promise<string | null> {
   const { sb } = await db();
@@ -258,3 +238,24 @@ export async function emergencyContacts(): Promise<Loaded<EmergencyContact>> {
   const { data, error } = await sb.rpc("emergency_contacts_list");
   return loaded((data ?? []) as EmergencyContact[], error, "emergencyContacts");
 }
+
+// ---- Coggins and health certificates ------------------------------------------------------------
+export type Paper = { animalId: string; kind: "coggins" | "health_certificate"; date: string; expiresOn: string | null; answer?: CogginsAnswer };
+/** The newest Coggins and health certificate for each horse. */
+export async function latestPapers(animalIds: string[]): Promise<{ byHorse: Map<string, { coggins?: Paper; cvi?: Paper }>; failed: boolean }> {
+  const byHorse = new Map<string, { coggins?: Paper; cvi?: Paper }>();
+  if (!animalIds.length) return { byHorse, failed: false };
+  const { sb } = await db();
+  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,details")
+    .in("animal_id", animalIds).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
+  const out = loaded((data ?? []) as { animal_id: string; kind: Paper["kind"]; occurred_on: string; expires_on: string | null; details: { result?: unknown } | null }[], error, "latestPapers");
+  for (const r of out.rows) {
+    const cur = byHorse.get(r.animal_id) ?? {};
+    const p: Paper = { animalId: r.animal_id, kind: r.kind, date: r.occurred_on, expiresOn: r.expires_on, ...(r.kind === "coggins" ? { answer: cogginsAnswer(r.details?.result) } : {}) };
+    if (r.kind === "coggins" && !cur.coggins) cur.coggins = p;
+    if (r.kind === "health_certificate" && !cur.cvi) cur.cvi = p;
+    byHorse.set(r.animal_id, cur);
+  }
+  return { byHorse, failed: out.failed };
+}
+

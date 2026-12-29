@@ -7,6 +7,8 @@ export type CalendarItem = {
   sourceKind: string | null; sourceId: string | null; status: "open" | "done" | "skipped";
   /** The date this occurrence was scheduled for (before any move): what calendar_complete needs. */
   occursAt: string;
+  /** The time zone it was saved in. An all-day date is that zone's day, wherever the viewer is. */
+  tz: string | null;
 };
 
 export type Occurrence = CalendarItem & { on: string; next: boolean };
@@ -17,7 +19,7 @@ export type RangeRow = {
 };
 
 export type EventRow = {
-  id: string; animal_id: string | null; area_code: string; kind: string; title: string; notes: string | null; starts_at: string; all_day: boolean;
+  id: string; animal_id: string | null; area_code: string; kind: string; title: string; notes: string | null; starts_at: string; all_day: boolean; tz: string | null;
   repeat_freq: string; repeat_interval: number; repeat_count: number | null; repeat_until: string | null; source_table: string | null; source_id: string | null; status: string;
 };
 
@@ -30,7 +32,7 @@ export type NewCalendarItem = {
   visibility?: "shared" | "private";
 };
 
-export const EVENT_COLS = "id,animal_id,area_code,kind,title,notes,starts_at,all_day,repeat_freq,repeat_interval,repeat_count,repeat_until,source_table,source_id,status";
+export const EVENT_COLS = "id,animal_id,area_code,kind,title,notes,starts_at,all_day,tz,repeat_freq,repeat_interval,repeat_count,repeat_until,source_table,source_id,status";
 export const ID_BATCH = 200;
 export const RANGE_STEP_DAYS = 390;
 export const MS_PER_DAY = 86_400_000;

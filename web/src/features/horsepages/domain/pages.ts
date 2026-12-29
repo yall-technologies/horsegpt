@@ -15,10 +15,14 @@ export const homeOfMine = (p: MyPage): string => homeOf(p.kind, p.kind === "page
 export const shareOf = (p: MyPage): string => (p.address ? SHORT[p.kind] + p.address : homeOfMine(p));
 export const shortStart = (p: Pick<MyPage, "kind">): string => SHORT[p.kind];
 
+/** Said under Share, for a page and not a post. */
+export const SHARE_NOTE = "Only the link is shared. People see the page if they're on HorseGPT and it's shared with them.";
+
 const WORDS: Record<string, string> = {
   HG_SIGN_IN: "Sign in first.",
   HG_NOT_YOURS: "Only the person who runs this page can change its address.",
   HG_BAD_ADDRESS: "Use 3 to 60 letters and numbers. A few words, like admin and help, are kept back.",
+  HG_ADDRESS_WORDS: "That address has a word that isn't allowed, or sounds like HorseGPT staff. Try another one.",
   HG_ADDRESS_TAKEN: "Somebody already has that address. Try another one.",
   HG_ADDRESS_LIMIT: "You've picked a lot of addresses today. Try again tomorrow.",
   HG_ADDRESS_FULL: "This page holds as many addresses as it can. Pick one it had before.",

@@ -23,6 +23,15 @@ export async function newMember(browser: Browser, tag: string): Promise<{ page: 
   await sql(`insert into horsegpt.animals (owner_id, name, breed, sex, color, foal_year) values ($1, $2, 'Quarter Horse', 'gelding', 'Bay', 2015)`, [userId, horse]);
   return { page, userId, horse };
 }
+/** Makes this account a 15 year old's: under 18 until the day saved on it. The age is locked, so this one change goes past the lock. */
+export async function asTeen(userId: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/.test(userId)) throw new Error("not a user id");
+  await sql(`set session_replication_role = replica;
+    update horsegpt.accounts set is_18_plus = false, age_group = '13_17', adult_on = current_date + 1000 where user_id = '${userId}';
+    set session_replication_role = origin;`);
+  const [{ teen }] = await sql<{ teen: boolean }>(`select horsegpt.is_minor_account($1) as teen`, [userId]);
+  expect(teen, "the account is a teen's").toBe(true);
+}
 /** Readable for everybody, and nothing runs off the side. The window comes to the front first. */
 export async function looksRight(page: Page, label: string) {
   await page.bringToFront();

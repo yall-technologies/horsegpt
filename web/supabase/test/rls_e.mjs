@@ -64,7 +64,7 @@ const TABLES = ["race_cards", "race_entries", "race_picks", "stock_animals", "st
 let raceNo = 0;
 async function card(owner) {
   await as("authenticated", owner.id);
-  const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, distance, surface) values ('Sample Downs', current_date, $1, '6 f', 'dirt') returning id`, [++raceNo]);
+  const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, distance, surface) values ('Sample Downs', (now() at time zone 'America/Chicago')::date, $1, '6 f', 'dirt') returning id`, [++raceNo]);
   const e = [];
   for (const [n, name] of [["1", "Sample Dancer"], ["2", "Sample Comet"], ["3", "Sample Dust"]]) {
     e.push((await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name, jockey, trainer, morning_line) values ($1, $2, $3, 'Sample Jockey', 'Sample Trainer', '5-2') returning id`, [c.id, n, name])).id);
@@ -103,7 +103,7 @@ await check("race cards: members read; only the adder changes the card and entri
   eq(await cnt(`select count(*) n from horsegpt.race_entries where horse_name = 'Hacked'`), 0, "stranger entry update ignored");
 });
 
-await check("picks: own pick only, only horses in that race, locked once official; leaderboard shows initials", async () => {
+await check("picks: own pick only, only horses in that race, locked once official; a pick carries the name its owner shows", async () => {
   const A = await member("Alpha", "Rider"), B = await member("Bravo", "Sample");
   const c = await card(A);
   const other = await card(B);
@@ -117,7 +117,7 @@ await check("picks: own pick only, only horses in that race, locked once officia
   await db.query(`select horsegpt.race_card_results($1, $2)`, [c.id, JSON.stringify({ [c.e[0]]: 1, [c.e[1]]: 2, [c.e[2]]: 3 })]);
   await as("authenticated", B.id);
   const p = await rows(`select * from horsegpt.race_card_picks($1)`, [c.id]);
-  eq(p.length, 1, "one pick"); eq(p[0].note, "Likes the dirt", "A could not change B's note"); eq(p[0].who.startsWith("B. S. · #"), true, "initials only");
+  eq(p.length, 1, "one pick"); eq(p[0].note, "Likes the dirt", "A could not change B's note"); eq(p[0].who, "Bravo S.", "the name its owner shows, never the whole last name");
   eq(p[0].is_me, true, "is_me");
   await mustFail(`update horsegpt.race_picks set note = 'too late' where card_id = $1`, [c.id], /row-level security/);
   eq((await one(`select note from horsegpt.race_picks where card_id = $1`, [c.id])).note, "Likes the dirt", "locked after official");

@@ -17,7 +17,9 @@ export async function startCourse(animalId: string, c: Course, tz: string): Prom
     const marked = plan.ok && ((c.stages.length === 1 && c.onHand == null) || (await markCourse(plan.id, { ...(c.stages.length > 1 ? { course_id: course, stage: i + 1 } : {}), ...(i === 0 ? { supply_doses: c.onHand } : {}) })));
     if (plan.ok) made.push(plan.id);
     if (!plan.ok || !marked) {
-      for (const id of made) await deletePlan(id);
+      let undone = true;
+      for (const id of made) undone = (await deletePlan(id)).ok && undone;
+      if (!undone) return { ok: false, error: "Only part of this saved. Check this horse's medicine plans and take off what you don't want." };
       return plan.ok ? { ok: false, error: "That didn't save. Check your signal and try again." } : plan;
     }
   }

@@ -9,8 +9,10 @@ declare
   v_model uuid;
   v_preset text;
 begin
-  insert into horsegpt.ai_accounts (label, kind, base_url, share_of_traffic, has_key)
-  values ('Test AI (CI only)', 'ollama', 'https://127.0.0.1:4443/v1', 100, true)
+  update horsegpt.system_settings set value = '"127.0.0.1"'::jsonb where key = 'ai_own_hosts';
+  update horsegpt.system_settings set value = '"mock"'::jsonb where key = 'ai_own_models';
+  insert into horsegpt.ai_accounts (label, kind, base_url, share_of_traffic, has_key, runs_on)
+  values ('Test AI (CI only)', 'ollama', 'https://127.0.0.1:4443/v1', 100, true, 'own')
   returning id into v_account;
   perform vault.create_secret('ci-test-key', 'horsegpt_ai_account_' || v_account::text);
   insert into horsegpt.ai_models (account_id, model_id, source, reads_images)

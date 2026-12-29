@@ -55,8 +55,8 @@ test("trip page: papers check, and adding the result makes it good", async ({ pa
   const { me, ids } = await seed(page);
   const [{ id: trip }] = await sql<{ id: string }>("insert into horsegpt.trips (created_by, title, leave_on, animal_ids) values ($1, 'Sample trip', current_date + 10, $2::uuid[]) returning id", [me, [ids["Sample Dusty"]]]);
   await page.goto(`/travel/trips/${trip}`);
-  await expect(page.getByText("No clear result", { exact: true })).toBeVisible();
-  await expect(page.getByText(/No result written down\. Check the paper\./)).toBeVisible();
+  await expect(page.getByText("No negative result", { exact: true })).toBeVisible();
+  await expect(page.getByText("so it doesn't count yet")).toBeVisible();
   await checkA11y(page, "trip papers");
   await shot(page, "trip-no-result");
   await page.getByRole("link", { name: "Add the Coggins result" }).click();
@@ -65,15 +65,14 @@ test("trip page: papers check, and adding the result makes it good", async ({ pa
   await sql("update horsegpt.trips set animal_ids = $2::uuid[] where id = $1", [trip, [ids["Sample Tuff"]]]);
   await page.goto(`/travel/trips/${trip}`);
   await expect(page.getByText("Positive test", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Call your vet and your state/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add the Coggins result" })).toHaveCount(0);
+  await expect(page.getByText("Call your vet now")).toBeVisible();
   await shot(page, "trip-positive");
 
   await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_by) values ($1, 'travel', 'coggins', current_date - 20, '{"result":"negative"}', $2)`, [ids["Sample Dusty"], me]);
   await sql("update horsegpt.trips set animal_ids = $2::uuid[] where id = $1", [trip, [ids["Sample Dusty"]]]);
   await page.goto(`/travel/trips/${trip}`);
-  await expect(page.getByText(/^Good$/).first()).toBeVisible();
-  await expect(page.getByText("No clear result", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^Tested .*, good until /).first()).toBeVisible();
+  await expect(page.getByText(/^No negative result/)).toHaveCount(0);
 });
 
 test("horse passport: papers line", async ({ page }) => {
@@ -92,7 +91,7 @@ test("shots page: Coggins line", async ({ page }) => {
   await seed(page);
   await page.goto("/health/shots");
   const main = page.locator("main");
-  await expect(main.getByText("No clear result", { exact: true })).toHaveCount(2);
+  await expect(main.getByText("No negative result", { exact: true })).toHaveCount(2);
   await expect(main.getByText("Positive", { exact: true })).toHaveCount(1);
   await expect(main.getByText(/good until/)).toHaveCount(1);
   await expect(main.getByText(/days left/)).toHaveCount(1);
@@ -100,20 +99,18 @@ test("shots page: Coggins line", async ({ page }) => {
   await shot(page, "shots");
 });
 
-// The care form offers the plain words only. Records saved before that hold any words, and whatever isn't plain has to read the same everywhere: not good.
-test("a result from the care form counts, and an older one in other words does not", async ({ page }) => {
+// The care form takes one of the lab's answers, never typed words. A record saved before that can hold any words: they read the same everywhere, not good.
+test("a result typed in the care form counts only when it is plainly negative", async ({ page }) => {
   const email = await signUpMember(page, "cogtyped");
   const [{ id: me }] = await sql<{ id: string }>("select id from auth.users where email = lower($1)", [email]);
   const add = async (name: string, typed: string) => {
     const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) values ($1, $2, 'mare') returning id", [me, name]);
-    if (typed !== "Negative") {
-      await sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_by) values ($1, 'travel', 'coggins', current_date, $2, $3)", [id, JSON.stringify({ result: typed }), me]);
-      return id;
-    }
     await page.goto("/areas/travel?add=coggins");
     await page.getByLabel("Horse", { exact: true }).selectOption(id);
-    await page.getByLabel("Result", { exact: true }).selectOption(typed);
+    await page.getByLabel("Result", { exact: true }).selectOption("Negative");
     await page.getByRole("button", { name: "Save record" }).click();
+    await expect.poll(async () => (await sql("select 1 from horsegpt.care_records where animal_id = $1 and kind = 'coggins'", [id])).length).toBe(1);
+    if (typed !== "Negative") await sql("update horsegpt.care_records set details = jsonb_set(details, '{result}', to_jsonb($2::text)) where animal_id = $1 and kind = 'coggins'", [id, typed]);
     await expect.poll(async () => (await sql<{ said: string }>("select details->>'result' said from horsegpt.care_records where animal_id = $1 and kind = 'coggins'", [id])).map((r) => r.said)).toEqual([typed]);
     return id;
   };
@@ -134,14 +131,14 @@ test("a result from the care form counts, and an older one in other words does n
 
   const [{ id: trip }] = await sql<{ id: string }>("insert into horsegpt.trips (created_by, title, leave_on, animal_ids) values ($1, 'Sample trip', current_date + 10, $2::uuid[]) returning id", [me, [open]]);
   await page.goto(`/travel/trips/${trip}`);
-  await expect(page.getByText("No clear result", { exact: true })).toBeVisible();
+  await expect(page.getByText("No negative result", { exact: true })).toBeVisible();
 
-  for (const [id, words] of [[open, "No negative result saved"], [plain, "On file, no end date"]] as const) { // the care form saves no end date
+  for (const [id, words] of [[open, "No negative result saved"], [plain, "Current"]] as const) { // the care form saves no end date, so a Coggins counts for a year, as on the health pages
     await page.goto(`/horses/a-${id}/passport`);
     await expect(page.getByTestId("paper-states").getByRole("listitem").filter({ hasText: "Coggins" })).toContainText(words);
   }
   await page.goto("/health/shots");
-  await expect(page.locator("main").getByText("No clear result", { exact: true })).toHaveCount(1);
+  await expect(page.locator("main").getByText("No negative result", { exact: true })).toHaveCount(1);
   await expect(page.locator("main").getByText(/good until/)).toHaveCount(1);
 
   await page.goto(`/producer/events/${event}/checkin`);

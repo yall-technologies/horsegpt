@@ -32,11 +32,12 @@ export async function linksFor(animalId: string, most: number) {
   return { ...read, rows: read.rows.map((r) => toLink(r, r.maker_id === userId ? null : names.get(r.maker_id) ?? "Another member", sees)) };
 }
 
-/** How many links to a horse still work, of those I may see. */
-export async function liveLinks(animalId: string): Promise<number> {
+/** How many links to a horse still work, of those I may see. Null when that couldn't be read. */
+export async function liveLinks(animalId: string): Promise<number | null> {
   const sb = await supabaseServer();
-  const { count } = await sb.from("health_shares").select("id", { count: "exact", head: true }).eq("animal_id", animalId).is("revoked_at", null).gt("expires_at", new Date().toISOString());
-  return count ?? 0;
+  const { count, error } = await sb.from("health_shares").select("id", { count: "exact", head: true }).eq("animal_id", animalId).is("revoked_at", null).gt("expires_at", new Date().toISOString());
+  if (error || count == null) { console.error("health links", error?.message ?? "no count"); return null; }
+  return count;
 }
 
 /** Links made before they were written down: they still work until they run out, and can be taken back. */

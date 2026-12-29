@@ -16,8 +16,8 @@ export const REQUIRED_KEYS: readonly RequiredKey[] = [
   { name: "VERCEL_TOKEN", group: "vercel", required: true, runtime: false, why: "Deploy and three-way match" },
   { name: "VERCEL_PROJECT_ID", group: "vercel", required: true, runtime: false, why: "Which Vercel project to deploy" },
   { name: "VERCEL_TEAM_ID", group: "vercel", required: true, runtime: false, why: "Which Vercel team owns the project" },
-  { name: "OLLAMA_API_KEY", group: "ai", required: true, runtime: true, why: "Platform fallback until Admin AI accounts has a usable account" },
-  { name: "OLLAMA_API_KEY_BACKUP", group: "ai", required: false, runtime: true, why: "Backup platform AI key" },
+  { name: "OLLAMA_API_KEY", group: "ai", required: false, runtime: true, why: "Built-in cloud AI. Used only while Admin allows cloud AI and has no cloud account of its own" },
+  { name: "OLLAMA_API_KEY_BACKUP", group: "ai", required: false, runtime: true, why: "Backup key for the built-in cloud AI" },
   { name: "MCP_SERVERS", group: "mcp", required: false, runtime: true, why: "Comma-separated MCP server names. This repo ships no MCP pack." },
 ];
 

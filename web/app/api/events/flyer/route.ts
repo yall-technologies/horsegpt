@@ -7,6 +7,8 @@ import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { giveBack } from "@core/policy/give-back";
+import { AI_NOT_NOW } from "@core/ai";
 import { stripLocation } from "@core/photos/strip-location";
 
 export const maxDuration = 60;
@@ -25,7 +27,7 @@ export async function POST(req: Request) {
   if (file.size > MAX_BYTES) return back("That file is over 4 MB. Send a smaller photo or the PDF.");
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   if (!isPdf && !IMAGE.test(file.type)) return back("Send a JPG, PNG or WebP photo, or a PDF.");
-  const stop = await aiReaderStop();
+  const stop = await aiReaderStop("papers");
   if (stop) return back(`${stop} You can still fill in the event yourself.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
 
@@ -36,9 +38,11 @@ export async function POST(req: Request) {
   const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, stripLocation(bytes).bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
   if (up.error) console.error("[events] flyer store:", up.error.message);
 
-  const { read, error } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);
+  const { read, error, noAi } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);
   if (!read) {
     console.error("[events] flyer read:", error);
+    if (noAi) await giveBack(me.userId, "reader");
+    if (noAi) return back(`${AI_NOT_NOW} You can still fill in the event yourself.`);
     return back("I couldn't read that flyer. Try a sharper, straight-on photo, or the PDF.");
   }
   if (!read.is_event_flyer) return back("That doesn't look like an event flyer or prize list. Try another file.");

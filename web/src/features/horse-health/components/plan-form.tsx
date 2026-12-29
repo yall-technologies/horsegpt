@@ -17,12 +17,16 @@ const ROUTES = [["", "Not sure"], ["oral", "By mouth"], ["im", "Shot in the musc
 
 /** Start a medicine: fill in from a label or by hand, for one or many horses, in one step or several, and see every dose before saving. */
 export function PlanForm({ horses, defaultHorseId, today, medicines, stagesMax }: { horses: { id: string; name: string }[]; defaultHorseId?: string; today: string; medicines: MedTemplate[]; stagesMax: number }) {
-  const { result, pending, onSubmit } = useSubmit((fd) => startMedicineAction(null, fd));
   const id = useId();
   const [v, setV] = useState({ drug: "", dose: "", unit: "", route: "", doses: "7", every: "24", date: today, time: "07:00", notes: "" });
   const [tpl, setTpl] = useState("");
   const [later, setLater] = useState<StageBoxes[]>([]);
   const [picked, setPicked] = useState<string[]>(defaultHorseId ? [defaultHorseId] : []);
+  // A warning is about the answers it was given for. Change the medicine, a horse or a time and the check runs again.
+  const answers = JSON.stringify([v, later, picked]);
+  const [askedFor, setAskedFor] = useState("");
+  const { result, pending, onSubmit } = useSubmit(async (fd) => { const r = await startMedicineAction(null, fd); setAskedFor(r?.ask ? answers : ""); return r; });
+  const asking = Boolean(result?.ask) && askedFor === answers;
   const box = (k: keyof typeof v) => ({ id: `${id}-${k}`, name: k, value: v[k], onChange: (e: { target: { value: string } }) => setV((o) => ({ ...o, [k]: e.target.value })) });
   const t = templateByKey(tpl, medicines);
   const pick = (key: string) => { setTpl(key); const x = templateByKey(key, medicines); if (x) setV((o) => ({ ...o, ...templateDefaults(x) })); };
@@ -57,9 +61,9 @@ export function PlanForm({ horses, defaultHorseId, today, medicines, stagesMax }
       {stagesMax > 1 && <PlanStages stages={later} unit={v.unit} most={stagesMax} onChange={setLater} />}
       <DoseTimes first={v} stages={[v, ...later].map(toStage)} unit={v.unit} />
       <Field label="Notes" htmlFor={`${id}-notes`} hint="With food, rest days, what your vet said"><TextArea {...box("notes")} maxLength={1000} aria-describedby={`${id}-notes-hint`} /></Field>
-      <Note r={result} />
+      <Note r={result?.ask && !asking ? null : result} />
       <div className="flex flex-wrap gap-2">
-        {result?.ask ? <Button type="submit" name="sure" value="1" variant="danger" disabled={pending}>{pending ? "Starting..." : "I've checked. Start it anyway"}</Button>
+        {asking ? <Button type="submit" name="sure" value="1" variant="danger" disabled={pending}>{pending ? "Starting..." : "I've checked. Start it anyway"}</Button>
           : <Button type="submit" variant="primary" disabled={pending || picked.length === 0}>{pending ? "Starting..." : picked.length > 1 ? `Start plan for ${picked.length} horses` : "Start plan"}</Button>}
       </div>
     </form>

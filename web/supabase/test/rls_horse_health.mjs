@@ -91,12 +91,17 @@ await check("a report made for a link leaves out what its owner kept to themselv
 
 await check("the badge is only for a good Coggins: a positive one or an old one never shows as current", async () => {
   const w = await world();
-  const badge = async () => { await enter(w.O); return (await one("select horsegpt.health_papers_badge($1) b", [w.dash])).b; };
+  // Every answer below is also held against event check-in's own: the badge never says more than that does.
+  let sixMonths = false;
+  const badge = async () => {
+    await enter(w.O); const { b } = await one("select horsegpt.health_papers_badge($1) b", [w.dash]);
+    await asOwner(); const { c } = await one("select horsegpt.coggins_standing($1) is not null c", [w.dash]); if (!sixMonths) eq(b, c, "the badge and check-in disagree"); return b;
+  };
   eq(await badge(), false, "none");
   await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_at) values ($1, 'travel', 'coggins', current_date - 30, '{"result":"Negative"}', now() - interval '3 hours')`, [w.dash]);
   eq(await badge(), true, "good");
   await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 5, '{"result":"Waiting on the lab"}')`, [w.dash]);
-  eq(await badge(), true, "a new test at the lab leaves the last answer standing");
+  eq(await badge(), false, "a new test at the lab: the older negative doesn't stand in for it");
   await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 2, '{"result":"POSITIVE"}')`, [w.dash]);
   eq(await badge(), false, "positive");
   await enter(w.O); await db.query("delete from horsegpt.care_records where animal_id = $1", [w.dash]);
@@ -112,13 +117,16 @@ await check("the badge is only for a good Coggins: a positive one or an old one 
   eq(await badge(), true, "the last answer again");
   for (const result of ["Pending", "Still waiting on the state lab", "Results pending (sent to lab)"]) {
     await enter(w.O); const id = (await one(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 1, $2) returning id`, [w.dash, { result }])).id;
-    eq(await badge(), true, `the last answer stands under ${result}`);
+    eq(await badge(), false, `the older negative under ${result}`);
     await enter(w.O); await db.query("delete from horsegpt.care_records where id = $1", [id]);
   }
   for (const result of ["Non-reactive", "Non reactive", "Unreactive", "NEGATIVE (AGID)"]) {
     await enter(w.O); await db.query("update horsegpt.care_records set details = $2 where animal_id = $1", [w.dash, { result }]); eq(await badge(), true, result);
   }
-  await setting("daysheet_coggins_months", 6); eq(await badge(), false, "Admin's six months");
+  await setting("daysheet_coggins_months", 24); eq(await badge(), true, "Admin's 24 months");
+  await enter(w.O); await db.query("update horsegpt.care_records set occurred_on = current_date - 400 where animal_id = $1", [w.dash]); eq(await badge(), false, "older than a year, whatever Admin's months");
+  await enter(w.O); await db.query("update horsegpt.care_records set occurred_on = current_date - 200 where animal_id = $1", [w.dash]);
+  sixMonths = true; await setting("daysheet_coggins_months", 6); eq(await badge(), false, "Admin's six months");
 });
 
 await check("fixing a record moves its date on the calendar and keeps what it said before", async () => {

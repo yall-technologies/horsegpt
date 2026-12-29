@@ -46,7 +46,7 @@ export function DoseRow({ plan: p, dose: d, busy, run, myName }: { plan: PlanVie
         <div className="grid gap-3 rounded-[12px] bg-side p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Who gave it" htmlFor={`${key}-by`}><TextInput id={`${key}-by`} value={form.by} maxLength={60} onChange={(e) => setForm({ ...form, by: e.target.value })} /></Field>
-            <Field label="When" htmlFor={`${key}-at`}><TextInput id={`${key}-at`} type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} /></Field>
+            <Field label="When" htmlFor={`${key}-at`}><TextInput id={`${key}-at`} type="datetime-local" value={form.at} onChange={(e) => { setWarned(null); setForm({ ...form, at: e.target.value }); }} /></Field>
           </div>
           <Field label="Note (optional)" htmlFor={`${key}-note`} hint="Ate it fine, spit some out, swelling at the site"><TextInput id={`${key}-note`} value={form.note} maxLength={500} onChange={(e) => setForm({ ...form, note: e.target.value })} aria-describedby={`${key}-note-hint`} /></Field>
           {p.stockName && <label className="flex min-h-12 items-center gap-2 text-[16px]"><input type="checkbox" className="h-5 w-5" checked={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.checked })} />Take it out of stock ({p.stockName})</label>}

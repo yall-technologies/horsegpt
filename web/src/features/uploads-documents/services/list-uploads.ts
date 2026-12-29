@@ -3,6 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import type { Proposal } from "../domain/extract-core";
 import { MyUpload, Result, ReviewRow, UploadRow, batchOf, fail, ok } from "../domain/uploads-data-shared";
 import { uploadsWithLines } from "./uploads-with-lines";
+import { waitingIfNoAi } from "./waiting-if-no-ai";
 import { LIST } from "../config/limits";
 
 export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "id" | "files" | "status" | "created_at" | "record_id" | "lines_waiting">[]>> {
@@ -23,5 +24,5 @@ export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "i
       reviews.set(r.batch_id, [...(reviews.get(r.batch_id) ?? []), { id: r.id, note: r.note, member_status: r.member_status, review: r.has ? { proposal: {} as Proposal } : null }]);
   }
   const waiting = await uploadsWithLines((data ?? []) as MyUpload[]);
-  return ok([...groups.entries()].map(([k, rows]) => ({ ...batchOf(k, rows, reviews.get(k) ?? []), lines_waiting: rows.some((r) => waiting.has(r.id)) })).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
+  return ok(await waitingIfNoAi([...groups.entries()].map(([k, rows]) => ({ ...batchOf(k, rows, reviews.get(k) ?? []), lines_waiting: rows.some((r) => waiting.has(r.id)) })).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit)));
 }

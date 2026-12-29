@@ -17,7 +17,7 @@ export function StateRules({ states, rules, today, staleDays }: { states: string
             <h3 className="text-[17px]">{stateName(s)}</h3>
             {r ? (
               <>
-                <p>{[r.cogginsMonths ? `Coggins within ${r.cogginsMonths} months.` : "", r.certificateDays ? `Health certificate within ${r.certificateDays} days.` : "", r.permit ? "Entry permit needed." : ""].filter(Boolean).join(" ")}</p>
+                <ul>{r.cogginsMonths && <li>{"Coggins within"} {r.cogginsMonths} {"months."}</li>}{r.certificateDays && <li>{"Health certificate within"} {r.certificateDays} {"days."}</li>}{r.permit && <li>Entry permit needed.</li>}</ul>
                 {r.note && <p className="long-text">{r.note}</p>}
                 <p className="text-[15px] text-muted">{r.source?.url ? <Out href={r.source.url}>{r.source.label}</Out> : r.source?.label}{r.source?.checkedOn ? `, read ${longDate(r.source.checkedOn)}.` : "."}</p>
                 {ruleIsStale(r.source?.checkedOn, today, staleDays) && <p className="font-semibold">We haven&apos;t looked at this rule in a while. Check with the state before you haul.</p>}

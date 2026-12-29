@@ -1,5 +1,6 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import type { ActionResult } from "@/components/community/action-form";
 import { Button, type ButtonSize, type ButtonVariant } from "@core/ui/button";
 import { ConfirmButton } from "@core/ui/confirm-button";
@@ -7,6 +8,7 @@ import { buttonClass } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import type { IconName } from "@core/ui/icons";
 
+const NOT_SENT = "That didn't save. Check your signal and try again.";
 /**
  * One form or one button that saves. A refusal keeps what was typed; what happened is said right under it.
  * `also`: a second button that sends the same boxes with another answer; the last value under its name wins.
@@ -16,7 +18,10 @@ export function BizForm({ action, submit, hidden, after = "keep", variant = "pri
   action: (prev: ActionResult, f: FormData) => Promise<ActionResult>; submit: string; hidden?: Record<string, string | null | undefined>; after?: "keep" | "clear" | "done";
   variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; sure?: string; label?: string; also?: { label: string; name: string; value: string }; className?: string; children?: ReactNode;
 }) {
-  const [said, run, busy] = useActionState(action, null);
+  const [said, run, busy] = useActionState(async (prev: ActionResult, f: FormData): Promise<ActionResult> => {
+    // No signal or a server fault: say so here, and keep what was typed. A move to another page still goes through.
+    try { return await action(prev, f); } catch (e) { unstable_rethrow(e); return { ok: false, message: NOT_SENT }; }
+  }, null);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (said?.ok && after === "clear") form.current?.reset(); }, [said, after]);
   // React empties a form after every action; sent by hand so an answer keeps what was typed.
