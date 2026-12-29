@@ -6,10 +6,10 @@ import { getLogRow } from "./get-log-row";
 const NOT_TAKEN = "That didn't go through. Nothing was saved. Check your signal and try again.";
 const CANCELLED = "This card was cancelled. Nothing was done.";
 const CLOSED = "This card is already closed.";
-const EXTRA_DIGITS = 1000;
+const THREE_DIGITS = { first: 100, count: 900 };
 
 /** The time of this tap, with three more digits so two taps in the same moment can be told apart. */
-const tapStamp = () => new Date().toISOString().replace("Z", `${String(Math.floor(Math.random() * EXTRA_DIGITS)).padStart(3, "0")}Z`);
+const tapStamp = () => new Date().toISOString().replace("Z", `${THREE_DIGITS.first + Math.floor(Math.random() * THREE_DIGITS.count)}Z`);
 
 /** Takes a waiting card for one tap, and says why when it can't. Of two taps at the same moment only one gets it, so nothing is saved twice. */
 export async function claim(id: string, change: Partial<Pick<LogRow, "status">> = {}): Promise<Outcome | null> {
