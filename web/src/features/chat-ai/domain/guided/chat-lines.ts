@@ -1,4 +1,7 @@
 // The words around a guided reply in the chat. All written here, none by an AI.
+import { FOLLOW_UPS } from "../../../../core/ai/written-answer.ts";
+import { splitFollowUps } from "../answer-format.ts";
+import type { Turn } from "./actions/types.ts";
 import { NO, YES } from "./actions/replies.ts";
 
 /** What came of one thing the member asked for: a card that waits, or why there is none. */
@@ -25,3 +28,8 @@ export function tapReply(message: string, lastSaid: string | undefined): string 
   if (YES.test(message)) return TAP;
   return NO.test(message) ? LEAVE : null;
 }
+
+/** A question with its replies as buttons, the way the chat already shows suggested questions. */
+export const withTaps = (text: string, taps: readonly string[] = []) => (taps.length ? `${text}\n${FOLLOW_UPS} ${taps.join(" | ")}` : text);
+/** The talk before without the buttons, so a reply is matched against the question alone. */
+export const withoutTaps = (before: readonly Turn[]): Turn[] => before.map((turn) => (turn.role === "assistant" ? { ...turn, content: splitFollowUps(turn.content).body } : turn));

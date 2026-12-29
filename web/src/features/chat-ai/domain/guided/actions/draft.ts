@@ -5,9 +5,12 @@ import type { Records } from "./types.ts";
 /** A question for the member. `field` says what the reply fills. */
 export class Asking extends Error {
   field: string;
-  constructor(field: string, text: string) {
+  /** Replies the member can tap instead of typing. */
+  taps: readonly string[];
+  constructor(field: string, text: string, taps: readonly string[] = []) {
     super(text);
     this.field = field;
+    this.taps = taps;
   }
 }
 
@@ -40,8 +43,8 @@ export class Draft {
     this.answers = input.answers;
   }
 
-  ask(field: string, text: string): never {
-    throw new Asking(field, text);
+  ask(field: string, text: string, taps: readonly string[] = []): never {
+    throw new Asking(field, text, taps);
   }
 
   /** The reply already given for a field, as its own small draft. */

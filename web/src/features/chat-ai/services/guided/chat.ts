@@ -3,7 +3,7 @@ import "server-only";
 import { extractJson } from "@core/ai";
 import { listHorses } from "@/lib/data/care";
 import type { Turn } from "../../domain/guided/actions";
-import { madeText, tapReply } from "../../domain/guided/chat-lines";
+import { madeText, tapReply, withoutTaps, withTaps } from "../../domain/guided/chat-lines";
 import { guidedFlow, type FlowResult } from "../../domain/guided/flow";
 import type { Say } from "../../domain/guided/pieces";
 import { ctxNow } from "../ctx-now";
@@ -42,7 +42,7 @@ async function read(input: GuidedChatInput, settings: Awaited<ReturnType<typeof 
   };
   const flow = async () => {
     const horses = await listHorses();
-    return guidedFlow(say, input.message, input.before, {
+    return guidedFlow(say, input.message, withoutTaps(input.before), {
       act: { today, allowed: input.allowed, horses: horses.failed ? null : horses.rows, load: actLoaders(today, tz), words, questionWords, limits },
       question: { today, tz, words, ...limits, emergency },
       records: (message, before, extra) => loadMyRecords(message, before, today, tz, extra),
@@ -63,7 +63,7 @@ export async function guidedChat(input: GuidedChatInput): Promise<GuidedChat> {
     if (result === "don't have it") return input.onPage ? "no actions" : { reply: { text: settings.unknown, actions: [] } };
     if ("answer" in result) return { reply: { text: result.answer.text, actions: result.answer.links } };
     const { did } = result;
-    if ("ask" in did) return { reply: { text: did.ask, actions: [] } };
+    if ("ask" in did) return { reply: { text: withTaps(did.ask, did.taps), actions: [] } };
     if ("say" in did) return { reply: { text: did.say, actions: did.link ? [did.link] : [] } };
     const list = Array.isArray(did.propose) ? did.propose : [did.propose];
     const { made, cards } = await proposeAll(list, input.conversationId, now.today);

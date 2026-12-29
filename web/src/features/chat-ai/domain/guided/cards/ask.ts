@@ -2,7 +2,7 @@
 import { badDates, datesIn, numbersIn, periodsIn, rank, unreadDates, unreadPeriods, type Span } from "../pieces/index.ts";
 import { guessKind, type ExpenseKind } from "../../../../../../lib/expense-csv.ts";
 import { plainWords } from "../../../../../core/ai/plain-words.ts";
-import { addDays } from "../../../../../../lib/care-dates.ts";
+import { addDays, weekday } from "../../../../../../lib/care-dates.ts";
 import { SUBJECT_WORDS, TOPIC_WORDS, type Subject, type Topic } from "./words.ts";
 
 export type AskedPeriod = { start: string; end: string; words: string };
@@ -33,6 +33,8 @@ const AT_A_RUN = /\b(?:runs?|ran|race|barrels?|jackpot|show|rodeo|class|pattern|
 const STILL_GOOD = /\b(?:still (?:good|valid|current|ok|okay)|up to date|current on|expired?|out of date|good (?:through|until|till|for))\b/i;
 /** "The month before": counted back from the stretch the message before asked about. */
 export const ONE_BEFORE = /\b(?:the )?(week|month|year) before(?: that)?\b(?! last)|\bthe (?:preceding|previous|prior) (?:(week|month|year)\b|(?:twelve|12)[- ](month)(?:s\b| period\b))/i;
+/** By itself "the last year" is the twelve months up to today. After "this year" it is the one before it. */
+export const LAST_ONE = /\bthe last (week|month|year)\b/i;
 /** "ok and november?": in a follow-up a month by itself is that month. */
 const BARE_MONTH = /\b(?<!(?:in|during|for|of|last|this|next|since) )(january|february|march|april|may|june|july|august|september|october|november|december)\b(?!\s*\d)/i;
 /** Asks about what is ahead, so a stretch already past does not carry over to it. */
@@ -132,11 +134,27 @@ export function oneBefore(unit: string, period: AskedPeriod): AskedPeriod {
 }
 const WEEK_DAYS = 7, YEAR_CHARS = 4, MONTH_CHARS = 7;
 
+/** The calendar week, month or year a stretch is, whole or up to today. Null for any other stretch. */
+function calendarUnit({ start, end }: AskedPeriod, today: string): string | null {
+  const month = end.slice(0, MONTH_CHARS) === start.slice(0, MONTH_CHARS), over = (last: boolean) => last || (end === today && start < end);
+  if (start.endsWith("-01-01") && over(end === `${start.slice(0, YEAR_CHARS)}-12-31`)) return "year";
+  if (start.endsWith("-01") && over(month && addDays(end, 1).endsWith("-01"))) return "month";
+  return weekday(start) === 0 && over(end === addDays(start, WEEK_DAYS - 1)) ? "week" : null;
+}
+
+/** "This year ... and the last year?": the one before. "back" = step back, "either" = it could be two stretches, so no answer is safe. */
+function lastOne(message: string, before: AskedPeriod | null, today: string): "back" | "either" | null {
+  const said = LAST_ONE.exec(message)?.[1]?.toLowerCase(), unit = said && before ? calendarUnit(before, today) : null;
+  if (!unit || !before) return null;
+  return unit === said && before.start <= today && before.end >= today ? "back" : "either";
+}
+
 /** A follow-up takes what it leaves out from the message before it. */
-export function withBefore(now: Asked, before: Asked, opens: boolean, message = ""): Asked {
+export function withBefore(now: Asked, before: Asked, opens: boolean, message = "", today = ""): Asked {
   const subjects = !now.subjects.length ? before.subjects : opens || !now.topics.length ? [...new Set([...now.subjects, ...before.subjects])] : now.subjects;
   const stepped = ONE_BEFORE.exec(message), twelve = Boolean(stepped?.[3]);
-  const back = twelve ? "year" : (stepped?.[1] ?? stepped?.[2])?.toLowerCase();
+  const last = lastOne(message, before.period, today);
+  const back = twelve ? "year" : (last === "back" ? LAST_ONE.exec(message)![1] : stepped?.[1] ?? stepped?.[2])?.toLowerCase();
   // Twelve months counted back from a stretch that is not a whole year would not be a calendar year.
   const uneven = twelve && !(before.period?.start.endsWith("-01-01") && before.period.end === `${before.period.start.slice(0, YEAR_CHARS)}-12-31`);
   // A day told ("he threw a shoe yesterday") is no stretch asked about, and "ever" or "before that" asks past it.
@@ -153,7 +171,7 @@ export function withBefore(now: Asked, before: Asked, opens: boolean, message = 
     period: stretch,
     moneyKind: money ? now.moneyKind ?? (now.topics.length ? expenseKinds(now.topics.map((t) => TOPIC_WORDS[t][0]!).join(" "))[0] ?? null : before.moneyKind) : null,
     mixed: now.mixed || (!now.topics.length && !now.moneyKind && before.mixed),
-    unreadable: now.unreadable || uneven || (!now.period && (before.unreadable || told)),
+    unreadable: now.unreadable || uneven || last === "either" || (!now.period && (before.unreadable || told)),
   };
 }
 

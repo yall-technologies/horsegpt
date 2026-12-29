@@ -20,7 +20,7 @@ export type Candidate = Spec;
 
 // The private logs: these may be saved from a plain statement.
 const SAVEABLE = new Set(["log_care", "log_vitals", "log_ride", "add_expense", "log_stock_use"]);
-const ask = (field: string, text: string): Read => ({ result: { ask: text }, field });
+const ask = (field: string, text: string, taps: readonly string[] = []): Read => ({ result: { ask: text, ...(taps.length ? { taps } : {}) }, field });
 export const NONE: Read = { result: "not an order" };
 
 /** The actions the words point to, among those switched on. */
@@ -47,7 +47,7 @@ export async function run(spec: Candidate, message: string, deps: ActDeps, state
   // A reply is read the same way the message is: "tmrw" is tomorrow there too.
   const answers = Object.fromEntries(Object.entries(state.answers).map(([field, said]) => [field, tidy(said, deps.today, deps.horses ?? []) ?? said]));
   const filled = fill(spec, { message, today: deps.today, horses: deps.horses, records: rows, answers });
-  if ("ask" in filled) return { ...ask(filled.ask.field, filled.ask.text), key: spec.key };
+  if ("ask" in filled) return { ...ask(filled.ask.field, filled.ask.text, filled.ask.taps), key: spec.key };
   const propose = Array.isArray(filled.args) ? filled.args.map((args) => ({ key: spec.key, args })) : { key: spec.key, args: filled.args };
   return { result: { propose }, key: spec.key };
 }

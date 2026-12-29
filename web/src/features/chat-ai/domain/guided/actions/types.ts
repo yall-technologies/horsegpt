@@ -27,6 +27,7 @@ export type Proposal = { key: string; args: Args };
 export type ActResult =
   /** Several at once ("ran #22 3 times and #31 twice"): every one fully read. */
   | { propose: Proposal | Proposal[] }
-  | { ask: string }
+  /** `taps`: whole replies to the question, for the member to tap. */
+  | { ask: string; taps?: readonly string[] }
   | { say: string; link?: { href: string; label: string } }
   | "not an order";

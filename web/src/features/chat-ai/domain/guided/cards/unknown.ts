@@ -1,10 +1,11 @@
 // Words in the message that no card knows. A horse that is not theirs shows up here, and so does a detail no card answers.
-import { fold, tokens, type Span } from "../pieces/index.ts";
+import { fold, looseTimes, taken, tokens, type Span } from "../pieces/index.ts";
 import { plainWords } from "../../../../../core/ai/plain-words.ts";
 import type { MyRecords } from "../records.ts";
 import type { Asked } from "./ask.ts";
 import { breedsIn } from "./horses.ts";
 import { narrowIn, vendorsIn } from "./money.ts";
+import { mentioned } from "./search.ts";
 import { tagsIn } from "./stock.ts";
 import { SUBJECT_EXTRA, VOCABULARY } from "./words.ts";
 
@@ -40,3 +41,8 @@ export function unknownWords(message: string, spans: readonly Span[], asked: Ask
   }
   return { name, words: out };
 }
+
+/** Does a word look like a day or a stretch of time that nothing read? An answer would leave that time out.
+ *  A horse's name or a word their own records use ("Nighthawk") is no time. */
+export const strayTime = (message: string, spans: readonly Span[], records: MyRecords): boolean =>
+  looseTimes(message).some((t) => !taken(t, spans) && !mentioned(records, t.w));

@@ -12,6 +12,9 @@ const DONE_TO = /\b(?:put|rode|gave|wormed|dewormed|trimmed|shod|floated|vaccina
 const THEN = /^\s+(?:is|was|got|had|has|weighs|weighed)\b/i;
 
 export const label = (h: NamedHorse): string => h.barnName?.trim() || h.name;
+const MOST_TAPS = 3;
+/** Only when every one fits, or the one they mean could be missing. */
+const tapsFor = (horses: readonly NamedHorse[]) => (horses.length <= MOST_TAPS ? horses.map(label) : []);
 const listed = (horses: readonly NamedHorse[]) => horses.map(label).join(" or ");
 
 /** The name to hand the action: one that leads back to this horse and no other. */
@@ -54,19 +57,19 @@ export function horsesNamed(draft: Draft): NamedHorse[] {
   draft.take(...found, ...unclear);
   if (picked) return [picked];
   const doubt = unclear[0];
-  if (doubt) draft.ask("horse", doubt.horses.length ? `Which horse do you mean by "${doubt.said}": ${listed(doubt.horses)}?` : `I don't see a horse of yours that fits "${doubt.said}". Which horse is it?`);
+  if (doubt) draft.ask("horse", doubt.horses.length ? `Which horse do you mean by "${doubt.said}": ${listed(doubt.horses)}?` : `I don't see a horse of yours that fits "${doubt.said}". Which horse is it?`, tapsFor(doubt.horses.length ? doubt.horses : draft.horses));
   return [...new Map(found.map((f) => [f.horse.id, f.horse])).values()];
 }
 
 /** The one horse, as the name to hand the action. `required` asks when none is named. */
 export function horseName(draft: Draft, required: boolean): string | undefined {
   const named = horsesNamed(draft);
-  if (named.length > 1) draft.ask("horse", `I can do one horse at a time. Which one first: ${listed(named)}?`);
+  if (named.length > 1) draft.ask("horse", `I can do one horse at a time. Which one first: ${listed(named)}?`, tapsFor(named));
   const one = named[0];
   if (one) return sayName(draft, one);
   const pointed = draft.claimAll(POINTED);
   const only = draft.horses.length === 1 ? draft.horses[0] : undefined;
   if (only && pointed.some((p) => /^(?:my horse|the horse)$/.test(p.low))) return sayName(draft, only);
-  if (required || pointed.length) draft.ask("horse", "Which horse is this for?");
+  if (required || pointed.length) draft.ask("horse", "Which horse is this for?", tapsFor(draft.horses));
   return undefined;
 }

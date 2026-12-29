@@ -13,9 +13,10 @@ import { label, type Ctx } from "./scope.ts";
 import { forVendor, isOwn, inRides, maybeHorse, notStored, paidFor, toDo, widened, withoutVendors, type Net } from "./net.ts";
 import { changesIt, mentioned, noMention, searchable, searchCards } from "./search.ts";
 import { MOST, stockCards, tagsIn } from "./stock.ts";
+import { THEIRS } from "./theirs.ts";
 import { tidy } from "./tidy.ts";
 import { withTitleHorses } from "./title-horses.ts";
-import { unknownWords } from "./unknown.ts";
+import { strayTime, unknownWords } from "./unknown.ts";
 import { vitalsCards } from "./vitals.ts";
 import { VOCABULARY, type Subject } from "./words.ts";
 import { worried } from "./worry.ts";
@@ -27,8 +28,6 @@ const KIND_OF_HORSE = "(?:horses?|mares?|geldings?|stallions?|colts?|foals?|fill
 const ANY_HORSE = new RegExp(`\\b(?:a|an|any) (?:[\\p{L}-]+ ){0,3}?${KIND_OF_HORSE}\\b|\\bdifference between\\b|\\bshould (?:a|an|you|one|someone|people)\\b|\\bis it true\\b|\\bwhat does [\\p{L} ]+ mean\\b`, "iu");
 /** A question about horses in general, not one of theirs. */
 const GENERAL = /\b(?:can|do|does|are|is|will|would|should) (?:a |an )?horses?\b(?! (?:i|we)\b)|\b(?:a|an) horse\b|(?<!\b(?:which|what|my|the|our|all|these|those|many) )\bhorses (?:can|see|sleep|eat|have|are|get|need)\b/i;
-/** "My neighbor's horse": somebody else's, so their records have nothing to do with it. */
-export const THEIRS = /\b(?:neighbou?r|friend|buddy|sister|brother|trainer|boarder)(?:'s|s'|s)? (?:horse|pony|mare|gelding|stallion|colt|filly)\b/i;
 /** "My neighbor wormed all theirs." */
 export const THEIR_OWN = /\b(?:neighbou?rs?|friends?|buddy|sister|brother|cousin|uncle|aunt|guy|lady|boarders?)\b.*\b(?:theirs|their|his own|her own|hers)\b/i;
 /** "The vet and Cedar Mill" is two totals. One of vet bills from Cedar Mill leaves both out. */
@@ -87,11 +86,14 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   const message = tidy(raw, records.horses.rows), before = tidy(rawBefore, records.horses.rows);
   if (worried(message, emergency) || wantsAdvice(message)) return null;
   const now = namedIn(message, records), first = forVendor(readAsk(message, today, net?.subjects), message, records);
+  if (strayTime(message, [...now.spans, ...first.spans], records)) first.unreadable = true;
   const saidHorse = now.horses.length > 0 || now.which !== undefined;
   if (!saidHorse && (THEIRS.test(message) || THEIR_OWN.test(message) || (!isOwn(message) && (GENERAL.test(message) || ANY_HORSE.test(message))))) return null;
   const follows = before !== "" && followsOn(message, first, saidHorse) && !worried(before, emergency);
   const prior = follows ? namedIn(before, records) : null;
-  const said: Asked = follows ? withBefore(first, readAsk(before, today), FOLLOW_OPEN.test(message), message) : first;
+  const earlier = readAsk(before, today);
+  if (prior && strayTime(before, [...prior.spans, ...earlier.spans], records)) earlier.unreadable = true;
+  const said: Asked = follows ? withBefore(first, earlier, FOLLOW_OPEN.test(message), message, today) : first;
   const asked = net ? widened(said, net) : said;
   // "The year before" what? With no stretch to count back from, nothing is read.
   if (ONE_BEFORE.test(message) && !asked.period) return [];
@@ -165,13 +167,13 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
  *  said out loud. It claims no total and no "none", so it can't be wrong about what was left out. */
 export function partlyRead(raw: string, records: MyRecords, today: string, tz: string): Card[] {
   const message = tidy(raw, records.horses.rows), now = namedIn(message, records), asked = readAsk(message, today);
-  if (!now.horses.length || now.doubt || asked.mixed || asked.notStored) return [];
+  if (!now.horses.length || now.doubt || asked.unreadable || asked.mixed || asked.notStored || strayTime(message, [...now.spans, ...asked.spans], records)) return [];
   const { words, name } = unknownWords(message, now.spans, asked, records);
   const known = words.filter((w) => searchable(w) && mentioned(records, w)), rest = words.filter((w) => !known.includes(w));
   if (name || !known.length || maybeHorse(message, rest, true, asked)) return [];
-  const days = asked.unreadable ? null : asked.period, quoted = [...rest.map((w) => `"${w}"`), ...asked.numbers.map((n) => `"${n}"`)];
-  const left = `${quoted.length ? ` I did not follow ${joined(quoted)}.` : ""}${asked.unreadable ? " I could not read the days you meant, so these are from any day." : ""}`;
-  return searchCards({ records, asked: { ...asked, topics: [], period: days }, today, tz, message, horses: now.horses, named: true }, known)
+  const quoted = [...rest.map((w) => `"${w}"`), ...asked.numbers.map((n) => `"${n}"`)];
+  const left = `${quoted.length ? ` I did not follow ${joined(quoted)}.` : ""}`;
+  return searchCards({ records, asked: { ...asked, topics: [] }, today, tz, message, horses: now.horses, named: true }, known)
     .map((card) => ({ ...card, text: `${card.text}${left}` }));
 }
 
@@ -179,7 +181,7 @@ export function partlyRead(raw: string, records: MyRecords, today: string, tz: s
  *  the question, so every word that narrows it has to be `understood`, and nothing else in it may be left unread. */
 export function noMentionCard(raw: string, records: MyRecords, today: string, tz: string, understood: (word: string) => boolean): Card | null {
   const message = tidy(raw, records.horses.rows), now = namedIn(message, records), asked = readAsk(message, today);
-  if (!now.horses.length || now.doubt || asked.unreadable || asked.mixed || asked.numbers.length) return null;
+  if (!now.horses.length || now.doubt || asked.unreadable || asked.mixed || asked.numbers.length || strayTime(message, [...now.spans, ...asked.spans], records)) return null;
   const { words, name } = unknownWords(message, now.spans, asked, records);
   if (name || !words.length || words.some((w) => !understood(w) || !searchable(w) || changesIt(w)) || maybeHorse(message, words, true, asked)) return null;
   return noMention({ records, asked, today, tz, message, horses: now.horses, named: true }, words);

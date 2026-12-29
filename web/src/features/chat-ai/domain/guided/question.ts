@@ -1,7 +1,7 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
 import { pick, rank, tokens, type GuidedWords, type Say, type Span } from "./pieces/index.ts";
-import { followsOn, isFollowUp, readAsk } from "./cards/ask.ts";
-import { cardsFor, namedIn, noMentionCard, partlyRead, THEIR_OWN, THEIRS, WHICH } from "./cards/index.ts";
+import { followsOn, isFollowUp, LAST_ONE, readAsk } from "./cards/ask.ts";
+import { cardsFor, namedIn, noMentionCard, partlyRead, THEIR_OWN, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
 import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
 import { fitting, isEmpty, partWords, together } from "./cards/part.ts";
@@ -9,6 +9,7 @@ import { sameWord } from "./cards/same-word.ts";
 import { mentioned } from "./cards/search.ts";
 import { partsFor, THEMES, type Theme } from "./cards/subjects.ts";
 import { splitStory, withoutLead } from "./cards/story.ts";
+import { THEIRS } from "./cards/theirs.ts";
 import { tidy } from "./cards/tidy.ts";
 import { unknownWords } from "./cards/unknown.ts";
 import type { Subject } from "./cards/words.ts";
@@ -126,7 +127,7 @@ export async function answerOwn(say: Say, whole: string, chat: string, first: My
     if (near) return through(near);
   }
   // "Write that down on Juno" asks for something else than what is on record.
-  const quoted = agreed || WRITES.test(message) ? null : await choose(partlyRead(raw, records, context.today, context.tz), true);
+  const quoted = agreed || WRITES.test(message) || (follows && LAST_ONE.test(message)) ? null : await choose(partlyRead(raw, records, context.today, context.tz), true);
   if (quoted) return answer(quoted);
   // Nothing can be built for a day, a number or a word that changes the question, whatever the subject.
   if (!cardsOf({ probe: true })?.length) return missing;

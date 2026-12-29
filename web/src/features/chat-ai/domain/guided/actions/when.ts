@@ -1,6 +1,6 @@
 // Days and clock times. A day that is not certain, or points the wrong way, becomes a question.
 import { addDays, weekday, fmtDay } from "../../../../../../lib/care-dates.ts";
-import { datesIn, badDates, unreadDates, periodsIn, timesIn, leftOver, overlaps, taken, type DateFound, type Lean } from "../pieces/index.ts";
+import { datesIn, badDates, unreadDates, periodsIn, timesIn, looseTimes, horsesIn, leftOver, overlaps, taken, type DateFound, type Lean, type Span } from "../pieces/index.ts";
 import type { Draft } from "./draft.ts";
 import { FILLERS } from "./fillers.ts";
 
@@ -10,6 +10,22 @@ const VAGUE = /\b(?:recently|earlier|lately|soon|later|a while (?:ago|back)|the 
 
 const NOT_DAY = /^\s*(?:or|-|to|of|time|one|place|goal|horse|run|ride)\b/;
 const DOUBTED = /\b(?:about|around|or|maybe|like|before|after|roughly|not|say)\s+$/;
+
+/** A stretch or a part of a day left standing when no day was read: "in the wk", "the other nite". */
+const LEFT_TIME = /\b(?:nights?|weeks?|wks?|months?|years?|yrs?|ago|(?:last|this|past) mo)\b(?!-?\s?olds?\b)/;
+
+/** Words that look like a time and were not read, outside the horses' names. */
+function unreadTime(draft: Draft, days: readonly Span[], required = false) {
+  const names = horsesIn(draft.message, draft.horses), kept = [...draft.used, ...days, ...names.found, ...names.unclear, ...timesIn(draft.message)];
+  return looseTimes(draft.message).find((t) => !taken(t, kept)) ?? (days.length || required ? undefined : draft.find(LEFT_TIME).find((t) => !taken(t, kept)));
+}
+
+/** Days the member can tap when a day has to be asked for. */
+function dayTaps(draft: Draft, lean: Lean): string[] {
+  const way = lean === "past" ? -1 : 1;
+  return ["Today", lean === "past" ? "Yesterday" : "Tomorrow", fmtDay(addDays(draft.today, way * DAYS_ON))];
+}
+const DAYS_ON = 2;
 
 /** The other day the member might mean by a weekday. */
 function otherReading(found: DateFound, said: string, today: string): string | null {
@@ -28,7 +44,7 @@ function certain(draft: Draft, field: string, found: DateFound): string {
   if (found.sure || monthly || numbered) return found.day;
   const other = otherReading(found, said.toLowerCase(), draft.today);
   const readings = other ? `${fmtDay(found.day)} or ${fmtDay(other)}` : `${fmtDay(found.day)}, or another day`;
-  return draft.ask(field, `Which day do you mean by "${said}": ${readings}?`);
+  return draft.ask(field, `Which day do you mean by "${said}": ${readings}?`, [found.day, ...(other ? [other] : [])].map((day) => fmtDay(day)));
 }
 
 const rightWay = (draft: Draft, field: string, day: string, lean: Lean): string => {
@@ -51,6 +67,8 @@ function answered(draft: Draft, field: string, lean: Lean): string | null {
 function claimWhen(draft: Draft, days: DateFound[]): void {
   draft.take(...days, ...periodsIn(draft.message, draft.today), ...unreadDates(draft.message, draft.today), ...badDates(draft.message, draft.today));
   draft.claimAll(new RegExp(VAGUE.source));
+  const loose = unreadTime(draft, days);
+  if (loose) draft.take(loose);
 }
 
 /** The one day the message gives, or undefined when it says nothing about when. */
@@ -62,15 +80,18 @@ export function dayIn(draft: Draft, lean: Lean, opts: { field?: string; required
     return opts.anyWay ? given : rightWay(draft, field, given, lean);
   }
   const question = opts.question ?? "What day?";
+  const taps = dayTaps(draft, lean);
   const bad = badDates(draft.message, draft.today, lean)[0];
-  if (bad) draft.ask(field, `"${bad.raw}" isn't a real day. ${question}`);
+  if (bad) draft.ask(field, `"${bad.raw}" isn't a real day. ${question}`, taps);
   const odd = unreadDates(draft.message, draft.today, lean).find((u) => !taken(u, draft.used)) ?? draft.find(VAGUE)[0];
-  if (odd) draft.ask(field, `I can't tell which day "${draft.slice(odd)}" is. ${question}`);
+  if (odd) draft.ask(field, `I can't tell which day "${draft.slice(odd)}" is. ${question}`, taps);
   const stretch = periodsIn(draft.message, draft.today).find((p) => !taken(p, draft.used) && !all.some((d) => overlaps(d, p)));
-  if (stretch) draft.ask(field, `"${stretch.words}" is more than one day. ${question}`);
-  if (new Set(all.map((d) => d.day)).size > 1) draft.ask(field, `I see more than one day. ${question}`);
+  if (stretch) draft.ask(field, `"${stretch.words}" is more than one day. ${question}`, taps);
+  const loose = unreadTime(draft, all, opts.required);
+  if (loose) draft.ask(field, `I can't tell which day "${draft.slice(loose)}" is. ${question}`, taps);
+  if (new Set(all.map((d) => d.day)).size > 1) draft.ask(field, `I see more than one day. ${question}`, [...new Set(all.map((d) => fmtDay(d.day)))]);
   const one = all[0];
-  if (!one) return opts.required ? draft.ask(field, question) : undefined;
+  if (!one) return opts.required ? draft.ask(field, question, taps) : undefined;
   draft.take(...all);
   const day = certain(draft, field, one);
   return opts.anyWay ? day : rightWay(draft, field, day, lean);

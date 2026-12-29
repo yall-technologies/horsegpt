@@ -1,5 +1,5 @@
 // The member's message with barn slang, one-slip typos and "i mean" corrections settled, before anything reads it.
-import { fold, near, datesIn, numbersIn, horsesIn, type Span, type NamedHorse } from "../pieces/index.ts";
+import { fold, near, datesIn, numbersIn, horsesIn, spellTimes, type Span, type NamedHorse } from "../pieces/index.ts";
 import { CARE_WORDS } from "./care-words.ts";
 
 const SLANG: [RegExp, string][] = [
@@ -17,6 +17,7 @@ const OPENS_VERB = /^(?:log|add|save|record|put|set|remind|schedule|book|mark|mo
 function spelled(message: string, horses: readonly NamedHorse[]): string {
   let out = SLANG.reduce((text, [from, to]) => text.replace(from, to), message);
   const names = new Set(horses.flatMap((h) => fold(`${h.name} ${h.barnName ?? ""}`).split(/[^a-z]+/)));
+  out = spellTimes(out, names);
   out = out.replace(/\p{L}+/gu, (word) => {
     const low = word.toLowerCase();
     if (names.has(low) || REAL.has(low)) return word;

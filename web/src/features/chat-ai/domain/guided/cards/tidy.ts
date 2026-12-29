@@ -1,6 +1,6 @@
 // The message as the readers like it: slang written out, and a word typed one slip wrong put right.
 // Names, numbers and dates are never touched.
-import { near, tokens } from "../pieces/index.ts";
+import { near, spellTimes, tokens } from "../pieces/index.ts";
 import type { Horse } from "../records.ts";
 import { VOCABULARY } from "./words.ts";
 
@@ -48,8 +48,8 @@ function owners(message: string, horses: readonly Horse[]): string {
 }
 
 export function tidy(message: string, horses: readonly Horse[]): string {
-  const said = SLANG.reduce((text, [from, to]) => text.replace(from, to), withoutTail(owners(message, horses)));
   const names = new Set(horses.flatMap((h) => tokens(`${h.name} ${h.barnName ?? ""}`).map((t) => t.w)));
+  const said = spellTimes(SLANG.reduce((text, [from, to]) => text.replace(from, to), withoutTail(owners(message, horses))), names);
   return tokens(said).reverse().reduce((text, t) => {
     if (KNOWN.has(t.w) || REAL.has(t.w) || names.has(t.w.replace(/'?s$/, ""))) return text;
     const fixed = near(t.w, TARGETS);

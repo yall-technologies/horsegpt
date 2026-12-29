@@ -4,7 +4,7 @@ import { finish } from "./finish.ts";
 import type { Args } from "./types.ts";
 import type { Spec } from "./spec.ts";
 
-export type Filled = { args: Args | Args[] } | { ask: { field: string; text: string } };
+export type Filled = { args: Args | Args[] } | { ask: { field: string; text: string; taps: readonly string[] } };
 
 export function fill(spec: Spec, input: DraftInput): Filled {
   const draft = new Draft(input);
@@ -16,7 +16,7 @@ export function fill(spec: Spec, input: DraftInput): Filled {
     const shared = finish(draft, spec, {});
     return { args: read.map((args) => set({ ...args, ...shared })) };
   } catch (error) {
-    if (error instanceof Asking) return { ask: { field: error.field, text: error.message } };
+    if (error instanceof Asking) return { ask: { field: error.field, text: error.message, taps: error.taps } };
     throw error;
   }
 }
