@@ -1,0 +1,17 @@
+# Two finished parts that go live together: test accounts' made-up rows hidden from members, and My pages in one list.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Waits for the owner's go by name.
+# Goes before the code of the same pull request.
+bundle: 20261226_test_rows_and_my_pages
+branch: claude/project-thread-ok16or
+after_live_entry: "20261226151000"
+apply_in_order:
+  - file: migrations/20261226152000_horsegpt_hide_test_rows.sql
+    does: Finishes the rule that hides test accounts' rows. Replaces fourteen functions, adds one function and nine policies. A group's member counts, numbers and badges leave test accounts out. Races typed by a test account stay visible. Deletes nothing and changes no saved row.
+    undo: undo/UNDO_20261226152000_horsegpt_hide_test_rows.sql
+  - file: migrations/20261226152010_horsegpt_mark_test_account.sql
+    does: Marks one more account as a test account. Changes that one saved row and nothing else.
+    undo: undo/UNDO_20261226152010_horsegpt_mark_test_account.sql
+  - file: migrations/20261226155000_horsegpt_page_addresses.sql
+    does: Adds twelve functions and three Admin settings. A member picks a short address for a page or horse they run, and an old address keeps working. Staff can take an address away. Owners can no longer write in the address book by hand. Nobody can call the old horsepages_publish any more. Changes no saved row.
+    undo: undo/UNDO_20261226155000_horsegpt_page_addresses.sql
+undo_in_order: [20261226155000, 20261226152010, 20261226152000]

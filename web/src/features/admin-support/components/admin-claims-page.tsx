@@ -9,6 +9,7 @@ import { Button } from "@core/ui/button";
 import { LinkClaims } from "./link-claims";
 import { ProducerRequests } from "./producer-requests";
 import { OpenDisputes } from "./open-disputes";
+import { AddressRemove } from "./address-remove";
 
 export const metadata: Metadata = { title: "Page claims (admin)" };
 
@@ -76,6 +77,7 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
           </ul>
         )}
       <div className="mt-8"><ProducerRequests /></div>
+      <AddressRemove />
     </>
   );
 }

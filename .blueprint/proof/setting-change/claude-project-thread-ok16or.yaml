@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-ok16or
+roadmap_item: S-4-05-04
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings-directory.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 445 database keys, 0 problems. 3 new settings, two numbers and one word list, each described in the change file"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The database test changes both numbers and sees the limit move. The rows were not opened by hand in Admin"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSGAqXyiQcHxUQUQbD9Fh2eJ", "by": "session_016NssW5Yd7afCkvZTnLEb6R", "verdict": "VERIFIED for commit 29b94de5f6ce85c609425219d3f6cecdb446836b", "signs": ["web/tests/unit/email-analytics.test.mjs", "web/tests/unit/live-boxes-data.test.mjs", "web/supabase/migrations/20261226152000_horsegpt_hide_test_rows.sql", "web/supabase/migrations/20261226152010_horsegpt_mark_test_account.sql", "web/supabase/migrations/20261226155000_horsegpt_page_addresses.sql"]}]}

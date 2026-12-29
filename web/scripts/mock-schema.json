@@ -7839,6 +7839,22 @@
     ]
    }
   ],
+  "admin_page_address_remove": [
+   {
+    "args": [
+     "p_kind",
+     "p_address",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_address",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "admin_photo_match_decide": [
    {
     "args": [
@@ -10116,6 +10132,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "biz_need": [
+   {
+    "args": [
+     "p_ok",
+     "p_code"
+    ],
+    "required": [
+     "p_ok",
+     "p_code"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "blocked_by_me": [
@@ -16136,6 +16166,76 @@
     "type": "void"
    }
   ],
+  "horsepage_address": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_address"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_address"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "horsepage_home": [
+   {
+    "args": [
+     "p_kind",
+     "p_address"
+    ],
+    "required": [
+     "p_kind",
+     "p_address"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "ref"
+    ]
+   }
+  ],
+  "horsepage_mine": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "horsepages_find": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "sort_of",
+     "place",
+     "ref",
+     "thing",
+     "claimed"
+    ]
+   }
+  ],
   "horsepages_publish": [
    {
     "args": [
@@ -20067,6 +20167,26 @@
     ]
    }
   ],
+  "my_horsepages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "sort_of",
+     "place",
+     "seen_by",
+     "slug",
+     "address",
+     "old",
+     "fixed"
+    ]
+   }
+  ],
   "my_horses": [
    {
     "args": [],
@@ -20812,6 +20932,30 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "page_address_refused": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "page_address_tidy": [
+   {
+    "args": [
+     "p_words"
+    ],
+    "required": [
+     "p_words"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "page_contacts": [
@@ -23710,6 +23854,18 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "runs_business": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "safe_name": [
@@ -26871,6 +27027,18 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "test_page_visible": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "test_row_visible": [
