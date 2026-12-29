@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getTz } from "@core/config/tz";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { EmptyState, PageHeader } from "@core/ui";
 import { requireStudioAdmin } from "../server/require-studio-admin";
-import { listDlq, listJobs } from "../server/read-graph";
+import { listDlq, listFailedNotices, listJobs } from "../server/read-graph";
 import { replayDlqAction } from "../services/replay-dlq-action";
+import { FailedNotices } from "./failed-notices";
 import { TimedJobs } from "./timed-jobs";
 import { StudioReasonForm } from "./studio-reason-form";
 
@@ -11,11 +13,12 @@ export const dlqMetadata: Metadata = { title: "Failed jobs" };
 
 export async function DlqPage() {
   await requireStudioAdmin();
-  const [rows, jobs, tz] = await Promise.all([listDlq(), listJobs(), getTz()]);
+  const [rows, notices, canResend, jobs, tz] = await Promise.all([listDlq(), listFailedNotices(), readLiveFlag("notice_resend"), listJobs(), getTz()]);
   return (
     <>
       <PageHeader title="Failed jobs" sub="Run a failed job again after you write a reason." />
-      {rows.rows.length === 0 ? <EmptyState icon="clock" title="Nothing has failed" body="A job that fails shows here, so you can run it again." />
+      <FailedNotices rows={notices.rows} canResend={canResend} />
+      {rows.rows.length === 0 && notices.rows.length > 0 ? null : rows.rows.length === 0 ? <EmptyState icon="clock" title="Nothing has failed" body="A job that fails shows here, so you can run it again." />
         : rows.rows.map((r) => (
           <div key={r.dlq_uuid} className="rounded-[12px] border border-line p-4">
             <p className="font-semibold">{r.dedupe_key} · {r.status}</p>

@@ -1,4 +1,5 @@
 import type { FactRead, FileRead } from "./extract-core-shared.ts";
+import { healthPaperKind } from "./health-paper-kind.ts";
 import { isoDate } from "./iso-date.ts";
 
 // Turns what the model read from one file into the lines the reading queue stores (horsegpt.extraction_complete).
@@ -26,9 +27,7 @@ const PLAIN_RETAKE = "That file couldn't be read. Send a clearer photo or the or
 export function recordKind(read: FileRead): string {
   if (read.document_kind === "registration_paper") return "registration_certificate";
   if (read.document_kind !== "health_paper") return read.document_kind;
-  if (/coggins|\beia\b/i.test(read.document_title)) return "coggins";
-  if (/vaccin/i.test(read.document_title)) return "vaccine_record";
-  return /certificate/i.test(read.document_title) ? "health_certificate" : "vet_record";
+  return healthPaperKind(read.document_title);
 }
 
 const has = (f: FactRead) => Boolean(f.value?.trim());

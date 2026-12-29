@@ -101,7 +101,7 @@ function rpc(fn, b) {
       return id;
     }
     case "donation_set_session": { const d = T.fundraiser_donations.find((x) => x.id === b.p_donation && x.donor_id === ME && !x.stripe_session); if (!d) return err("HG_NOT_FOUND"); d.stripe_session = b.p_session; return null; }
-    case "donation_confirm": { const d = T.fundraiser_donations.find((x) => x.id === b.p_donation && x.donor_id === ME && x.stripe_session === b.p_session); if (!d) return err("HG_NOT_FOUND"); d.status = "paid"; d.paid_at = new Date().toISOString(); return d.fundraiser_id; }
+    case "svc_gift_paid": { const d = T.fundraiser_donations.find((x) => x.id === b.p_donation && x.donor_id === ME && x.stripe_session === b.p_session); if (!d) return err("HG_NOT_FOUND"); d.status = "paid"; d.paid_at = new Date().toISOString(); return d.fundraiser_id; }
     case "job_apply": {
       const j = T.jobs.find((x) => x.id === b.p_job);
       if (!j) return err("HG_NOT_FOUND"); if (j.poster_id === ME) return err("HG_OWN_ITEM"); if (j.status !== "open") return err("HG_CLOSED");

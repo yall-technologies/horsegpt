@@ -7,6 +7,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { myCheckin, safetyWatching, searchWatchers, watcherChoices } from "@/lib/data/ride";
 import { mapsLink } from "@/lib/ride-core";
 import { getTz } from "@core/config/tz";
+import { getT } from "@core/i18n/server";
 
 export const metadata: Metadata = { title: "Safety check-in" };
 
@@ -21,12 +22,12 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
   const [checkin, watching, horses, known, found] = await Promise.all([
     myCheckin(), safetyWatching(), listHorses(), watcherChoices(), q ? searchWatchers(q) : Promise.resolve({ rows: [], failed: false }),
   ]);
-  const tz = await getTz();
+  const [tz, t] = await Promise.all([getTz(), getT()]);
   const time = (iso: string) => timeIn(iso, tz);
   const people = [...found.rows, ...known.rows.filter((k) => !found.rows.some((f) => f.user_id === k.user_id))];
   return (
     <>
-      <PageHeader title="Safety check-in" sub="Riding alone? Pick up to 10 people. If you don't check in on time, or you fall, they're told where you are." />
+      <PageHeader title={t("rideSafety.title")} sub={t("rideSafety.sub")} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid content-start gap-4">
           <Card className="grid gap-4">

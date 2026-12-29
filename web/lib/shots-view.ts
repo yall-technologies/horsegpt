@@ -4,7 +4,7 @@ import { VACCINES, cogginsStatus, vaccineStatus, vaccinesIn, type CogginsStatus,
 
 export type ShotRecord = { horseId: string; kind: string; on: string; title: string | null; details: Record<string, unknown> | null };
 export type HorseShots = {
-  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; status: CogginsStatus } | null;
+  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; status: CogginsStatus; result: unknown } | null;
   fec: { epg: number | null; on: string } | null; lastDewormOn: string | null; plan: FecPlan;
 };
 
@@ -26,7 +26,7 @@ export function shotsFor(horseId: string, records: ShotRecord[], today: string, 
   const lastDewormOn = mine.find((r) => r.kind === "deworm")?.on ?? null;
   return {
     horseId, vaccines,
-    coggins: cog ? { testedOn: cog.on, status: cogginsStatus(cog.on, today) } : null,
+    coggins: cog ? { testedOn: cog.on, status: cogginsStatus(cog.on, today), result: cog.details?.result } : null,
     fec: fecRec ? { epg, on: fecRec.on } : null, lastDewormOn,
     plan: fecPlan({ lastEpg: epg, lastFecOn: fecRec?.on ?? null, lastDewormOn, ageYears: o.ageYears, today }),
   };

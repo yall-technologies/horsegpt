@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type EventPage, type MyHorse } from "@/lib/data/events";
+import { COGGINS_WHY, type CogginsAnswer } from "@features/uploads-documents";
 import { checkPapers, dateRange, PAPER_LABEL } from "@/lib/events-core";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -9,7 +10,7 @@ import { Section } from "./section";
 import { horseLabel } from "./enter";
 
 export function PapersSection({ page, horses, papers, failed, entered }: {
-  page: EventPage; horses: MyHorse[]; papers: { animalId: string; kind: string; occurredOn: string; expiresOn: string | null }[]; failed: boolean; entered: string[];
+  page: EventPage; horses: MyHorse[]; papers: { animalId: string; kind: string; occurredOn: string; expiresOn: string | null; answer?: CogginsAnswer }[]; failed: boolean; entered: string[];
 }) {
   const e = page.event;
   const fmt = (d: string) => dateRange(d, null);
@@ -26,15 +27,18 @@ export function PapersSection({ page, horses, papers, failed, entered }: {
                 <ul className="grid gap-1.5">
                   {checks.map((c) => (
                     <li key={c.kind} className="flex items-start gap-2">
-                      <Icon name={c.state === "valid" ? "check" : "alert"} className={`mt-0.5 shrink-0 ${c.state === "valid" ? "text-ok" : c.state === "missing" ? "text-error" : "text-gold-ink"}`} />
+                      <Icon name={c.state === "valid" ? "check" : "alert"} className={`mt-0.5 shrink-0 ${c.state === "valid" ? "text-ok" : c.state === "missing" || c.state === "positive" ? "text-error" : "text-gold-ink"}`} />
                       <span><strong>{PAPER_LABEL[c.kind]}:</strong>{" "}
                         {c.state === "valid" ? `Good. Tested ${fmt(c.testedOn!)}, good through ${fmt(c.goodThrough!)}.`
                           : c.state === "expires_before" ? `Expires before the show ends (good through ${fmt(c.goodThrough!)}). Book the vet.`
+                          : c.state === "positive" ? `Not good. ${COGGINS_WHY.positive}`
+                          : c.state === "no_result" ? `Not ready. ${COGGINS_WHY.none}`
                           : "Missing. None on file."}</span>
                     </li>
                   ))}
                 </ul>
-                {checks.some((c) => c.state !== "valid") && <Link href={`/care/${h.id}`} className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Add a paper for {h.barn_name || h.name}</Link>}
+                {checks.some((c) => c.state === "no_result") && <Link href={`/health/coggins?horse=${h.id}`} className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Add the Coggins result for {h.barn_name || h.name}</Link>}
+                {checks.some((c) => c.state === "missing" || c.state === "expires_before") && <Link href={`/care/${h.id}`} className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Add a paper for {h.barn_name || h.name}</Link>}
               </li>
             );
           })}
