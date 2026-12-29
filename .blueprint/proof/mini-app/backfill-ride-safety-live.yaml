@@ -1,0 +1,32 @@
+# Live look at PR 309, taken on horsegpt.com after it was merged. Look only: nothing was pressed, typed or sent. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-309-live-look
+roadmap_item: S-1-02-12
+status: backfill
+live_screens:
+  of: claude-project-thread-mvhrfl
+  looked_by: session_016NssW54tjxEHjEdxSxvScg
+  seen:
+    "/":
+      phone: 2f73c5140aeb197b0bd252781f6a05d2c964825149ef2a6ce5260d4bb89aeb98
+      laptop: 1c19f6b858f9471a93b71889be227e75d06207f5fc8adbee62f33d23342ead53
+      kept: &k MacBook, dev/live-looks/2026-12-28-pr309
+      missing: ["the picture shows the top of the page only", "opens another screen: /chat", "on a phone the search box in the top bar shows only its first letters"]
+    "/ai":
+      phone: b6d7ad4094b15da3384f87d1ecf88fd18fd81d9e35e975261dfacb539abbbab0
+      laptop: 70e0236450c8bd5582f0be0ebc0757f8267d3fabeedb79bf79d7b45fd536059e
+      kept: *k
+      missing: ["the picture shows the top of the page only", "opens another screen: /ai/activity", "on a phone the search box in the top bar is cut off beside its icon"]
+    "/ride/safety":
+      phone: 7006355dbe49ab899f5b36bdc1469482bf3c5b890f2c6146bf48aa7ad18b2e96
+      laptop: d32495829b3e67ad996e53205ce8733e5ca7f70a20a1a1936f95111f803db5a1
+      kept: *k
+      missing: ["the picture shows the top of the page only", "no check-in was started, so the two safety buttons were not seen or tried on the live site", "the cell number banner was not showing, so the banner fix was not seen on the live site", "on a phone the selected Safety tab is off the screen to the right", "on a phone the search box in the top bar is cut off beside its icon"]
+    "/ride/track":
+      phone: 7edf4544f36d2aa67f39ea0d17c1ec17ff566567d057088c89c7e9c82f7b7188
+      laptop: cdfefc5428d8cba13053f84cbe990563a675b05b8eb3200e61c6e6f0f6adff68
+      kept: *k
+      missing: ["the picture shows the top of the page only", "no ride was started", "on a laptop the heading sits far left while the rest is centered", "on a phone the search box in the top bar is cut off beside its icon"]
