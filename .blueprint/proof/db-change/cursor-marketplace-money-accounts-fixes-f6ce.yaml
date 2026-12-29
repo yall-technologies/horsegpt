@@ -1,0 +1,25 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-fixes-f6ce
+roadmap_item: S-5-09-02
+steps:
+  DB-1:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/369 51 change files for Marketplace, Money, Accounts and the apps joined with them. Card payment stays seeded off"
+  DB-2:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226210000_horsegpt_market_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226211000_horsegpt_money_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226212900_horsegpt_account_can_go.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226214000_horsegpt_group5_joined.sql
+      - kind: gate_log
+        ref: "Each of the 51 change files against main has an undo file. The local row checks applied those files to a practice database. market_card_pay and money_card_pay stayed false"

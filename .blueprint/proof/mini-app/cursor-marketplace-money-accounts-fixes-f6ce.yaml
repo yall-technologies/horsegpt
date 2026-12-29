@@ -1,0 +1,56 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-fixes-f6ce
+roadmap_item: S-5-09-02
+steps:
+  MA-1:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "Read for this record on 2026-12-29: branch cursor/marketplace-money-accounts-fixes-f6ce at e666915a2, main at 59e7c94bc, and the open pull request for this branch"
+  MA-2:
+    status: done
+    evidence:
+      - kind: catalog_row
+        ref: "S-5-09-02. This pull request keeps Marketplace, Money and Accounts, with card payment seeded off, and the screens those apps already have"
+  MA-3:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/369 Keep card payment off, and fix the row checks, the download, and the screens this branch changes"
+  MA-4:
+    status: done
+    evidence:
+      - kind: commit
+        ref: e666915a2d22d8812f917bb0d2cf029c3630b3ca
+  MA-5:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/manifest_check.py: 66 apps, 0 problems. python3 scripts/line_law.py: 0 files over 300. npm run typecheck, lint and build passed on this code"
+  MA-6:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/policy_check.py: 757 database keys, 0 problems. Bare numbers in web/src: 0. market_card_pay and money_card_pay stay seeded false"
+  MA-7:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/deadends/check.py: 291 against a ceiling of 291"
+  MA-8:
+    status: done
+    evidence:
+      - kind: screenshot
+        ref: "On 2026-12-29 a local copy of e666915a2, signed in as the sample member, opened /market, /market/mine, /money, /account and /chat on a phone-sized window and a laptop-sized window. Marketplace showed no ads yet, My ads showed none posted, Money showed nothing written down, the profile form showed the sample member, and chat asked what to know. /wallet on that same mock copy said Yalls Cash didn't load"
+  MA-10:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226210000_horsegpt_market_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226211000_horsegpt_money_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226214000_horsegpt_group5_joined.sql

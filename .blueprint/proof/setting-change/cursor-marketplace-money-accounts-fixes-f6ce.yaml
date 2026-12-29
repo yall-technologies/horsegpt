@@ -1,0 +1,19 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-fixes-f6ce
+roadmap_item: S-5-09-02
+steps:
+  ST-1:
+    status: done
+    evidence:
+      - kind: commit
+        ref: e666915a2d22d8812f917bb0d2cf029c3630b3ca
+      - kind: gate_log
+        ref: "python3 scripts/policy_check.py: 757 database keys, 0 problems. New keys for Marketplace, Money, Accounts, messages and the answer checks are listed under web/src/core/policy"
+  ST-2:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/deadends/check.py: setting-no-editor 0. Card payment switches stay seeded false"
