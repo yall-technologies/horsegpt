@@ -15,7 +15,7 @@ await check("a horse's card shows a good Coggins and the newest certificate, and
   eq(await shown(), [], "none");
   await paper(w, "coggins", 60, { result: "Negative" }); await paper(w, "health_certificate", 20);
   eq(await shown(), ["coggins", "health_certificate"], "both");
-  await paper(w, "coggins", 9, { result: "Waiting on the lab" }); eq(await shown(), ["coggins", "health_certificate"], "at the lab: the last answer stands");
+  await paper(w, "coggins", 9, { result: "Waiting on the lab" }); eq(await shown(), ["health_certificate"], "at the lab: the older negative doesn't stand in for it");
   const bad = await paper(w, "coggins", 3, { result: "Positive" }); eq(await shown(), ["health_certificate"], "positive");
   await enter(w.O); await db.query("delete from horsegpt.care_records where id = $1", [bad]);
   await paper(w, "coggins", 2, { result: "Negative", onlyMe: true }); eq(await shown(), ["health_certificate"], "kept by the owner");

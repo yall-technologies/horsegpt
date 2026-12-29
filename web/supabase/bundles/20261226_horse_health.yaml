@@ -1,7 +1,7 @@
 # Horse Health: records you can fix, share links, asks, papers rules, exposure watch and every health number and list in Admin.
 # 6 change files, after My pages is live; run in this order before the code of this branch. Undo in the reverse order.
 bundle: 20261226_horse_health
-branch: claude/project-thread-pxgza3
+branch: claude/project-thread-w11bc0
 after_live_entry: "20261226155000"
 apply_in_order:
   - file: migrations/20261226160000_horsegpt_health_rules.sql

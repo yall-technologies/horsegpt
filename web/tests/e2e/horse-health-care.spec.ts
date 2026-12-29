@@ -101,7 +101,7 @@ test("papers: a positive typed by hand and still waiting to be confirmed is show
   // Not sure, and still waiting: no page calls the horse's papers good by the older negative.
   await sql("update horsegpt.care_records set details = $2 where animal_id = $1 and occurred_on = $3", [id, { result: "Suspect, pending" }, ago(3)]);
   await page.goto(papers);
-  await expect(page.getByText("Sin resultado claro").first()).toBeVisible();
+  await expect(page.getByText("Sin resultado negativo").first()).toBeVisible();
   await expect(page.getByText(/El resultado no es un negativo claro/).first()).toBeVisible();
 });
 

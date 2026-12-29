@@ -71,23 +71,21 @@ language sql stable set search_path = '' as $$
    order by r.occurred_on desc, ma.sort;
 $$;
 
--- The newest Coggins, when it is a plain negative (coggins_plain_negative, the one list the readiness check and event check-in use). A newer one still at the lab,
--- or with no clear answer, means there is no good one yet: the newest decides, as in coggins_standing.
+-- The horse's good Coggins: the very record event check-in counts (coggins_standing), never one of our own choosing. Admin's months can only end it sooner.
 create function horsegpt.health_good_coggins(p_animal uuid)
 returns table (id uuid, occurred_on date, until date) language sql stable security definer set search_path = '' as $$
   select x.id, x.occurred_on, x.until
-    from (select r.id, r.occurred_on, r.details ->> 'result' as said,
-                 coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
-            from horsegpt.care_records r
-           where r.animal_id = p_animal and r.kind = 'coggins'
-           order by r.occurred_on desc, r.created_at desc limit 1) x
-   where horsegpt.coggins_plain_negative(x.said) and x.occurred_on <= current_date + 1; -- a day ahead is still today in some time zones
+    from (select r.id, r.occurred_on, least(coalesce(r.expires_on, r.next_due_on, (r.occurred_on + interval '12 months')::date),
+                 case when m.months < 12 then (r.occurred_on + make_interval(months => m.months))::date end) as until
+            from horsegpt.care_records r cross join (select horsegpt.setting_int('daysheet_coggins_months', 12) as months) m
+           where r.id = horsegpt.coggins_standing(p_animal)) x
+   where x.until >= current_date;
 $$;
 
 -- "Papers current": yes only while that answer hasn't run out. It never says a horse's papers are out of date.
 create function horsegpt.health_papers_badge(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and exists (select 1 from horsegpt.health_good_coggins(p_animal) g where g.until >= current_date);
+  select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and exists (select 1 from horsegpt.health_good_coggins(p_animal));
 $$;
 
 -- A photo on a health record opens for whoever may see that record, when its owner filed it on the same horse for the horse's people.

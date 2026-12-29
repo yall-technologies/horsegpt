@@ -34,6 +34,12 @@ test("a positive test is said first, whatever else is in order", () => {
   assert.equal(overall(lines), "positive");
   assert.match(lines[0].words, /can't travel/);
 });
+test("a Coggins with no end date counts for a year, as at check-in, and Admin's months can only make that shorter", () => {
+  const mine = { coggins: paper("coggins", "2025-12-01") }, by = (months, o = {}) => checkPapers({ coggins: { ...mine.coggins, ...o } }, trip(), [], { ...N, daysheet_coggins_months: months })[0].state;
+  assert.deepEqual([by(12), by(24), by(24, { expiresOn: "2027-06-01" }), by(6, { expiresOn: "2027-06-01" })], ["expired", "expired", "ok", "expired"]);
+  const shot = (months, expiresOn) => cogginsStatus("2025-12-01", "2026-12-26", 45, { result: "Negative", months, expiresOn }).state;
+  assert.deepEqual([shot(12), shot(24), shot(24, "2027-06-01"), shot(6, "2027-06-01")], ["expired", "expired", "ok", "expired"]);
+});
 test("a permit is something to ask about, not something missing", () => {
   const mine = { coggins: paper("coggins", "2026-12-01"), health_certificate: paper("health_certificate", "2026-12-20") };
   assert.equal(overall(checkPapers(mine, trip({ on: "2026-12-22", to: ["OK"] }), [rule("OK", { permit: true })], N)), "check");
@@ -43,11 +49,12 @@ test("a rule nobody looked at lately says so", () => {
   assert.equal(ruleIsStale("2026-01-01", "2026-12-26", 180), true);
   assert.equal(ruleIsStale(null, "2026-12-26", 180), true);
 });
-test("a test still at the lab is not a good paper, and never hides the last answer", () => {
+test("a test still at the lab is not a good paper: an older negative never stands in for it, and an older positive still warns", () => {
   const waiting = paper("coggins", "2026-12-20", { result: "Waiting on the lab" }), good = paper("coggins", "2026-02-01", { result: "Negative" });
   assert.equal(overall(checkPapers(newestPapers([waiting]).get("h"), trip(), [], N)), "waiting");
-  assert.equal(overall(checkPapers(newestPapers([waiting, good]).get("h"), trip(), [], N)), "ok");
+  assert.equal(overall(checkPapers(newestPapers([waiting, good]).get("h"), trip(), [], N)), "waiting");
   assert.equal(overall(checkPapers(newestPapers([waiting, paper("coggins", "2026-02-01", { result: "Positive" })]).get("h"), trip(), [], N)), "positive");
+  assert.equal(overall(checkPapers(newestPapers([waiting, good, paper("coggins", "2025-12-30", { result: "Positive" })]).get("h"), trip(), [], N)), "waiting");
 });
 test("only a result that says negative makes a good Coggins, and a newer unclear one is never skipped", () => {
   const good = paper("coggins", "2026-02-01"), on = (result) => checkPapers(newestPapers([paper("coggins", "2026-12-20", { result }), good]).get("h"), trip(), [], N)[0];
@@ -77,6 +84,6 @@ test("a positive still waiting to be confirmed is never passed over for an older
   }
   // Says something, but not a clear answer: the older negative doesn't stand in for it.
   for (const result of UNSURE_AND_WAITING) assert.deepEqual([isWaiting(result), line(result).state], [false, "unclear"], result);
-  for (const result of ["Waiting on the lab", "Pending", "PENDING.", "Still waiting on the state lab", "Results pending (sent to lab)", "Coggins pending"]) assert.deepEqual([isWaiting(result), line(result).state], [true, "ok"], result);
+  for (const result of ["Waiting on the lab", "Pending", "PENDING.", "Still waiting on the state lab", "Results pending (sent to lab)", "Coggins pending"]) assert.deepEqual([isWaiting(result), line(result).state], [true, "waiting"], result);
   for (const result of ["Pendiente", "En espera del laboratorio"]) assert.equal(line(result).state, "unclear", result);
 });
