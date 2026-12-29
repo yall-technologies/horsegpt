@@ -19,5 +19,7 @@ export type Outcome = { ok: boolean; message: string; link?: string };
 
 /** Said on a card whose first tap hasn't finished. */
 export const WORKING = "Your first tap is still being worked on. Give it a minute, then look again.";
-/** Said when the server stopped partway, so nobody can tell whether it saved. */
+/** Said when the server or the connection stopped partway, so nobody can tell whether it saved. */
 export const UNSURE = "Something stopped partway, so we can't tell if this saved. Look for it on its page first. If it isn't there, ask again in chat.";
+/** Every save here names its reason when it was refused, and says to check the signal when it got no clear answer. The save may still have landed then. */
+export const noClearAnswer = (error: string) => /check your signal/i.test(error);

@@ -48,24 +48,32 @@ const READS = {
   can_edit_animal: () => true, can_manage_animal: () => true,
   settings_get: () => null, my_event_total: () => null, event_draw_list: () => [], live_class_board: () => null,
 };
+/** The database's own rule (agent_actions_guard): where a card may go from each status. */
+const NEXT = { pending: ["done", "cancelled", "failed"], done: ["undone"] };
 const CHANGES = ["insert", "update", "upsert", "delete"];
+/** What the database client answers when the connection drops: an error, not a throw. */
+export const LOST = { message: "TypeError: fetch failed", details: "", hint: "", code: "" };
 /** A column the made-up row leaves out always fits. */
 const fits = (steps) => (row) => steps.every(([name, field, value]) => (["eq", "is"].includes(name) && field in row ? row[field] === value : true));
 
 /** Starts a clean barn. `cards` are the activity log's rows; `writes` is everything else that was changed, in order,
- *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. */
-export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
+ *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. `onCard` can lose a card change: "before" it lands, or "after". */
+export function barn({ age = "18_plus", used = 0, onWrite = () => null, onCard = () => null } = {}) {
   const cards = [], writes = [], rows = [];
   const one = (steps, rows) => (step(steps, "single") || step(steps, "maybeSingle") ? rows[0] ?? null : rows);
   const card = (steps) => {
     const added = step(steps, "insert")?.[0], change = step(steps, "update")?.[0];
     if (added) cards.push({ id: `77777777-7777-4777-8777-${String(cards.length + 1).padStart(12, "0")}`, created_at: new Date().toISOString(), decided_at: null, result: null, error: null, ...added });
     const hits = added ? cards.slice(-1) : cards.filter(fits(steps));
+    const lost = change && onCard(change);
+    if (lost === "before") return { data: null, error: LOST };
+    if (change?.status && hits.some((r) => r.status !== change.status && !NEXT[r.status]?.includes(change.status))) return { data: null, error: { code: "22023", message: "HG_AGENT_STATUS" } };
     if (change) for (const row of hits) Object.assign(row, change);
+    if (lost) return { data: null, error: LOST };
     return { data: one(steps, hits.map((r) => ({ ...r }))), error: null };
   };
   world.userId = ME;
-  const ask = client((steps) => {
+  const ask = client(async (steps) => {
     const [how, name] = steps[0];
     if (name === "agent_actions") return card(steps);
     if (name === "agent_context") return { data: [{ age_group: age, daily_limit: 50, used_today: used }], error: null };
@@ -73,7 +81,7 @@ export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
       if (name in READS) return { data: READS[name](steps[0][2]), error: null };
       writes.push(name);
       rows.push(steps[0][2]);
-      const error = onWrite(name);
+      const error = await onWrite(name);
       if (error) return { data: null, error };
       return { data: name === "care_record_add" ? { record_id: NEW } : NEW, error: null };
     }
@@ -81,7 +89,7 @@ export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
     if (did) {
       writes.push(`${name}:${did}`);
       rows.push(step(steps, did)[0]);
-      const error = onWrite(name);
+      const error = await onWrite(name);
       if (error) return { data: null, error };
       return { data: one(steps, [{ id: NEW }]), error: null };
     }
