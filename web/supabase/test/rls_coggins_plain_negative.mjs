@@ -1,7 +1,7 @@
 // A horse's Coggins readiness needs a plain negative result, in date, on its newest Coggins. Anything else is not ready.
 import pg from "pg";
 import { cogginsAnswer } from "../../src/features/uploads-documents/domain/coggins-answer.ts";
-import { COGGINS_PLAIN_PATTERN } from "../../src/features/uploads-documents/domain/coggins-plain.ts";
+import { COGGINS_PLAIN_PATTERN } from "../../lib/coggins-plain.ts";
 import { gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
 
 const url = process.env.DATABASE_URL;

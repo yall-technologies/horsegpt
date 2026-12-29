@@ -14,6 +14,7 @@ import { SaveButton } from "@/components/events-extra/save-button";
 import { StreamCard } from "@/components/events-extra/stream-card";
 import { VenueMap } from "@/components/events-extra/venue-map";
 import { dollars } from "@/lib/auction";
+import { safeTz } from "@/lib/care-dates";
 import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@core/config/tz";
@@ -21,7 +22,7 @@ import { recordTicketOrder } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
-import { STATUS_WORDS, eventDates, eventPlace, timeIn } from "../_parts";
+import { statusWords, eventDates, eventPlace, timeIn } from "../_parts";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -37,7 +38,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   if (r.state === "error") return <><PageHeader title="Event" /><ErrorState title="This event can't be read right now" body="Check your signal and try again in a minute." /></>;
   if (!r.event) notFound();
   const e = r.event;
-  const tz = e.timezone ?? (await getTz());
+  const tz = safeTz(e.timezone ?? (await getTz()));
   const base = `/event/${e.id}`;
   return (
     <>
@@ -48,7 +49,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <SaveButton eventId={e.id} saved={r.saved} name={e.name} />
         </div>}>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone={e.status === "draft" ? "warn" : e.status === "cancelled" ? "danger" : "neutral"}>{STATUS_WORDS[e.status] ?? e.status}</Badge>
+          <Badge tone={e.status === "draft" ? "warn" : e.status === "cancelled" ? "danger" : "neutral"}>{statusWords(e, tz)}</Badge>
           {e.status === "draft" && <span className="text-[15px] text-muted">Only you and your staff see a draft.</span>}
         </div>
       </PageHeader>

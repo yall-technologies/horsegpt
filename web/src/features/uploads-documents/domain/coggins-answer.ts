@@ -1,6 +1,6 @@
 // What a saved Coggins says, for the screens that tell a member whether it is good, and what to do when it isn't.
 // Negative is the one list in coggins-plain.ts, the same as the database's; positive is as wide as event check-in's. Pure; tests/unit/coggins-answer.test.mjs.
-import { plainNegative } from "./coggins-plain.ts";
+import { plainNegative } from "../../../../lib/coggins-plain.ts";
 import { gateCoggins } from "./coggins-scan.ts";
 
 /** "none" is anything that isn't plainly negative or positive: no result, one still waiting, or words nobody knows. */

@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import {
-  featureAction, leadStatusAction, listingStatusAction, replyAction, reviewAction, saveSearchAction, type Done,
+  featureAction, leadStatusAction, replyAction, reviewAction, saveSearchAction, type Done,
 } from "@/app/(app)/market/actions";
+import { adStatus } from "@features/marketplace";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { LEAD_STATUSES, STATUS_ACTION, type LeadStatus, type ListingStatus } from "@/lib/market/core";
@@ -35,14 +36,14 @@ export function SaveSearch({ query, label }: { query: string; label: string }) {
   );
 }
 
-// Seller: switch an ad between live, pending, sold and taken down.
-export function StatusButtons({ id, options }: { id: string; options: ListingStatus[] }) {
-  const [r, run, pending] = useActionState(listingStatusAction, null);
+// Seller: switch an ad between live, pending, sold and taken down. One that staff took down can't go back up, so it has no such button.
+export function StatusButtons({ id, options, taken }: { id: string; options: ListingStatus[]; taken: boolean }) {
+  const [r, run, pending] = useActionState(adStatus, null);
   return (
     <form action={run} className="grid gap-2">
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap gap-2">
-        {options.map((s) => (
+        {options.filter((s) => !(taken && s === "active")).map((s) => (
           <button key={s} type="submit" name="status" value={s} disabled={pending}
             className={buttonClass(s === "active" ? "primary" : s === "withdrawn" ? "ghost" : "secondary", "sm")}>{STATUS_ACTION[s]}</button>
         ))}
@@ -76,7 +77,7 @@ export function LeadStatusForm({ leadId, status, label }: { leadId: string; stat
 export function FeatureForm({ id, title }: { id: string; title: string }) {
   const [open, setOpen] = useState(false);
   const [r, run, pending] = useActionState(featureAction, null);
-  if (!open) return <Button variant="gold" size="sm" onClick={() => setOpen(true)} aria-label={`Feature this ad: ${title}`}>Feature this ad</Button>;
+  if (!open) return <Button variant="gold" size="sm" onClick={() => setOpen(true)}>Feature this ad<span className="sr-only" data-no-translate>: {title}</span></Button>;
   return (
     <form action={run} className="grid gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3">
       <input type="hidden" name="id" value={id} />

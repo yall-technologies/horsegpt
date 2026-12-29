@@ -2,12 +2,18 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@core/data/db";
 import { supabaseService } from "@core/supabase/service";
+import { bestRules } from "@/lib/data/best-rules";
 import { eventPlacings, findEvents } from "@/lib/data/results-read";
-import { dayNumber, questionFrom, type Question } from "../domain/daily-question";
+import { questionFrom, showsToAsk, type Question } from "../domain/daily-question";
 
 type Row = { question: Question; answer: number };
-const TRIES = 6;
+const TRIES = 10;
 const SPORT = "barrel_racing";
+const SPORT_NAME = "Barrel racing";
+// The newest shows of a year come first, and those of this year may not have run yet: the years before always have.
+const YEARS_BACK = [0, 1, 2];
+const SHOWS_A_YEAR = 60;
+const YEAR_END = 4;
 
 const saved = async (day: string, columns = "question, answer"): Promise<Row | null> => {
   const { data } = (await supabaseService()?.from("result_questions").select(columns).eq("asked_on", day).maybeSingle()) ?? { data: null };
@@ -19,19 +25,20 @@ export const questionOf = cache(async (day: string): Promise<Row | null> => {
   const known = await saved(day);
   if (known) return known;
   const svc = supabaseService();
-  const shows = await findEvents({ discipline: SPORT });
-  if (!svc || !shows.ok) return null;
-  const held = shows.data.filter((s) => s.results !== 0);
-  const start = dayNumber(day, "show") % Math.max(held.length, 1);
-  for (const show of [...held.slice(start), ...held.slice(0, start)].slice(0, TRIES)) {
+  if (!svc) return null;
+  const year = Number(day.slice(0, YEAR_END));
+  const [rules, ...years] = await Promise.all([bestRules(), ...YEARS_BACK.map((back) => findEvents({ discipline: SPORT, year: year - back, limit: SHOWS_A_YEAR }))]);
+  const shows = showsToAsk(day, SPORT_NAME, years.flatMap((y) => (y.ok ? y.data : [])));
+  for (const show of shows.slice(0, TRIES)) {
     const lines = await eventPlacings(show.src, show.ref);
-    const made = lines.ok ? questionFrom(day, show, lines.data) : null;
+    const made = lines.ok ? questionFrom(day, show, lines.data, { name: SPORT_NAME, rules }) : null;
     if (!made) continue;
     const { error } = await svc.from("result_questions").upsert({ asked_on: day, ...made }, { onConflict: "asked_on", ignoreDuplicates: true });
     if (error) { console.error("daily question", error.message); return null; }
     // React answers the same read twice in one page from memory, and that answer was "none yet". Another column makes it a new read.
     return saved(day, "question, answer, asked_on");
   }
+  console.error("daily question: none could be made", day, `${shows.length} shows, ${years.filter((y) => !y.ok).length} years not read`);
   return null;
 });
 

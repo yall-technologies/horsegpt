@@ -5,7 +5,7 @@ import { z } from "zod";
 import { cleanResult, type CogginsResult } from "../../../../lib/coggins-words.ts";
 import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 import { FIELD } from "../config/limits.ts";
-import { plainNegative } from "./coggins-plain.ts";
+import { plainNegative } from "../../../../lib/coggins-plain.ts";
 import { MS_PER_DAY } from "../../../core/config/units.ts";
 
 const TWO_DIGIT_YEAR_BASE = 2000;
@@ -76,7 +76,7 @@ const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(poss
 const RESULT_CUT = 20;
 /** The gate's own short list of words, kept apart from cleanResult so that reading more wordings off a paper never opens the gate. */
 const GATE_NEGATIVE = /^neg|negative/, GATE_POSITIVE = /^pos|positive|^\+$|reactive/;
-/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, for a plain wording (coggins-plain.ts), and nothing in it, or cut off it, could say otherwise. */
+/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, for a plain wording (lib/coggins-plain.ts), and nothing in it, or cut off it, could say otherwise. */
 function gateResult(v: string | null): CogginsResult {
   const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive").trim().toLowerCase();
   if (/^(positive|pos\b|\+)/.test(text)) return "positive";

@@ -3,21 +3,12 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Icon, cx } from "@core/ui";
 import { startCheckout } from "../services/start-checkout";
-import { openBillingPortal } from "../services/open-billing-portal";
+import { YourPlan, type PaidInfo } from "./your-plan";
 import {
   checkoutGate, consentText, orderTotalCents, parseSeats, priceFor, MAX_SEATS,
   type CatalogPlan, type Interval, type PlanSlug,
 } from "../domain/plan-catalog";
 import { usd } from "@core/plans/replaces";
-
-export type PaidInfo = {
-  name: string;
-  /** "subscription" = they pay (Manage billing works). "seat" = a Business seat someone else pays for. */
-  source: "subscription" | "seat";
-  interval: Interval | null;
-  renews: string | null;
-  cancelAtPeriodEnd: boolean;
-};
 
 const per = (i: Interval) => (i === "year" ? "a year" : "a month");
 
@@ -27,6 +18,8 @@ type PickerProps = {
   plans: CatalogPlan[]; current: PlanSlug; paid: PaidInfo | null; checkout: "done" | "cancelled" | null;
   // Admin flag pause_paid_signups: no "Continue to payment" button (the database refuses checkout too).
   paused?: boolean;
+  /** Free trial days this member can still take, by plan. */
+  trials?: Record<string, number>;
 };
 
 export function PlanPicker(props: PickerProps) {
@@ -35,7 +28,7 @@ export function PlanPicker(props: PickerProps) {
   return <Picker {...props} plans={[first, ...rest]} />;
 }
 
-function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerProps, "plans"> & { plans: [CatalogPlan, ...CatalogPlan[]] }) {
+function Picker({ plans, current, paid, checkout, paused = false, trials = {} }: Omit<PickerProps, "plans"> & { plans: [CatalogPlan, ...CatalogPlan[]] }) {
   const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? "month");
   const firstPaid = plans.find((p) => p.recommended && p.slug !== current) ?? plans.find((p) => p.slug !== "free" && p.slug !== current) ?? plans[0];
   const [pick, setPick] = useState<PlanSlug>(paid ? current : firstPaid.slug);
@@ -44,8 +37,6 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
   const [fieldErr, setFieldErr] = useState<{ field: "plan" | "seats" | "consent"; error: string } | null>(null);
   const [serverErr, setServerErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [portalErr, setPortalErr] = useState<string | null>(null);
-  const [portalBusy, setPortalBusy] = useState(false);
   const consentRef = useRef<HTMLInputElement>(null);
   const seatsRef = useRef<HTMLInputElement>(null);
 
@@ -74,19 +65,6 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
     }
   }
 
-  async function manage() {
-    setPortalErr(null);
-    setPortalBusy(true);
-    try {
-      const r = await openBillingPortal();
-      if (!r.ok) setPortalErr(r.error);
-    } catch {
-      setPortalErr("Could not open billing. Check your signal and try again.");
-    } finally {
-      setPortalBusy(false);
-    }
-  }
-
   const priceText = (p: CatalogPlan) => {
     const c = priceFor(p, interval);
     if (c == null) return { big: "Not set", small: "price to be set" };
@@ -105,26 +83,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
           Checkout was cancelled. Nothing was charged.</p>
       )}
 
-      {paid && (
-        <section aria-labelledby="billing-h" className="grid gap-3 rounded-[16px] border border-line bg-side p-4 md:p-5">
-          <h2 id="billing-h" className="text-[19px]">Your plan: {paid.name}</h2>
-          {paid.source === "seat" ? (
-            <p>You have a Business seat. The person who pays for your team manages billing.</p>
-          ) : (
-            <>
-              <p className="long-text">
-                {paid.interval ? `Billed ${paid.interval === "year" ? "yearly" : "monthly"}. ` : ""}
-                {paid.renews ? (paid.cancelAtPeriodEnd ? `Ends on ${paid.renews}; it won't renew.` : `Renews on ${paid.renews} until you cancel.`) : ""}
-              </p>
-              <p className="text-[15px] text-muted">Change your card, get receipts, switch plans, change seats or cancel on Stripe&rsquo;s billing page.</p>
-              {portalErr && <p role="alert" className="error-box">{portalErr}</p>}
-              <Button variant="primary" icon="settings" onClick={manage} disabled={portalBusy} className="w-full sm:w-auto sm:justify-self-start">
-                {portalBusy ? "Opening billing…" : "Manage billing"}
-              </Button>
-            </>
-          )}
-        </section>
-      )}
+      {paid && <YourPlan paid={paid} />}
 
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[17px] font-bold">How do you want to pay?</legend>
@@ -170,6 +129,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
                 <ul className={cx("gap-2 text-[15.5px]", on ? "grid" : "hidden md:grid")}>
                   {p.features.map((f) => <li key={f} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-teal" />{f}</li>)}
                 </ul>
+                {!paid && trials[p.slug] ? <span className="font-semibold text-teal-dark">{`First ${trials[p.slug]} days free`}</span> : null}
                 {on && <span className="sr-only">Selected</span>}
               </label>
             );
@@ -181,7 +141,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
         <h2 id="checkout-h" className="text-[19px]">{picked.slug === "free" ? "Free" : `Your order: ${picked.name}, ${interval === "year" ? "yearly" : "monthly"}`}</h2>
 
         {picked.slug === "free" ? (
-          <p>{current === "free" ? "You're on Free. It needs no card." : paid ? "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for." : "Free needs no card. Your current plan was given to you by HorseGPT, so there is nothing to cancel or pay."}</p>
+          <p>{current === "free" ? "You're on Free. It needs no card." : paid ? "Free needs no card. To move to Free, cancel your paid plan above; it ends at the end of the time you paid for." : "Free needs no card. Your current plan was given to you by HorseGPT, so there is nothing to cancel or pay."}</p>
         ) : paid ? (
           <p>{paid.source === "seat" ? "Ask the person who pays for your team to change plans." : "You already pay for a plan. To switch plans or change seats, use Manage billing above. Stripe works out the difference."}</p>
         ) : paused ? (
@@ -206,6 +166,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
               <div className="flex justify-between gap-3"><dt>{picked.name}{picked.perSeat ? ` (${usd(price, { cents: true })} a seat × ${seatCount ?? "?"})` : ""}</dt>
                 <dd className="font-bold tabular-nums">{seatCount ? `${usd(orderTotalCents(price, seatCount), { cents: true })} ${per(interval)}` : "—"}</dd></div>
             </dl>
+            {trials[picked.slug] ? <p className="font-semibold">{`Free for ${trials[picked.slug]} days. Your card is charged after that unless you cancel first.`}</p> : null}
             <p className="-mt-3 text-[15px] text-muted">Tax, if any, is shown on Stripe&rsquo;s page before you pay.</p>
 
             <div className="grid gap-1">

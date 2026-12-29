@@ -15,7 +15,8 @@ export default async function EditProfile({ params }: { params: Promise<{ slug: 
   const sb = await supabaseServer();
   const { data } = await sb.from("profiles").select("*").eq("slug", slug).maybeSingle();
   if (!data) notFound();
-  if (data.owner_id !== me?.userId) return (
+  const mayEdit = data.owner_id === me?.userId || (await sb.rpc("can_act_for", { p_owner: data.owner_id })).data === true;
+  if (!mayEdit) return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <Link href={`/profiles/${slug}`} className="inline-flex min-h-12 items-center font-semibold">Back to {(data as Profile).name}</Link>
       <EmptyState icon="lock" title="Only page managers can edit this page" body={`You can follow ${(data as Profile).name} or suggest a fix. If this is your page, claim it to manage it.`} action={{ label: "Claim this page", href: `/profiles/${slug}/claim` }} />

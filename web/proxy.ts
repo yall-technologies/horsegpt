@@ -1,3 +1,4 @@
+import { deviceHeader } from "@core/supabase/device-header";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
@@ -23,7 +24,7 @@ import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 import { contentPolicy } from "@core/net/content-policy";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/tag\//, /^\/card\//, /^\/invoice\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   /^\/api\/health$/, /^\/api\/og$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
@@ -101,6 +102,7 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return response;
   const sb = createServerClient(url, key, {
+    global: { headers: deviceHeader(request.headers.get("user-agent")) },
     ...(cookieOptions ? { cookieOptions } : {}),
     cookies: {
       getAll: () => request.cookies.getAll(),

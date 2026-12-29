@@ -9,13 +9,15 @@ import { Icon } from "@core/ui/icons";
 import { renameChat, type RenameState } from "../actions/rename-chat";
 
 // Laptop "…" menu in the top bar for the open chat: rename, copy the link, delete.
+// A new chat's own page can finish loading after the menu is opened; that load remounts this menu, so the open chat is remembered.
 const BARE_2000 = 2000;
+let keptMenu: string | null = null;
 export function ChatOptions({ id, title }: { id: string; title: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => keptMenu === id);
   const [renaming, setRenaming] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => { setOpen(false); setRenaming(false); }, []);
+  const close = useCallback(() => { keptMenu = null; setOpen(false); setRenaming(false); }, []);
   useDismiss(box, open, close);
   const copy = async () => {
     // Chats are private to their owner, so this link opens the chat only for the person who is signed in as its owner.
@@ -23,7 +25,7 @@ export function ChatOptions({ id, title }: { id: string; title: string }) {
   };
   return (
     <div ref={box} className="relative hidden md:block">
-      <button type="button" aria-label="Chat options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+      <button type="button" aria-label="Chat options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => { const next = !v; keptMenu = next ? id : null; return next; })}
         className="grid h-11 w-11 place-items-center rounded-[10px] text-muted hover:bg-soft hover:text-ink">
         <Icon name="more" size={22} />
       </button>

@@ -240,6 +240,7 @@ export const es: Dict = {
   "ticket.closed": "Este mensaje está cerrado. Escribe de nuevo y se vuelve a abrir.",
   ...esRoadmap,
   ...esAiPapers,
+  "messages.requests": "Solicitudes ({n})",
   ...esRideSafety,
 };
 

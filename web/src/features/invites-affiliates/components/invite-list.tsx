@@ -1,6 +1,8 @@
-import { Badge, EmptyState } from "@core/ui";
+import { Badge, Button, EmptyState } from "@core/ui";
 import { formatPhone, isE164 } from "@features/accounts-signin";
+import { setInviteNote } from "../actions/set-invite-note";
 import { revokeInvite } from "../actions/revoke-invite";
+import { INVITE_LABEL_MAX } from "../config/invites";
 import { inviteStatus, shortDate } from "../domain/invite-status";
 import type { InviteRow } from "../domain/types";
 import { RenewInvite } from "./renew-invite";
@@ -10,7 +12,7 @@ function InviteItem({ i }: { i: InviteRow }) {
   return (
     <li className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "UNKNOWN"}</h3>
+        <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "Invite with no name on it"}</h3>
         {i.label && <p className="text-[15px] text-muted long-text">{i.label}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-muted tabular-nums">
           <Badge tone={st.tone}>{st.label}</Badge>
@@ -19,6 +21,14 @@ function InviteItem({ i }: { i: InviteRow }) {
           {i.opened_at && <span>Opened {shortDate(i.opened_at)}</span>}
           {i.used_at && <span>Joined {shortDate(i.used_at)}</span>}
         </p>
+        <details className="mt-1 text-[15px]">
+          <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">{i.label ? "Change your note" : "Add a note"}</summary>
+          <form action={setInviteNote} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="id" value={i.id} />
+            <input name="label" aria-label="Your note" defaultValue={i.label ?? ""} maxLength={INVITE_LABEL_MAX} className="input min-w-0 flex-1" />
+            <Button type="submit" size="sm">Save note</Button>
+          </form>
+        </details>
       </div>
       {i.status === "ok" && (
         <form action={revokeInvite}><input type="hidden" name="id" value={i.id} />

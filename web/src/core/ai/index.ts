@@ -56,6 +56,7 @@ export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
 export { answerRoute } from "./live-dials";
 export { streamAnswer, type AnswerEvent } from "./stream-answer";
+export { wholeAnswer } from "./whole-answer";
 export { readStructured } from "./read-structured";
 export { extractJson } from "./extract-json";
 export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";

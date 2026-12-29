@@ -1,6 +1,7 @@
 import "server-only";
 import { rpc, RegistryUnavailable } from "@/lib/registry";
 import { readCounted } from "@/lib/read-all";
+import { sourceWords } from "@/lib/source-words";
 
 // Published results from every source we hold (barrel, PRCA, roping, reining, cow horse, cutting, racing, English
 // sport...), read through key-gated lookups in the results database (web/supabase/registry/20261216_horsegpt_results_read.sql).
@@ -58,7 +59,7 @@ export async function call<T>(fn: string, args: Record<string, string | number |
 }
 
 export const fixMoney = <T extends { money?: number | null; results?: number | null }>(r: T): T => ({ ...r, money: num(r.money), results: num(r.results) } as T);
-const fixLine = (r: ResultLine): ResultLine => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
+const fixLine = (r: ResultLine): ResultLine => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score), source_label: sourceWords(r.source_label) });
 const fixPlacing = (r: Placing): Placing => ({ ...r, total: Number(r.total), money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
 
 export const isSrc = (s: string | undefined): s is Src => s === "equine" || s === "barrel" || s === "prca";

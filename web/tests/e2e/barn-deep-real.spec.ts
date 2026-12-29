@@ -81,10 +81,10 @@ test("vitals: save a reading for a sample horse, it shows after reload", async (
 test("money: add an expense split across two sample horses, the split is saved", async ({ page }) => {
   await signInReal(page, base());
   await page.goto("/money");
-  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.getByRole("button", { name: "Add money out" }).first().click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Amount ($)").fill("120.50");
-  await dlg.getByLabel("Category").selectOption("vet");
+  await dlg.getByLabel("Category").selectOption({ label: "Vet" });
   await dlg.getByLabel("Paid to").fill(`Sample Vet Clinic (${tag()})`);
   await dlg.getByLabel("Sample Pepper").check();
   await dlg.getByLabel("Sample Tuff").check();

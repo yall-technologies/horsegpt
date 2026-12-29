@@ -6,6 +6,7 @@ import { MeetSettings } from "@/components/meet/meet-settings";
 import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";
+import { SettingsLinks } from "./settings-links";
 import { FaceIdSection } from "./face-id-section";
 import { UsageChoice } from "./usage-choice";
 
@@ -18,6 +19,7 @@ export async function SettingsPage() {
     <>
       <PageHeader title="Settings" sub="Units for every screen, where your barn is for the weather, and your phone calendar link." />
       <div className="grid max-w-3xl gap-6">
+        <SettingsLinks />
       <>
           {s.state === "error" && <ErrorState title="Your settings didn't load." body="We're showing US units until they do. Reload to try again." />}
           <section aria-labelledby="h-units" className="rounded-[16px] border border-line bg-card p-4 md:p-6">

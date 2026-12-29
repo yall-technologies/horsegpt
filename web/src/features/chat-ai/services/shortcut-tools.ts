@@ -7,6 +7,8 @@ import { ASSOCIATIONS } from "@/lib/rules/associations";
 import { PATTERNS } from "@/lib/rules/patterns";
 import { clock, dateRange, money, when } from "@/lib/events-core";
 import { bestMatch, drawSentence, entryHref, followHref, matchScore, monthRange, nominationHref, patternBookHref, patternHref, patternTarget, rankMatches, shiftHref, tokens, weekdayIn, weekdayIndex } from "../domain/chat-shortcuts-core";
+import { entryFees } from "../domain/entry-price";
+import { MAY_MISS_NOTE, pastShows } from "../domain/past-shows";
 import { safeTz } from "@/lib/care-dates";
 
 const BARE_3 = 3;
@@ -102,7 +104,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           p_lat: null, p_lng: null, p_radius_km: null, p_kind: null, p_limit: 12,
         });
         const upcoming = error ? [] : ((data ?? []) as EventRow[]);
-        const past = await findEvents({ q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: range ? Number(range.from.slice(0, BARE_4)) : year ?? null, state: state?.toUpperCase() ?? null, limit: 6 });
+        const past = await pastShows(findEvents, { q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: year ?? null, state: state?.toUpperCase() ?? null }, BARE_6, new Date().toISOString().slice(0, BARE_10));
         for (const e of upcoming.slice(0, BARE_3)) push(actions, { label: e.name, href: `/events/${e.slug}` });
         const pastRows = past.ok ? past.data : [];
         for (const p of pastRows.slice(0, 2)) push(actions, { label: `${p.name} (results)`, href: `/results/event/${p.src}/${encodeURIComponent(p.ref)}` });
@@ -110,6 +112,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           upcoming_in_horsegpt: upcoming.map((e) => ({ ...brief(e), status: e.status })),
           past_published_results: pastRows.map((p) => ({ name: p.name, dates: dateRange(p.start_date, p.end_date), place: [p.city, p.state].filter(Boolean).join(", ") || null, discipline: p.discipline })),
           note: !upcoming.length && !pastRows.length ? "Nothing found. The finder searches town, venue and event names; try a nearby town or a wider month." : "Buttons for the first events are shown. Say distances are not measured: only town names are matched.",
+          past_shows_missing: past.ok && past.mayMiss ? MAY_MISS_NOTE : undefined,
           results_problem: past.ok ? undefined : "Past results could not be read right now.",
         };
       },
@@ -144,7 +147,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
         push(actions, { label, href: cls || mare ? entryHref({ slug: ev.slug, classId: cls?.id, animalId: mare?.id }) : page });
         return {
           event: brief(ev), entries_open: true,
-          class: cls ? { name: cls.name, fee: money(cls.entry_fee_cents), office_fee: cls.office_fee_cents ? money(cls.office_fee_cents) : null } : null,
+          class: cls ? { name: cls.name, ...entryFees(cls, money) } : null,
           horse: mare ? mare.name : null,
           open_classes: cls ? undefined : open.slice(0, BARE_12).map((c) => `${c.name} (${money(c.entry_fee_cents)})`),
           your_horses: mare ? undefined : horses.slice(0, BARE_10).map((h) => h.name),

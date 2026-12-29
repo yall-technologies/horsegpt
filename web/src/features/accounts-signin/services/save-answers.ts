@@ -1,6 +1,5 @@
 import { supabaseServer } from "@core/supabase/server";
 import type { Answers } from "../domain/setup-types";
-import { isMissing } from "@core/data/safe";
 import { FOLLOW_UPS } from "../domain/setup-actions-shared";
 
 const BARE_50 = 50;
@@ -15,18 +14,21 @@ export async function saveAnswers(answers: Answers | Record<string, unknown>, sk
       const { error } = await sb.rpc("setup_start", { p_estimated_total: total });
       if (error) return false;
     }
+    const items = [
+      ...ids.map((id) => {
+        const body: Record<string, unknown> = { value: a[id] };
+        for (const [f, [parent, key]] of Object.entries(FOLLOW_UPS)) if (parent === id && a[f] != null && a[f] !== "") body[key] = Array.isArray(a[f]) ? (a[f] as unknown[])[0] : a[f];
+        return { question: id, answer: body, skip: false };
+      }),
+      ...skips.map((id) => ({ question: id, skip: true })),
+    ];
     let allSaved = true;
-    for (const id of ids) {
-      const body: Record<string, unknown> = { value: a[id] };
-      for (const [f, [parent, key]] of Object.entries(FOLLOW_UPS)) if (parent === id && a[f] != null && a[f] !== "") body[key] = Array.isArray(a[f]) ? (a[f] as unknown[])[0] : a[f];
-      const { data, error } = await sb.rpc("setup_answer", { p_question: id, p_answer: body, p_skip: false, p_estimated_total: total });
-      if (error) { if (isMissing(error)) return false; allSaved = false; continue; }
-      const status = (Array.isArray(data) ? data[0]?.status : null) as string | null;
-      if (status === "capped") allSaved = false;
-    }
-    for (const id of skips) {
-      const { error } = await sb.rpc("setup_answer", { p_question: id, p_skip: true });
-      if (error && isMissing(error)) return false;
+    if (items.length) {
+      const { data, error } = await sb.rpc("setup_answers_batch", { p_answers: items, p_estimated_total: total });
+      if (error) return false;
+      const result = data && typeof data === "object" ? data as { all_saved?: boolean; missing?: boolean } : null;
+      if (result?.missing) return false;
+      allSaved = result?.all_saved !== false;
     }
     if (wholeChat) {
       const { error } = await sb.rpc("setup_finish");

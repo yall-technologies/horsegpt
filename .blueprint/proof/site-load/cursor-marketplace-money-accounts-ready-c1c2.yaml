@@ -1,0 +1,19 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-ready-c1c2
+roadmap_item: S-5-09-02
+steps:
+  SL-1:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/369 The pedigree lookup file web/supabase/yalls-backend/20261226_pedigree_1_lookup.sql rides with this join"
+  SL-2:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/yalls-backend/UNDO_20261226_pedigree_1_lookup.sql
+      - kind: gate_log
+        ref: "python3 scripts/preflight.py on e666915a2: 9 passed, 0 failed. The pedigree lookup has its undo file"

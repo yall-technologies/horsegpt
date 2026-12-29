@@ -1,4 +1,4 @@
-// Expenses to and from CSV, and the money report numbers. Pure, so it runs on the server and in unit tests.
+// Money lines to and from CSV. Pure, so it runs on the server and in unit tests.
 //   Export layouts: "quickbooks" (Date, Description, Amount: the 3-column bank file QuickBooks Online reads),
 //   "xero" (Xero's bank statement columns), and "full" (ours, one row per horse, round-trips through import).
 //   Import reads "full", QuickBooks-style and Xero-style files: it looks at the column names, not the order.
@@ -12,10 +12,11 @@ export const KIND_LABEL: Record<ExpenseKind, string> = {
   training: "Training", entries: "Entries", fuel: "Fuel", hauling: "Hauling", equipment: "Equipment", insurance: "Insurance",
   breeding: "Breeding", staff: "Staff", other: "Other",
 };
-export const isKind = (s: string): s is ExpenseKind => (EXPENSE_KINDS as readonly string[]).includes(s);
 
 export type ExportExpense = {
   id: string; date: string; kind: string; cents: number; vendor: string | null; notes: string | null;
+  /** Money that came in. Bank layouts show it as a positive number. */
+  in?: boolean;
   /** Horse names with the part each one pays. Empty = not tied to a horse. */
   horses: { name: string; cents: number }[];
 };
@@ -36,36 +37,37 @@ export const csvLine = (cells: (string | number | Raw | null | undefined)[]) => 
 
 export type Layout = "quickbooks" | "xero" | "full";
 export const LAYOUTS: { key: Layout; label: string; help: string }[] = [
-  { key: "quickbooks", label: "QuickBooks", help: "Date, Description, Amount. Use Bank uploads, then pick the file. Money out shows as a negative number." },
+  { key: "quickbooks", label: "QuickBooks", help: "Date, Description, Amount. Use Bank uploads, then pick the file. Money out shows as a negative number, money in as a positive one." },
   { key: "xero", label: "Xero", help: "Xero's bank statement columns. Use Import a statement. Dates are year-month-day: pick that date format when asked." },
-  { key: "full", label: "Spreadsheet (all columns)", help: "Date, Category, Horse, Amount, Vendor, Notes: one row per horse. You can import this file back here." },
+  { key: "full", label: "Spreadsheet (all columns)", help: "Date, Category, Horse, Amount, Vendor, Notes, In or out: one row per horse. You can import the money out back here." },
 ];
 
 const us = (ymd: string) => `${ymd.slice(5, 7)}/${ymd.slice(8, 10)}/${ymd.slice(0, 4)}`;
+const signed = (e: ExportExpense) => raw(`${e.in ? "" : "-"}${money(e.cents)}`);
 const describe = (e: ExportExpense) => [e.vendor, KIND_LABEL[e.kind as ExpenseKind] ?? e.kind, e.horses.length ? e.horses.map((h) => h.name).join(" and ") : null, e.notes].filter(Boolean).join(" - ");
 
 export function exportExpensesCsv(rows: ExportExpense[], layout: Layout): string {
   const L: string[] = [];
   if (layout === "quickbooks") {
     L.push("Date,Description,Amount");
-    for (const e of rows) L.push(csvLine([us(e.date), describe(e), raw(`-${money(e.cents)}`)]));
+    for (const e of rows) L.push(csvLine([us(e.date), describe(e), signed(e)]));
   } else if (layout === "xero") {
     L.push("*Date,*Amount,Payee,Description,Reference,Check Number");
-    for (const e of rows) L.push(csvLine([e.date, raw(`-${money(e.cents)}`), e.vendor ?? "", describe(e), e.id.slice(0, 8), ""]));
+    for (const e of rows) L.push(csvLine([e.date, signed(e), e.vendor ?? "", describe(e), e.id.slice(0, 8), ""]));
   } else {
-    L.push("Date,Category,Horse,Amount,Vendor,Notes");
+    L.push("Date,Category,Horse,Amount,Vendor,Notes,In or out");
     for (const e of rows) {
       const parts = e.horses.length ? e.horses : [{ name: "", cents: e.cents }];
-      for (const h of parts) L.push(csvLine([e.date, KIND_LABEL[e.kind as ExpenseKind] ?? e.kind, h.name, raw(money(h.cents)), e.vendor, e.notes]));
+      for (const h of parts) L.push(csvLine([e.date, KIND_LABEL[e.kind as ExpenseKind] ?? e.kind, h.name, raw(money(h.cents)), e.vendor, e.notes, e.in ? "In" : "Out"]));
     }
   }
   return L.join("\r\n") + "\r\n";
 }
 
 // ---------------------------------------------------------------- import
-export type ImportRow = { line: number; date: string; kind: ExpenseKind; cents: number; vendor: string | null; notes: string | null; horse: string | null };
+export type ImportRow = { line: number; date: string; kind: ExpenseKind; cents: number; vendor: string | null; notes: string | null; horse: string | null; category: string | null };
 export type ImportProblem = { line: number; message: string };
-export type ImportResult = { rows: ImportRow[]; problems: ImportProblem[]; layout: string };
+export type ImportResult = { rows: ImportRow[]; problems: ImportProblem[]; layout: string; moneyIn: number };
 export const IMPORT_MAX_ROWS = 500;
 
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, "");
@@ -97,9 +99,11 @@ export function importExpensesCsv(text: string): ImportResult {
   const iHorse = find(h, ["horse", "animal"]);
   const iVendor = find(h, ["vendor", "payee", "name", "merchant"]);
   const iNotes = find(h, ["notes", "memo", "description", "reference"]);
+  const iWay = find(h, ["inorout"]);
   const problems: ImportProblem[] = [];
+  let moneyIn = 0;
   if (iDate < 0 || iAmt < 0) {
-    return { rows: [], layout: "unknown", problems: [{ line: 1, message: "I couldn't find a Date column and an Amount column in the first row. Check the file has headers like Date and Amount." }] };
+    return { rows: [], layout: "unknown", moneyIn, problems: [{ line: 1, message: "I couldn't find a Date column and an Amount column in the first row. Check the file has headers like Date and Amount." }] };
   }
   const layout = iHorse >= 0 && iKind >= 0 ? "spreadsheet" : h.some((x) => x.startsWith("*")) ? "Xero" : "QuickBooks or bank file";
   const rows: ImportRow[] = [];
@@ -107,6 +111,7 @@ export function importExpensesCsv(text: string): ImportResult {
   t.rows.forEach((r, n) => {
     const line = t.lines?.[n] ?? n + 2;
     if (r.every((c) => !c.trim())) return;
+    if (iWay >= 0 && r[iWay]?.trim().toLowerCase() === "in") return void moneyIn++;
     if (rows.length >= IMPORT_MAX_ROWS) {
       if (!cut) problems.push({ line, message: `Only the first ${IMPORT_MAX_ROWS} rows are read at a time. Import the rest in another file.` });
       cut = true;
@@ -119,9 +124,9 @@ export function importExpensesCsv(text: string): ImportResult {
     const vendor = (iVendor >= 0 ? r[iVendor] : "")?.slice(0, 120) || null;
     const notes = (iNotes >= 0 && iNotes !== iVendor ? r[iNotes] : "")?.slice(0, 1000) || null;
     const kind = iKind >= 0 && r[iKind] ? guessKind(r[iKind]) : guessKind(`${vendor ?? ""} ${notes ?? ""}`);
-    rows.push({ line, date, kind, cents: Math.round(Math.abs(amt) * 100), vendor, notes, horse: iHorse >= 0 ? r[iHorse]?.trim() || null : null });
+    rows.push({ line, date, kind, cents: Math.round(Math.abs(amt) * 100), vendor, notes, horse: iHorse >= 0 ? r[iHorse]?.trim() || null : null, category: iKind >= 0 ? r[iKind]?.trim() || null : null });
   });
-  return { rows, problems, layout };
+  return { rows, problems, layout, moneyIn };
 }
 
 // ---------------------------------------------------------------- splits

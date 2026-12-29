@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@core/data/db";
-import { COLS, LogRow } from "../domain/agent-engine-shared";
+import { COLS, type LogRow } from "../domain/agent-engine-shared";
 
 export async function listLog(limit = 100): Promise<{ rows: LogRow[]; failed: boolean }> {
   const { sb, userId } = await db();

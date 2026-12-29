@@ -3,6 +3,7 @@ import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { isLiveNow } from "@/lib/event-media";
 import { fail, type Saved } from "./events-extra-shared";
+import { eventFileUrl } from "./events-shared";
 import { withoutLocation } from "@core/photos/strip-location";
 
 export type { Saved, ClassRow } from "./events-extra-shared";
@@ -121,7 +122,7 @@ export async function visitBundle(eventId: string, mapPath: string | null) {
     loadRows<VisitInfo>(sb.from("event_visit_info").select("event_id,parking,food,gates,getting_there,accessibility").eq("event_id", eventId)),
     loadRows<Pin>(sb.from("venue_map_pins").select("id,event_id,kind,label,x,y").eq("event_id", eventId).order("created_at")),
     loadRows<ScheduleItem>(sb.from("event_schedule").select("id,starts_at,label,arena").eq("event_id", eventId).order("starts_at").limit(200)),
-    mapPath ? sb.storage.from("event-media").createSignedUrl(mapPath, 3600).then((r) => r.data?.signedUrl ?? null, () => null) : Promise.resolve(null),
+    eventFileUrl(mapPath),
   ]);
   return { tickets, info: info.rows[0] ?? null, infoState: info.state, pins: { ...pins, rows: pins.rows.map((p) => ({ ...p, x: Number(p.x), y: Number(p.y) })) }, schedule, mapUrl: map };
 }

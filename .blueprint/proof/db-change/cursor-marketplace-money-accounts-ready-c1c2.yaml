@@ -1,0 +1,42 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-ready-c1c2
+roadmap_item: S-5-09-02
+steps:
+  DB-1:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/369 51 change files for Marketplace, Money, Accounts and the apps joined with them. Card payment stays seeded off"
+  DB-2:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226210000_horsegpt_market_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226211000_horsegpt_money_rules.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226212900_horsegpt_account_can_go.sql
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226214000_horsegpt_group5_joined.sql
+      - kind: gate_log
+        ref: "Each of the 51 change files against main has an undo file. The local row checks applied those files to a practice database. market_card_pay and money_card_pay stayed false"
+  DB-3:
+    status: done
+    evidence:
+      - kind: test_log
+        ref: "On a local copy of main's 218 files, the 51 files were applied, undone in reverse and applied again at 6f6edc42d87f615a61c5f6d8750e0ad8b2ef2322. After the undo the structure, switches and settings matched main's copy exactly, and the second apply matched the first. All 201 rls_*.mjs files and scripts/rls-test.mjs passed on a fresh local database"
+  DB-4:
+    status: done
+    evidence:
+      - kind: commit
+        ref: web/supabase/bundles/20261226_group5_ready.yaml
+      - kind: test_log
+        ref: "scripts/db_apply.py dry-run against a local copy holding main's 218 entries: DRY RUN OK, all 51 files ran in one transaction and were rolled back"
+  DB-5:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "python3 scripts/preflight.py at 6f6edc42d87f615a61c5f6d8750e0ad8b2ef2322: uuid graph guard 0 problems, dead ends 291 against a ceiling of 291"

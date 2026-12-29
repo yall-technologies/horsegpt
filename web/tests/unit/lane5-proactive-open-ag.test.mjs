@@ -1,16 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claimGreeting, channelAllowed, daysheetCard } from "../../src/features/proactive-ai/domain/nudge-cards.ts";
+import { askHref, isCardAct, lookOf, safeCardHref } from "../../src/features/proactive-ai/domain/nudge-cards.ts";
 import { meterOk, connectionJoin, persistVerifiedFind } from "../../src/features/open-ag/domain/public-api.ts";
 import { singleReadExit } from "../../src/features/ingestion/domain/worker-gate.ts";
 
-test("claim greeting keeps filled facts, 1 to 3 gaps, and invites", () => {
-  const g = claimGreeting(["Coggins on file"], ["home barn", "trainer", "hauler", "vet"], ["person-1"]);
-  assert.equal(g.gaps.length, 3);
-  assert.equal(g.reward, true);
-  assert.equal(daysheetCard("coggins", "Coggins due", "/health").href, "/health");
-  assert.equal(channelAllowed({ push_on: false, sms_on: false }, "sms"), false);
-  assert.equal(channelAllowed({ push_on: false, sms_on: false }, "daysheet"), true);
+test("a card's link never leaves HorseGPT", () => {
+  assert.equal(safeCardHref("/care"), "/care");
+  for (const bad of ["https://example.com", "//example.com", "/\\example.com", "", null]) assert.equal(safeCardHref(bad), "/today");
+  assert.equal(askHref("What's due & when?"), "/chat?q=What's%20due%20%26%20when%3F");
+});
+
+test("a card kind with no words of its own still shows its label", () => {
+  assert.equal(lookOf("care_due", "x").title, "Care coming due");
+  assert.deepEqual(lookOf("brand_new", "Brand new"), { icon: "sparkles", go: "Open", title: "Brand new" });
+  assert.equal(isCardAct("snooze"), true);
+  assert.equal(isCardAct("delete"), false);
 });
 
 test("public API meter and connection string join", () => {

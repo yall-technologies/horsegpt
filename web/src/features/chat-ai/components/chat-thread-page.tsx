@@ -5,6 +5,7 @@ import { ChatView, type Msg } from "./chat-view";
 import { myRatings } from "../services/my-ratings";
 import { presetLabels } from "@core/ai";
 import { getSwitches } from "@core/switches/get-switches";
+import { pausedLine } from "../services/paused-line";
 import { liveNumbers } from "@core/policy/live";
 
 const BARE_600 = 600;
@@ -27,7 +28,7 @@ export async function ChatThreadPage({ params, searchParams }: { params: Promise
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
     <ChatView key={id} conversationId={id} title={title} labels={await presetLabels()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, BARE_600)}
-      switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi}
+      switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi ? await pausedLine() : null}
       initial={msgs.map((m) => ({ id: m.id, rating: m.id ? rated.get(m.id) : undefined, role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );
 }

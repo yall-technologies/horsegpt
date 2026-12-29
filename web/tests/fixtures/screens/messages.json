@@ -1,0 +1,11 @@
+{
+  "/messages/[id]/info": {
+    "under": "/messages/[id]"
+  },
+  "/messages/pages/[page]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/messages/pages/' || id from horsegpt.profiles where owner_id = :member and slug = 'sample-horse-farm'"
+  }
+}
