@@ -83,6 +83,8 @@ def judge(main: dict, number: int, branch: str, same_repo: bool, theirs: Show,
         return False, "it comes from another copy of the repository"
     mine = load(theirs(NAMES))
     if branch == collecting:
+        if theirs(NAMES) is None:
+            return False, f"it has no {NAMES}; join the newest main into it first"
         if mine.get("collecting_branch") == collecting and mine.get("handovers") == main.get("handovers"):
             return True, f"{branch} is the collecting branch"
         return False, f"the collecting branch must leave the names in {NAMES} alone; a new branch hands over to itself"

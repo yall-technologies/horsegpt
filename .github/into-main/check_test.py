@@ -74,6 +74,9 @@ class IntoMain(unittest.TestCase):
         self.refused(ask("claude/one", NEXT), "leave the names")
         self.refused(ask("claude/one", "nothing"), "leave the names")
 
+    def test_the_collecting_branch_behind_main_is_told_to_join_it(self) -> None:
+        self.refused(check.judge(MAIN, 7, "claude/one", True, {}.get, list), "join the newest main")
+
     def test_an_agreed_emergency_gets_in_and_says_so(self) -> None:
         ok, why = ask("claude/two", fix=FIX)
         self.assertTrue(ok)
