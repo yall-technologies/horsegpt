@@ -1,7 +1,7 @@
 # Admin's switch for Meet holds in the database. Not run live. Waits for the owner's go by name.
 # If other files are still waiting when this goes live, move this entry to the end of their bundle: the live step refuses unless every waiting file is on its list.
 bundle: 20261226_meet_switch
-branch: claude/project-thread-7u8qjd
+branch: claude/project-thread-4e3047
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226151000_horsegpt_meet_switch.sql
