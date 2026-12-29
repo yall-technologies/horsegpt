@@ -87,7 +87,7 @@ def parse(text: str) -> dict:
     loader = OneKey(text)
     try:
         data = loader.get_single_data()
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError, TypeError):  # a date that doesn't exist, or a list as a key
         return {}
     finally:
         loader.dispose()

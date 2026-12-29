@@ -23,7 +23,7 @@ checks:
   SAAS-040: { days: 30, accounts: [the results database and the machines that hold its backups],
               cannot_touch: [notes, helpers, tests, app, loaders],
               because: "a restore is tried from the backup file; no screen, test or loader takes part in it" }
-  SAAS-099: { days: 30, cannot_touch: [notes, helpers, workflows, tools, loaders, results-database],
+  SAAS-099: { days: 30, cannot_touch: [notes, helpers, workflows, tools, loaders],
               because: "two pages for one job can only come from a file under web" }
   SAAS-106: { days: 30, accounts: [the tracker], cannot_touch: &all [notes, helpers, workflows, tools, tests, loaders,
               results-database, app], because: "it is about rows on the tracker, and no file here is one" }

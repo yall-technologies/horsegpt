@@ -89,6 +89,14 @@ def rule_book(registry: dict) -> dict:
     return {} if rule_problems(rules(), {c["id"]: c for c in registry["checks"]}, BY_JOB) else rules()
 
 
+def book_problems(record: dict, base: str, checks: list[dict]) -> list[str]:
+    """This branch's own copy of those rules: an edit needs the inspector's signature, and no mistake may be in it."""
+    edited = git("diff", "--quiet", f"{base}...HEAD", "--", RULES_NAME).returncode
+    out = unsigned({RULES_NAME: "what makes a kept proof stale was changed"}, signed(record, base)) if edited else []
+    mine = load_yaml(ROOT / RULES_NAME) if (ROOT / RULES_NAME).exists() else {}
+    return out + rule_problems(mine, {c["id"]: c for c in checks}, BY_JOB)
+
+
 def proven(registry: dict, base: str, book: dict) -> set[str]:
     """Proven across the app today: by a kept proof, or for a check GitHub tests, by the registry's state."""
     typed = {c["id"] for c in registry["checks"] if c["enforced"] in BY_JOB and c.get("state") == "proven"}
@@ -236,10 +244,7 @@ def main() -> int:
     probs += merge_problems(a.branch, sorted(names(f"{a.base}...HEAD") or ()), a.base)
     if ours != (before := yaml.safe_load(old) if old else {}):
         probs += unsigned(registry_cuts(before, ours), signed(record, a.base))
-    if git("diff", "--quiet", f"{a.base}...HEAD", "--", RULES_NAME).returncode:
-        probs += unsigned({RULES_NAME: "what makes a kept proof stale was changed"}, signed(record, a.base))
-    mine = load_yaml(ROOT / RULES_NAME) if (ROOT / RULES_NAME).exists() else {}
-    probs += rule_problems(mine, {c["id"]: c for c in here}, BY_JOB)
+    probs += book_problems(record, a.base, here)
     for p in probs:
         print(p)
     owed = [f"{c['id']} {c['name']}" for c in checks if c["enforced"] == AFTER]
