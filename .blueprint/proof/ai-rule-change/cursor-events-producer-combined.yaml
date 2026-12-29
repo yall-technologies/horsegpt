@@ -1,0 +1,9 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: cursor/events-producer-combined
+roadmap_item: S-4-04-01
+steps:
+  AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/368 Events find extraction uses the prompt key events.extract_finds. The prompt body is a database row seeded by 20261226202700. Code keeps the connector and the key"}]}
+  AI-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "web/src/core/ai/prompts.ts lists events.extract_finds. web/src/features/events-entries/services/keep-finds.ts asks extractJson with job search. The prompt row is inserted by web/supabase/migrations/20261226202700_horsegpt_events_finds.sql"}]}

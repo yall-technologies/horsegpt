@@ -5,6 +5,7 @@
     { "path": "/api/cron/reminders", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/papers", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/jobs", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/rulebook", "schedule": "0 * * * *" }
+    { "path": "/api/cron/rulebook", "schedule": "0 * * * *" },
+    { "path": "/api/cron/events", "schedule": "*/5 * * * *" }
   ]
 }

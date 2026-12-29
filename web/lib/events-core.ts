@@ -61,6 +61,9 @@ export const ARENA_STATUS: Record<string, string> = {
 
 export const EXTRA_LABEL: Record<string, string> = { stall: "Stall", rv: "RV spot", shavings: "Shavings", sidepot: "Sidepot", office_fee: "Office fee", other: "Extra" };
 
+/** "Dolly (SMART LITTLE DOLLY)", or just the name when there is no barn name. */
+export const horseLabel = (h: { name: string; barn_name: string | null }) => (h.barn_name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.name);
+
 // ---------- Distance ----------
 export const kmToMi = (km: number) => km * 0.621371;
 export const miToKm = (mi: number) => mi / 0.621371;

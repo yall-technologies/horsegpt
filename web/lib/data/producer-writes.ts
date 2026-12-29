@@ -76,16 +76,18 @@ export async function saveRun(entryId: string, run: { time: number | null; timeT
   return error ? fail(error, "The run") : ok(String(data));
 }
 
-/** Sets each division's purse and place percentages, then works out divisions, places and money. */
+/** Works out divisions, places and money. A class with its split typed by hand saves that split first; a payout rule does it in the database. */
 export async function finalizeClass(k: Klass, divisionPcts: number[], placePcts: number[], official: boolean): Promise<Res<number>> {
   const sb = await supabaseServer();
-  const purse = await classPurse(k.id);
-  if (!purse) return { ok: false, error: "The purse couldn't be worked out. Try again." };
-  const shares = divisionPcts.map((p) => Math.floor((purse.purse_cents * p) / 100));
-  shares[0] = (shares[0] ?? 0) + (purse.purse_cents - shares.reduce((a, b) => a + b, 0));
-  const rows = divisionPcts.map((_, i) => ({ class_id: k.id, division: `${i + 1}D`, sort: i + 1, purse_cents: shares[i], payout_pcts: placePcts }));
-  const up = await sb.from("class_divisions").upsert(rows, { onConflict: "class_id,division" });
-  if (up.error) return fail(up.error, "The payout plan");
+  if (k.payout_by !== "rule") {
+    const purse = await classPurse(k.id);
+    if (!purse) return { ok: false, error: "The purse couldn't be worked out. Try again." };
+    const shares = divisionPcts.map((p) => Math.floor((purse.purse_cents * p) / 100));
+    shares[0] = (shares[0] ?? 0) + (purse.purse_cents - shares.reduce((a, b) => a + b, 0));
+    const rows = divisionPcts.map((_, i) => ({ class_id: k.id, division: `${i + 1}D`, sort: i + 1, purse_cents: shares[i], payout_pcts: placePcts }));
+    const up = await sb.from("class_divisions").upsert(rows, { onConflict: "class_id,division" });
+    if (up.error) return fail(up.error, "The payout plan");
+  }
   const { data, error } = await sb.rpc("class_finalize", { p_class: k.id, p_official: official });
   return error ? fail(error, "Placings") : ok(Number(data ?? 0));
 }
@@ -118,12 +120,7 @@ export async function storeEventImage(userId: string, eventId: string, kind: "fl
   return error ? { ok: false, error: "The picture didn't upload. Try again." } : ok(path);
 }
 
-export async function signedImage(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const sb = await supabaseServer();
-  const { data } = await sb.storage.from("photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
-}
+export { eventFileUrl as signedImage } from "./events-shared";
 
 /** Gate Coggins check: latest Coggins per live entry of this event (horsegpt.gate_coggins, event staff only). */
 export type GateCogginsRow = { entry_id: string; tested_on: string; expires_on: string; result: string | null };

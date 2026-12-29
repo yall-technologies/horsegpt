@@ -53,7 +53,7 @@ export function parsePct(s: unknown, fallback: number | null = null): number | n
 
 // Default share of the purse per division (1D first) and per place. Organizers can change them per class.
 const DIV_SPLITS: Record<number, number[]> = {
-  1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
+  1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [35, 30, 20, 15], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
 };
 export function defaultDivisionSplit(n: number): number[] {
   return need(DIV_SPLITS[Math.max(1, Math.min(6, n))], "DIV_SPLITS[Math.max(1, Math.min(6, n))]");
@@ -157,6 +157,18 @@ export const CLASS_STATUS: Record<string, string> = {
 export const ENTRY_STATUS: Record<string, string> = {
   pending: "Waiting on office", entered: "Entered", paid: "Paid", checked_in: "Checked in", scratched: "Scratched", cancelled: "Cancelled",
 };
+
+/** Moved back by the office, a run keeps its old check-in time, so only its status says whether it is checked in now. */
+export const checkedIn = (e: { status: string }) => e.status === "checked_in";
+/** The horses behind these runs, each once however many classes it runs in. */
+export function horsesOf(entries: { horse_name: string | null; rider_name: string | null }[]): { key: string; horse: string; rider: string }[] {
+  const seen = new Map(entries.map((e) => {
+    const [horse, rider] = [e.horse_name?.trim() || "Horse not named", e.rider_name?.trim() || "Rider not named"];
+    const key = `${horse}|${rider}`;
+    return [key, { key, horse, rider }];
+  }));
+  return [...seen.values()].sort((a, b) => a.horse.localeCompare(b.horse));
+}
 
 /** A stored moment as the value of a datetime-local input, in the event's time zone. */
 export function localInput(iso: string | null | undefined, tz: string): string {

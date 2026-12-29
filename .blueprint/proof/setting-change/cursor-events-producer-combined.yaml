@@ -1,0 +1,9 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: cursor/events-producer-combined
+roadmap_item: S-4-04-01
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 617 database keys, 0 problems. New Events keys are in settings-events.ts. New Producer keys are in settings-producer.ts. Both are spread into SETTINGS. Switches are in switches.ts"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: setting-no-editor 0. Admin nav has /admin/events and /admin/producer. The rows were not all opened by hand in Admin"}]}

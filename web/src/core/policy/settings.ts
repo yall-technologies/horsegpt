@@ -6,6 +6,8 @@ import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { RACING_SETTINGS } from "./settings-racing";
 import { SOCIAL_SETTINGS } from "./settings-social";
+import { EVENTS_SETTINGS } from "./settings-events";
+import { PRODUCER_SETTINGS } from "./settings-producer";
 import type { PolicySpec } from "./types";
 
 const S = "system_settings" as const;
@@ -18,6 +20,8 @@ export const SETTINGS = {
   ...SAFETY_SETTINGS,
   ...RACING_SETTINGS,
   ...SOCIAL_SETTINGS,
+  ...EVENTS_SETTINGS,
+  ...PRODUCER_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },

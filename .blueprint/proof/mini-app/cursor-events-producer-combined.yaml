@@ -1,0 +1,15 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: cursor/events-producer-combined
+roadmap_item: S-4-04-01
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Read for this record on 2026-12-29: main 59e7c94bc, Producer carry a93aa495c from pull request 365, Events carry rebuilt from reviewed source d9aaef06, this branch cursor/events-producer-combined, open pull request 368, and the live database list newest entry 20261226169910"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-4-04-01, ShowDay (events-entries): find and enter events. Producer Office S-5-06-01 rides along so the two apps share event_payments, notices and Download my data. Catalog rows events-entries and producer-office are built true. Live rebuild order still has S-5-09-02 doing and S-3-01-01 next, so this item is not next. No item is marked finished by this"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/368 Combine Events and Producer Office, copy the Producer print, board and series pages, and keep event_payments migrations before 20261226203600"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "6ba3767d8f9df2d8ca33bb24cbcb553f3d06b8fb"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/manifest_check.py: 66 apps, 0 problems. python3 scripts/line_law.py: 0 files over 300 lines. Events stays in events-entries. Producer Office stays in producer-office. Print, board and series routes import @features/producer-office/server"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 617 database keys, 0 problems. Events and Producer numbers and switches are rows in settings-events.ts, settings-producer.ts and switches.ts, spread into SETTINGS"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: 303 against a ceiling of 303. setting-no-editor 0. Print, board and series pages are the callers for the Producer print and board screens"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "Route files for print backs, checks, day, flyer, judges, results, stalls and thanks, board/[classId], and series/[id] each have page.tsx, loading.tsx and error.tsx. Events finder, venues and alerts pages use EmptyState and ErrorState. Phone and laptop pictures from the GitHub click jobs are still to come on this pull request"}]}

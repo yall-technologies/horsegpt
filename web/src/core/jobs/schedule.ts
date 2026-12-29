@@ -7,6 +7,7 @@ export const SCHEDULED: readonly string[] = [
   "/api/cron/papers",
   "/api/cron/jobs",
   "/api/cron/rulebook",
+  "/api/cron/events",
 ];
 
 /** True when the scheduler itself is calling: one of its own addresses, with its key. */
