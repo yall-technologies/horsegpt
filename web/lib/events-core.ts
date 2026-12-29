@@ -1,5 +1,5 @@
 // Events: the pure part (no server imports), shared by the finder, the event page, the gate pass and tests.
-import { addDays, addMonths } from "./care-dates.ts";
+import { addDays, addMonths } from "./care-dates";
 
 export const EVENT_KINDS = ["show", "rodeo", "race", "jackpot", "futurity", "clinic", "sale", "series", "other"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -60,6 +60,9 @@ export const ARENA_STATUS: Record<string, string> = {
 };
 
 export const EXTRA_LABEL: Record<string, string> = { stall: "Stall", rv: "RV spot", shavings: "Shavings", sidepot: "Sidepot", office_fee: "Office fee", other: "Extra" };
+
+/** "Dolly (SMART LITTLE DOLLY)", or just the name when there is no barn name. */
+export const horseLabel = (h: { name: string; barn_name: string | null }) => (h.barn_name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.name);
 
 // ---------- Distance ----------
 export const kmToMi = (km: number) => km * 0.621371;

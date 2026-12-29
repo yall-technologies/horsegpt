@@ -6,7 +6,7 @@ import { isYmd, safeTz, zonedToUtc } from "@/lib/care-dates";
 import { isKind } from "@/lib/events-core";
 import { isState } from "@core/config/states";
 import {
-  addEntryExtra, bookStall, cancelStall, changeEntry, deleteDraft, deletePlan, enterClass, removeEntryExtra, saveDraft, savePlan, setRsvp, setWatch, shift,
+  addEntryExtra, bookStall, cancelStall, changeEntry, deleteDraft, deletePlan, removeEntryExtra, saveDraft, savePlan, setRsvp, setWatch, shift,
 } from "@/lib/data/events";
 
 export type FormResult = { ok: boolean; message: string } | null;
@@ -27,25 +27,6 @@ const slugOf = (f: FormData) => {
   return /^[a-z0-9-]{3,90}$/.test(s) ? s : "";
 };
 
-export async function enterAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const eventId = uuid(f.get("event"));
-  const classId = uuid(f.get("class"));
-  const slug = slugOf(f);
-  if (!eventId || !slug) return { ok: false, message: "That event wasn't found." };
-  if (!classId) return { ok: false, message: "Pick a class to enter." };
-  const horse = str(f, "horse", 60);
-  const animalId = uuid(horse);
-  const typed = str(f, "horse_name", 120);
-  if (!animalId && !typed) return { ok: false, message: "Pick your horse, or type the horse's name." };
-  const pref = str(f, "start_pref", 10);
-  const r = await enterClass({
-    eventId, classId, animalId, horseName: animalId ? null : typed, riderName: str(f, "rider_name", 120) || null,
-    startPref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
-  });
-  if (!r.ok) return { ok: false, message: r.error };
-  return done(slug, "Entry sent to the show office. It's on your total below.");
-}
-
 export async function scratchAction(_: FormResult, f: FormData): Promise<FormResult> {
   const id = uuid(f.get("entry"));
   const slug = slugOf(f);
@@ -59,9 +40,12 @@ export async function changeEntryAction(_: FormResult, f: FormData): Promise<For
   const id = uuid(f.get("entry"));
   const slug = slugOf(f);
   if (!id || !slug) return { ok: false, message: "That entry wasn't found." };
-  const pref = str(f, "start_pref", 10);
+  const pref = str(f, "start_pref", 10), rider = str(f, "rider_name", 120), age = str(f, "rider_age", 4);
+  if (age && !/^\d{1,3}$/.test(age)) return { ok: false, message: "Type the rider's age as a number." };
+  if (f.get("by_age") === "1" && !age && rider !== str(f, "rider_was", 120)) return { ok: false, message: "This class goes by age. Add the new rider's age on the day of the show." };
   const r = await changeEntry(id, {
-    rider_name: str(f, "rider_name", 120) || null, start_pref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
+    ...(age ? { rider_age: Number(age) } : {}),
+    rider_name: rider || null, start_pref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
   });
   if (!r.ok) return { ok: false, message: r.error };
   return done(slug, "Change saved.");
@@ -97,7 +81,9 @@ export async function stallAction(_: FormResult, f: FormData): Promise<FormResul
   const depart = str(f, "depart", 10);
   if (!isYmd(arrive) || !isYmd(depart)) return { ok: false, message: "Add the day you arrive and the day you leave." };
   if (depart < arrive) return { ok: false, message: "The leave day must be on or after the arrive day." };
-  const r = await bookStall({ eventId, extraId, kind, arrive, depart, qty: int(f, "qty", 1, 20, 1), animalId: uuid(f.get("horse")), note: str(f, "note", 500) || null });
+  const near = str(f, "near", 80);
+  const note = [near && `Near ${near}.`, str(f, "note", 500)].filter(Boolean).join(" ").slice(0, 500);
+  const r = await bookStall({ eventId, extraId, kind, arrive, depart, qty: int(f, "qty", 1, 20, 1), animalId: uuid(f.get("horse")), note: note || null });
   if (!r.ok) return { ok: false, message: r.error };
   return done(slug, "Request sent. The office confirms it and gives you a stall number.");
 }

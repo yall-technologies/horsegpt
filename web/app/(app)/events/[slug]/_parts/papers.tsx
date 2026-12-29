@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { type EventPage, type MyHorse } from "@/lib/data/events";
 import { COGGINS_WHY, type CogginsAnswer } from "@features/uploads-documents";
-import { checkPapers, dateRange, PAPER_LABEL } from "@/lib/events-core";
+import { checkPapers, dateRange, PAPER_LABEL, horseLabel } from "@/lib/events-core";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 
 import { Section } from "./section";
-import { horseLabel } from "./enter";
 
 export function PapersSection({ page, horses, papers, failed, entered }: {
   page: EventPage; horses: MyHorse[]; papers: { animalId: string; kind: string; occurredOn: string; expiresOn: string | null; answer?: CogginsAnswer }[]; failed: boolean; entered: string[];

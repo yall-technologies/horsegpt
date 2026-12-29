@@ -1,5 +1,5 @@
 import { type EventPage, type MyHorse } from "@/lib/data/events";
-import { clock, osmLink, STEP_LABEL, when } from "@/lib/events-core";
+import { clock, osmLink, STEP_LABEL, when, horseLabel } from "@/lib/events-core";
 import { Badge } from "@core/ui/badge";
 import { buttonClass } from "@core/ui/button";
 import { Card } from "@core/ui/card";
@@ -10,7 +10,6 @@ import { deletePlanAction, planAction, rsvpAction, shiftAction } from "../../act
 
 import { Photo } from "@core/ui";
 import { Section } from "./section";
-import { horseLabel } from "./enter";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string; horses: MyHorse[] }) {
@@ -21,7 +20,7 @@ export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string;
     <Section id="plan" title="Show-day plan" sub="Work back from your run: when to feed, leave, tack up and warm up. Add it to your phone's calendar.">
       <Card>
         <EventForm action={planAction} hidden={{ slug: e.slug, event: e.id, tz }} submit="Make my plan">
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid items-start gap-3 md:grid-cols-3">
             {active.length > 0 && (
               <Field label="For entry" htmlFor="pl-entry" hint="Uses the draw time when the office has posted one.">
                 <Select id="pl-entry" name="entry" defaultValue="">
@@ -90,11 +89,11 @@ export function VolunteerSection({ page, tz, preShift }: { page: EventPage; tz: 
   );
 }
 
-export function SpectatorSection({ page, mapUrl }: { page: EventPage; mapUrl: string | null }) {
+export function SpectatorSection({ page, mapUrl, tickets }: { page: EventPage; mapUrl: string | null; tickets: boolean }) {
   const e = page.event;
   return (
     <Section id="spectators" title="Spectators" sub="Coming to watch? Let the organizer know how many are in your group.">
-      <p className="text-[15.5px]">Tickets aren&apos;t sold in HorseGPT. If the show charges at the gate or online, buy them from the organizer{e.payment_link ? <> on <a href={e.payment_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-dark underline underline-offset-4">their page</a></> : ""}{e.contact ? ` (${e.contact})` : ""}.</p>
+      {tickets ? <p className="text-[15.5px]"><a href={`/event/${e.id}?tab=visit`} className="font-semibold text-teal-dark underline underline-offset-4">Tickets, parking and the visitor map</a></p> : <p className="text-[15.5px]">Tickets aren&apos;t sold in HorseGPT. If the show charges at the gate or online, buy them from the organizer{e.payment_link ? <> on <a href={e.payment_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-dark underline underline-offset-4">their page</a></> : ""}{e.contact ? ` (${e.contact})` : ""}.</p>}
       {e.status !== "draft" && (
         <Card>
           <EventForm action={rsvpAction} hidden={{ slug: e.slug, event: e.id }} submit="Save" variant="secondary">
