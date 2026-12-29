@@ -125,7 +125,9 @@ test("Sentry gets error reports only: no page speed and no visit counts", () => 
   const browser = sentryOptions();
   assert.ok(!("tracesSampleRate" in browser) && !("tracesSampler" in browser), "any rate switches page speed on");
   assert.equal(browser.sendClientReports, false);
-  assert.equal(browser.sendDefaultPii, false);
+  assert.ok(!/true/.test(JSON.stringify(browser.dataCollection)));
+  for (const kind of ["userInfo", "cookies", "httpHeaders", "urlQueryParams", "stackFrameVariables", "databaseQueryData"]) assert.equal(browser.dataCollection[kind], false, kind);
+  assert.deepEqual(browser.dataCollection.httpBodies, []);
   const kept = browser.integrations(["Dedupe", "BrowserTracing", "BrowserSession", "ProcessSession", "GlobalHandlers"].map((name) => ({ name })));
   assert.deepEqual(kept.map((i) => i.name), ["Dedupe", "GlobalHandlers", "CleanFeedback"]);
   const feedback = kept.at(-1).processEvent({ type: "feedback", request: { url: "/join/s3cret" }, breadcrumbs: [{ message: "x" }], contexts: { feedback: { message: "The box is stuck" } } });

@@ -202,5 +202,6 @@ for (const [who, says] of [["after Decline", false], ["when the browser asks not
     await expect.poll(() => sent.map((r) => r.kind)).toEqual(["event"]);
     expect(sent[0].text).toContain("broke at /join/[code]");
     expect(sent[0].text).not.toContain("s3cret");
+    expect(sent[0].text).toContain('"infer_ip":"never"');
   });
 }
