@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@core/data/db";
-import { LogRow } from "../domain/agent-engine-shared";
+import type { LogRow } from "../domain/agent-engine-shared";
 
 export async function move(id: string, to: LogRow["status"], patch: Partial<LogRow> = {}) {
   const { sb } = await db();
