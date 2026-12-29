@@ -30,6 +30,8 @@ import { runCenterRouter } from "./center-router-run";
 import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
 import { scopedToolNames } from "../domain/tool-scope";
 import type { Sb } from "../domain/tool-ctx";
+import { AnswerClock } from "../domain/answer-clock";
+import { recordTiming } from "./record-timing";
 
 // Several searches plus a long answer can take over a minute.
 
@@ -86,6 +88,7 @@ function errorForMember(e: unknown, isAdmin: boolean): string {
 //   {type:"stopped", reply}                the member pressed Stop (POST /api/chat/stop): partial answer, saved
 //   {type:"error", error}                  plain-words problem
 export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
+  const clock = new AnswerClock();
   const session = apiOwner ? null : await getMe();
   const me: Me | null = apiOwner ? {
     userId: apiOwner.userId, email: "", phone: "", firstName: "", lastName: "", memberNo: 0,
@@ -207,20 +210,27 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
+  const timed = (messageId: string | null) => {
+    clock.ended();
+    background.push(recordTiming({ conversationId: usage.conversationId, userId: usage.userId, messageId, from: "ai" }, clock.times()));
+  };
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + raw);
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = tidyCitations(clean.text, citations);
-    await rpc("chat_add_message", {
+    const { data: messageId } = await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
     });
+    timed(typeof messageId === "string" ? messageId : null);
     return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
   }
 
   if (!parsed.data.stream) {
     try {
+      clock.asking();
       const result = await answer({ job: "chat", system, messages, tools, choice, usage });
+      clock.whole(result.steps.length, result.steps.reduce((n, s) => n + s.toolCalls.length, 0));
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -228,7 +238,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     } catch (e) {
       console.error("chat failed", (e as Error).message);
       await uncount(e);
+      after(learned);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
+      timed(null);
       return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
     }
   }
@@ -244,7 +256,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   after(() => finished.then(learned));
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };
+      const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); clock.sent(); } catch { /* reader gone */ } };
       send({ type: "meta", conversationId });
       if (check.first) send({ type: "text", text: check.first });
       const restart = () => { send({ type: "step" }); if (check.first) send({ type: "text", text: check.first }); };
@@ -257,15 +269,16 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", backup = false;
+        clock.asking();
         for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
-          if (ev.type === "step") { written.restart(); restart(); }
+          if (ev.type === "step") { clock.step(); written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
             if (safe.redo) restart();
-            if (safe.text) send({ type: "text", text: safe.text });
+            if (safe.text) { clock.words(); send({ type: "text", text: safe.text }); }
           }
-          else if (ev.type === "tool") send({ type: "tool", name: ev.name });
-          else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
+          else if (ev.type === "tool") { clock.lookup(); send({ type: "tool", name: ev.name }); }
+          else if (ev.type === "tool-done") { clock.lookedUp(); if (citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); } }
           else if (ev.type === "done") ({ model, backup } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
@@ -286,6 +299,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
             send({ type: "done", reply: await save(HERE, null) });
             return;
           }
+          timed(null);
           send({ type: "error", error: errorForMember(e, me.isAdmin) });
         }
       } finally {
