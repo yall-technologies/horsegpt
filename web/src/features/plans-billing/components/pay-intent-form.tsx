@@ -74,7 +74,7 @@ export function PayIntentForm() {
       });
       const data = (await res.json().catch(() => null)) as PayIntentResponse | null;
       if (!res.ok) {
-        setState({ kind: "error", message: data?.error || "Yalls Pay could not start." });
+        setState({ kind: "error", message: data?.error || "Checkout could not start." });
         return;
       }
       const nextUrl = safeRedirectUrl(data?.checkout_url ?? data?.url);
@@ -90,7 +90,7 @@ export function PayIntentForm() {
         replayed: data?.result === "replay",
       });
     } catch {
-      setState({ kind: "error", message: "Network error while starting Yalls Pay. Please try again." });
+      setState({ kind: "error", message: "Network error while starting checkout. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export function PayIntentForm() {
           />
         </div>
       </label>
-      <YallsPayButton label={busy ? "Starting checkout..." : "Yalls Pay"} disabled={busy} onPay={() => void pay()} />
+      <YallsPayButton label={busy ? "Starting checkout..." : "Pay"} disabled={busy} onPay={() => void pay()} />
       {state.kind === "error" ? (
         <p className="text-muted" role="alert">{state.message}</p>
       ) : null}

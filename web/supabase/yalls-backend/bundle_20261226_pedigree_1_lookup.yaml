@@ -1,0 +1,14 @@
+# Bundle: faster pedigree and foal lookups (yalls-backend), Dec 26, 2026. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261226_pedigree_1_lookup.sql
+    does: adds two indexes on the pedigree copy, so one horse's ancestors and one parent's foals are found without reading every row. Changes no row
+expect: {indexes_added: 2}
+stop_if:
+  - the file raises
+undo: [UNDO_20261226_pedigree_1_lookup.sql]
+before:
+  - full backup
+  - not between 07:20 and 10:05 UTC, while the nightly jobs run
+after:
+  - "explain one pedigree lookup and one foal lookup: both use the new indexes"

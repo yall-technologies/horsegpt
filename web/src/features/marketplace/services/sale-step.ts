@@ -11,6 +11,7 @@ export async function saleStep(fn: string, args: Record<string, unknown>, done: 
   const sb = await supabaseServer();
   const { error } = await sb.rpc(fn, args);
   if (error) return { ok: false, message: saleRefusal(error.message) ?? FAILED };
-  revalidatePath("/market/mine");
+  for (const path of ["/market/mine", "/market/desk"]) revalidatePath(path);
+  revalidatePath("/market/deals/[id]", "page");
   return { ok: true, message: done };
 }

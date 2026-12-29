@@ -18,6 +18,10 @@ enabled = false
 [studio]
 enabled = false
 
+# Tests start without the mail box (web-ci.yml), so sign-in emails are accepted and dropped, never sent.
+[local_smtp]
+enabled = false
+
 [storage]
 enabled = true
 

@@ -26,12 +26,25 @@ export const SEED_MEMBER = {
 
 const dbUrl = () => process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
-async function api(path: string, body: unknown) {
+async function api(path: string, body: unknown, token?: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY are needed to make the test account");
-  const res = await fetch(`${url}/auth/v1${path}`, { method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(`${url}/auth/v1${path}`, { method: "POST", headers: { apikey: key, "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
   return { ok: res.ok, status: res.status, json: await res.json().catch(() => null) };
+}
+
+/** A real sign-up through the sign-in service. A row written straight into auth.users can't sign in there. */
+export async function signUpAccount(email: string, password: string, data: Record<string, unknown>): Promise<{ id: string; token: string }> {
+  const r = await api("/signup", { email, password, data });
+  if (!r.ok) throw new Error(`test account sign-up failed (${r.status}): ${JSON.stringify(r.json)}`);
+  return { id: r.json.user.id, token: r.json.access_token };
+}
+
+/** Ends every session of a test account, so one made by the sign-up doesn't count as a device. */
+export async function signOutAccount(token: string) {
+  const r = await api("/logout", {}, token);
+  if (!r.ok) throw new Error(`test account sign-out failed (${r.status})`);
 }
 
 export async function seedTestMember(m: typeof SEED_MEMBER = SEED_MEMBER): Promise<{ userId: string; horseId: string }> {
@@ -43,9 +56,7 @@ export async function seedTestMember(m: typeof SEED_MEMBER = SEED_MEMBER): Promi
     if (!user) {
       const [inv] = (await db.query(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning id, code`, [m.email])).rows;
       await db.query(`insert into horsegpt_lockbox.invite_contacts (invite_id, email) values ($1, lower($2))`, [inv.id, m.email]);
-      const r = await api("/signup", { email: m.email, password: m.password,
-        data: { invite_code: inv.code, first_name: m.first, last_name: m.last, residence_state: "UT", age_group: m.age } });
-      if (!r.ok) throw new Error(`test account sign-up failed (${r.status}): ${JSON.stringify(r.json)}`);
+      await signUpAccount(m.email, m.password, { invite_code: inv.code, first_name: m.first, last_name: m.last, residence_state: "UT", age_group: m.age });
       [user] = (await db.query(`select id from auth.users where lower(email) = lower($1)`, [m.email])).rows;
     }
     const uid = user.id;

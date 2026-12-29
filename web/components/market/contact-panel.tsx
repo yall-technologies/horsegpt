@@ -13,14 +13,15 @@ const STARTERS: Record<InquiryKind, (t: string) => string> = {
   visit: (t) => `Hi, could I come see ${t}? `,
 };
 
-// Ask a question, request a trial ride, make an offer. Sends a message to the seller and opens a lead for them.
-export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk }: {
-  listingId: string; title: string; horse: boolean; threadId: string | null; draft: string; autoAsk?: boolean;
+// Ask a question, and when offers are switched off also request a trial ride or make an offer. Sends a message to the seller and opens a lead for them.
+export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk, offers }: {
+  listingId: string; title: string; horse: boolean; threadId: string | null; draft: string; autoAsk?: boolean; offers?: boolean;
 }) {
   const [kind, setKind] = useState<InquiryKind | null>(autoAsk ? "question" : null);
   const [r, run, pending] = useActionState(contactAction, null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const kinds = INQUIRY_KINDS.filter(([k]) => k !== "question" && (horse ? k !== "visit" : k !== "trial"));
+  // With offers on, an offer, visit or trial has its own buttons under this panel, so here it is just a message.
+  const kinds = offers ? [] : INQUIRY_KINDS.filter(([k]) => k !== "question" && (horse ? k !== "visit" : k !== "trial"));
   const form = useRef<HTMLFormElement>(null);
   // Opens the form with the whole message already written, and puts the cursor on Send.
   const fill = (k: InquiryKind) => {

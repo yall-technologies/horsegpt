@@ -248,6 +248,7 @@ export const en = {
   "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
   ...enAiPapers,
+  "messages.requests": "Requests ({n})",
   ...enRideSafety,
 } as const;
 

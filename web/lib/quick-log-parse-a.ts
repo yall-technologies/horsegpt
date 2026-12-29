@@ -33,7 +33,7 @@ export function parseVitals(text: string, ctx: QContext): QuickResult {
   const horse = need(h.horses[0], "h.horses[0]");
   const flags: VitalFlag[] = [];
   const add = (key: VitalKey, value: number, shown: string) => {
-    const c = checkVital(key, value);
+    const c = checkVital(key, value, "adult", ctx.ranges);
     if (c.status !== "normal" && c.status !== "none") flags.push({ key, label: VLABEL[key], value: shown, status: c.status, words: c.words });
   };
   const dd = r.details;

@@ -5,6 +5,7 @@ import { keepTyped } from "@core/ui/keep-typed";
 import type { ChildState } from "../actions/add-child-action";
 import { releaseChildAction } from "../actions/release-child-action";
 import { updateChildAction } from "../actions/update-child-action";
+import { RemoveChild } from "./remove-child";
 import type { Child } from "../domain/parent-data-shared";
 
 const NAME_MAX = 60;
@@ -44,6 +45,7 @@ export function ChildSettings({ child }: { child: Child }) {
             <Button type="submit" disabled={releasing} className="w-full sm:w-auto sm:justify-self-start">{releasing ? "Sending…" : "Send the invite"}</Button>
           </form>
         )}
+        <RemoveChild child={id} name={child.first_name} />
       </div>
     </details>
   );

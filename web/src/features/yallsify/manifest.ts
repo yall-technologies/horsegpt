@@ -3,7 +3,7 @@ import { STORE } from "../catalog";
 
 export const manifest = {
   id: "yallsify",
-  name: "Yallsify",
+  name: "Ranch Sites",
   status: "rebuilt",
   owns: ["yallsify_sites", "yallsify_questions", "yallsify_ask"],
   reads: [],

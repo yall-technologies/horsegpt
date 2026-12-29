@@ -5,7 +5,7 @@ import { eventClasses, eventEntries, eventForOffice, gateCogginsFor } from "@/li
 import { gateCoggins } from "@features/uploads-documents";
 import { safeTz } from "@/lib/care-dates";
 import { Badge } from "@core/ui/badge";
-import { entryCode } from "@/lib/producer-core";
+import { checkedIn, entryCode, horsesOf } from "@/lib/producer-core";
 import { PageHeader } from "@core/ui/page-header";
 import { ErrorState } from "@core/ui/error-state";
 import { Card } from "@core/ui/card";
@@ -22,15 +22,23 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
   const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? "America/Denver") });
   const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on, result: r.result } : null, today); };
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
-  const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
-  const noPapers = cg.failed ? null : live.filter((e) => !papers(e.id).good).length;
+  const inNow = live.filter(checkedIn);
+  const recent = [...inNow].sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
+  const missing = cg.failed ? null : horsesOf(live.filter((e) => !papers(e.id).good));
+  const noPapers = missing?.length;
   const cname = (cid: string) => classes.rows.find((c) => c.id === cid)?.name ?? "";
   return (
     <div className="mx-auto grid max-w-[700px] gap-4">
       <p><Link href={`/producer/events/${id}?tab=entries`} className="underline">Back to {a.event.name}</Link></p>
-      <PageHeader title="Gate check-in" sub={`${live.filter((e) => e.status === "checked_in").length} of ${live.length} runs checked in.`} />
+      <PageHeader title="Gate check-in" sub={`${inNow.length} of ${live.length} runs checked in.`} />
       {entries.state === "error" ? <ErrorState title="Entries can't be read right now" body="Try again in a minute." /> : <CheckInBox eventId={id} />}
       {noPapers != null && <p className="text-[15.5px]" data-testid="gate-papers">Coggins check: {noPapers === 0 ? "every entered horse has a current negative Coggins on file." : `${noPapers} entered horse${noPapers === 1 ? " has" : "s have"} no current negative Coggins on file. Ask to see the paper at the gate.`}</p>}
+      {missing && missing.length > 0 && (
+        <details className="rounded-[14px] border border-line bg-card px-4 text-[15.5px]">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Which horses</summary>
+          <ul className="grid gap-1 pb-3">{missing.map((h) => <li key={h.key} className="long-text">{h.horse} · {h.rider}</li>)}</ul>
+        </details>
+      )}
       <Card className="grid gap-2">
         <h2 className="text-[19px]">Just checked in</h2>
         {!recent.length ? <p className="text-[15.5px] text-muted">Nobody yet.</p> : (

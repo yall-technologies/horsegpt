@@ -3,11 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { REASON_LABEL, REPORT_REASONS, isMuteKind, safeBack } from "@features/trust-safety";
-import { MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
+import { NOTE_MAX, NOTIF_CATEGORIES, appealText, type FollowSaid, isReaction, isUuid } from "@/lib/social-core";
 import {
   reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
 } from "./social";
-import { deleteMessage, sendMessage, startThread } from "./messages";
 
 // Server actions for the feed, messages, notifications, member pages, safety and reporting.
 export type FormState = { error?: string; done?: boolean; text?: string };
@@ -27,44 +26,13 @@ export async function readAllAction() {
   revalidatePath("/notifications");
 }
 
-// ---- messages ----
-export async function sendAction(_: FormState, form: FormData): Promise<FormState> {
-  const thread = String(form.get("thread") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, MESSAGE_MAX);
-  if (!isUuid(thread)) return { error: "Reload the page and try again." };
-  if (!body) return { error: "Write a message first." };
-  const r = await sendMessage(thread, body);
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath(`/messages/${thread}`);
-  return { done: true };
-}
-
-export async function startAction(_: FormState, form: FormData): Promise<FormState> {
-  const to = String(form.get("to") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, MESSAGE_MAX);
-  if (!isUuid(to)) return { error: "Pick who to message first." };
-  if (!body) return { error: "Write a message first.", text: body };
-  const me = await getMe();
-  if (me?.userId === to) return { error: "That's you. Pick someone else." };
-  const r = await startThread(to, body);
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath("/messages");
-  redirect(`/messages/${r.data}`);
-}
-
-export async function deleteMessageAction(form: FormData) {
-  const id = String(form.get("message") ?? "");
-  const thread = String(form.get("thread") ?? "");
-  if (isUuid(id)) await deleteMessage(id);
-  revalidatePath(`/messages/${isUuid(thread) ? thread : ""}`);
-}
-
 // ---- follow, mute and notes on a member page ----
-export async function followMemberAction(form: FormData) {
+export async function followMemberAction(_: FollowSaid, form: FormData): Promise<FollowSaid> {
   const id = String(form.get("user") ?? "");
   const kind = form.get("kind") === "event" ? "event" : "member";
   const on = form.get("on") === "1";
-  if (isUuid(id)) await setFollowRow(kind, id, on);
+  const done = isUuid(id) ? await setFollowRow(kind, id, on) : null;
+  if (done && !done.ok) return { error: done.error };
   revalidatePath("/members", "layout");
   revalidatePath("/feed", "layout");
   revalidatePath("/people");
@@ -144,8 +112,8 @@ export async function appealAction(_: FormState, form: FormData): Promise<FormSt
   return { done: true };
 }
 
-// ---- reporting a post, comment, message or member (report_item takes these) or an ad (report_ad) ----
-const KINDS = ["post", "comment", "message", "member", "listing"] as const;
+// ---- reporting a post, comment, message or member (report_item takes these), an ad (report_ad) or an update from a page (page_update_report) ----
+const KINDS = ["post", "comment", "message", "member", "listing", "page_update"] as const;
 export async function reportSocialAction(_: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind") ?? "");
   const id = String(form.get("id") ?? "");
@@ -155,8 +123,8 @@ export async function reportSocialAction(_: FormState, form: FormData): Promise<
   if (!REPORT_REASONS.some(([v]) => v === reason)) return { error: "Pick a reason from the list." };
   const sb = await supabaseServer();
   try {
-    const { error } = kind === "listing"
-      ? await sb.rpc("report_ad", { p_id: id, p_reason: reason, p_note: note || null })
+    const { error } = kind === "listing" ? await sb.rpc("report_ad", { p_id: id, p_reason: reason, p_note: note || null })
+      : kind === "page_update" ? await sb.rpc("page_update_report", { p_id: id, p_reason: reason, p_note: note || null })
       : await sb.rpc("report_item", { p_kind: kind, p_id: id, p_reason: reason, p_note: note || null });
     if (error) {
       const m = error.message ?? "";

@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@core/config/env";
 import { authCookieOptions, requestHost } from "./cookie-options";
+import { deviceHeader } from "./device-header";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
 // Only used when there is no session cookie. Supabase checks the token itself; row security sees that person.
@@ -28,7 +29,7 @@ async function clientAndToken() {
   const sb = createServerClient(url, key, {
     db: { schema: "horsegpt" },
     ...(cookieOptions ? { cookieOptions } : {}),
-    ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
+    global: { headers: { ...deviceHeader((await headers()).get("user-agent")), ...(token ? { Authorization: `Bearer ${token}` } : {}) } },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

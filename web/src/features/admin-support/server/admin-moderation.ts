@@ -22,7 +22,9 @@ export type LogRow = { acted_at: string; action: string; note: string | null; ad
 
 export async function reportQueue(status: ReportStatus) {
   const sb = await supabaseServer();
-  return loadRows<QueueRow>(sb.rpc("admin_reports", { p_status: status }));
+  const r = await loadRows<QueueRow>(sb.rpc("admin_reports", { p_status: status }));
+  // A barn team's message has no name in the queue; its words show under it like any private message.
+  return { ...r, rows: r.rows.map((q) => (q.target_kind === "group_message" && q.target_label === "Removed" ? { ...q, target_label: "Barn chat message" } : q)) };
 }
 
 export async function reportLog(limit = 100) {

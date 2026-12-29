@@ -19,19 +19,21 @@ const SIGN_IN = { ok: false as const, error: "Sign in again to do that." };
 const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(s);
 
 export type Invoice = {
-  id: string; barnId: string; clientUserId: string; number: string | null; status: string; issuedOn: string | null; dueOn: string | null;
+  id: string; barnId: string; clientUserId: string | null; clientId: string | null; kind: "invoice" | "estimate"; answer: "yes" | "no" | null; paidCents: number; number: string | null; status: string; issuedOn: string | null; dueOn: string | null;
   paidOn: string | null; periodStart: string | null; periodEnd: string | null; notes: string | null; createdAt: string; lines: Line[]; totalCents: number;
 };
 type LineRow = { id: string; description: string; qty: number | string; unit_cents: number | string; amount_cents: number | string; animal_id: string | null; source_kind: string; care_record_id: string | null };
 type InvRow = {
-  id: string; barn_id: string; client_user_id: string; number: string | null; status: string; issued_on: string | null; due_on: string | null; paid_on: string | null;
+  id: string; barn_id: string; client_user_id: string | null; client_id: string | null; kind: "invoice" | "estimate"; answer: "yes" | "no" | null;
+  invoice_payments: { amount_cents: number | string }[] | null; number: string | null; status: string; issued_on: string | null; due_on: string | null; paid_on: string | null;
   period_start: string | null; period_end: string | null; notes: string | null; created_at: string; invoice_lines: LineRow[] | null;
 };
-const COLS = "id,barn_id,client_user_id,number,status,issued_on,due_on,paid_on,period_start,period_end,notes,created_at,invoice_lines(id,description,qty,unit_cents,amount_cents,animal_id,source_kind,care_record_id)";
+const COLS = "id,barn_id,client_user_id,client_id,kind,answer,invoice_payments(amount_cents),number,status,issued_on,due_on,paid_on,period_start,period_end,notes,created_at,invoice_lines(id,description,qty,unit_cents,amount_cents,animal_id,source_kind,care_record_id)";
 const toLine = (l: LineRow): Line => ({ id: l.id, description: l.description, qty: Number(l.qty), unitCents: Number(l.unit_cents), cents: Number(l.amount_cents), animalId: l.animal_id, sourceKind: l.source_kind, careRecordId: l.care_record_id });
 export const toInvoice = (r: InvRow): Invoice => {
   const lines = (r.invoice_lines ?? []).map(toLine);
-  return { id: r.id, barnId: r.barn_id, clientUserId: r.client_user_id, number: r.number, status: r.status, issuedOn: r.issued_on, dueOn: r.due_on, paidOn: r.paid_on,
+  const paidCents = (r.invoice_payments ?? []).reduce((n, p) => n + Number(p.amount_cents), 0);
+  return { id: r.id, barnId: r.barn_id, clientUserId: r.client_user_id, clientId: r.client_id, kind: r.kind, answer: r.answer, paidCents, number: r.number, status: r.status, issuedOn: r.issued_on, dueOn: r.due_on, paidOn: r.paid_on,
     periodStart: r.period_start, periodEnd: r.period_end, notes: r.notes, createdAt: r.created_at, lines, totalCents: invoiceTotal(lines) };
 };
 

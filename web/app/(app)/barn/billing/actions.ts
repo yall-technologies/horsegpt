@@ -64,7 +64,7 @@ export async function invoiceAction(_: BillResult, f: FormData): Promise<BillRes
       const r = await sendInvoice(id, isYmd(due) ? due : null);
       if (!r.ok) return { ok: false, message: r.error };
       refresh();
-      return { ok: true, message: "Sent. The client can see it under Money, then Bills, and pay online." };
+      return { ok: true, message: str(f, "outside", 1) ? "Sent. This client has no account here: open it to print it." : "Sent. The client can see it under Money, then Bills, and pay online." };
     }
     if (what === "paid") {
       const on = str(f, "paid_on", 10) || today;

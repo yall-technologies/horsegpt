@@ -24,4 +24,4 @@ export const checkPw = (pw, stored) => {
   if (!salt || !hash) return false;
   return timingSafeEqual(scryptSync(pw, Buffer.from(salt, "hex"), 32), Buffer.from(hash, "hex"));
 };
-export const refreshTokens = new Map(); // token -> user id
+export const refreshTokens = new Map(); // token -> { user, session_id }

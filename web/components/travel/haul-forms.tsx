@@ -26,7 +26,7 @@ export function HaulPostForm({ today }: { today: string }) {
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <Field label="From town (optional)" htmlFor="fromCity"><TextInput id="fromCity" name="fromCity" maxLength={80} /></Field>
         <Field label="From state" htmlFor="fromState"><Select id="fromState" name="fromState" required defaultValue=""><option value="">Pick a state</option>{STATES}</Select></Field>
         <Field label="To town (optional)" htmlFor="toCity"><TextInput id="toCity" name="toCity" maxLength={80} /></Field>

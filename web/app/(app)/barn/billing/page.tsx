@@ -11,9 +11,12 @@ import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { barnTeam, myBarns } from "@/lib/data/barn-team";
+import { db } from "@core/data/db";
+import { loadRows } from "@core/data/safe";
 import { barnHorses, listBarnInvoices, listBoardPlans, listUnbilledExpenses } from "@/lib/data/invoices";
-import { dueWords, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
+import { balanceCents, dueWords, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
+import { readLiveFlag } from "@core/policy/live-flag";
 
 export const metadata: Metadata = { title: "Barn billing" };
 
@@ -21,7 +24,7 @@ const TONE = { draft: "neutral", sent: "teal", overdue: "danger", paid: "ok", vo
 
 // Monthly invoices for a barn: board plans plus billable expenses become drafts, you send them, clients pay online or you mark them paid.
 export default async function BarnBilling() {
-  const tz = await getTz();
+  const [tz, cardPay] = await Promise.all([getTz(), readLiveFlag("money_card_pay")]);
   const today = todayIn(tz);
   const mine = await myBarns();
   const barns = mine.rows.filter((b) => b.can_see_money);
@@ -31,18 +34,24 @@ export default async function BarnBilling() {
     ? await Promise.all([listBarnInvoices(barn.barn_id), listBoardPlans(barn.barn_id), listUnbilledExpenses(barn.barn_id), barnTeam(barn.barn_id), barnHorses(barn.barn_id)])
     : [null, null, null, null, []];
   const people = new Map((team?.rows ?? []).map((m) => [m.user_id, m.display_name]));
+  // Clients without an account are on the barn's own list.
+  const outside = barn ? await loadRows<{ id: string; name: string }>((await db()).sb.from("money_clients").select("id,name").eq("barn_id", barn.barn_id)) : null;
+  for (const c of outside?.rows ?? []) people.set(c.id, c.name);
   const clients = (team?.rows ?? []).filter((m) => m.role === "client").map((m) => ({ id: m.user_id, name: m.display_name }));
   const horseName = new Map(horses.map((h) => [h.id, h.name]));
-  const openCents = (inv?.rows ?? []).filter((i) => i.status === "sent" || i.status === "overdue").reduce((n, i) => n + i.totalCents, 0);
+  const openCents = (inv?.rows ?? []).filter((i) => i.kind === "invoice" && (i.status === "sent" || i.status === "overdue")).reduce((n, i) => n + balanceCents(i), 0);
   const unbilledCents = (unbilled?.rows ?? []).reduce((n, e) => n + e.cents, 0);
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and get paid online or by cash or check." />
+      <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and mark them paid." />
       <BarnTabs current="billing" />
       <Card tone="cream" className="mb-6">
-        <p className="font-semibold">Online payments are in test mode.</p>
-        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>
+        {!cardPay ? <>
+          <p className="font-semibold">Card payments are switched off.</p>
+          <p className="text-[15px]">Clients pay you the way they usually do. When the money is in your hand, use &quot;Mark paid (cash or check)&quot;.</p>
+        </> : <><p className="font-semibold">Online payments are in test mode.</p>
+        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p></>}
       </Card>
       {mine.state === "missing" ? <NotSwitchedOn what="Billing" /> : mine.state === "error" ? <ErrorState title="Your barns didn't load." body="It may be a weak signal. Reload the page to try again." /> : !barn ? (
         <EmptyState icon="farm" title="No barn with billing yet" body={<>Billing is for the owner of a farm or business page, or a manager with money access. Set one up on your <Link href="/profiles">profiles page</Link>.</>} />
@@ -82,19 +91,24 @@ export default async function BarnBilling() {
               <ul className="grid gap-3">
                 {inv!.rows.map((i) => {
                   const st = shownStatus(i.status, i.dueOn, today);
-                  const who = people.get(i.clientUserId) ?? "Client";
+                  const who = people.get(i.clientUserId ?? i.clientId ?? "") ?? "Client";
                   const label = `${i.number ?? "Draft"} for ${who}`;
+                  const estimate = i.kind === "estimate";
+                  const open = i.status === "sent" || i.status === "overdue";
                   return (
                     <li key={i.id} data-testid="invoice" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <h3 className="long-text min-w-0 flex-1 text-[17px]">{who}<span className="ml-2 text-[15px] font-normal text-muted">{i.number ? `No. ${i.number}` : "Draft"}{i.periodStart ? ` · ${monthTitle(i.periodStart)}` : ""}</span></h3>
+                        {estimate && <Badge tone="neutral">Estimate</Badge>}
                         <Badge tone={TONE[st]}>{STATUS_WORDS[st]}</Badge>
                         <span className="num text-[20px] font-semibold">{money(i.totalCents)}</span>
                       </div>
-                      <p className="text-[15px] text-muted">{dueWords({ status: st, dueOn: i.dueOn, paidOn: i.paidOn }, today, longDate)}</p>
+                      {!estimate && <p className="text-[15px] text-muted">{dueWords({ status: st, dueOn: i.dueOn, paidOn: i.paidOn }, today, longDate)}</p>}
+                      {open && !estimate && i.paidCents > 0 && <p className="text-[15px]"><span>Part paid. Still owed:</span> <span className="num font-semibold">{money(balanceCents(i))}</span></p>}
                       <details className="text-[15px]"><summary className="cursor-pointer font-semibold">{i.lines.length} line{i.lines.length === 1 ? "" : "s"}</summary>
                         <ul className="mt-2 grid gap-1">{i.lines.map((l) => <li key={l.id} className="flex gap-3"><span className="long-text min-w-0 flex-1">{l.description}</span><span className="num">{money(l.cents)}</span></li>)}</ul></details>
-                      <InvoiceActions invoice={i.id} status={i.status} label={label} today={today} />
+                      <p><Link href={`/money/invoices/${i.id}?book=b-${i.barnId}`} className="inline-flex min-h-12 items-center font-semibold" aria-label={`Open ${label}`}>Open</Link></p>
+                      {!(estimate && open) && <InvoiceActions invoice={i.id} status={i.status} label={label} today={today} partPaid={i.paidCents > 0} outside={!i.clientUserId} />}
                     </li>
                   );
                 })}

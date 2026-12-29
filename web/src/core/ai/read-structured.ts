@@ -11,7 +11,7 @@ import { parseJsonObject } from "./parse-json";
 // Fills a schema from one message (text, a photo or a PDF), starting with the vision model.
 // Used by smart uploads to read papers. Ollama ignores JSON schemas, so (like extractJson) the shape goes in the
 // instructions and the reply is parsed and checked here. A model that can't read the input is skipped.
-export async function readStructured<T extends z.ZodType>(opts: { system: string; messages: ModelMessage[]; schema: T; choice?: ModelChoice; usage?: UsageCtx; repair?: (raw: unknown) => unknown }) {
+export async function readStructured<T extends z.ZodType>(opts: { system: string; messages: ModelMessage[]; schema: T; choice?: ModelChoice; usage?: UsageCtx; repair?: (raw: unknown) => unknown; job?: string }) {
   const errors: string[] = [];
   let down = true;
   const shape = JSON.stringify(z.toJSONSchema(opts.schema));
@@ -20,7 +20,7 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system, messages: opts.messages, maxRetries: 0, timeout: 55_000 });
-      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: "read", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: opts.job ?? "read", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
       const raw = parseJsonObject(result.text);
       let checked = opts.schema.safeParse(raw);
       if (!checked.success && opts.repair && raw) checked = opts.schema.safeParse(opts.repair(raw));
@@ -31,7 +31,7 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
       slot.failed?.(e);
       if (!serviceDown(e)) down = false;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
-      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: opts.job ?? "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
   throw new NoModelAvailable(errors.join(" | "), down);

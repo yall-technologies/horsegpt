@@ -2,7 +2,7 @@
 // the sale packet and the monthly treatment overview. Pure: the same tables feed the screen, print, CSV and the share link.
 import { csvLine, dollars, raw, money } from "./expense-csv.ts";
 import { detailWords, type ReportLine } from "./care-report.ts";
-import { VITALS, checkVital, type Reading, type VitalKey } from "./vitals.ts";
+import { VITALS, checkVital, type Reading, type VitalKey, type VitalRanges } from "./vitals.ts";
 
 export const SECTIONS = [
   { key: "health", label: "Health and vet visits" },
@@ -20,18 +20,22 @@ export type SectionKey = (typeof SECTIONS)[number]["key"];
 export const isSection = (s: string): s is SectionKey => SECTIONS.some((x) => x.key === s);
 export const labelOf = (k: SectionKey) => SECTIONS.find((s) => s.key === k)!.label;
 
-export const PRESETS: { key: "all" | "vet" | "sale"; label: string; help: string; sections: SectionKey[]; months: number | null }[] = [
+export type PresetKey = "all" | "vet" | "sale" | "emergency";
+export const PRESETS: { key: PresetKey; label: string; help: string; sections: SectionKey[]; months: number | null }[] = [
   { key: "all", label: "Everything", help: "Pick the sections yourself.", sections: SECTIONS.map((s) => s.key), months: null },
   { key: "vet", label: "For a new vet or show office", help: "Last 12 months of visits and shots, current medicines, your horse's usual vitals, allergies and notes.", sections: ["health", "vaccines", "deworming", "papers", "vitals", "meds"], months: 12 },
   { key: "sale", label: "Sale or pre-purchase packet", help: "Shots, deworming, papers, health and vet history, farrier, dental and vitals. No money.", sections: ["health", "vaccines", "deworming", "papers", "farrier", "dental", "vitals", "meds"], months: null },
+  { key: "emergency", label: "Emergency card", help: "What a vet needs who has never met this horse: allergies, medicines now, usual vitals, shots and history. Make a link with a code to scan and hang it on the stall.", sections: ["health", "vaccines", "vitals", "meds"], months: null },
 ];
+/** Presets that open with allergies and the horse's own usual vitals. */
+export const AT_A_GLANCE: readonly PresetKey[] = ["vet", "emergency"];
 
 /** Which section a report row belongs in (null = not in the report: training, results, breeding and the like). */
 export function sectionOf(r: Pick<ReportLine, "area" | "kind">): SectionKey | null {
   const k = r.kind.toLowerCase(), a = r.area.toLowerCase();
   if (k === "vaccine") return "vaccines";
   if (k === "deworming" || k === "fecal egg count") return "deworming";
-  if (k === "coggins test" || k.startsWith("health certificate") || k === "document") return "papers";
+  if (k === "coggins test" || k.startsWith("health certificate") || k === "equine passport" || k === "document") return "papers";
   if (k === "medication dose") return "meds";
   if (k === "measurement" || k === "weight" || k === "body condition score") return "vitals";
   if (a.startsWith("farrier")) return "farrier";
@@ -41,7 +45,7 @@ export function sectionOf(r: Pick<ReportLine, "area" | "kind">): SectionKey | nu
   return null;
 }
 
-export type Table = { key: SectionKey; label: string; columns: string[]; rows: string[][] };
+export type Table = { key: SectionKey | "allergies" | "usual"; label: string; columns: string[]; rows: string[][] };
 export type MedRow = { drug: string; dose: string; route: string | null; everyHours: number; starts: string; ends: string | null; notes: string | null };
 export type FeedRow = { time: string; items: string; notes: string | null };
 export type ExpRow = { date: string; kind: string; vendor: string | null; cents: number; notes: string | null };
@@ -90,7 +94,7 @@ export function tablesCsv(ts: Table[]): string {
 const median = (n: number[]) => { const s = n.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2) : null; };
 export type Baseline = { key: VitalKey; label: string; unit: string; usual: number; count: number; words: string };
 /** The horse's own usual vitals: the middle value of readings in the window, with how many readings it comes from. Needs 3 or more. */
-export function baseline(readings: Reading[], since: string): Baseline[] {
+export function baseline(readings: Reading[], since: string, ranges?: VitalRanges): Baseline[] {
   const out: Baseline[] = [];
   const pick: [VitalKey, (r: Reading) => number | undefined][] = [["temp", (r) => r.temp], ["pulse", (r) => r.pulse], ["resp", (r) => r.resp], ["weight", (r) => r.weight]];
   for (const [key, f] of pick) {
@@ -98,7 +102,7 @@ export function baseline(readings: Reading[], since: string): Baseline[] {
     const m = v.length >= 3 ? median(v) : null;
     if (m == null) continue;
     const s = VITALS[key];
-    const c = checkVital(key, m);
+    const c = checkVital(key, m, "adult", ranges);
     out.push({ key, label: s.label, unit: s.unit, usual: Math.round(m * 10) / 10, count: v.length, words: key === "weight" ? `${v.length} readings` : `${v.length} readings. ${c.status === "normal" ? "In the usual range for a resting adult horse." : "Outside the usual range for a resting adult horse."}` });
   }
   return out;
