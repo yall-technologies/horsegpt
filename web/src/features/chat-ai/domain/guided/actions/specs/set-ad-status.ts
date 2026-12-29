@@ -26,6 +26,8 @@ const STATUS = [
 function fill(draft: Draft): Args {
   const found = STATUS.filter((s) => draft.claimAll(s.pattern).length);
   if (found.length !== 1) draft.ask("extra", "Should the ad be marked sold, sale pending, taken down or put back up?");
+  draft.claimAll(/\b(?:today|yesterday|tonight|last night|this morning|just|finally)\b/);
+  draft.claimAll(/\b(?:take care of|handle|deal with)\b|\b(?:that|this)\b/);
   draft.claimAll(/\b(?:mark|change|set|put|back|up|down|ads?|listing|as|marketplace|is|now)\b/);
   const words = freeWords(draft, "ad");
   const ads = draft.records.ads;

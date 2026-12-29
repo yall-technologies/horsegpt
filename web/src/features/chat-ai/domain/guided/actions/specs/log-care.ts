@@ -84,7 +84,9 @@ function fill(draft: Draft): Args {
   const date = dayIn(draft, "past", { question: "What day did it happen?" });
   const doctor = draft.claim(/\b(?:by |from )?(dr(?:\. ?| )[a-z][a-z'-]+)/)?.part(1)?.text;
   const giver = doctor ?? workerIn(draft);
-  draft.claimAll(/\b(?:pulled|drew)\b(?=.{0,30}\bcoggins\b)/);
+  draft.claimAll(/\b(?:came|come|went) back\b/);
+  // "Drawn", "pulled" and "sent off" are how a test was done, not what it found.
+  if (/\b(?:coggins|blood ?work|blood|fecal)\b/.test(draft.low)) draft.claimAll(/\b(?:blood (?:was |got )?(?=drawn|pulled|taken)|(?:drew|pulled|took) blood|(?:and )?(?:sent|mailed|shipped)(?: it)?(?: (?:off|in|out))?(?: to the lab)?|drawn|drew|pulled|taken)\b/);
   const product = productIn(draft);
   const kind = kindIn(draft);
   const dose = MEDICINE.has(kind) ? draft.claimAll(new RegExp(DOSE.source)).map((d) => d.text).join(", ") || undefined : undefined;

@@ -8,6 +8,9 @@ const WEEK = 7;
 // Words about time that no reader turns into a day.
 const VAGUE = /\b(?:recently|earlier|lately|soon|later|a while (?:ago|back)|the other day|some ?time|a (?:few|couple)(?: of)? (?:days?|weeks?|months?)(?: ago| back)?|this weekend|last weekend|next weekend|(?:christmas|easter|thanksgiving|halloween|new year'?s?)(?: day| eve)?|end of (?:the )?(?:week|month|year)|(?:mid|early|late)[ -](?:january|february|march|april|may|june|july|august|september|october|november|december))\b/;
 
+const NOT_DAY = /^\s*(?:or|-|to|of|time|one|place|goal|horse|run|ride)\b/;
+const DOUBTED = /\b(?:about|around|or|maybe|like|before|after|roughly|not|say)\s+$/;
+
 /** The other day the member might mean by a weekday. */
 function otherReading(found: DateFound, said: string, today: string): string | null {
   if (!/day\b/.test(said) || /\b(?:today|yesterday)\b/.test(said)) return null;
@@ -17,8 +20,13 @@ function otherReading(found: DateFound, said: string, today: string): string | n
 }
 
 function certain(draft: Draft, field: string, found: DateFound): string {
-  if (found.sure) return found.day;
-  const said = draft.slice(found), other = otherReading(found, said.toLowerCase(), draft.today);
+  const said = draft.slice(found);
+  // "march 13" in small letters: "march" and "may" are plain words too, but not with a day after them.
+  const monthly = /^(?:march|may) \d{1,2}(?:st|nd|rd|th)?$/.test(said.toLowerCase()) && !DOUBTED.test(draft.low.slice(0, found.from));
+  // "The 20th" by itself is the nearest one the right way round. Two readings are still asked about.
+  const numbered = /^(?:the )?\d{1,2}(?:st|nd|rd|th)$/.test(said.toLowerCase()) && !DOUBTED.test(draft.low.slice(0, found.from)) && !NOT_DAY.test(draft.low.slice(found.to));
+  if (found.sure || monthly || numbered) return found.day;
+  const other = otherReading(found, said.toLowerCase(), draft.today);
   const readings = other ? `${fmtDay(found.day)} or ${fmtDay(other)}` : `${fmtDay(found.day)}, or another day`;
   return draft.ask(field, `Which day do you mean by "${said}": ${readings}?`);
 }

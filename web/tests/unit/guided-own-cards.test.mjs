@@ -84,7 +84,10 @@ test("last, none, counts and periods", () => {
 });
 
 test("kinds that do not say enough are mentioned, never counted", () => {
-  has(text("when was Dusty last shod", "shoes-last"), "No shoeing is on record for Dusty.");
+  // A farrier record of any kind is there, so it is said instead of a bare "none".
+  const shod = text("when was Dusty last shod", "shoes-last");
+  has(shod, "I see no record marked as shoeing for Dusty.", "Oct 15, 2026", '"Trim"');
+  assert.ok(!shod.includes("is on record for"), shod);
   has(text("when did Dusty get a rabies shot", "vaccine-last"), "Apr 10, 2026", "Rabies");
   has(text("when did Dusty get a west nile shot", "vaccine-last"), "No West Nile vaccine is on record for Dusty.", "2 other vaccine records may not say every shot given.");
   has(text("who trimmed Dusty", "trim-last"), "It does not say who did it.");

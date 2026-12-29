@@ -1,7 +1,6 @@
 // A made-up barn and pretend AIs for the action tests. A pretend AI proves the code only.
 import { act } from "../../src/features/chat-ai/domain/guided/actions/index.ts";
 import { SPECS } from "../../src/features/chat-ai/domain/guided/actions/specs/index.ts";
-import { PAGES } from "../../src/features/chat-ai/domain/guided/actions/specs/pages.ts";
 import { QUESTION_WORDS } from "./chat-check-rules.mjs";
 
 export const TODAY = "2026-12-29"; // a Tuesday
@@ -19,8 +18,9 @@ export const RECORDS = {
   goals: ["Run a 1D", "Ride 3 times a week"],
   ads: ["Used roping saddle", "Bumper pull stock trailer"],
   tags: ["14", "22"],
+  shows: [{ slug: "bluebonnet-winter", name: "Bluebonnet Winter Series", on: "2027-01-16", place: "Smith Arena, Waco, TX", classes: [{ id: "00000000-0000-4000-8000-000000000001", name: "Open 4D" }, { id: "00000000-0000-4000-8000-000000000002", name: "Youth" }] }],
 };
-export const ALL = new Set([...SPECS, ...PAGES].map((s) => s.key));
+export const ALL = new Set(SPECS.map((s) => s.key));
 
 export const deps = (over = {}) => ({
   today: TODAY, allowed: ALL, horses: HORSES,

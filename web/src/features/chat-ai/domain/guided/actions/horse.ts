@@ -8,6 +8,9 @@ import { FILLERS } from "./fillers.ts";
 const APP_WORDS = ["horse", "feed", "trim", "ride", "lesson", "goal", "show", "shot", "shots", "farrier", "vet", "record", "calendar", "cash", "smart", "little"];
 const POINTED = /\b(?:him|her|his|hers|he|she|my horse|the horse|that horse|the mare|the gelding|the stud|the colt|the filly|my mare|my gelding)\b/;
 
+const DONE_TO = /\b(?:put|rode|gave|wormed|dewormed|trimmed|shod|floated|vaccinated|hauled|weighed|loped|worked|lunged|move|mark|log|report)\s+$/i;
+const THEN = /^\s+(?:is|was|got|had|has|weighs|weighed)\b/i;
+
 export const label = (h: NamedHorse): string => h.barnName?.trim() || h.name;
 const listed = (horses: readonly NamedHorse[]) => horses.map(label).join(" or ");
 
@@ -23,7 +26,10 @@ export function sayName(draft: Draft, horse: NamedHorse): string {
 
 /** Horses said by name, and by what they look like ("the bay mare"). */
 export function everyHorse(message: string, horses: readonly NamedHorse[], used: readonly Span[] = []): HorsesFound<NamedHorse> {
-  const named = horsesIn(message, horses, APP_WORDS);
+  const read = horsesIn(message, horses, APP_WORDS);
+  // "Put penny down": a name that is also a plain word is the horse when something was just done to it.
+  const sure = read.unclear.filter((u) => u.horses.length === 1 && (DONE_TO.test(message.slice(0, u.from)) || (!message.slice(0, u.from).trim() && THEN.test(message.slice(u.to)))));
+  const named = { found: [...read.found, ...sure.map((u) => ({ horse: u.horses[0]!, from: u.from, to: u.to }))], unclear: read.unclear.filter((u) => !sure.includes(u)) };
   const looks = describedHorses(message, horses, [...used, ...named.found, ...named.unclear]);
   const open = <T extends Span>(all: T[]) => all.filter((f) => !taken(f, used)).sort((a, b) => a.from - b.from);
   return { found: open([...named.found, ...looks.found]), unclear: open([...named.unclear, ...looks.unclear]) };

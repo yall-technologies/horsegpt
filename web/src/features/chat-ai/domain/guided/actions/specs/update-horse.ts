@@ -13,7 +13,19 @@ const WRONG_ONE = /\b(?:isn'?t|is not|not) (?:an? )?[a-z]+(?: [a-z]+)??(?=[, ]+(
 const SAYS = /\b(?:is|shes|she's|hes|he's)(?: (?:a|an))? (?=(?:bay|sorrel|chestnut|black|gr[ae]y|palomino|buckskin|dun|grull[ao]|red roan|blue roan|brown|white|mare|gelding|stallion)\b)/;
 // A name typed in small letters, when a comma or the end of the line shows where it stops.
 const SMALL_NAME = "((?!(?:wrong|not|off|the|a|an)\\b)[a-z][a-z']*(?: [a-z][a-z']*){0,3}?)(?=\\s*(?:[,.;!]|$))";
-const FIELD = /\b(?:breed|colou?r|sex|barn name|nickname|foal(?:ed)? year|year foaled|foaled|sire|dam)\b|\b(?:is|as) a (?:gelding|mare|stallion)\b/;
+const FIELD = /\b(?:breed|colou?r|sex|barn name|nickname|foal(?:ed)? year|year foaled|foaled|birth ?year|year of birth|sire|dam)\b|\b(?:is|as) a (?:gelding|mare|stallion)\b/;
+
+// "..., not 07": the old value.
+const OLD = /,? (?:and )?not (?:an? )?(?:\d{1,4}|bay|sorrel|chestnut|black|gr[ae]y|palomino|buckskin|dun|roan|mare|gelding|stallion|filly|colt)(?=\s*(?:[.,;!]|$))/;
+
+/** "Fix her birth year, she's a 2008": the one year said. */
+function birthYear(draft: Draft): string | undefined {
+  const years = draft.find(/\b(?:19|20)\d\d\b/);
+  if (!/\b(?:birth ?year|year of birth|foal(?:ed)? year)\b/.test(draft.low) || years.length !== 1) return undefined;
+  draft.take(years[0]!);
+  draft.claimAll(/\b(?:birth ?year|year of birth|foal(?:ed)? year)\b/);
+  return years[0]!.low;
+}
 
 /** The value after a field's name, in the member's spelling. */
 function after(draft: Draft, label: string, most: number): string | undefined {
@@ -28,7 +40,8 @@ function after(draft: Draft, label: string, most: number): string | undefined {
 function fill(draft: Draft): Args {
   const barn_name = after(draft, "[Bb]arn name|[Nn]ickname", BARN_MOST);
   const sire = after(draft, "[Ss]ire", PARENT_MOST), dam = after(draft, "[Dd]am", PARENT_MOST);
-  const year = draft.claim(/\b(?:foal(?:ed)? year|year foaled|foaled|born)(?: (?:to|is|as|in)\b)?:? (\d{4})\b/)?.part(1)?.low;
+  draft.claimAll(OLD);
+  const year = draft.claim(/\b(?:foal(?:ed)? year|year foaled|foaled|born)(?: (?:to|is|as|in)\b)?:? (\d{4})\b/)?.part(1)?.low ?? birthYear(draft);
   const foal_year = year ? Number(year) : undefined;
   if (foal_year !== undefined && (foal_year < OLDEST || foal_year > Number(draft.today.split("-")[0]))) draft.ask("extra", "What year was the horse foaled?");
   const horse = horseName(draft, true);

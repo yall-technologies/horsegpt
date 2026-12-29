@@ -7,12 +7,12 @@ import { dayIn, timeIn } from "../when.ts";
 import { claimHorses, cutForHorse, namedAside, repeatIn } from "./plan-bits.ts";
 
 const TITLE_MOST = 200;
-const TRIGGER = /\b(?:remind me|(?:set|add|make|create)(?: up)?(?: me)?(?: a| another)? reminder|new reminder|reminder)\b:?/;
+const TRIGGER = /\b(?:remind me|(?:(?:i|we) )?(?:still |really |just )?(?:need|want|could use)(?: a| another)?(?: quick)? reminder|(?:set|add|make|create)(?: up)?(?: me)?(?: a| another)? reminder|new reminder|reminder)\b:?/;
 
 function fill(draft: Draft): Args {
   const named = namedAside(draft);
   draft.claimAll(/\b(?:on|to|in) (?:the|my) calendar\b/);
-  const trigger = draft.claim(TRIGGER) ?? draft.ask("extra", "What should I remind you about, and on what day?");
+  const trigger = draft.claim(TRIGGER) ?? { to: 0 };
   const repeat = repeatIn(draft);
   draft.claimAll(/\b(?:starting|beginning)\b/);
   const date = dayIn(draft, "future", { required: true, question: "What day should I remind you?" });

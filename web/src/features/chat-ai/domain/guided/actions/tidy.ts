@@ -6,7 +6,7 @@ const SLANG: [RegExp, string][] = [
   [/\b(?:tmrw|tmw|tmrow|2morrow|2moro|tomorow|tommorow|tommorrow)\b/gi, "tomorrow"],
   [/\b(?:tonite|2nite)\b/gi, "tonight"], [/\bnite\b/gi, "night"],
   [/^\s*(?:please )?(?:don'?t|do not) (?:let me )?forget to /i, ""], [/\b2day\b/gi, "today"], [/\bmornin'?(?![a-z])/gi, "morning"],
-  [/\bstartin'?(?![a-z])/gi, "starting"], [/\b(?:yest|ystrday|yesterdy)\b/gi, "yesterday"], [/\bw\/ ?/gi, "with "],
+  [/\bstartin'?(?![a-z])/gi, "starting"], [/\b(?:yest|ystrday|yesterdy)\b/gi, "yesterday"], [/\bw\/ ?/gi, "with "], [/(?<=[a-z0-9] )w(?= [a-z])/g, "with"],
 ];
 // Words worth reading through a typo. The second list is real words that sit one letter from one of them.
 const KNOWN = ["wormed", "dewormed", "floated", "trimmed", "farrier", "coggins", "vaccine", "vaccinated", "reminder", "schedule", "reschedule", "vitals", "expense", "banamine", "panacur", "ivermectin"];
@@ -22,6 +22,20 @@ function spelled(message: string, horses: readonly NamedHorse[]): string {
     if (names.has(low) || REAL.has(low)) return word;
     return near(low, KNOWN) ?? word;
   });
+  return out;
+}
+
+// A care or riding word run into a horse's name: "wormedRanger".
+const RUN_ON = "wormed|dewormed|trimmed|floated|vaccinated|shod|rode|gave|loped|fed";
+const OF_WEEKDAYS = /\b(?:every week on|each week on|weekly on|on) ((?:sun|mon|tues|wednes|thurs|fri|satur)day)s\b/gi;
+
+/** Names run together with a word, and "pennys" for a name the reader takes for a plain word. */
+function named(message: string, horses: readonly NamedHorse[]): string {
+  let out = message;
+  for (const name of horses.flatMap((h) => [h.name, h.barnName ?? ""]).map((n) => n.trim()).filter((n) => /^[\p{L}]{3,}$/u.test(n))) {
+    out = out.replace(new RegExp(`(?<![\\p{L}'])(${RUN_ON})(${name})(?=(?:'?s)?(?![\\p{L}]))`, "giu"), "$1 $2");
+    out = out.replace(new RegExp(`(?<![\\p{L}'])(${name})s(?![\\p{L}'])`, "giu"), (whole, own: string) => (horsesIn(whole, horses).found.length ? whole : `${own}'s`));
+  }
   return out;
 }
 
@@ -60,5 +74,5 @@ function corrected(message: string, today: string, horses: readonly NamedHorse[]
 }
 
 export function tidy(message: string, today: string, horses: readonly NamedHorse[]): string | null {
-  return corrected(spelled(message, horses), today, horses);
+  return corrected(spelled(named(message, horses), horses).replace(OF_WEEKDAYS, "every $1"), today, horses);
 }

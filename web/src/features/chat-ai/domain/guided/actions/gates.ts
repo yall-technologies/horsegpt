@@ -3,9 +3,9 @@ import { hasCareWord } from "./care-words.ts";
 
 export const has = (low: string, pattern: RegExp): boolean => pattern.test(low);
 export const planning = (low: string) => /\b(?:remind(?:er)?|calendar|schedule|book|appointment|appt)\b/.test(low);
-export const moving = (low: string) => /\b(?:move|reschedule|push)\b/.test(low);
+export const moving = (low: string) => /\b(?:move|reschedule|push|bump|(?:got|was|been|is|were) (?:moved|pushed|bumped|rescheduled))\b/.test(low);
 export const marking = (low: string) => /\b(?:mark|check(?: (?:it|that|this|them))? off)\b/.test(low);
-export const spending = (low: string) => /\b(?:paid|spent(?! \d+ (?:hours?|hrs?|minutes?|mins?|days?|weeks?)\b)|expense|bill|receipt|charged)\b|\b(?:put down|log|add|record) \$?\d[\d,.]* (?:for|on) (?!the calendar)/.test(low) || (/\bcost\b/.test(low) && !hasCareWord(low, false));
+export const spending = (low: string) => /\b(?:paid|spent(?! \d+ (?:hours?|hrs?|minutes?|mins?|days?|weeks?)\b)|expense|bill|receipt|charged|(?:wrote|cut) (?:[a-z]+ )?a ch(?:eck|eque))\b|\bput \$?\d[\d,.]* down (?:for|on)\b|\bbought\b.*[a-z] \$?\d[\d,.]*[.!\s]*$|\b(?:log|add|record) \$?\d+\.\d\d at\b|\b(?:put down|log|add|record) \$?\d[\d,.]* (?:for|on) (?!the calendar)/.test(low) || (/\bcost\b/.test(low) && !hasCareWord(low, false));
 export const money = (low: string) => /\$\s?\d|\b\d[\d,.]* ?(?:dollars|bucks)\b/.test(low);
 const OTHER = /\b(?:goals?|ads?|listing|saved? search|search|story|milestone|card|missing|stolen|stock|tag)\b|\bfollow\b|\bwrite\b|\btraining plan\b|\b(?:pdf|papers?|files?|photos?|pictures?|documents?|scan|copy)\b/;
 const LOGS = /\b(?:log|add|save|record|put|note|enter|jot)\b/;

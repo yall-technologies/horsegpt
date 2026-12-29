@@ -3,7 +3,7 @@ import { replyNumber } from "../read-bits.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
 import { dayIn } from "../when.ts";
-import { TAG } from "./stock-bits.ts";
+import { BARE_PAIR, BARE_TAGS, TAG } from "./stock-bits.ts";
 
 const MOST_RUNS = 100, WHAT_MOST = 80;
 const TIMES: Record<string, number> = { once: 1, twice: 2, thrice: 3 };
@@ -18,8 +18,8 @@ function tagIn(draft: Draft): string {
 }
 
 /** Every count of runs said: "3 runs", "3 times", "twice". */
-function countsIn(draft: Draft) {
-  const numbers = draft.numbers().filter((n) => n.unit === "runs" || /\b(?:times|trips)$/i.test(n.raw));
+function countsIn(draft: Draft, plain = false) {
+  const numbers = draft.numbers().filter((n) => n.unit === "runs" || (plain && n.unit === null) || /\b(?:times|trips)$/i.test(n.raw));
   const words = draft.find(/\b(?:once|twice|thrice)\b/).map((h) => ({ from: h.from, to: h.to, value: TIMES[h.low]! }));
   const all = [...numbers, ...words].sort((a, b) => a.from - b.from);
   draft.take(...all);
@@ -29,8 +29,8 @@ function countsIn(draft: Draft) {
 const whole = (draft: Draft, runs: number) => (Number.isInteger(runs) && runs >= 1 && runs <= MOST_RUNS ? runs : draft.ask("runs", "How many runs was it?"));
 
 /** Several head, each with its own runs: "#22 3 times and #31 twice". Each count must sit plainly with its tag. */
-function several(draft: Draft): Args[] {
-  const hits = draft.claimAll(TAG);
+function several(draft: Draft, tagged: RegExp): Args[] {
+  const hits = draft.claimAll(tagged);
   const tags = hits.map((hit) => {
     const said = hit.part(1)!.text;
     return draft.records.tags.some((t) => t.toLowerCase() === said.toLowerCase()) ? said : draft.ask("extra", `I can't find tag ${said} on your stock list, so I haven't saved any of them.`);
@@ -38,8 +38,8 @@ function several(draft: Draft): Args[] {
   const date = dayIn(draft, "past", { question: "What day were they used?" });
   const what = draft.claim(WHAT)?.text;
   const each = draft.claim(/\beach\b/);
-  const counts = countsIn(draft);
-  draft.claimAll(/\b(?:runs?|ran|used|stock)\b/);
+  const counts = countsIn(draft, tagged === BARE_PAIR);
+  draft.claimAll(/\b(?:runs?|ran|used|stock|cattle|steers|heifers|calves|cows|goats|each|went|worked)\b/);
   const unsure = `How many runs for each tag (${tags.join(", ")})? Say each tag with its own count, then the next.`;
   const shared = counts.length === 1 && each ? counts[0] : undefined;
   const after = counts.length === hits.length && hits.every((h, i) => counts[i]!.from >= h.to && counts[i]!.from < (hits[i + 1]?.from ?? Infinity));
@@ -50,7 +50,8 @@ function several(draft: Draft): Args[] {
 }
 
 function fill(draft: Draft): Args | Args[] {
-  if (draft.find(new RegExp(TAG.source, "g")).length > 1) return several(draft);
+  if (draft.find(new RegExp(TAG.source, "g")).length > 1) return several(draft, TAG);
+  if (!draft.answers.tag && !draft.find(TAG).length && BARE_TAGS.test(draft.low)) return several(draft, BARE_PAIR);
   if (!draft.answers.tag && !draft.find(TAG).length) draft.ask("tag", "Which tags ran, and how many runs each?");
   const tag = tagIn(draft);
   const date = dayIn(draft, "past", { question: "What day was it used?" });
@@ -59,7 +60,7 @@ function fill(draft: Draft): Args | Args[] {
   if (given === undefined && found.length !== 1) draft.ask("runs", "How many runs was it?");
   const runs = whole(draft, given ?? found[0]!.value);
   const what = draft.claim(WHAT)?.text;
-  draft.claimAll(/\b(?:runs?|ran|used|stock)\b/);
+  draft.claimAll(/\b(?:runs?|ran|used|stock|cattle|steers|heifers|calves|cows|goats|each|went)\b/);
   return { tag, runs, date, what };
 }
 
@@ -67,7 +68,7 @@ export const logStockUse: Spec = {
   key: "log_stock_use",
   asks: "Save how many runs one head of stock was used",
   words: ["runs", "steer", "tag", "used"],
-  gate: (low) => /\bruns?\b|\bran\b|\bused\b/.test(low) && (TAG.test(low) || /\b(?:stock|steers|heifers|calves|cattle)\b/.test(low)) && !/\bgoals?\b|\badd (?:a|an)\b|\bmax\b|\bremind/.test(low),
+  gate: (low) => (/\bruns?\b|\bran\b|\bused\b/.test(low) || BARE_TAGS.test(low)) && (TAG.test(low) || /\b(?:stock|steers|heifers|calves|cattle)\b/.test(low)) && !/\bgoals?\b|\badd (?:a|an)\b|\bmax\b|\bremind/.test(low),
   needs: ["tags"],
   notes: { key: "notes", most: 500 },
   fill,

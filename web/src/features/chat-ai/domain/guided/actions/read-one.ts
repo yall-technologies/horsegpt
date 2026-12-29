@@ -4,27 +4,27 @@ import { logging } from "./gates.ts";
 import { backsOut, bare, doubt, isOrder, states, toldNot } from "./order.ts";
 import { everyHorse } from "./horse.ts";
 import { theirs } from "./others.ts";
+import { ownHead } from "./specs/write-horse-story.ts";
 import { chatter, reports, FELL_THROUGH } from "./statement.ts";
 import { tidy } from "./tidy.ts";
+import { announces, toldDone } from "./told.ts";
 import { SPECS } from "./specs/index.ts";
-import { PAGES, type PageAction } from "./specs/pages.ts";
 import type { ActDeps, ActResult, Records } from "./types.ts";
 import type { Spec } from "./spec.ts";
 
-export type State = { answers: Record<string, string>; ordered: boolean; key?: string };
+/** `net`: the action the AI read in a message the gates could not place. */
+export type State = { answers: Record<string, string>; ordered: boolean; key?: string; net?: string };
 export type Read = { result: ActResult; field?: string; choices?: Candidate[]; key?: string };
-export type Candidate = Spec | PageAction;
+export type Candidate = Spec;
 
 // The private logs: these may be saved from a plain statement.
 const SAVEABLE = new Set(["log_care", "log_vitals", "log_ride", "add_expense", "log_stock_use"]);
 const ask = (field: string, text: string): Read => ({ result: { ask: text }, field });
-const NONE: Read = { result: "not an order" };
+export const NONE: Read = { result: "not an order" };
 
 /** The actions the words point to, among those switched on. */
 export function candidates(message: string, deps: ActDeps): Candidate[] {
   const low = bare(message);
-  const pages = PAGES.filter((p) => deps.allowed.has(p.key) && p.gate(low));
-  if (pages.length) return pages;
   const all = SPECS.filter((spec) => deps.allowed.has(spec.key) && spec.gate(low)), leads = all.filter((spec) => spec.leads);
   return leads.length ? leads : all;
 }
@@ -39,8 +39,7 @@ async function records(spec: Spec, message: string, deps: ActDeps): Promise<Reco
   return out;
 }
 
-async function run(spec: Candidate, message: string, deps: ActDeps, state: State): Promise<Read> {
-  if ("say" in spec) return { result: { say: spec.say, link: spec.link }, key: spec.key };
+export async function run(spec: Candidate, message: string, deps: ActDeps, state: State): Promise<Read> {
   if (!deps.horses) return { result: { say: "I couldn't read your horses just now. Try again in a minute." } };
   const rows = await records(spec, message, deps);
   if (!rows) return { result: { say: "I couldn't read your records just now. Try again in a minute." } };
@@ -52,16 +51,27 @@ async function run(spec: Candidate, message: string, deps: ActDeps, state: State
   return { result: { propose }, key: spec.key };
 }
 
+/** "The water troughs got scrubbed": told as done, and every word fits one open calendar item. */
+async function doneItem(message: string, deps: ActDeps, state: State): Promise<Read> {
+  const item = SPECS.find((s) => s.key === "mark_item_done");
+  if (!item || !deps.allowed.has(item.key) || !toldDone(message, deps.questionWords)) return NONE;
+  const read = await run(item, message, deps, state);
+  return typeof read.result === "object" && "propose" in read.result ? read : NONE;
+}
+
 const NOTHING: Read = { result: { say: "Okay, I haven't saved or changed anything." } };
 const NOT_YOURS = "I can only save things about your own horses and money, so I haven't saved anything.";
 
 export async function readOne(raw: string, deps: ActDeps, state: State): Promise<Read> {
   const horses = deps.horses ?? [];
+  // The words of a story are the member's own: they are not tidied, and a "no" or "maybe" in them is part of it.
+  const story = SPECS.find((s) => s.ownWords?.(bare(raw)) && deps.allowed.has(s.key));
+  if (story && !toldNot(raw) && isOrder(ownHead(raw), deps.questionWords)) return run(story, raw, deps, state);
   const tidied = tidy(raw, deps.today, horses), message = tidied ?? raw;
   if (backsOut(message)) return toldNot(message) ? NOTHING : NONE;
   const low = bare(message);
   const named = everyHorse(message, horses), mine = named.found.length + named.unclear.filter((u) => u.horses.length).length > 0;
-  const ordered = !state.ordered && isOrder(message, deps.questionWords);
+  const ordered = !state.ordered && (isOrder(message, deps.questionWords) || announces(message, deps.questionWords));
   if (theirs(low, mine)) return ordered ? { result: { say: NOT_YOURS } } : NONE;
   const all = candidates(message, deps);
   // A record is only made from an order when the words ask for one to be made.
@@ -75,7 +85,7 @@ export async function readOne(raw: string, deps: ActDeps, state: State): Promise
     else if (saveable.length && plain && !chatter(low) && !FELL_THROUGH.test(low)) {
       const horse = named.found[0]?.horse;
       return ask("save", `Do you want me to save that${horse ? ` on ${horse.barnName || horse.name}'s record` : ""}?`);
-    } else return NONE;
+    } else return plain || !saveable.length ? doneItem(message, deps, state) : NONE;
   }
   if (!found.length) return NONE;
   if (tidied === null) return ask("again", "You corrected yourself and I'm not sure which part to keep. Say it once more, just the way you want it.");

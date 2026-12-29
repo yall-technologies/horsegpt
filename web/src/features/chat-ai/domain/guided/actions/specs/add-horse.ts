@@ -4,6 +4,7 @@ import type { Draft } from "../draft.ts";
 import { coatOf, exact, oneOf, textField } from "../read-bits.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
+import { NO_PAPERS } from "./no-papers.ts";
 import { BREEDS, COAT, COLORS, SEXES } from "./horse-words.ts";
 
 const NAME_MOST = 120, BARN_MOST = 60, OLDEST = 1950;
@@ -45,16 +46,21 @@ function fill(draft: Draft): Args {
   const barn_name = framed(draft, BARN), sire = framed(draft, SIRE), dam = framed(draft, DAM);
   let found: string | undefined;
   for (const pattern of NAMED) found ??= framed(draft, pattern);
+  // The only name given is the barn name: that is what the horse is called here.
+  found ??= barn_name;
   const isWord = found !== undefined && [...BREEDS, ...COLORS, ...SEXES].some((w) => w.pattern.test(found!.toLowerCase()));
   const name = textField(draft, "name", isWord ? null : found ?? null, "What is the horse's name?", NAME_MOST);
   if (barn_name && barn_name.length > BARN_MOST) draft.ask("extra", "That barn name is too long.");
   const rows = draft.horses.map((h) => ({ id: h.id, name: h.name, barnName: h.barnName }));
   if (matchHorse(rows, name)) draft.ask("name", `You already have a horse that matches "${name}". What is the new horse's name?`);
+  draft.claimAll(/\b(?:a |another )?new one\b/);
+  draft.claimAll(/\b(?:today|yesterday|last night|this (?:morning|week))\b/);
   const foal_year = yearIn(draft);
   const breed = oneOf(draft, BREEDS, "breed", "Which breed is it?");
   const color = coatOf(draft, COLORS, COAT, "Which color is it?");
   const sex = oneOf(draft, SEXES, "sex", "Is it a mare, gelding, stallion, filly or colt?");
-  draft.claimAll(/\b(?:add|new|horse|horses|foal)\b/);
+  draft.claimAll(NO_PAPERS);
+  draft.claimAll(/\b(?:add|new|horse|horses|foal|another|bought|picked up|brought home|us)\b/);
   return { name, barn_name, breed, sex, color, foal_year, sire, dam };
 }
 
@@ -62,7 +68,7 @@ export const addHorse: Spec = {
   key: "add_horse",
   asks: "Add a new horse to my horses",
   words: ["add horse", "new horse", "add a mare", "add a gelding"],
-  gate: (low) => /\badd\b(?: (?:a|an|my|another))?(?: new)? (?:[a-z0-9]+ ){0,3}?(?:horse|mare|gelding|stallion|filly|colt)\b|\bnew horse\b|\badd .{1,60} to my horses\b/.test(low)
+  gate: (low) => /\badd\b(?: (?:a|an|my|another))?(?: new)? (?:[a-z0-9]+ ){0,3}?(?:horse|mare|gelding|stallion|filly|colt)\b|\bnew horse\b|\b(?:got|bought|picked up|brought home) (?:us |me |ourselves |myself )?(?:a|another) new (?:one|horse|mare|gelding|stallion|filly|colt|stud)\b|\badd .{1,60} to my horses\b/.test(low)
     && !/\b(?:stock|tag|story|card|remind|reminder|calendar|expense|goal|ad|listing|shots?|record|ride)\b/.test(low),
   fill,
 };

@@ -72,6 +72,6 @@ export function vitalsCards(ctx: Ctx): Card[] {
   const words = ["temperature", "temp", "pulse", "weight", "weigh", "weighs", "vitals", "breathing", "heart rate", "body score"];
   return [
     card("latest", [...words, "latest", "last", "what"], `What were the latest vitals and weight for ${who(ctx)}${askedFor(ctx.asked.period)}?`, (h) => latest(ctx, h)),
-    card("change", [...words, "change", "changed", "gained", "lost", "since", "before", "gain", "loss", "put on", "drop", "dropped"], `How have the weight and vitals of ${who(ctx)} changed since the reading before${askedFor(ctx.asked.period)}?`, (h) => change(ctx, h)),
+    card("change", [...words, "change", "changed", "gaining", "losing", "any", "gained", "lost", "since", "before", "gain", "loss", "put on", "drop", "dropped"], `How have the weight and vitals of ${who(ctx)} changed since the reading before${askedFor(ctx.asked.period)}?`, (h) => change(ctx, h)),
   ];
 }

@@ -27,6 +27,7 @@ function fill(draft: Draft): Args {
   const stolen = draft.claim(/\bstolen\b/) ? true : undefined;
   const place = placeIn(draft);
   const last_seen_at = textField(draft, "place", place || null, "Where was the horse last seen?", SEEN_MOST);
+  draft.claimAll(/\b(?:got|is|been|went) (?:out|gone|loose)\b/);
   draft.claimAll(/\b(?:report|post|mark|flag|put|up|missing|as)\b/);
   return { horse, last_seen_at, date, stolen };
 }

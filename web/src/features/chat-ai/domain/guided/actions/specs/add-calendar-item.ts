@@ -8,15 +8,17 @@ import { dayIn, timeIn } from "../when.ts";
 import { claimHorses, cutForHorse, namedAside, repeatIn } from "./plan-bits.ts";
 
 const TITLE_MOST = 200, MOST_HORSES = 30;
-const TRIGGER = /\b(?:schedule|book|add|put|set up|set|save)\b(?: (?:a|an|the))?|\bcalendar:/;
+const TRIGGER = /\b(?:schedule|book|add|put|set up|set|save)\b(?: (?:a|an|the))?|\bcalendar:|\b(?:need|want|could use) (?:a |an |another )?(?:calendar )?(?:entry|item|note|spot)\b(?: for\b)?/;
 
 function fill(draft: Draft): Args {
   const named = namedAside(draft);
   draft.claimAll(/\b(?:on|to|in) (?:the|my) calendar\b/);
-  const trigger = draft.claim(TRIGGER) ?? draft.ask("extra", "What should I put on the calendar, and on what day?");
+  const trigger = draft.claim(TRIGGER) ?? { to: 0 };
   const repeat = repeatIn(draft);
+  draft.claimAll(/\b(?:starting|beginning)\b/);
   const date = dayIn(draft, "future", { required: true, question: "What day is it?" });
   const time = timeIn(draft);
+  if (named.length > 1) draft.claimAll(/,? ?\beach(?: one| of them)?\b|,? ?\b(?:both|all) of them\b/);
   if (draft.find(/\b(?:all|every|both|everyone)\b/).length) draft.ask("extra", "Name the horses it is for, or leave them out for a barn item.");
   if (named.length > MOST_HORSES) draft.ask("extra", "That is too many horses for one go.");
   cutForHorse(draft);

@@ -13,7 +13,7 @@ const KNOWN = new Set(words(VOCABULARY));
 // Capitals, but never a horse.
 const CALENDAR_WORDS = /^(?:january|february|march|april|may|june|july|august|september|october|november|december|sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:'s)?$/;
 /** "Spring shots" and "fall worming" are what people call them. */
-const BY_SEASON = /\b(spring|fall|winter|summer) (?:shots?|vaccines?|worming)\b/i;
+const BY_SEASON = /\b(spring|fall|winter|summer) (?:[a-z]+ )?(?:shots?|vaccines?|worming)\b/i;
 
 /** `name` = one of them reads like a name. `words` = every word no card knows, as typed but small. */
 export function unknownWords(message: string, spans: readonly Span[], asked: Asked, records: MyRecords): { name: boolean; words: string[] } {
@@ -23,6 +23,7 @@ export function unknownWords(message: string, spans: readonly Span[], asked: Ask
     ...(asked.subjects.includes("money") ? [...vendorsIn(message, records.expenses?.rows ?? []), ...narrowIn(message)] : []),
     ...(asked.subjects.includes("horses") ? breedsIn(message, records.horses.rows).flatMap((b) => [b, `${b}s`]) : []),
     ...(asked.subjects.includes("stock") ? tagsIn(message, records.stock?.rows ?? []).map((s) => s.tag) : []),
+    ...(asked.compares ? ["more", "less", "fewer", "than"] : []),
     ...(season ? [season] : []),
   ]));
   const used = [...spans, ...asked.spans];

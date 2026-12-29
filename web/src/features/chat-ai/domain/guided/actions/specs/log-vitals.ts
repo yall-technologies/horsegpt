@@ -26,6 +26,9 @@ const READINGS: Reading[] = [
 ];
 const WORDS = /\b(?:temp|temperature|pulse|heart rate|resp|respiration|breathing|weight|weighs|weighed|body (?:condition )?score|bcs|vitals)\b/;
 
+// "Put her down at 990 lbs" is a weight. "50 lbs of grain" is not the horse's.
+const WEIGHED = /^(?!.*\b(?:bales?|bags?|sacks?|hay|grain|feed|paid|spent|bought|cubes)\b).*\b(?:at|is|was|hit|now) \d[\d,.]* ?(?:lbs?|pounds)\b(?! of\b)/;
+
 function valueFor(draft: Draft, reading: Reading): number | undefined {
   const hits = reading.patterns.flatMap((p) => draft.claimAll(p));
   if (!hits.length) return undefined;
@@ -40,7 +43,7 @@ function fill(draft: Draft): Args {
   const date = dayIn(draft, "past", { question: "What day was that taken?" });
   const args: Args = { horse, date };
   for (const reading of READINGS) args[reading.key] = valueFor(draft, reading);
-  draft.claimAll(/\b(?:temp|temperature|pulse|vitals|weight)\b/);
+  draft.claimAll(/\b(?:temp|temperature|pulse|vitals|weight|put|down)\b/);
   if (READINGS.every((r) => args[r.key] === undefined)) draft.ask("extra", "What was the reading? Say it with the number, like \"pulse 40\".");
   return args;
 }
@@ -49,7 +52,7 @@ export const logVitals: Spec = {
   key: "log_vitals",
   asks: "Save a temperature, pulse, breathing rate, weight or body score",
   words: ["vitals", "temp", "pulse", "weight", "weighs", "body score"],
-  gate: (low) => pastRecord(low) && WORDS.test(low),
+  gate: (low) => pastRecord(low) && (WORDS.test(low) || WEIGHED.test(low)),
   notes: { key: "note", most: 500 },
   fill,
 };

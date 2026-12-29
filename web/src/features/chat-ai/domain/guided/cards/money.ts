@@ -10,10 +10,21 @@ const YEAR_CHARS = 4, MONTH_CHARS = 7;
 const TOO_MANY = "There are more expenses than I can read at once, so I can't add them up. The Money page can.";
 const kindName = (kind: string) => KIND_LABEL[kind as ExpenseKind] ?? kind;
 
+const SHORTEST_NAME = 4;
+/** What a business does or sells says nothing about which one it is. */
+const TRADE = new Set(("vet veterinary equine animal clinic hospital feed feeds tack supply supplies store barn barns farm farms ranch hay horse horses farrier shoeing service services company "
+  + "trailer trailers repair welding insurance training stable stables tractor western saddle saddles fuel station arena county show shows sale sales dental mobile and the with association club").split(" "));
+/** The words of a name that tell one business from another. "Dell's" is said "Dell" or "Dells". */
+const tellingWords = (vendor: string) => plainWords(vendor.replace(/['\u2019]s\b/g, "")).trim().split(" ").filter((w) => w.length >= SHORTEST_NAME && !TRADE.has(w));
+
 /** The vendors on file that the message names. */
 export function vendorsIn(message: string, rows: readonly Expense[]): string[] {
   const said = plainWords(message);
-  return [...new Set(rows.flatMap((e) => (e.vendor?.trim() && said.includes(plainWords(e.vendor)) ? [e.vendor.trim()] : [])))];
+  const all = [...new Set(rows.flatMap((e) => (e.vendor?.trim() ? [e.vendor.trim()] : [])))];
+  const full = all.filter((v) => said.includes(plainWords(v)));
+  if (full.length) return full;
+  // One telling word of the name ("Ostrander") is enough when only one vendor has it.
+  return all.filter((v) => tellingWords(v).some((w) => [w, `${w}s`, `${w} s`].some((form) => said.includes(` ${form} `)) && all.filter((other) => tellingWords(other).includes(w)).length === 1));
 }
 
 /** Words narrower than the category they fall in: the total is only of the expenses that say them. */
@@ -65,6 +76,16 @@ export function moneyCards(ctx: Ctx, extraWords: readonly string[] = []): Card[]
   const nothing = `No ${kind ? `${kindName(kind).toLowerCase()} ` : ""}expenses${what.replace(kind ? ` on ${kindName(kind)}` : "", "")}`;
   const words = ["spend", "spent", "cost", "paid", "pay", "bill", "expense", "money", "how much", "total"];
   const out: Card[] = [];
+  const fits = (e: Expense, s: { start: string; end: string }) => e.date >= s.start && e.date <= s.end && (!kind || e.kind === kind)
+    && (!vendors.length || vendors.includes(e.vendor?.trim() ?? "")) && (!narrow.length || narrow.some((w) => says(e, w)));
+  const { period, against } = ctx.asked;
+  if (period && against) {
+    if (!covers(money, against.start, period.end)) return [];
+    const sum = (s: { start: string; end: string }) => total(money.rows.filter((e) => fits(e, s)), (e) => part(ctx, e));
+    const now = sum(period), then = sum(against), way = now === then ? "the same" : `${dollars(Math.abs(now - then))} ${now > then ? "more" : "less"}`;
+    return [{ id: "money-compare", words, about: about(ctx), href: "/money", asks: `Did I spend more${what} ${period.words} than ${against.words}?`,
+      text: money.failed ? unread("money records") : money.cut ? TOO_MANY : `Your money records show ${dollars(now)} spent${what}${during(period)}, and ${dollars(then)}${during(against)}. That is ${way}.` }];
+  }
   for (const s of stretches(ctx)) {
     if (!covers(money, s.start, s.end)) continue;
     const wide = money.rows.filter((e) => e.date >= s.start && e.date <= s.end && (!kind || e.kind === kind)

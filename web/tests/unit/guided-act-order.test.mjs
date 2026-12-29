@@ -109,10 +109,10 @@ test("an action Admin has not switched on can't be reached", async () => {
   assert.equal(await run("post an ad for my saddle", { allowed: new Set() }), "not an order");
 });
 
-test("actions chat does not fill answer with their page", async () => {
-  for (const [message, href] of [["enter Dusty in the Saturday barrel race", "/events"], ["post an ad for my saddle", "/market/new"],
-    ["make me a training plan", "/ride/plans"], ["write Dusty's story", "/horses"]]) {
+test("the four longer actions are read by chat too, never answered with a link or silence", async () => {
+  for (const [message, piece] of [["enter Dusty in the Saturday barrel race", "Which show"], ["post an ad for my saddle", "price"],
+    ["make me a training plan", "which days"], ["write Dusty's story", "What should Dusty's About say"]]) {
     const got = await run(message);
-    assert.equal(got.link?.href, href, `${message} -> ${JSON.stringify(got)}`);
+    assert.ok(got.ask?.includes(piece), `${message} -> ${JSON.stringify(got)}`);
   }
 });

@@ -1,12 +1,13 @@
 import { horsesIn } from "../../../../../../core/ai/guided/index.ts";
 import type { Draft } from "../draft.ts";
+import { marking } from "../gates.ts";
 import { label } from "../horse.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
 import { freeWords } from "./item-bits.ts";
 
 const SHOWN = 4, TELLING = 4;
-const DONE = /\b(?:met|reached|done|hit|achieved|accomplished|completed?)\b/;
+const DONE = /\b(?:met|reached|done|hit|achieved|accomplished|completed?|off)\b/;
 // The clause that asks for the goal to be marked.
 const ORDER = /\b(?:mark|check(?: (?:it|that))? off)\b[^.;!,]*/;
 
@@ -22,10 +23,11 @@ function toldOf(draft: Draft, told: string): string[] {
 
 function fill(draft: Draft): Args {
   const order = draft.find(ORDER)[0];
-  const told = order && /\b(?:that|the|this) goal\b/.test(order.low) ? draft.low.slice(0, order.from) : "";
-  if (told) draft.take({ from: 0, to: order!.from });
+  const told = order && /\b(?:that|the|this) goal\b/.test(order.low) ? `${draft.low.slice(0, order.from)} ${draft.low.slice(order.to)}` : "";
+  if (told) draft.take({ from: 0, to: order!.from }, { from: order!.to, to: draft.message.length });
   draft.claimAll(/\b(?:mark|check(?: (?:it|that))? off)\b|\bgoals?\b|\bas\b|\b(?:that|the|this)\b/);
   draft.claimAll(DONE);
+  draft.claimAll(/\b(?:please|sir|ma'?am|y'?all|buddy|darlin'?)\b/);
   const words = freeWords(draft, "goal");
   const said = words.join(" ");
   let hits = words.length ? draft.records.goals.filter((title) => words.every((w) => title.toLowerCase().includes(w))) : [];
@@ -41,7 +43,7 @@ export const markGoalMet: Spec = {
   key: "mark_goal_met",
   asks: "Mark one of my goals as met",
   words: ["goal met", "reached goal", "mark goal"],
-  gate: (low) => /\bgoals?\b/.test(low) && DONE.test(low),
+  gate: (low) => /\bgoals?\b/.test(low) && DONE.test(low.replace(/\boff\b/g, marking(low) ? "off" : "")),
   needs: ["goals"],
   fill,
 };

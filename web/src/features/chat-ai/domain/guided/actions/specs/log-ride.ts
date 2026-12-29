@@ -9,13 +9,13 @@ import { dayIn } from "../when.ts";
 const MOST_MINUTES = 1440, HOUR = 60;
 // The words for each ride kind in lib/ride-core.ts. A plain "ride" gives way to a more exact word.
 const KINDS = [
-  { value: "trail", pattern: /\btrail ?rides?\b|\btrail rode\b|\bon the trails?\b/ },
+  { value: "trail", pattern: /\btrail ?rides?\b|\btrail rode\b|\btrail stuff\b|\bon the trails?\b/ },
   { value: "lesson", pattern: /\blessons?\b/ },
   { value: "workout", pattern: /\bwork ?outs?\b|\bworked (?:him|her) out\b/ },
   { value: "pattern", pattern: /\bpattern work\b|\bworked (?:[a-z]+ )?(?:on )?(?:the )?pattern\b|\bon the pattern\b/ },
   { value: "rest", pattern: /\brest day\b/ },
   { value: "fitness", pattern: /\brider fitness\b/ },
-  { value: "ride", pattern: /\b(?:ride|rode|riding)\b/ },
+  { value: "ride", pattern: /\b(?:ride|rode|riding|hacked|legged up|(?:loped|(?:long[- ])?trotted|galloped|cantered)(?! (?:off|out|away|over|past|up|down|\d)\b))\b/ },
 ];
 // What was worked on. It has its own field.
 const WHAT = /\b(?:barrels?|poles|roping|breakaway|cutting|sorting|arena work)\b/;
@@ -27,7 +27,7 @@ function kindIn(draft: Draft): string {
   for (const kind of KINDS) if (draft.claimAll(kind.pattern).length) found.add(kind.value);
   if (found.size > 1) found.delete("ride");
   if (found.size > 1) draft.ask("extra", "I see more than one kind of ride. Send them to me one at a time.");
-  return [...found][0] ?? "ride";
+  return [...found][0] ?? draft.ask("extra", "What kind of ride was it, such as a ride, a lesson or a trail ride? Say it again with that.");
 }
 
 function fill(draft: Draft): Args {
@@ -36,6 +36,7 @@ function fill(draft: Draft): Args {
   const date = dayIn(draft, "past", { question: "What day was the ride?" });
   const went = draft.claim(WENT);
   const kind = kindIn(draft);
+  draft.claimAll(/\baround\b(?! (?:the|a|my)\b)/);
   const what = draft.claim(WHAT)?.text;
   const said = draft.numbers().filter((n) => n.unit === "minutes");
   draft.take(...said);

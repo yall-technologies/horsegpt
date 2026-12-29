@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { answerOwn } from "../../src/features/chat-ai/domain/guided/question.ts";
+import { THEMES } from "../../src/features/chat-ai/domain/guided/cards/subjects.ts";
 import { cardsFor } from "../../src/features/chat-ai/domain/guided/cards/index.ts";
 
 const TODAY = "2026-12-29", TZ = "America/Chicago";
@@ -52,7 +53,9 @@ test("bad AIs only ever give a true card, don't have it, or not mine", async () 
       const got = await answerOwn(say, message, before, records, context);
       if (got === "not mine" || got === "don't have it") continue;
       answered++;
-      const cards = cardsFor(message, records, TODAY, TZ, before, context.emergency);
+      // Every card the code could write for it, whatever subject a bad AI names. All of them are true.
+      const nets = THEMES.flatMap((t) => (t.parts ?? [t]).map((p) => p.net));
+      const cards = [undefined, {}, ...nets].flatMap((net) => cardsFor(message, records, TODAY, TZ, before, context.emergency, net) ?? []);
       assert.ok(cards.some((c) => c.text === got.text), `${message}: ${got.text}`);
     }
   }

@@ -42,6 +42,7 @@ export const COAT = /\b(?:tobiano|overo|tovero|pinto|sabino)\b/;
 /** Cattle and other stock are colored their own way. */
 export const STOCK_COLORS: Word[] = [
   { pattern: /\bblack white ?face(?:d)?\b/, value: "Black white face" },
+  { pattern: /\bred roan\b/, value: "Red roan" }, { pattern: /\bblue roan\b/, value: "Blue roan" },
   { pattern: /\bblack bald(?:y|ie)\b/, value: "Black baldy" },
   ...["black", "red", "white", "brindle", "brown", "tan", "yellow", "spotted", "gray", "roan", "brockle"].map((c) => ({ pattern: new RegExp(`\\b${c}\\b`), value: c[0]!.toUpperCase() + c.slice(1) })),
 ];

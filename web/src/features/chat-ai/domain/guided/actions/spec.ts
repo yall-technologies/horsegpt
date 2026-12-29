@@ -11,6 +11,8 @@ export type Spec = {
   gate: (low: string) => boolean;
   /** Its words settle it: the other actions are not considered beside it. */
   leads?: boolean;
+  /** The message carries a text in the member's own words, which no check may touch. */
+  ownWords?: (low: string) => boolean;
   needs?: Need[];
   /** The text field that takes words nothing else used. */
   notes?: { key: string; most: number };

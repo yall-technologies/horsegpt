@@ -3,7 +3,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { guidedFlow } from "../../src/features/chat-ai/domain/guided/flow.ts";
 import { SPECS } from "../../src/features/chat-ai/domain/guided/actions/specs/index.ts";
-import { PAGES } from "../../src/features/chat-ai/domain/guided/actions/specs/pages.ts";
 import { barnOf } from "./barn.mjs";
 import { aiFor } from "./ai.mjs";
 import { emergency, limits, questionWords, words } from "./words.mjs";
@@ -13,7 +12,7 @@ const { AI_MODEL: model = "first", AI_URL: url = "http://127.0.0.1:11434", TIMES
 const set = JSON.parse(readFileSync(setFile, "utf8")), { records, load } = barnOf(set);
 const only = IDS.split(",").filter(Boolean).map(Number), asks = { n: 0 };
 const deps = {
-  act: { today: set.today, allowed: new Set([...SPECS, ...PAGES].map((s) => s.key)), horses: records.horses.rows, load, words, questionWords, limits },
+  act: { today: set.today, allowed: new Set(SPECS.map((s) => s.key)), horses: records.horses.rows, load, words, questionWords, limits },
   question: { today: set.today, tz: "America/Chicago", words, ...limits, emergency },
   records: async () => records,
 };

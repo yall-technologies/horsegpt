@@ -70,6 +70,12 @@ const none = () => null;
 
 const RULES: Rule[] = [
   { pattern: /\b(?:from|ago) (?:today|yesterday)\b/, read: none },
+  // "the first of October" after since is that month's own first day.
+  { pattern: new RegExp(`\\bsince (?:the )?(?:first|1st|start|beginning)(?: day)? of (${MONTH})\\b(?: (\\d{4}))?`),
+    read: (m, today) => { const start = named(monthOf(m[1]!), m[2], undefined, today).start; return start <= today ? { start, end: today } : null; } },
+  // "The next week" is the days from today, not the next one on the calendar page.
+  { pattern: /\b(?:(?:the|this) (?:next|coming)|the upcoming) (week|month|year)\b(?! (?:before|after)\b)/, read: (m, today) => rolling("next", 1, m[1]!, today) },
+  { pattern: /\bthe week ahead\b/, read: (_, today) => rolling("next", 1, "week", today) },
   // Parts and ranges this reader does not work out. Taken so that no piece of them is read alone.
   { pattern: new RegExp(`\\b(?:end|start|beginning|middle|half|rest|first|last|same)(?: (?:week|weekend|day))? of (?:the )?(?:(?:this|last|next) )?(?:week|month|year|${MONTH})\\b(?: \\d{4})?`), read: none },
   { pattern: /\b(?:week|month|year) before last\b|\bthis time last (?:week|month|year)\b/, read: none },

@@ -2,6 +2,7 @@
 import { plainWords } from "../../../../../core/ai/plain-words.ts";
 import { covers, type Card, type Stock } from "../records.ts";
 import { askedFor, during, listed, on, plural, unread, within } from "./format.ts";
+import { stockDayCards } from "./stock-days.ts";
 import type { Ctx } from "./scope.ts";
 
 const GONE = ["sold", "died"];
@@ -27,7 +28,7 @@ function uses(ctx: Ctx, head: Stock): Card[] {
     asks: `How many runs has number ${head.tag} had${askedFor(period)}, and when was it last used?`, text }];
 }
 
-const NEVER = /\b(?:never|not|no|aint|ain't|hasn't|hasnt|haven't)\b[^?.]*\b(?:run|used|worked)\b|\bunused\b/i;
+const NEVER = /\b(?:never|not|no|aint|ain't|hasn't|hasnt|haven't|havent)\b[^?.]*\b(?:run|used|worked)\b|\bunused\b/i;
 
 /** Head with nothing in the use log. The log is only read a year back, and the card says so. */
 function unused(ctx: Ctx, rows: readonly Stock[], plain: string, unsure: string): Card[] {
@@ -41,12 +42,26 @@ function unused(ctx: Ctx, rows: readonly Stock[], plain: string, unsure: string)
   return [{ id: "stock-unused", words: ["never", "not", "run", "used", "at all", "unused"], about: "stock", href: "/stock", asks: `Which of my ${plain} have not been run or used?`, text: `${text}${use.failed || use.cut ? "" : unsure}` }];
 }
 
+export const MOST = /\b(?:most|least|fewest)\b(?! recent)/i;
+
+/** Every head with its runs, most first, so "most" and "least" both stand in it. */
+function mostUsed(ctx: Ctx, rows: readonly Stock[]): Card[] {
+  const use = ctx.records.stockUse;
+  if (!use || use.failed || use.cut || ctx.records.stock!.failed || ctx.records.stock!.cut) return [];
+  const runs = rows.filter((s) => !GONE.includes(s.status)).map((s) => ({ s, n: use.rows.filter((u) => u.stock_id === s.id && u.used_on <= ctx.today).reduce((sum, u) => sum + u.runs, 0) }));
+  if (!runs.length) return [];
+  return [{ id: "stock-most", words: ["most", "least", "used", "runs", "run"], about: "stock", href: "/stock", asks: "Which head have been used the most and the least?",
+    text: `Runs logged since ${on(use.start, ctx.today)}, most first: ${listed(runs.sort((a, b) => b.n - a.n).map(({ s, n }) => `number ${s.tag}, ${plural(n, "run")}`))}.` }];
+}
+
 export function stockCards(ctx: Ctx): Card[] {
   const stock = ctx.records.stock;
   if (!stock) return [];
   const named = tagsIn(ctx.message, stock.rows);
   if (named.length && !stock.failed) return named.flatMap((head) => uses(ctx, head));
-  if (ctx.asked.period) return [];
+  const days = ctx.asked.period || ctx.asked.compares ? stockDayCards(ctx, stock.rows) : [];
+  if (days.length || ctx.asked.period) return days;
+  if (MOST.test(ctx.message)) return mostUsed(ctx, stock.rows);
   const [, kind, sex, plain] = KINDS.find(([re]) => re.test(ctx.message)) ?? [null, null, null, "head of stock"];
   const rows = stock.rows.filter((s) => (!kind || s.kind === kind) && (!sex || s.sex === sex));
   const here = rows.filter((s) => !GONE.includes(s.status)), gone = rows.length - here.length;

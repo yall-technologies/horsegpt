@@ -38,7 +38,7 @@ function endOf(draft: Draft): string | undefined {
 
 function fill(draft: Draft): Args {
   const named = namedAside(draft);
-  const trigger = draft.claim(TRIGGER)!;
+  const trigger = draft.claim(TRIGGER) ?? { to: 0 };
   const ends_on = endOf(draft);
   if (named.length > 1) draft.ask("horse", "A goal is for one horse. Which one?");
   cutForHorse(draft);

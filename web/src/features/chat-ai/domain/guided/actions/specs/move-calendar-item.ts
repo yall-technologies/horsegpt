@@ -14,7 +14,7 @@ function fromDay(draft: Draft): DateFound | undefined {
 }
 
 function fill(draft: Draft): Args {
-  draft.claimAll(/\b(?:move|reschedule|push)(?: back| out)?\b|\b(?:on|off|from) (?:the|my) calendar\b|(?<=day)'s\b/);
+  draft.claimAll(/\b(?:got |was |been |is |were )?(?:moved|pushed|bumped|rescheduled|move|reschedule|push|bump)(?: back| out| up)?\b|\b(?:on|off|from) (?:the|my) calendar\b|(?<=day)'s\b/);
   const from = fromDay(draft);
   if (from && !from.sure) draft.ask("extra", `Which day do you mean by "${draft.slice(from)}"? Say the move again with the date.`);
   if (from) draft.take(from);
@@ -30,7 +30,7 @@ function fill(draft: Draft): Args {
 export const moveCalendarItem: Spec = {
   key: "move_calendar_item",
   asks: "Move something on the calendar to another day",
-  words: ["move", "reschedule", "push"],
+  words: ["move", "reschedule", "push", "bump", "pushed back"],
   gate: (low) => moving(low) && !/\b(?:goals?|ads?|listing|story|remind me to)\b/.test(low),
   needs: ["calendar"],
   fill,

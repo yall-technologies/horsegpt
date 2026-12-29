@@ -25,10 +25,10 @@ export const TOPIC_WORDS: Record<Topic, string[]> = {
 
 export const SUBJECT_WORDS: Record<Exclude<Subject, "care">, string[]> = {
   details: list("how old, age, born, foal year, foaled, breed, sex, color, colour, sire, dam, mother, father, mom, dad, out of, by what stud, mare or gelding, registered, registered name, breeding, details, tell me about, info on, information on"),
-  calendar: list("next, due, coming up, upcoming, schedule, scheduled, calendar, appointment, appointments, appt, appts, overdue, past due, behind, booked, reminder, reminders, planned, coming, today, tomorrow, missed, going on"),
-  money: list("spend, spent, spending, cost, costs, costing, paid, pay, expense, expenses, bill, bills, money, charge, charged, dollars, how much did, how much have"),
-  vitals: list("temp, temperature, pulse, heart rate, respiration, breathing, weight, weigh, weighs, weighed, weighing, body score, body condition, vitals, pounds, lbs, gained, lost weight, put on, drop, dropped, gain"),
-  rides: list("ride, rides, rode, ridden, riding, lesson, lessons, workout, workouts, practice, practiced, trail ride, trail rides, run, runs, worked, work, saddle time, session, sessions"),
+  calendar: list("next, due, coming up, upcoming, schedule, scheduled, calendar, appointment, appointments, appt, appts, overdue, past due, behind, booked, reminder, reminders, planned, coming, today, tomorrow, missed, going on, to do, need to do, on the books"),
+  money: list("spend, spent, handed over, forked over, spending, cost, costs, costing, paid, pay, expense, expenses, bill, bills, money, charge, charged, dollars, how much did, how much have"),
+  vitals: list("temp, temperature, pulse, heart rate, respiration, breathing, weight, weigh, weighs, weighed, weighing, body score, body condition, vitals, pounds, lbs, gained, gaining, losing, lost weight, put on, drop, dropped, gain"),
+  rides: list("ride, rides, rode, ridden, riding, lesson, lessons, workout, workouts, practice, practiced, trail ride, trail rides, run, runs, worked, work, saddle time, minutes, session, sessions, ran"),
   goals: list("goal, goals"),
   stock: list("run at all, never run, never used, cattle, cow, cows, steer, steers, heifer, heifers, calf, calves, bull, bulls, goat, goats, sheep, stock, head, herd, tag, tags, number"),
   horses: list("how many horses, my horses, list horses, list my horses, list the horses, list our horses, which horses, what horses, horses do, mares, geldings, stallions, fillies, colts, how many mares, how many geldings, names of my horses"),
@@ -45,17 +45,17 @@ altogether, far, history, information, one, ones, everything, everyone, everybod
 farm, ranch, ship, reading, readings, change, changed, expire, expires, expired, still good, up to date, used, use, uses, logged, have been, i've, what's, when's,
 how's, who's, where's, that's, it's, i'm, we've, gelding, mare, stallion, filly, colt, sold, names, name, number, kind, type, expiration, valid, test, tested, tests, result, results, lol, lmao, please, pls, anyway, whats, yall, tryna, hey, so, um, actually, sorry,
 yes, yeah, exactly, roughly, quick, question, currently, right now, though, blow, blew, running, looked, looking, seen, saw, another, everybody, anybody, missed, past, away,
-left, write, wrote, written, note, notes, about, registered, breeding, mom, dad, drop, dropped, behind, gone, whole, bunch, stand, standing, lookup, remember, forgot, wondering, wanna, need to, want, check on,
+left, write, wrote, written, note, notes, about, registered, breeding, mom, dad, drop, dropped, behind, gone, whole, bunch, stand, standing, lookup, remember, forgot, wondering, wanna, need to, want, check on, supposed, took, taken, take, havent, hasnt, didnt, got, havin, makin, kindly, ma'am, sir, please, real, really, even, ago, handed, anyone, someone, somebody, nobody, taking,
 together, combined, added, altogether, them, em, spent on, far`;
 
 /** Words only some subjects can answer for. */
 export const SUBJECT_EXTRA: Partial<Record<Subject, string[]>> = {
   vitals: list("than, before, since the, gain, gained, loss, lose, lost, put on, drop, dropped"),
   money: list("vet, farrier, dental, feed, hay, grain, pellets, supplement, supplements, bedding, shavings, straw, board, boarding, training, trainer, lesson, lessons, entry, entries, entry fees, fees, fee, fuel, diesel, gas, hauling, haul, trailer, tack, equipment, saddle, blanket, insurance, breeding, stud, staff, payroll, wages, other, category, categories, on what, where did it go, come to, comes to, horse insurance, entry fees"),
-  rides: list("minutes, hours, timed, trail, pattern, fitness, rest"),
-  goals: list("reach, reached, finish, finished, working on, hit"),
+  rides: list("make, made, fast, clock, clocked, race, show, jackpot, rodeo, class, minutes, minute, hours, hour, timed, trail, pattern, fitness, rest"),
+  goals: list("knock, knocked, knocked out, at, met, close,  finish, finished, working on, hit"),
   calendar: list("event, events, plan, plans, something, anything due"),
-  stock: list("head, rest, rested, run, runs, never, not, aint, ain't, hasn't, haven't, been, at all, unused, worked"),
+  stock: list("make, made, head, ran, rest, rested, run, runs, never, not, aint, ain't, hasn't, haven't, been, at all, unused, worked"),
 };
 
 export const VOCABULARY: readonly string[] = [

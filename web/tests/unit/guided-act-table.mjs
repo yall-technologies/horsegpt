@@ -16,7 +16,7 @@ export const TABLE = [
   ["log a lesson on Biscuit yesterday, an hour, it went great", "log_ride", { kind: "lesson", horse: "Biscuit", date: "2026-12-28", minutes: 60, how_it_went: 5 }],
   ["log a trail ride", "log_ride", { kind: "trail" }],
   ["log that Dusty got 10 ml of banamine this morning", "log_care", { horse: "Dusty", kind: "medication", date: "2026-12-29", product: "banamine", dose: "10 ml" }],
-  ["save Dusty's coggins, negative, drawn Dec 1", "log_care", { horse: "Dusty", kind: "coggins", date: "2026-12-01", findings: "negative, drawn" }],
+  ["save Dusty's coggins, negative, drawn Dec 1", "log_care", { horse: "Dusty", kind: "coggins", date: "2026-12-01", findings: "negative" }],
   ["add a reminder for Dusty's shots in 2 weeks", "add_reminder", { title: "Dusty's shots", date: "2027-01-12", horse: "Dusty" }],
   ["add a paint mare named Sugar Creek Lady, goes by Sugar", "add_horse", { name: "Sugar Creek Lady", barn_name: "Sugar", breed: "Paint", sex: "mare" }],
   ["add a heifer tag 40, she weighs 450", "add_stock", { tag: "40", kind: "cattle", sex: "heifer", weight_lb: 450 }],

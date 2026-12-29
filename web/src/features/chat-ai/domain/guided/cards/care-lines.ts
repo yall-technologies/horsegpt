@@ -5,7 +5,7 @@ import type { CalendarEntry, CareRecord, Horse } from "../records.ts";
 import type { Topic } from "./words.ts";
 import { during, listed, on, plural, unread, within } from "./format.ts";
 import { label, type Ctx } from "./scope.ts";
-import { dateCounts, namedVaccine, narrowOf, says, recordCounts, SPECS, vaccineNames } from "./topics.ts";
+import { dateCounts, namedVaccine, narrowOf, says, recordCounts, SPECS, WIDER, vaccineNames } from "./topics.ts";
 
 const NOTE_MOST = 160;
 const ended = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
@@ -59,6 +59,13 @@ const onRecord = (what: string) => (/(?:record|note)$/.test(what) ? what : `${wh
 const noneOn = (what: string, name: string, when: string) =>
   (/(?:record|note)$/.test(what) ? `There is no ${what} for ${name}${when}.` : `No ${what} is on record for ${name}${when}.`);
 
+/** Nothing marked as this, but the wider kind (any farrier visit) has a record: that is said, never "none". */
+function wider(ctx: Ctx, horse: Horse, topic: Topic): string | null {
+  const wide = WIDER[topic], row = wide && recordsFor(ctx, horse, wide)[0];
+  if (!row) return null;
+  return `I see no record marked as ${noun(ctx, topic)} for ${label(ctx, horse)}${during(ctx.asked.period)}. The newest ${SPECS[wide].noun} on record is ${on(row.date, ctx.today)}, saved as "${row.title || kindLabel(row.kind)}".${detail(row)}`;
+}
+
 /** Dates of this kind still open with a past day: the day and how long past. No verdict beyond the calendar's. */
 function past(ctx: Ctx, horse: Horse, topic: Topic): string {
   const calendar = ctx.records.calendar;
@@ -91,6 +98,8 @@ export function lastLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const when = during(ctx.asked.period);
   const late = ctx.asked.period ? "" : past(ctx, horse, topic);
   if (newest) return `${name}'s last ${onRecord(what)}${when}: ${on(newest.date, ctx.today)}.${detail(newest)}${missing(ctx, newest)}${also(ctx, horse, topic)}${late}`;
+  const near = wider(ctx, horse, topic);
+  if (near) return `${near}${late}`;
   if (care.cut) return `I found no ${what} for ${name}${when} in the newest records, but there are too many records for me to read them all.`;
   return `${noneOn(what, name, when)}${also(ctx, horse, topic)}${late}`;
 }
@@ -99,13 +108,15 @@ export function lastLine(ctx: Ctx, horse: Horse, topic: Topic): string {
 export function whatLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse), what = noun(ctx, topic), when = during(ctx.asked.period);
   if (ctx.records.care!.cut || !rows.length) return lastLine(ctx, horse, topic);
-  const lines = rows.map((r) => `${r.details.product || r.title || kindLabel(r.kind)} on ${on(r.date, ctx.today)}${r.details.givenBy ? ` by ${r.details.givenBy}` : ""}`);
+  const lines = rows.map((r) => `${r.details.product || r.title || kindLabel(r.kind)} on ${on(r.date, ctx.today)}${r.details.givenBy ? ` by ${r.details.givenBy}` : ""}${r.details.findings ? ` (notes: ${short(r.details.findings)})` : ""}`);
   return `${name}'s ${what} entries${when}: ${listed(lines)}.${also(ctx, horse, topic)}`;
 }
 
 export function countLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   if (ctx.records.care!.cut) return `There are too many care records for me to read at once, so I can't count them for ${label(ctx, horse)}.`;
   const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse), when = during(ctx.asked.period);
+  const near = rows.length ? null : wider(ctx, horse, topic);
+  if (near) return near;
   if (!rows.length) return `${noneOn(noun(ctx, topic), name, when)}${also(ctx, horse, topic)}`;
   return `${name} has ${plural(rows.length, `${noun(ctx, topic)} entry`, `${noun(ctx, topic)} entries`)} on record${when}: ${listed(rows.map((r) => on(r.date, ctx.today)))}.${also(ctx, horse, topic)}`;
 }

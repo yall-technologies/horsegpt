@@ -36,9 +36,20 @@ export const shotsIn = (text: string) => vaccinesIn((text.match(SHOT_NAMES) ?? [
 /** The vaccine the message names ("rabies", "west nile"). A record must name it too. */
 export const namedVaccine = (topic: Topic, message: string) => (topic === "vaccine" ? shotsIn(message) : []);
 
+/** What a farrier or dental entry says was done, when its kind alone does not. */
+const SAYS_SO: Partial<Record<Topic, { in: string[]; text: RegExp }>> = {
+  shoes: { in: ["trim", "farrier"], text: /\b(?:shod|sho(?:e|es|ed|eing)|resets?|full set|half set|new set|fronts|plates|pads|nail(?:ed|s)?)\b(?! pulled)/i },
+  trim: { in: ["farrier", "reset"], text: /\btrim/i },
+  float: { in: ["dental", "dental_exam"], text: /\bfloat/i },
+};
+/** The wider kind a member may mean, or may have saved it as. */
+export const WIDER: Partial<Record<Topic, Topic>> = { shoes: "farrier", trim: "farrier", float: "dental" };
+
 const recordText = (r: CareRecord) => `${r.title} ${r.details.product ?? ""}`;
 
 export function recordCounts(r: CareRecord, topic: Topic, vaccines: readonly string[]): boolean {
+  const other = SAYS_SO[topic], text = `${r.title} ${r.details.product ?? ""} ${r.details.findings ?? ""}`;
+  if (other?.in.includes(r.kind) && other.text.test(text) && !/\b(?:no|not|without|pulled)\b/i.test(text)) return true;
   if (!(SPECS[topic].kinds.includes(r.kind) || (topic === "vet" && r.details.visit !== undefined))) return false;
   return !vaccines.length || shotsIn(recordText(r)).some((v) => vaccines.includes(v));
 }
