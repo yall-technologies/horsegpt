@@ -2,7 +2,7 @@ import sharp, { type Sharp } from "sharp";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pdfWords } from "../../services/pdf-words";
-import type { Line, Printed } from "./check";
+import type { Box, Line, Part, Printed } from "./shape";
 
 // Test copy only, never merged. A plain text reader with no AI in it: the PDF's own words, or tesseract on a photo.
 const need = createRequire(join(process.cwd(), "package.json"));
@@ -28,18 +28,18 @@ function asLines(words: Word[]): Printed {
   return rows.map((r): Line => {
     r.sort((a, b) => a.bbox.x0 - b.bbox.x0);
     // Words with a wide gap between them stand in different boxes of the paper.
-    const parts: NonNullable<Line["parts"]> = [];
+    const parts: Part[] = [];
     for (const w of r) {
-      const last = parts.at(-1);
-      if (last && w.bbox.x0 - last.x1 < (w.bbox.y1 - w.bbox.y0) * 1.3) { last.text += ` ${w.text}`; last.x1 = w.bbox.x1; }
-      else parts.push({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1 });
+      const last = parts.at(-1), word = { text: w.text, ...w.bbox };
+      if (last && w.bbox.x0 - last.x1 < (w.bbox.y1 - w.bbox.y0) * 1.3) { last.text += ` ${w.text}`; last.x1 = w.bbox.x1; last.words?.push(word); }
+      else parts.push({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1, words: [word] });
     }
     return { text: r.map((w) => w.text).join(" "), parts, box: { x0: Math.min(...r.map((w) => w.bbox.x0)), y0: Math.min(...r.map((w) => w.bbox.y0)), x1: Math.max(...r.map((w) => w.bbox.x1)), y1: Math.max(...r.map((w) => w.bbox.y1)) } };
   });
 }
 
 const PAPER = { r: 255, g: 255, b: 255 };
-type Grey = { data: Buffer; width: number; height: number };
+export type Grey = { data: Buffer; width: number; height: number };
 const greyOf = async (p: Sharp): Promise<Grey> => { const { data, info } = await p.greyscale().raw().toBuffer({ resolveWithObject: true }); return { data, width: info.width, height: info.height }; };
 const asPicture = (g: Grey) => sharp(g.data, { raw: { width: g.width, height: g.height, channels: 1 } });
 
@@ -60,7 +60,7 @@ async function tilt(g: Grey): Promise<number> {
 }
 
 /** Takes out the ruled lines of a form, which stop the text reader from seeing the words in the boxes. */
-function withoutRules(g: Grey): Grey {
+export function withoutRules(g: Grey): Grey {
   const { width: w, height: h } = g, out = Buffer.from(g.data), dark = (x: number, y: number) => (g.data[y * w + x] ?? 255) < 190, longest = Math.round(w / 25);
   const wipe = (len: number, across: number, at: (i: number, j: number) => [number, number]) => {
     for (let j = 0; j < across; j++) for (let i = 0, from = 0; i <= len; i++) {
@@ -78,24 +78,52 @@ export async function pictures(bytes: Uint8Array) {
   const plain = await sharp(Buffer.from(bytes)).rotate().jpeg({ quality: 92 }).toBuffer(), turn = await tilt(await evenLight(plain, 1000));
   const straight = async (width: number): Promise<Grey> => { const g = await evenLight(plain, width); return turn ? greyOf(sharp(await asPicture(g).png().toBuffer()).rotate(turn, { background: PAPER })) : g; };
   const [a, b] = await Promise.all([straight(1500), straight(2000)]);
-  return { plain, big: await asPicture(b).jpeg({ quality: 92 }).toBuffer(), forReader: [plain, await asPicture(withoutRules(a)).png().toBuffer(), await asPicture(withoutRules(b)).png().toBuffer()], turn };
+  return { plain, big: await asPicture(b).jpeg({ quality: 92 }).toBuffer(), greys: [null, a, b], forReader: [plain, await asPicture(withoutRules(a)).png().toBuffer(), await asPicture(withoutRules(b)).png().toBuffer()], turn, larger: (width: number) => straight(width) };
 }
 
+/** A grainy photo can hold the text reader up for minutes, so a pass that takes too long is dropped and the reader is started again. */
+const PASS_MS = 45_000;
 export async function photoPasses(pics: { forReader: Buffer[] }): Promise<Printed[]> {
-  const w = await reader(), out: Printed[] = [];
+  const out: Printed[] = [];
   for (const p of pics.forReader) {
-    const { data } = await w.recognize(p, { rotateAuto: true }, { blocks: true, text: false });
-    out.push(asLines((data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words))).filter((x) => x.confidence > 30 && /[\p{L}\d]/u.test(x.text))));
+    const w = await reader();
+    let clock: NodeJS.Timeout | undefined;
+    const got = await Promise.race([w.recognize(p, { rotateAuto: true }, { blocks: true, text: false }).catch(() => null), new Promise<null>((ok) => { clock = setTimeout(() => ok(null), PASS_MS); })]);
+    clearTimeout(clock);
+    if (!got) { worker = undefined; void w.terminate(); out.push([]); continue; }
+    out.push(asLines((got.data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words))).filter((x) => x.confidence > 30 && /[\p{L}\d]/u.test(x.text))));
   }
   return out;
 }
 
-/** The part of the enlarged photo that holds these lines, with room around it. */
-export async function cutOut(big: Buffer, lines: Line[]): Promise<Buffer | null> {
-  const boxes = lines.flatMap((l) => (l.box ? [l.box] : [])), { width = 0, height = 0 } = await sharp(big).metadata();
-  if (!boxes.length || !width) return null;
-  const top = Math.max(0, Math.min(...boxes.map((b) => b.y0)) - 120), bottom = Math.min(height, Math.max(...boxes.map((b) => b.y1)) + 120);
-  return bottom - top < 40 ? null : sharp(big).extract({ left: 0, top: Math.round(top), width, height: Math.round(bottom - top) }).jpeg({ quality: 94 }).toBuffer();
+/** One more pass for a poor photo: larger still and softened against grain; or larger with every dot made black or white. */
+export async function onePassMore(pics: { larger: (width: number) => Promise<Grey> }, nth: number): Promise<{ grey: Grey; pass: Printed }> {
+  const grey = await pics.larger(nth ? 2700 : 2400), soft = asPicture(withoutRules(grey)).median(3), [pass = []] = await photoPasses({ forReader: [await (nth ? soft.threshold(165) : soft).png().toBuffer()] });
+  return { grey, pass };
+}
+
+/** How much of a box is dark, once the form's ruled lines are taken out: tells an empty box from words the text reader missed. */
+export function inkIn(g: Grey, box: Box): number {
+  const x0 = Math.max(0, Math.round(box.x0)), x1 = Math.min(g.width, Math.round(box.x1)), y0 = Math.max(0, Math.round(box.y0)), y1 = Math.min(g.height, Math.round(box.y1));
+  let ink = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if ((g.data[y * g.width + x] ?? 255) < 150) ink++;
+  return ink / Math.max(1, (x1 - x0) * (y1 - y0));
+}
+
+/** One small piece of the paper, made as large as the AI needs to see each letter. */
+export async function cutOut(g: Grey, box: Box, how: { room: number; letter: number; size: number }): Promise<Buffer> {
+  const h = Math.max(8, how.letter), side = h * how.room, up = h * Math.min(how.room, 0.45), left = Math.max(0, Math.round(box.x0 - side)), top = Math.max(0, Math.round(box.y0 - up));
+  const width = Math.max(4, Math.min(g.width - left, Math.round(box.x1 + side) - left)), height = Math.max(4, Math.min(g.height - top, Math.round(box.y1 + up) - top)), grow = Math.min(1300 / width, how.size / h);
+  const w = Math.max(16, Math.round(width * grow)), t = Math.max(16, Math.round(height * grow)), pad = 40;
+  // A long thin strip is squeezed flat by some AIs, so the piece stands on a white sheet of an ordinary shape.
+  const below = Math.max(pad, Math.round(((w + 2 * pad) / 3 - t) / 2));
+  return asPicture(g).extract({ left, top, width, height }).resize({ width: w, height: t, fit: "fill" }).extend({ top: below, bottom: below, left: pad, right: pad, background: PAPER }).jpeg({ quality: 94 }).toBuffer();
+}
+/** Pieces side by side on one white sheet, with a wide gap, for "left or right". */
+export async function sideBySide(g: Grey, boxes: [Box, Box]): Promise<Buffer> {
+  const one = async (b: Box) => { const m = (b.y1 - b.y0) * 0.35, left = Math.max(0, Math.round(b.x0 - m)), top = Math.max(0, Math.round(b.y0 - m)); return asPicture(g).extract({ left, top, width: Math.min(g.width - left, Math.round(b.x1 - b.x0 + 2 * m)), height: Math.min(g.height - top, Math.round(b.y1 - b.y0 + 2 * m)) }).resize({ width: 260, height: 260, fit: "contain", background: PAPER }).png().toBuffer(); };
+  const [a, b] = await Promise.all(boxes.map(one));
+  return sharp({ create: { width: 900, height: 380, channels: 3, background: PAPER } }).composite([{ input: a!, left: 100, top: 60 }, { input: b!, left: 540, top: 60 }]).jpeg({ quality: 94 }).toBuffer();
 }
 
 export async function pdfPasses(bytes: Uint8Array): Promise<{ text: string; passes: Printed[] }> {

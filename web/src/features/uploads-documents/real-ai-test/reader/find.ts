@@ -1,0 +1,103 @@
+import type { Box, Field, Line, Paper, Part, Printed } from "./shape";
+import { ANY_DATE, dateOf, flat, letters, named, NUMBER, valueOf } from "./values";
+
+// Test copy only, never merged. Pure: finds a field on one pass of the plain text reader by its printed label.
+export type Found = { words: string; value: string; box: Box | null; letter: number; label: Box | null; own: Box | null };
+const partsOf = (l: Line): Part[] => l.parts ?? [{ text: l.text, x0: 0, x1: 0 }];
+const HAS_DATE = new RegExp(ANY_DATE.source, "i");
+const join = (...b: (Box | null | undefined)[]): Box | null => { const g = b.filter((x): x is Box => !!x); return g.length ? { x0: Math.min(...g.map((x) => x.x0)), y0: Math.min(...g.map((x) => x.y0)), x1: Math.max(...g.map((x) => x.x1)), y1: Math.max(...g.map((x) => x.y1)) } : null; };
+const boxOf = (l: Line | undefined, p: Part | undefined): Box | null => (l?.box && p ? { x0: p.x0, x1: p.x1, y0: l.box.y0, y1: l.box.y1 } : null);
+
+/** Where some of a part's words stand: from the first to the last word that holds them. */
+function valueBox(line: Line, part: Part, words: string): Box | null {
+  const want = words.trim().split(/\s+/), all = part.words;
+  if (!all || !line.box) return boxOf(line, part);
+  for (let i = 0; i + want.length <= all.length; i++) if (want.every((w, k) => all[i + k]!.text.includes(w))) return { x0: all[i]!.x0, x1: all[i + want.length - 1]!.x1, y0: line.box.y0, y1: line.box.y1 };
+  return boxOf(line, part);
+}
+
+/** The part of the next line up (-1) or down (1) that stands right against this one, as in a form with small labels over the values. */
+function touching(page: Printed, i: number, part: Part, way: -1 | 1): { line: Line; part: Part } | null {
+  const here = page[i]?.box, next = page[i + way], there = next?.box;
+  if (!next || !here || !there) return null;
+  const gap = way < 0 ? here.y0 - there.y1 : there.y0 - here.y1;
+  if (gap > Math.max(here.y1 - here.y0, there.y1 - there.y0)) return null;
+  const p = next.parts?.find((q) => q.x0 < part.x1 && q.x1 > part.x0);
+  return p ? { line: next, part: p } : null;
+}
+export const isLabel = (f: Field, text: string) => { const t = flat(text); return f.label.test(t) && !f.notLabel?.test(t); };
+/** Any label this kind of paper is known to have, asked for or not. */
+const anyLabel = (paper: Paper, text: string) => { const t = flat(text).trim(); return paper.fields.some((f) => f.label.test(t) || f.notLabel?.test(t)) || Boolean(paper.otherLabels?.test(t)); };
+
+type Named = { line: Line; part: Part; words: string; from: { text: string; box: Box | null } | null };
+/** Every date or number (or whatever `value` finds) with the words that name it: before it, in the box beside it, or right on top of it. */
+function namedValues(paper: Paper, page: Printed, value: RegExp): Named[] {
+  return page.flatMap((line, i) => partsOf(line).flatMap((part, at, parts) => [...part.text.matchAll(value)].map((m, nth, all): Named => {
+    const own = part.text.slice(nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0, m.index), beside = parts[at - 1], above = line.parts ? touching(page, i, part, -1) : page[i - 1] ? { line: page[i - 1]!, part: partsOf(page[i - 1]!)[0]! } : null;
+    const left = beside && !HAS_DATE.test(beside.text) && /[a-z]{3}/i.test(beside.text) ? { text: beside.text, box: boxOf(line, beside) } : null, top = above ? { text: above.part.text, box: boxOf(above.line, above.part) } : null;
+    // In a form with small labels on top, what stands beside a value is another value. So a known label on top wins from unknown words beside it.
+    const from = /[a-z]{3}/i.test(own) ? { text: own, box: null } : left && (!top || anyLabel(paper, left.text) || !anyLabel(paper, top.text)) ? left : top;
+    return { line, part, words: m[0], from };
+  })));
+}
+/** A date or a number is found first, then the words that name it. */
+const byValue = (paper: Paper, f: Field, page: Printed): Found[] => namedValues(paper, page, f.type === "date" ? ANY_DATE : NUMBER).flatMap(({ line, part, words, from }) => {
+  const value = valueOf(f, words);
+  return value && from && isLabel(f, from.text) ? [{ words, value, box: join(boxOf(line, part), from.box), own: valueBox(line, part, words), label: from.box, letter: line.box ? line.box.y1 - line.box.y0 : 0 }] : [];
+});
+/** Words are found by their label, which stands at the start: beside it, or right under it. */
+function byLabel(paper: Paper, f: Field, page: Printed): Found[] {
+  const out: Found[] = [];
+  for (const [i, line] of page.entries()) for (const [at, part] of partsOf(line).entries()) {
+    const m = f.label.exec(flat(part.text));
+    if (!m || m.index > 0 || f.notLabel?.test(flat(part.text))) continue;
+    const rest = part.text.slice(m[0].length).replace(/^[^\p{L}\d+]*:?\s*/u, ""), after = partsOf(line).slice(at + 1), stop = after.findIndex((p) => /:\s*$/.test(p.text) || anyLabel(paper, p.text)), beside = stop < 0 ? after : after.slice(0, stop);
+    let words = [rest, ...beside.map((p) => p.text)].join(" ").trim(), box = join(boxOf(line, part), ...beside.map((p) => boxOf(line, p))), own = join(rest ? valueBox(line, part, rest) : null, ...beside.map((p) => boxOf(line, p)));
+    if (!words) {
+      const under = touching(page, i, part, 1);
+      if (under && !anyLabel(paper, under.part.text)) { words = under.part.text; own = boxOf(under.line, under.part); box = join(box, own); }
+    }
+    out.push({ words, value: valueOf(f, words) ?? "", box, own, label: valueBox(line, part, part.text.slice(0, m[0].length)), letter: line.box ? line.box.y1 - line.box.y0 : 0 });
+  }
+  return out;
+}
+/** Every place on this pass that is this field, by its label. */
+export const find = (paper: Paper, f: Field, page: Printed) => (f.type === "date" || f.type === "number" ? byValue(paper, f, page) : byLabel(paper, f, page));
+/** The label is printed, whether or not a value could be read beside it. */
+export const labelPrinted = (f: Field, page: Printed) => page.some((l) => partsOf(l).some((p) => { const t = flat(p.text); return (f.alone ?? f.label).test(t) && !f.notLabel?.test(t); }));
+/** Every date on this pass, whatever it is called. */
+export const allDates = (page: Printed) => page.flatMap((l) => [...l.text.matchAll(ANY_DATE)].map((m) => m[0]));
+
+/** How much a part of a line says besides the choices: tick boxes stand alone, a sentence that mentions them does not. */
+const besides = (f: Field, text: string) => text.split(/\s+/).filter((w) => !named(f, w).length && !f.label.test(flat(w))).join("").replace(/[^\p{L}]/gu, "").length;
+/** Tick boxes: more than one choice is printed beside or under the label (anywhere, when no label was read), so the words alone settle nothing. */
+export function choiceWords(paper: Paper, f: Field, page: Printed): { value: string; word: Box }[] {
+  if (!f.choices) return [];
+  const labels = byLabel(paper, f, page).map((l) => l.label), near = (l: Line) => !labels.length || labels.some((b) => b && l.box && l.box.y1 > b.y0 - (b.y1 - b.y0) * 0.5 && l.box.y0 < b.y1 + (b.y1 - b.y0) * 8);
+  const words = page.filter(near).flatMap((line) => partsOf(line).flatMap((p) => (besides(f, p.text.slice(f.label.exec(flat(p.text))?.index === 0 ? f.label.exec(flat(p.text))![0].length : 0)) > 8 ? [] : (p.words ?? []).flatMap((w) => { const n = named(f, w.text); return n.length === 1 && letters(w.text).length < 14 ? [{ value: n[0]!, word: w as Box }] : []; }))));
+  return new Set(words.map((w) => w.value)).size > 1 ? words : [];
+}
+/** A PDF's own words may hold the mark itself, as in "[x] Negative [ ] Positive". Null when no marks are printed; "" when they settle nothing. */
+export function markedInText(f: Field, text: string): string | null {
+  const marks = [...text.matchAll(/(☒|☑|✓|✔|✗|✘|\[\s*x\s*\]|\(\s*x\s*\))|(☐|□|\[\s*\]|\(\s*\))/gi)];
+  if (!marks.length) return null;
+  const on = marks.flatMap((m, i) => (m[1] ? named(f, text.slice(m.index + m[0].length, marks[i + 1]?.index).trim()) : []));
+  return on.length === 1 ? on[0]! : "";
+}
+/** The page also says the value that rules out the good one, and not only in a general sentence. */
+export const alsoSays = (f: Field, page: Printed) => Boolean(f.notWhile && page.some((l) => f.means?.(l.text) === f.notWhile!.alsoSays && !f.notWhile!.onlyTalk?.test(flat(l.text))));
+
+/** The title names this paper, and says little else. */
+export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => paper.title.test(flat(l.text)) && !HAS_DATE.test(l.text) && i <= Math.max(3, page.length / 2) && flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length <= 10) ?? null;
+/** The paper's name is somewhere on the page, as a title or not. */
+export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
+const LIKE_DATE = new RegExp(`${ANY_DATE.source}|${/\d+\s?[/.-]\s?\d+\s?[/.-]\s?\d+|\b\d{1,2},? (?:19|20)\d\d\b/.source}`, "gi");
+/** Dates (or bits that look like one) that no known label explains on any pass. While there are any, nothing may be called "not on the paper". */
+export function unexplained(paper: Paper, passes: Printed[]): string[] {
+  const all = passes.flatMap((page) => namedValues(paper, page, LIKE_DATE).map(({ words, from }) => ({ day: dateOf(words) ?? words, known: anyLabel(paper, from?.text ?? "") })));
+  const known = new Set(all.filter((d) => d.known).map((d) => d.day));
+  return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d));
+}
+export const isOther = (paper: Paper, page: Printed) => page.some((l) => paper.notPaper?.test(flat(l.text)));
+/** Enough was read off the paper to say what is NOT on it. */
+export const readable = (page: Printed) => page.reduce((n, l) => n + l.text.replace(/[^\p{L}]/gu, "").length, 0) >= 60;
