@@ -16,8 +16,9 @@ steps:
   MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
   MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "The phone and laptop jobs opened the changed screens on sample data: https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162140384820 and https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162141498763"}]}
   MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Types, import rules, unit 1,282 of 1,282 and lint on the changed files passed here on db80678f; the build and the full lint ran in the job linked next"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52414219303"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162133528964"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162133529276"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162140384820"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52414219303/job/162141498763"}]}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSBQdMZouBKD1EmN9KF85neF", "by": "session_016NssW6MhZsKdwM5Q5KYcw9", "verdict": "VERIFIED for commit db80678f18a77a470625ec3d76ef03f44791ff09", "signs": ["web/tests/unit/uploads-read-queue.test.mjs"]}]}
 saas_commit: db80678f18a77a470625ec3d76ef03f44791ff09
-saas_people: { built_by: session_016NssW8ixZ8EoGbQSrrgpDw, reviewed_by: awaiting }
+saas_people: { built_by: session_016NssW8ixZ8EoGbQSrrgpDw, reviewed_by: session_016NssW6MhZsKdwM5Q5KYcw9 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
