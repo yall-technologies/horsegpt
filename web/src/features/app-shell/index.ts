@@ -9,6 +9,7 @@ export { OfflineBanner } from "./components/offline-banner";
 export { DomTranslate } from "./components/dom-translate";
 export { OfflineMember, ServiceWorkerRegister, forgetOfflinePages } from "./components/sw-register";
 export { PushToggle } from "./components/push-toggle";
+export { PHONE_BANNER_SCRIPT } from "./config/phone-banner";
 export { NAV, NAV_GROUPS, isActive, titleFor, type NavGroup, type NavItem } from "./config/nav";
 export { useSwipeNav, SWIPE_ROUTES } from "./hooks/use-swipe-nav";
 export { AppsPicker, type AppPickerRow } from "./components/apps-picker";

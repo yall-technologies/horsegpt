@@ -1,0 +1,17 @@
+# Live look at PR 300, taken on horsegpt.com after it was merged. Look only: nothing was saved. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-300-live-look
+roadmap_item: S-4-02-04
+status: backfill
+live_screens:
+  of: claude-project-thread-6tl3mw
+  looked_by: session_016NssW8FBDTYkC4TnPdSmRj
+  seen:
+    "/health/coggins":
+      phone: 3bb94ab897a0a437c9650820b4660d21f45a4a9c3a8364fbf29890a3d4b4206a
+      laptop: ee3b8342478d03bea961678770e7238c40399f2a1989968fd9d1c0d623771e3e
+      kept: MacBook, dev/live-looks/2026-12-28-pr300
+      missing: ["only Type it instead was pressed; nothing was typed or saved, so the second tap was not tried on the live site", "the screen goes on below the phone and laptop pictures; the Save button was read from the page", "on a laptop the Test date box is taller than the Good until box beside it", "on a phone the search box in the top bar is squeezed to little more than its icon"]
