@@ -18,12 +18,12 @@ defaults:
     working-directory: web
 
 env:
-  PARTS: "16"  # click test parts for each size; the account may run 40 machines at once
+  PARTS: "18"  # click test parts for each size; the account may run 40 machines at once
 
 jobs:
-  # The fast checks run side by side. Every click test part waits for all three, so a red one stops them all.
-  lint:
-    name: fast checks (lint)
+  # The fast checks run side by side. Every click test part waits for all of them, so a red one stops them all.
+  lint-src:
+    name: fast checks (lint src, unit tests)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -34,24 +34,28 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - &packages
         run: npm ci --no-audit --no-fund --prefer-offline
-      - run: npm run lint -- --concurrency=4
+      - run: npx eslint src
+      - run: npm run test:unit
 
-  types:
-    name: fast checks (types, unit tests)
+  lint-rest:  # everything npm run lint covers, except src
+    name: fast checks (lint the rest)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - *code
       - *node
       - *packages
-      - name: Types and unit tests, side by side
-        run: |
-          npm run typecheck > /tmp/types.log 2>&1 & types=$!
-          bad=0
-          npm run test:unit || bad=1
-          wait "$types" || bad=1
-          cat /tmp/types.log
-          exit "$bad"
+      - run: npx eslint . --ignore-pattern 'src/**'
+
+  types:
+    name: fast checks (types)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: npm run typecheck
 
   # Builds the app once; every click test part starts this same build. It also lists the tests and deals them out.
   app:
@@ -103,24 +107,28 @@ jobs:
             PLAYWRIGHT_JSON_OUTPUT_NAME="/tmp/plan/$size/all.json" npx playwright test --project="$size" --list --reporter=json
             python3 ../scripts/playbook/click_parts.py plan --of "$PARTS" "/tmp/plan/$size/all.json" "/tmp/plan/$size"
           done
-          tar --exclude=.next/cache -cf - .next | zstd -q -3 -T0 -o /tmp/app.tar.zst
+      - name: Pack the built app and its packages, so no part installs them again
+        run: |
+          mkdir /tmp/app
+          tar --exclude=.next/cache -cf - .next | zstd -q -1 -T0 -o /tmp/app/app.tar.zst
+          tar --exclude=node_modules/deno --exclude=node_modules/@deno -cf - node_modules | zstd -q -1 -T0 -o /tmp/app/packages.tar.zst
       - uses: actions/upload-artifact@v4
         with: { name: click-plan, path: /tmp/plan, overwrite: true, retention-days: 14 }
       - uses: actions/upload-artifact@v4
-        with: { name: click-app, path: /tmp/app.tar.zst, compression-level: 0, overwrite: true, retention-days: 1 }
+        with: { name: click-app, path: /tmp/app, compression-level: 0, overwrite: true, retention-days: 1 }
 
   # The one name main asks for. always(): GitHub counts a skipped required check as passed.
   checks:
     name: lint, typecheck, build
-    needs: [lint, types, app]
+    needs: [lint-src, lint-rest, types, app]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     defaults: { run: { working-directory: . } }
     steps:
-      - name: All three passed
-        env: { RESULTS: "${{ needs.lint.result }} ${{ needs.types.result }} ${{ needs.app.result }}" }
-        run: test "$RESULTS" = "success success success"
+      - name: All of them passed
+        env: { RESULTS: "${{ needs.lint-src.result }} ${{ needs.lint-rest.result }} ${{ needs.types.result }} ${{ needs.app.result }}" }
+        run: test "$RESULTS" = "success success success success"
 
   rls:
     name: row security tests (signed-in user)
@@ -164,13 +172,13 @@ jobs:
   # and the one shared build. A part is stopped at 4 minutes, which is red. To add parts, change PARTS and both lists.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
-    needs: [lint, types, app]
+    needs: [lint-src, lint-rest, types, app]
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env: { SIZE: phone, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
     steps: &click-steps
       - *code
       - uses: supabase/setup-cli@v1
@@ -178,22 +186,25 @@ jobs:
       - name: Start a local Supabase in the background (applies web/supabase/migrations)
         run: |
           (code=0; supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,mailpit \
-            > /tmp/supabase.log 2>&1 || code=$?; echo "$code" > /tmp/supabase.code) &
-      - *node
+            > >(while IFS= read -r line; do echo "$(date +%T) $line"; done > /tmp/supabase.log) 2>&1 || code=$?
+            echo "$code" > /tmp/supabase.code) &
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('web/package-lock.json') }}
-      - *packages
       - &plan
         name: Fetch the list of tests and who runs what
         uses: actions/download-artifact@v4
         with: { name: click-plan, path: /tmp/plan }
-      - name: Fetch the built app
+      - name: Fetch the built app and its packages
         uses: actions/download-artifact@v4
         with: { name: click-app, path: /tmp/app }
+      - name: Unpack them
+        run: for f in packages app; do zstd -dc "/tmp/app/$f.tar.zst" | tar -xf -; done
       - name: Install Playwright Chromium (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
@@ -203,7 +214,7 @@ jobs:
       - name: Wait for the local Supabase
         run: |
           until [ -f /tmp/supabase.code ]; do sleep 0.5; done
-          tail -5 /tmp/supabase.log
+          sed -n '1p;/Applying migration/{p;q;}' /tmp/supabase.log; grep 'Applying migration' /tmp/supabase.log | tail -1; date +%T
           [ "$(cat /tmp/supabase.code)" = 0 ] || { cat /tmp/supabase.log; exit 1; }
       - name: Read local Supabase settings and put its key in the built app
         run: |
@@ -215,7 +226,6 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
           echo "SUPABASE_KEY=$KEY" >> "$GITHUB_ENV"
           [ "$URL" = http://127.0.0.1:54321 ] || { echo "the app was built for another address than $URL"; exit 1; }
-          zstd -dc /tmp/app/app.tar.zst | tar -xf -
           grep -rl filled-in-when-the-app-starts .next | xargs sed -i "s|filled-in-when-the-app-starts|$KEY|g"
       - name: Test-only fake AI account (throwaway certificate + one pool row; never a real database)
         run: |
@@ -255,7 +265,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: playwright-report-${{ env.SIZE }}-${{ matrix.part }}
           path: web/playwright-report
@@ -265,13 +275,13 @@ jobs:
 
   clicks-laptop:
     name: click tests (laptop, part ${{ matrix.part }})
-    needs: [lint, types, app]
+    needs: [lint-src, lint-rest, types, app]
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env: { SIZE: laptop, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
     steps: *click-steps
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the

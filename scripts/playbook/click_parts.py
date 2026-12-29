@@ -4,7 +4,7 @@ every test ran. Used by .github/workflows/web-ci.yml, which stops a part at 4 mi
 A test file always stays whole, since the tests in one file may build on each other; only the pictures of changed
 screens, which stand alone, are dealt out one by one. Each part has its own database and app: two parts on one database
 would trip over each other. To add parts, change PARTS and both lists in web-ci.yml.
-Usage: click_parts.py plan --of 16 all.json plan/        plan/N.files and plan/N.screens for every part N
+Usage: click_parts.py plan --of 18 all.json plan/        plan/N.files and plan/N.screens for every part N
        click_parts.py check --result success all.json reports/      red unless each test in all.json ran in one part
 all.json is playwright's own list (--list --reporter=json); reports/ holds the json report of each part."""
 
@@ -44,14 +44,15 @@ def tests(report: dict) -> list[dict]:
 
 
 def split(listed: list[dict], of: int, times: dict[str, float]) -> list[list[tuple[str, str]]]:
-    """The work of each part, as (file, screen): the longest first, always to the part with the least to do."""
+    """The work of each part, as (file, screen): the longest first, always to the part with the least to do. The first
+    one counts twice, which leaves the part time to run its longest file again inside the limit."""
     counts = Counter((t["file"], t["title"] if t["file"] == PICTURES else "") for t in listed)
     cost = {w: PICTURE_SEC if w[1] else times.get(w[0], n * TEST_SEC) for w, n in counts.items()}
     parts, load = [[] for _ in range(of)], [0.0] * of
     for work in sorted(cost, key=lambda w: (-cost[w], w)):
         least = load.index(min(load))
         parts[least].append(work)
-        load[least] += cost[work]
+        load[least] += cost[work] * (1 if load[least] else 2)
     return [sorted(p) for p in parts]
 
 

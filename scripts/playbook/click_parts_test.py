@@ -15,15 +15,20 @@ import click_parts as cp
 from common import ROOT, load_yaml
 from saas_screens import JOBS
 
-FAST = ("lint", "types", "app")
+FAST = ("lint-src", "lint-rest", "types", "app")
+GREEN = " ".join(["success"] * len(FAST))
 SIZES = ("phone", "laptop")
 TIMES = {"a.spec.ts": 90, "c.spec.ts": 9}
 COUNTS = {"a.spec.ts": 8, "b.spec.ts": 3, "flows/a.spec.ts": 1, "c.spec.ts": 5, cp.PICTURES: 30}
 
 
+def title(file: str, n: int) -> str:
+    return f"{cp.PICTURE_TITLE if file == cp.PICTURES else 'test '}/{n}"
+
+
 def report(counts: dict[str, int], went: str = "expected") -> dict:
     def spec(file: str, n: int) -> dict:
-        return {"id": f"{file}-{n}", "file": file, "title": f"{cp.PICTURE_TITLE if file == cp.PICTURES else 'test '}/{n}", "tests": [{"status": went}]}
+        return {"id": f"{file}-{n}", "file": file, "title": title(file, n), "tests": [{"status": went}]}
     return {"stats": {"duration": 1000}, "suites": [
         {"title": f, "specs": [spec(f, 0)],
          "suites": [{"title": "group", "specs": [spec(f, n) for n in range(1, many)]}]} for f, many in counts.items()]}
@@ -57,6 +62,13 @@ class Split(unittest.TestCase):
         for file in COUNTS:
             holders = sum(any(f == file for f, _ in p) for p in parts)
             self.assertGreater(holders, 1) if file == cp.PICTURES else self.assertEqual(holders, 1)
+
+    def test_a_part_has_time_to_run_its_longest_file_again(self) -> None:
+        files = {f"{n}.spec.ts": 60 if n < 2 else 10 for n in range(14)}
+        listed = cp.tests(report(dict.fromkeys(files, 1)))
+        for work in cp.split(listed, 4, files):
+            took = [files[f] for f, _ in work]
+            self.assertLessEqual(sum(took) + max(took), 120)
 
     def test_measured_times_decide(self) -> None:
         self.assertEqual(cp.split(ALL, 3, TIMES)[0], [("a.spec.ts", "")])  # 90 s, so nothing else goes with it
@@ -141,11 +153,18 @@ class Workflow(unittest.TestCase):
     def test_the_fast_checks_count_only_if_all_passed(self) -> None:
         job = self.jobs["checks"]
         self.assertEqual((job["needs"], job["if"]), (list(FAST), "always()"))
-        self.assertEqual(job["steps"], [{"name": "All three passed", "run": 'test "$RESULTS" = "success success success"',
-                                         "env": {"RESULTS": " ".join(f"${{{{ needs.{n}.result }}}}" for n in FAST)}}])
+        results = " ".join(f"${{{{ needs.{n}.result }}}}" for n in FAST)
+        self.assertEqual(job["steps"], [{"name": "All of them passed", "env": {"RESULTS": results},
+                                         "run": f'test "$RESULTS" = "{GREEN}"'}])
         said = " ".join(str(s.get("run")) for n in FAST for s in self.jobs[n]["steps"])
-        for command in ("npm run lint", "npm run typecheck", "npm run test:unit", "npm run build"):
+        for command in ("npm run typecheck", "npm run test:unit", "npm run build"):
             self.assertIn(command, said)
+
+    def test_the_two_halves_of_lint_leave_nothing_out(self) -> None:
+        half, rest = ([s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
+                      for n in ("lint-src", "lint-rest"))
+        self.assertEqual((half, rest), (["npx eslint src"], ["npx eslint . --ignore-pattern 'src/**'"]))
+        self.assertEqual(json.loads((ROOT / "web/package.json").read_text())["scripts"]["lint"], "eslint .")
 
     def test_the_closing_job_always_runs_and_reads_its_own_size(self) -> None:
         for size in SIZES:  # GitHub counts a skipped required job as passed, so this one may never be skipped
