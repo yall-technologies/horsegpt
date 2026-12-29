@@ -3,8 +3,10 @@ import { pick, rank, type GuidedWords, type Say } from "./pieces/index.ts";
 import { followsOn, readAsk } from "./cards/ask.ts";
 import { cardsFor, namedIn, noMentionCard, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
+import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
 import { partsFor, THEMES, type Theme } from "./cards/subjects.ts";
 import { tidy } from "./cards/tidy.ts";
+import { unknownWords } from "./cards/unknown.ts";
 import type { Subject } from "./cards/words.ts";
 import type { Card, MyRecords } from "./records.ts";
 
@@ -30,10 +32,13 @@ const SHORT_WORDS = 7, TOLD = /\b(?:was|were|is|are|am|be|felt|got|had|did|went|
 const isShort = (message: string) => message.trim().split(/\s+/).length <= SHORT_WORDS && !TOLD.test(message);
 const SHOWS = /\b(?:tell|show|give|list|find|pull|look)\b/i;
 
-const answer = (card: Card): Answer => ({ text: card.text, links: [{ label: card.about, href: card.href }] });
+const answer = (card: Card, text = card.text): Answer => ({ text, links: [{ label: card.about, href: card.href }] });
+/** An answer found past unknown words says how it was read. The search card already says what it looked for. */
+const through = (card: Card) => (card.id.startsWith("search") ? answer(card) : answer(card, readAs(card.asks, card.text)));
 
-/** `before` is the member's message before this one, or "". Without `more`, `first` is taken to hold every part. */
-export async function answerOwn(say: Say, raw: string, before: string, first: MyRecords, context: GuidedContext, more?: LoadMore): Promise<Answer> {
+/** `before` is the member's message before this one, or "". Without `more`, `first` is taken to hold every part.
+ *  `agreed`: the subject the member said yes to when we asked. */
+export async function answerOwn(say: Say, raw: string, before: string, first: MyRecords, context: GuidedContext, more?: LoadMore, agreed?: Theme): Promise<Answer> {
   let records = first;
   const message = tidy(raw, first.horses.rows);
   const limits = { most: context.most, reply: context.reply };
@@ -77,22 +82,28 @@ export async function answerOwn(say: Say, raw: string, before: string, first: My
 
   // "We sold the trailer" tells something: a list of records that say "trailer" is no answer to it.
   const told = !asks && !SHOWS.test(message) && cards.every((c) => c.id === "search");
-  const direct = told ? null : await choose(cards);
+  const nowhere = () => { const card = named ? noMentionCard(raw, records, context.today, context.tz) : null; return card ? answer(card) : missing; };
+  const direct = told || agreed ? null : await choose(cards);
   if (direct) return answer(direct);
   if (!asks || toDo(message) || !(own || asked.subjects.length || prior)) return missing;
   // The word lists knew the subject but not every word: the same cards, read past those words.
-  if (!cards.length) {
+  // Insurance has no place in the records, so no subject the AI could name would answer it.
+  if (noPlace(message)) return nowhere();
+  if (!cards.length && !agreed) {
     const near = await choose(cardsOf({}) ?? [], true);
-    if (near) return answer(near);
+    if (near) return through(near);
   }
   // Nothing can be built for a day, a number or a word that changes the question, whatever the subject.
   if (!cardsOf({ probe: true })?.length) return missing;
-  const about = await theme(THEMES);
+  const hint = hinted(message, found.spans);
+  // Every unknown word has to be one the hint explains, or the hint may be about only half of the question.
+  const clear = hint.themes.length > 0 && unknownWords(message, found.spans, asked, records).words.every((w) => hint.words.has(w));
+  const about = agreed ?? await theme(clear ? hint.themes : THEMES);
   if (about?.net?.subjects) {
     if (more && partsFor(about.net.subjects).some((p) => records[p] === undefined)) records = await more(about.net.subjects);
     const last = await choose(cardsOf(about.net) ?? [], true);
-    if (last) return answer(last);
+    // The AI's word alone does not settle the subject: a true card about something else is still a wrong answer.
+    if (last) return clear || agreed ? through(last) : { text: askBack(about), links: [] };
   }
-  const nowhere = named ? noMentionCard(raw, records, context.today, context.tz) : null;
-  return nowhere ? answer(nowhere) : missing;
+  return nowhere();
 }

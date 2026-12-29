@@ -9,6 +9,7 @@ import { listGoals, listLogs } from "@/lib/data/ride";
 import { listStock, recentUse } from "@/lib/data/stock";
 import { addDays, ymdIn } from "@/lib/care-dates";
 import { readAsk } from "../../domain/guided/cards/ask";
+import type { Subject } from "../../domain/guided/cards/words";
 import { horsesMeant, namedIn } from "../../domain/guided/cards/index";
 import { searchable } from "../../domain/guided/cards/search";
 import { tidy } from "../../domain/guided/cards/tidy";
@@ -43,16 +44,18 @@ function strange(message: string, today: string, horses: MyRecords["horses"]): b
   return unknownWords(said, namedIn(said, { horses }).spans, readAsk(said, today), { horses }).words.some(searchable);
 }
 
-export async function loadMyRecords(message: string, before: string, today: string, tz: string): Promise<MyRecords> {
+export async function loadMyRecords(message: string, before: string, today: string, tz: string, extra: readonly Subject[] = []): Promise<MyRecords> {
   const read = await listHorses(), mine = part(read.rows, read.failed);
   const search = strange(message, today, mine) || (before !== "" && strange(before, today, mine));
-  const asks = [readAsk(message, today), readAsk(before, today)];
-  const subjects = new Set(asks.flatMap((a) => a.subjects)), period = asks[0]!.period;
+  // The same words the cards read: slang written out, slips put right.
+  const asks = [message, before].map((text) => readAsk(tidy(text, mine.rows), today));
+  const subjects = new Set([...asks.flatMap((a) => a.subjects), ...extra]), period = asks[0]!.period;
   const wants = (...names: typeof asks[number]["subjects"]) => names.some((n) => subjects.has(n));
   /** The horses a per-horse read is for: the ones named or described, or all of them. */
   const named = [message, before].flatMap((text) => horsesMeant(text, { horses: mine }));
   const asked = [...new Set(named.length ? named : mine.rows)].slice(0, MOST_HORSES);
-  const spentIn = search ? null : period, riddenFrom = (search ? undefined : period?.start) ?? FIRST_DAY;
+  // "More than last month" needs both stretches.
+  const spentIn = search || !period ? null : { start: asks[0]!.against?.start ?? period.start, end: period.end }, riddenFrom = (search ? undefined : period?.start) ?? FIRST_DAY;
   const [care, dates, vitals, parents, expenses, rides, goals, stock, use] = await Promise.all([
     search || wants("care", "vitals") ? listCareRecords({ limit: CARE_ASK }) : null,
     search || wants("care", "calendar") ? calendar(today, tz) : null,

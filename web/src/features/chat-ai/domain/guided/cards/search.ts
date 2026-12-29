@@ -38,7 +38,7 @@ function hits(records: MyRecords): Hit[] {
   });
   const money: Hit[] = (records.expenses?.rows ?? []).map((e) => ({
     on: e.date, horseIds: e.splits.length ? e.splits.map((s) => s.animalId) : e.animalId ? [e.animalId] : [],
-    search: quoted([e.vendor, e.notes]), line: `money: ${dollars(e.cents)}${e.vendor ? ` to ${e.vendor}` : ""}${e.notes ? ` (${e.notes})` : ""}`,
+    search: quoted([e.vendor, e.notes, e.kind === INSURANCE ? INSURANCE : null]), line: `money: ${dollars(e.cents)}${e.kind === INSURANCE ? " for insurance" : ""}${e.vendor ? ` to ${e.vendor}` : ""}${e.notes ? ` (${e.notes})` : ""}`,
   }));
   const dates: Hit[] = (records.calendar?.rows ?? []).map((e) => ({
     on: e.on, horseIds: e.horseIds, search: e.title, line: `calendar, ${e.status}: "${e.title}"`,
@@ -50,6 +50,8 @@ function hits(records: MyRecords): Hit[] {
   return [...care, ...money, ...dates, ...rides];
 }
 const CENTS = 100;
+/** The kind of cost says this even when the vendor and notes do not. */
+const INSURANCE = "insurance";
 
 /** Does any record hold this word? */
 export const mentioned = (records: MyRecords, word: string) => hits(records).some((h) => found(h.search, word));
