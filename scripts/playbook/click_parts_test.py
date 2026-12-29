@@ -115,11 +115,17 @@ class Workflow(unittest.TestCase):
             job = self.jobs[f"e2e-{size}"]
             plain = ("steps", "name", "runs-on", "timeout-minutes")
             self.assertEqual({k: v for k, v in job.items() if k not in plain}, {
-                "needs": [f"clicks-{size}"], "if": "always()",
-                "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}"}})
-            last = job["steps"][-1]
-            self.assertEqual(set(last), {"name", "run"})
-            self.assertIn('click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks', last["run"])
+                "needs": ["checks", f"clicks-{size}", "passed"], "if": "always()",
+                "permissions": {"contents": "read", "actions": "read", "pull-requests": "read"},
+                "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}",
+                        "EARLIER": f"${{{{ needs.passed.outputs.{size} }}}}", "CHECKS": "${{ needs.checks.result }}"}})
+            *_, judge, name, leave = job["steps"]
+            self.assertEqual(set(judge), {"name", "run", "env"})
+            self.assertEqual(judge["env"], {"GITHUB_TOKEN": "${{ github.token }}"})
+            self.assertTrue(judge["run"].strip().endswith(
+                'click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks'))
+            for after in (name, leave):  # they run only when the check above passed, and only name what passed
+                self.assertTrue(after["if"].startswith("env.EARLIER == ''"))
 
     def test_both_sizes_run_the_same_parts(self) -> None:
         phone, laptop = (self.jobs[f"clicks-{size}"] for size in SIZES)
@@ -129,8 +135,8 @@ class Workflow(unittest.TestCase):
             self.assertEqual(parts, list(range(1, len(parts) + 1)))
             self.assertEqual(set(job["strategy"]["matrix"]), {"part"})
             self.assertIs(job["strategy"]["fail-fast"], False)
-            self.assertEqual((job["env"], job["needs"]), ({"SIZE": size}, ["checks"]))
-            self.assertNotIn("if", job)
+            self.assertEqual((job["env"], job["needs"]), ({"SIZE": size}, ["checks", "passed"]))
+            self.assertEqual(job["if"], f"needs.passed.outputs.{size} == ''")
 
     def test_nothing_in_the_file_lets_a_red_step_pass(self) -> None:
         self.assertNotIn("continue-on-error", str(self.jobs))

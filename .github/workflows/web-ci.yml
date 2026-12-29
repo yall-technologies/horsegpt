@@ -6,10 +6,8 @@ on:
     branches: [main]
     paths: ["web/**", ".github/workflows/web-ci.yml"]
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+# No concurrency for the whole file: a push that adds only proof papers would stop the tests it is about to reuse. The
+# click tests, the long part, have it below. The short jobs run to the end on every push.
 permissions:
   contents: read
 
@@ -22,11 +20,11 @@ jobs:
     name: lint, typecheck, build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - name: Cache Next.js build
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: web/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
@@ -50,8 +48,8 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run test:db
@@ -77,11 +75,53 @@ jobs:
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: python3 ../scripts/db_guard_test.py
 
+  # Did GitHub already pass every click test on exactly these files? A push that adds only proof papers changes nothing
+  # a click test can see. Rules and limits: scripts/playbook/click_reuse.py. Any doubt means every test runs.
+  passed:
+    name: were these click tests already passed
+    # After checks, so the click tests start at once when this ends: an older push can't start its own after a newer one.
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 55  # it waits up to 45 for a run of the same files that is still going
+    permissions: { contents: read, actions: read, pull-requests: read }
+    outputs:
+      phone: ${{ steps.look.outputs.phone }}
+      laptop: ${{ steps.look.outputs.laptop }}
+    steps:
+      - &whole-history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
+      - &changed-screens
+        name: Work out which screens this branch changes
+        working-directory: .
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
+          echo "$list"
+          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
+      - name: The rules for that still hold
+        working-directory: .
+        run: |
+          python3 scripts/playbook/click_reuse_test.py
+          python3 scripts/playbook/click_pull_test.py
+          python3 scripts/playbook/click_wiring_test.py
+      - id: look
+        name: Look for a green run of the same files
+        working-directory: .
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 scripts/playbook/click_reuse.py find --screens "$CHANGED_SCREENS" > /tmp/found.txt
+          tee -a "$GITHUB_OUTPUT" < /tmp/found.txt
+
   # Click tests: phone and laptop each run in parts, side by side, each part on its own machine with its own database
   # and app. One machine per size went past the time limit. To add a part, add its number to both lists.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [checks, passed]
+    if: needs.passed.outputs.phone == ''
+    concurrency:  # a newer push of the same pull request stops these; on main nothing is stopped
+      group: clicks-${{ github.event.pull_request.number || github.run_id }}-phone-${{ matrix.part }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { SIZE: phone }
@@ -89,16 +129,19 @@ jobs:
       fail-fast: false
       matrix: { part: [1, 2, 3] }
     steps: &click-steps
-      - &whole-history
-        uses: actions/checkout@v4
-        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
+      - *whole-history
+      # The proof papers may change without these tests running again, so no test may be able to read one.
+      - &no-papers
+        name: Take the proof papers away
+        working-directory: .
+        run: rm -rf .blueprint/proof
       - &node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb  # v1.7.3
         with: { version: 3.6.0 }
       - name: Cache Next.js build
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: web/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
@@ -106,7 +149,7 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
       - name: Cache Playwright browsers
         id: pw-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('web/package-lock.json') }}
@@ -156,26 +199,21 @@ jobs:
       - name: Ensure Playwright OS deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: dpkg -s libgbm1 libnss3 >/dev/null 2>&1 || npx playwright install-deps chromium
-      - &changed-screens
-        name: Work out which screens this branch changes
-        working-directory: .
-        run: |
-          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
-          echo "$list"
-          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
+      - *changed-screens
       - &full-list
         name: List every test of this size
         run: PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/all.json npx playwright test --project="$SIZE" --list --reporter=json
       - name: Run this part's tests
         env: { PART: "${{ matrix.part }}", OF: "${{ strategy.job-total }}" }
         run: |
+          mkdir -p /tmp/clicks
+          echo "${ImageOS:+${ImageVersion:+$ImageOS-$ImageVersion}}" > "/tmp/clicks/$SIZE-$PART.machine"
           python3 ../scripts/playbook/click_parts.py pick --part "$PART" --of "$OF" /tmp/all.json > /tmp/files.txt
           mapfile -t files < /tmp/files.txt
           PLAYWRIGHT_JSON_OUTPUT_NAME="/tmp/clicks/$SIZE-$PART.json" \
             npx playwright test --project="$SIZE" --add-reporter=json "${files[@]}"
       - name: Hand this part's results to the closing job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: clicks-${{ env.SIZE }}-${{ matrix.part }}
@@ -184,7 +222,7 @@ jobs:
           retention-days: 14
       # one file takes all the pictures, so only the part that has it keeps any
       - name: Keep a picture of every changed screen, with what is blank on it
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: screens-${{ env.SIZE }}
@@ -192,7 +230,7 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
           retention-days: 90
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: playwright-report-${{ env.SIZE }}-${{ matrix.part }}
@@ -205,7 +243,11 @@ jobs:
 
   clicks-laptop:
     name: click tests (laptop, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [checks, passed]
+    if: needs.passed.outputs.laptop == ''
+    concurrency:  # a newer push of the same pull request stops these; on main nothing is stopped
+      group: clicks-${{ github.event.pull_request.number || github.run_id }}-laptop-${{ matrix.part }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { SIZE: laptop }
@@ -216,30 +258,80 @@ jobs:
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the
   # full list ran in exactly one part. always(): GitHub counts a skipped required check as passed.
+  # When an earlier run stands in (EARLIER is its number), that run's own reports are fetched and checked the same way,
+  # and its pictures are handed on, so the gate finds them on this run too.
   e2e-phone:
     name: click-through + accessibility (phone)
-    needs: [clicks-phone]
+    needs: [checks, clicks-phone, passed]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}" }
+    permissions: { contents: read, actions: read, pull-requests: read }
+    env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}", EARLIER: "${{ needs.passed.outputs.phone }}", CHECKS: "${{ needs.checks.result }}" }
     steps: &closing-steps
       - *whole-history
+      - *no-papers
       - *node
       - run: npm ci
       - *changed-screens
       - *full-list
       - name: Fetch what each part ran
-        uses: actions/download-artifact@v4
-        with: { pattern: "clicks-${{ env.SIZE }}-*", path: /tmp/clicks, merge-multiple: true }
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: "clicks-${{ env.SIZE }}-[0-9]*"
+          path: /tmp/clicks
+          merge-multiple: true
+          run-id: ${{ env.EARLIER || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Fetch the earlier run's pictures
+        if: env.EARLIER != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: "screens-${{ env.SIZE }}"
+          path: /tmp/changed-screens
+          merge-multiple: true
+          run-id: ${{ env.EARLIER }}
+          github-token: ${{ github.token }}
+      - name: Hand them on
+        if: env.EARLIER != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: screens-${{ env.SIZE }}
+          path: /tmp/changed-screens
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
+      # skipped is the only honest result when an earlier run stands in; its own green was read from GitHub. The parts
+      # are also skipped when lint, types or build is red, and that must stay red. EARLIER can be days old here: a re-run
+      # by hand of this job alone keeps the first try's answer. So the clock and the try are asked for again, right here.
       - name: Every part passed, and every test ran in exactly one
-        run: mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ -n "$EARLIER" ]; then
+            python3 ../scripts/playbook/click_reuse.py still --size "$SIZE" --run "$EARLIER"
+            echo "These exact files passed in https://github.com/${{ github.repository }}/actions/runs/$EARLIER"
+            [ "$RESULT-$CHECKS" = skipped-success ] && RESULT=success
+          fi
+          mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+      # Only a run that really ran every test leaves this name behind. No name only means that the next push runs them
+      # all, so trouble with the name is said and does not turn this check red.
+      - name: Name what passed
+        if: env.EARLIER == ''
+        run: |
+          name="$(python3 ../scripts/playbook/click_reuse.py key --size "$SIZE" --screens "$CHANGED_SCREENS" --machines /tmp/clicks)" \
+            || echo "::warning::no name for these click tests, so the next push runs them all"
+          echo "PASSED=$name" >> "$GITHUB_ENV"
+      - name: Leave the name for the next push
+        if: env.EARLIER == '' && env.PASSED != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: { name: "${{ env.PASSED }}", path: /tmp/all.json, overwrite: true, retention-days: 1 }
 
   e2e-laptop:
     name: click-through + accessibility (laptop)
-    needs: [clicks-laptop]
+    needs: [checks, clicks-laptop, passed]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}" }
+    permissions: { contents: read, actions: read, pull-requests: read }
+    env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}", EARLIER: "${{ needs.passed.outputs.laptop }}", CHECKS: "${{ needs.checks.result }}" }
     steps: *closing-steps
