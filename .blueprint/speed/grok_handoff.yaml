@@ -1,0 +1,102 @@
+# HorseGPT handoff: everything in progress, where it stopped, and everything left to reach 100%.
+# Written Dec 29 2026, about 1:40 AM Mountain, from the work log and saved handoff notes. Nothing was rerun to write it.
+# Safe for the public repo: private repairs are left out on purpose. Write "the owner", never a name.
+
+now:
+  main: 59e7c94bceae7d3bdee682987acea711fb546ed7      # horsegpt.com runs this commit (checked about 1:40 AM MT)
+  database: "218 of 218 files are on live. A '15 files not applied' warning is false."
+  claude: "Paused 1:33 AM MT until 4:00 PM MT. All threads stopped."
+  apps: "47 in the plan. 0 have passed all 216 checks on the live site. 42 have a finished, code-reviewed version; 2 of those are live (Horse Health, Race picks). 4 are half built. 1 isn't started."
+  finished_live: [Batch-1 (AI jobs in Admin, Race picks, Horse Health), Meet switch, My pages, Decline stops tracking, test posts hidden]
+
+access_warning: "Items marked SAVED_BY_CLAUDE are in Claude's project folder, not on GitHub, so Grok can't open them. Don't rebuild them; Claude finishes them after 4 PM, or the owner passes the file over. Edits made after the last save may exist only in a stopped thread."
+
+in_progress:      # every job that was open at 1:33 AM. None is merged or live.
+  before_batch_2_checks_only_pull_request:      # must merge first: main refuses check files mixed with app work
+    faster_github_tests: {where: "PR 362, a00ed6ab", state: "1,114 s down to 315 s on the earlier commit 01bf413c, which passed review", left: "Read the last timed run (web-ci run 52482118786), short review of a00ed6ab"}
+    build_laws: {where: SAVED_BY_CLAUDE, commit: "checks 95192523, rules 3c685d44", state: Passed review, left: "Join with PR 362. The rules file goes in with the app work, not the checks"}
+    app_folder_checks: {where: SAVED_BY_CLAUDE, commit: 3ef907c6, state: Draft, left: "Fix a spacing fault, prove each check still catches a fault, review"}
+    join: {state: Just started, left: "Join the three, full GitHub run, the owner's yes"}
+  batch_2_app_work:
+    swappable_ai_connection: {where: SAVED_BY_CLAUDE, commit: 4dd3be64, state: Passed review}
+    ai_providers_page: {where: SAVED_BY_CLAUDE, state: "Half done, untested", left: "Photos must not hold up typed papers, Test connection with a picture, Spanish, phone layout, click tests, review"}
+    skip_a_failed_ai_fast: {where: SAVED_BY_CLAUDE, state: Being written, left: "Finish, test, review. Must go in before or with chat speed"}
+    core_lookups_without_ai: {where: SAVED_BY_CLAUDE, commit: c5c4d497, state: "Lookups done. Coggins and flyers waiting in line is half done", left: "Click tests, review"}
+    swappable_payments_files_messages: {where: SAVED_BY_CLAUDE, commit: 946aed20, state: Failed review, left: "4 must-fixes, plus: a slow Stripe can still show 'Pay by card' to someone who paid. Second review"}
+    per_app_settings_folders: {where: SAVED_BY_CLAUDE, commit: f0624af5, state: "Built, not reviewed", left: "Full unit, database and click tests, review"}
+    per_app_database_functions: {where: SAVED_BY_CLAUDE, commit: 1670e613, state: "Failed review, being redesigned with fixed names", left: "Finish, fresh review"}
+    chat_speed: {where: "branch claude/project-thread-60b6qu, 7b5cc5cc, unfinished", state: "Failed review with 8 must-fixes. 7 written and untested, 1 not written", left: "Tests, one clean commit, saved answers and small AI, second review"}
+    ai_speed_and_accuracy_in_admin: {where: "PR 363, 2d60483b", state: Failed review, left: "7 must-fixes, second review"}
+    chat_confirm_twice_and_training_plan_day: {where: SAVED_BY_CLAUDE, commit: 155915b9, state: Passed review, left: Join into Batch-2}
+    also_needed: "Claude must copy Batch-1's live-look record into the Batch-2 pull request or the merge is refused."
+  batch_2_or_3:
+    slow_pages: {where: SAVED_BY_CLAUDE, state: Partly written, left: "10 pages with calls in a row, single-horse lookup, item-by-item loops, tests, review"}
+    spanish_and_trip_page_width: {where: SAVED_BY_CLAUDE or stopped thread, state: Started, left: "Finish, test, review"}
+    race_result_check_before_points: {where: stopped thread, state: Started, left: "Also a horse lost after a race closes. Finish, test, review"}
+    misleading_words_on_live_pages: {where: SAVED_BY_CLAUDE, state: "First draft written, untested", left: "Care page's false 'Nothing due' first, then Business, Sales, Admin home, Ask AI button. Tests, review"}
+    paper_reading_on_the_weakest_ai: {where: SAVED_BY_CLAUDE, state: In progress, left: "New layouts, real-AI proof, review"}
+    chat_on_the_weakest_local_ai: {where: "PR 344, newer work SAVED_BY_CLAUDE", state: "2 wrong of 100 on its last practice set", left: "Real run on the Mac Studio, review"}
+    chat_accuracy_test: {state: "Ready. The owner has the Mac Studio paste", left: "Run it, send back chat-test-59e7c94b.yaml"}
+    watchdog: {state: Not started, left: "Alert when a paper is stuck over 5 minutes or the first AI stops answering, then switch to the second AI. Starts after Batch-2"}
+  marketplace_money_accounts:
+    where: "PR 359, 6f3ebb94 is the public copy. The copy joined with today's main is unfinished and SAVED_BY_CLAUDE"
+    seven_findings: "Code written, tests not finished. Claude has these: do not redo them."
+    depends_on: "Messages and Directory must go live first or in the same go-live."
+    left: "Finish the join, add the seven fixes, full tests, outside review, the owner's yes for all five by name"
+
+apps_left:      # commit = the reviewed version. Every one also needs the finish_for_every_app steps below.
+  live_needs_full_216_checks: [VetVault (Horse Health), PostTime (Race picks)]
+  group_3: {apps: [BarnLine (Messages), HorsePages (Directory; its My pages part is live)], commit: 83ea0e41, pull_request: 215, extra: Cut the shared database file 20261226190000}
+  group_4: {apps: [DaySheet (Today), BarnBoss (Barn), ShowDay (Events), ShowOffice (Producer)], commit: d9aaef06, pull_request: 278, extra: "Producer keeps the 40/30/20/10 payout", assigned: Grok Build}
+  group_5: {apps: [TradingPost (Marketplace), BarnLedger (Money), My Account, Safety Center, Membership, InviteClub], commit: 6f3ebb94, pull_request: 359, extra: "See above. Paying invites out to a bank isn't open"}
+  group_6: {apps: [BarnKit (Tools), RideLog (Riding), RideOut (Trails), RunClock (Video), StallionRow (Breeding), HerdBook (Cattle), BrandBook (Brands)], commit: 86b76fbe, pull_request: 287, extra: "Cut the shared database file; RideOut's guest ranch part isn't built; Breeding's contract words need an attorney, or signing starts off"}
+  group_7: {apps: [StableBook (My Horses), Corral (Social), StatBook (Results), ProDesk (Vets and pros), ClubBarn (Clubs)], commit: 696d5e9f, pull_request: 290, extra: "Cut the shared database file; StatBook's code ba39d5d6 isn't on GitHub, it is only in the first Claude account's files"}
+  group_8: {apps: [Admin Studio, Apps (App list), App Shell (Menus)], commit: "86867792 (PR 254); a6fc31b1 (PR 269)", extra: "Apps still lacks paid add-ons, partner studio and creator market"}
+  travel_and_weather: {apps: [HaulRoute, RanchSky], commit: d139c9dc, branch: claude/project-thread-py9mgo, extra: "RanchSky still lacks markets and other hazards"}
+  land_and_ranch: {apps: [HayField, AcreBook, RanchWatch, BarnPets, Homestead, SafeHaven], commit: bcbe9d57, branch: claude/project-thread-t5oh27}
+  stores_and_money:
+    CounterTop: {commit: 8e783587, pull_request: 170, needs: Money and Land first}
+    StableCover: {commit: b3fe39b6, pull_request: 164, needs: Attorney for quote requests}
+    CrewPay: {commit: 8f993ac3, pull_request: 181, needs: Attorney for overtime rules}
+    FarmFund: {commit: "31258680", pull_request: 182, needs: Attorney questions}
+    DealPapers: {commit: 75179e1a, pull_request: 176, needs: Attorney reads all 10 contracts}
+  half_built:
+    HorseGPT (AI chat): "Finish answers, a member's own care, money and ride lookups, speed, accuracy test. Code: PR 177"
+    PaperTrail (Uploads): "One-paper page and tests. Branch claude/project-thread-fix362"
+    SaddleAcademy (Learn): "Doesn't compile yet. Waits for chat answers. Branch claude/project-thread-acmsu1"
+    Core: "In use on main. Nobody has written what done means"
+  not_started: [Test Tooling]
+
+finish_for_every_app:
+  - Join onto the newest main
+  - Database, unit and click tests, then GitHub's full run
+  - Outside review by someone who built none of it
+  - All 216 checks answered with proof
+  - Backup, then the owner's yes by name
+  - Database step, merge, live build
+  - Signed-in look on phone and laptop with real data
+order: [checks-only pull request, Batch-2, Messages and Directory with Marketplace and Money and Accounts, group 4, group 6, group 7, group 8, travel, land and ranch, stores and money, half built]
+order_note: "Group 4 may go before group 5 if it is ready first. Places after group 5 are a proposal, not yet agreed."
+
+best_work_for_grok_until_4pm:      # chosen so nothing is built twice
+  1: "Today, Events, Barn, Producer onto today's main, one draft pull request each (grok-paste-group4.yaml)"
+  2: "The three small Marketplace, Money and Accounts jobs (grok-paste.yaml)"
+  3: "Group 6 onto today's main, same steps as group 4, one app per draft pull request, no edits to shared files"
+  4: "Group 7 without StatBook, then group 8, the same way"
+  leave_alone: "Everything under in_progress marked SAVED_BY_CLAUDE or stopped thread, the seven findings, web/src/core, the four shared database functions"
+  merging: "Never merge a branch that contains any database file: a merge to main may run it on live by itself. Stage it for the owner."
+  log: .blueprint/speed/grok_progress.yaml
+
+waiting_on_the_owner:
+  - "Run the Mac Studio chat test"
+  - "Yes by name for each go-live when it is ready"
+  - "Get StatBook's results-second-part.bundle from the first Claude account"
+  - "Attorney reading for DealPapers, StableCover, CrewPay, FarmFund and Breeding"
+  - "Say what done means for Core and Test Tooling"
+  - "Yes or no to correcting about 24 fee dates that are really cut-off dates (Colorado Classic 2026 is one)"
+  - "Fix or replace the main AI key. Chat runs on the backup key"
+
+claude_at_4pm:
+  - "Re-read main, then review every Grok merge and pull request"
+  - "Restart the stopped threads from their saved work"
+  - "Finish the checks-only pull request, then Batch-2, and ask for each yes"
