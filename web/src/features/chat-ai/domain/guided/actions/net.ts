@@ -3,7 +3,7 @@
 import { fold, pick, rank, type Say } from "../pieces/index.ts";
 import { isQuestion } from "../../is-question.ts";
 import { hasCareWord } from "./care-words.ts";
-import { money, notSpent } from "./gates.ts";
+import { CROSSES, crossing, money, notSpent } from "./gates.ts";
 import { everyHorse } from "./horse.ts";
 import { backsOut, bare, doubt, isAsking } from "./order.ts";
 import { theirs } from "./others.ts";
@@ -75,7 +75,8 @@ const allowedIn = (keys: string[], message: string, deps: ActDeps): Spec[] => {
 export async function netKey(say: Say, raw: string, deps: ActDeps): Promise<string | null> {
   const message = forNet(raw, deps);
   if (!message) return null;
-  const groups = GROUPS.filter((g) => allowedIn(g.keys, message, deps).length);
+  const cross = crossing(bare(message)), list = cross ? GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => CROSSES.has(k)) })) : GROUPS;
+  const groups = list.filter((g) => allowedIn(g.keys, message, deps).length);
   const sorts = [...TALK, ...groups];
   if (!groups.length || sorts.length > deps.limits.most) return null;
   const sort = await pick(say, { message, question: SORT, choices: sorts.map(({ id, text }) => ({ id, text })), none: OTHER }, deps.words, deps.limits);
@@ -89,7 +90,7 @@ export async function netKey(say: Say, raw: string, deps: ActDeps): Promise<stri
 /** Reads the message as that action. A pick the words don't back up is put to the member first. */
 export async function readNet(key: string, raw: string, deps: ActDeps, state: State): Promise<Read> {
   const spec = SPECS.find((s) => s.key === key && deps.allowed.has(s.key)), message = forNet(raw, deps);
-  if (!spec || !message) return NONE;
+  if (!spec || !message || (crossing(bare(message)) && !CROSSES.has(key))) return NONE;
   const read = await run(spec, message, deps, { ...state, net: key });
   const card = typeof read.result === "object" && "propose" in read.result;
   if (!card || state.ordered || (PROOF[key]?.(bare(message)) ?? true)) return read;

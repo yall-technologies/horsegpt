@@ -59,9 +59,9 @@ for (const [key, args] of Object.entries(NO_DAY)) {
 
 test("a day nobody said is shown as filled in, and a day that was said is not", () => {
   const lines = (key, args) => detailsOf(pinDay(key, args, "2026-12-29"), assumedDay(key, args));
-  assert.deepEqual(lines("log_care", { horse: "Dusty", kind: "deworm" }), ["Horse: Dusty", "Kind: deworm", "Day: Dec 29, 2026 (today, because you didn't say a day)"]);
+  assert.deepEqual(lines("log_care", { horse: "Dusty", kind: "deworm" }), ["Horse: Dusty", "Kind: deworm", "Day: Dec 29, 2026 (today, as no other day was given)"]);
   assert.deepEqual(lines("log_care", { kind: "deworm", date: "today" }), ["Kind: deworm", "Day: Dec 29, 2026"]);
   assert.deepEqual(lines("add_expense", { amount: 40, date: "2026-12-20" }), ["Amount: $40", "Day: Dec 20, 2026"]);
-  assert.match(lines("add_training_plan", { weeks: 4 })[1], /^Starts: Dec 29, 2026 \(today, because/);
+  assert.match(lines("add_training_plan", { weeks: 4 })[1], /^Starts: Dec 29, 2026 \(today, as no/);
   assert.deepEqual(lines("add_goal", { title: "Load quietly" }), ["Title: Load quietly"]);
 });

@@ -4,7 +4,12 @@ import { hasCareWord } from "./care-words.ts";
 export const has = (low: string, pattern: RegExp): boolean => pattern.test(low);
 export const planning = (low: string) => /\b(?:remind(?:er)?|calendar|schedule|book|appointment|appt)\b/.test(low);
 export const moving = (low: string) => /\b(?:move|reschedule|push|bump|(?:got|was|been|is|were) (?:moved|pushed|bumped|rescheduled))\b/.test(low);
-export const marking = (low: string) => /\b(?:mark|check(?: (?:it|that|this|them))? off)\b/.test(low);
+/** "Tick the arena off", "scratch that off my list": something on a list is finished. "Took his blanket off" is not. */
+export const CROSSING = /\b(?:tick(?:ed)?|cross(?:ed)?|check(?:ed)?|strike|scratch) (?:(?!(?:took|take|taking|pull|pulled|cut|get|got|came|come|fell|if|whether|he|she|i|we|they)\b)[a-z0-9'-]+ ){0,8}?off\b|\b(?:tick|cross|strike|scratch|check|take) (?:[a-z0-9'-]+ ){0,8}?(?:off|from) (?:the|my|our) (?:list|calendar|to[- ]?dos?(?: list)?)\b/;
+export const crossing = (low: string) => CROSSING.test(low);
+/** Finishing something can only be about a calendar item or a goal. It is never a new record. */
+export const CROSSES = new Set(["mark_item_done", "mark_goal_met"]);
+export const marking = (low: string) => /\bmark\b/.test(low) || crossing(low);
 export const spending = (low: string) => /\b(?:paid|spent(?! \d+ (?:hours?|hrs?|minutes?|mins?|days?|weeks?)\b)|expense|bill|receipt|charged|(?:wrote|cut) (?:[a-z]+ )?a ch(?:eck|eque))\b|\bput \$?\d[\d,.]* down (?:for|on)\b|\bbought\b.*[a-z] \$?\d[\d,.]*[.!\s]*$|\b(?:log|add|record) \$?\d+\.\d\d at\b|\b(?:put down|log|add|record) \$?\d[\d,.]* (?:for|on) (?!the calendar)/.test(low) || (/\bcost\b/.test(low) && !hasCareWord(low, false));
 export const money = (low: string) => /\$\s?\d|\b\d[\d,.]* ?(?:dollars|bucks)\b/.test(low);
 const OTHER = /\b(?:goals?|ads?|listing|saved? search|search|story|milestone|card|missing|stolen|stock|tag)\b|\bfollow\b|\bwrite\b|\btraining plan\b|\b(?:pdf|papers?|files?|photos?|pictures?|documents?|scan|copy)\b/;

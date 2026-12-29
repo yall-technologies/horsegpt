@@ -37,7 +37,7 @@ export function detailsOf(args: Args, assumed: string | null = null): string[] {
   const given = Object.entries(args).filter(([key, value]) => !UNSAID.has(key) && value !== undefined && value !== null && value !== "");
   return given.map(([key, value]) => {
     if (key === "items" && Array.isArray(value)) return `${label(key)}: ${(value as Exercise[]).map(exercise).join("; ")}`;
-    if (key === assumed) return `${label(key)}: ${plain(key, value)} (today, because you didn't say a day)`;
+    if (key === assumed) return `${label(key)}: ${plain(key, value)} (today, as no other day was given)`;
     return `${label(key)}: ${Array.isArray(value) ? value.map((v) => plain(key, v)).join(", ") : plain(key, value)}`;
   });
 }

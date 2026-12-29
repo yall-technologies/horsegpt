@@ -1,6 +1,6 @@
 import { horsesIn } from "../../pieces/index.ts";
 import type { Draft } from "../draft.ts";
-import { marking } from "../gates.ts";
+import { CROSSING, marking } from "../gates.ts";
 import { label } from "../horse.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
@@ -9,7 +9,7 @@ import { freeWords } from "./item-bits.ts";
 const SHOWN = 4, TELLING = 4;
 const DONE = /\b(?:met|reached|done|hit|achieved|accomplished|completed?|off)\b/;
 // The clause that asks for the goal to be marked.
-const ORDER = /\b(?:mark|check(?: (?:it|that))? off)\b[^.;!,]*/;
+const ORDER = new RegExp(`(?:\\bmark\\b|${CROSSING.source})[^.;!,]*`);
 
 /** "Tuck loaded fine, mark that goal done": the one open goal about what was just told. */
 function toldOf(draft: Draft, told: string): string[] {
@@ -25,7 +25,7 @@ function fill(draft: Draft): Args {
   const order = draft.find(ORDER)[0];
   const told = order && /\b(?:that|the|this) goal\b/.test(order.low) ? `${draft.low.slice(0, order.from)} ${draft.low.slice(order.to)}` : "";
   if (told) draft.take({ from: 0, to: order!.from }, { from: order!.to, to: draft.message.length });
-  draft.claimAll(/\b(?:mark|check(?: (?:it|that))? off)\b|\bgoals?\b|\bas\b|\b(?:that|the|this)\b/);
+  draft.claimAll(/\b(?:mark|check|tick|cross|scratch|strike)\b(?= )|\b(?:off|from) (?:the|my|our) (?:list|to[- ]?dos?(?: list)?)\b|\bgoals?\b|\bas\b|\b(?:that|the|this)\b/);
   draft.claimAll(DONE);
   draft.claimAll(/\b(?:please|sir|ma'?am|y'?all|buddy|darlin'?)\b/);
   const words = freeWords(draft, "goal");

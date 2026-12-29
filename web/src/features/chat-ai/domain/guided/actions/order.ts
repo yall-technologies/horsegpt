@@ -1,17 +1,18 @@
 // Does the member ask for something to be saved or done? A question never does.
 import { NO_PAPERS } from "./specs/no-papers.ts";
 import { fold } from "../pieces/index.ts";
+import { CROSSING } from "./gates.ts";
 import { isQuestion, type QuestionWords } from "../../is-question.ts";
 
 const VERB = "(?:log|add|save|record|put|set|remind|schedule|book|mark|move|reschedule|change|update|fix|correct|note|enter|post|list|follow|report|share|make|create|check off|push|take|pause|pull|withdraw|relist|write|build|bump|enter|sign|sell|advertise)";
 const HELLO = /^(?:(?:hey|hi|hello|howdy|ok|okay|so|also|and|then|please|pls|thanks|don't forget to|dont forget to|don't let me forget to)\b[,!.]?\s*)+/;
 const POLITE = "(?:(?:can|could|would|will) (?:you|u) |i (?:need|want) (?:you )?to |i'd like (?:you )?to |i would like (?:you )?to |let'?s )?";
 const PLEASE = "(?:(?:please|pls|go ahead and|also|then|just) )*";
-const OPENS = new RegExp(`^${POLITE}${PLEASE}(?:${VERB}\\b|new (?:goal|reminder)\\b|calendar\\b|(?:training|exercise|conditioning) plan\\b|(?:i |we )?(?:still |really |just )?(?:need|want|could use) (?:a |an |another )?(?:quick )?(?:reminder|calendar (?:entry|item|note)|(?:note|entry|spot) on (?:the|my) calendar)\\b)`);
+const OPENS = new RegExp(`^${POLITE}${PLEASE}(?:${VERB}\\b|${CROSSING.source}|new (?:goal|reminder)\\b|calendar\\b|(?:training|exercise|conditioning) plan\\b|(?:i |we )?(?:still |really |just )?(?:need|want|could use) (?:a |an |another )?(?:quick )?(?:reminder|calendar (?:entry|item|note)|(?:note|entry|spot) on (?:the|my) calendar)\\b)`);
 // "..., mark that goal done", "... fix that", "check it off", "put him up as missing".
-const LATER = "(?:log|save|record|add|note|mark|put|change|fix|correct|update|check|report|take care of|handle)";
+const LATER = "(?:log|save|record|add|note|mark|put|change|fix|correct|update|check|report|tick|cross|strike|take care of|handle)";
 const CLOSES = new RegExp(`[.;,!-]\\s*(?:please |can you |could you )?${LATER}\\b[^.;!?]{0,30}\\b(?:it|that|this|them|done|off|(?:the|my) (?:ad|listing)|missing|stolen)\\b[^.;!?]{0,20}[.!]*$|[.;,!]\\s*(?:please )?mark (?:the|that|my) [^.;!?]{1,30}[.!]*$`);
-const POINTS = new RegExp(`\\b(?:log|save|record|mark|put|change|fix|correct|update|check|report) (?:it|that|this|them|him|her)(?: (?:done|off|down|missing|stolen|up as [a-z]+|in|on there|for me|please))?\\s*(?=$|[.!,;])`);
+const POINTS = new RegExp(`\\b(?:log|save|record|mark|put|change|fix|correct|update|check|report|tick|cross|strike) (?:it|that|this|them|him|her)(?: (?:done|off|down|missing|stolen|up as [a-z]+|in|on there|for me|please))?\\s*(?=$|[.!,;])`);
 const ASKS = /^(?:who|what|when|where|why|how|did|does|do|is|are|was|were|am|has|have|had|should|which|any|anything|last time|the last time|tell me|show me|give me|wonder|i wonder|i was wondering|any idea|anyone know)\b/;
 const BACK_OUT = /^(?:(?:please|can you|could you|just) )*(?:don't|dont|do not|never ?mind|cancel|undo|delete|remove|forget|scratch that|stop)\b|\b(?:never ?mind|forget it|scratch that)[.!]*$|\b(?:don't|dont|do not) (?:log|add|save|record|put|mark)\b/;
 // "Don't put that on there": nothing is to be saved, and saying so is the whole answer.
@@ -24,7 +25,7 @@ const UNDOES = /(?:\b(?:didn'?t|wasn'?t|hasn'?t|haven'?t|never) (?:actually )?(?
 const HEDGED = /\b(?:almost|nearly|if|unless|maybe|might|probably|possibly|i think|i guess|not sure|either|or|whether|supposed to|would have)\b/;
 // A horse in trouble right now is for the chat and its vet rules, never a record.
 const URGENT = /\b(?:colicking|choking|bleeding|can't stand|cant stand|won't get up|wont get up|seizing|foaling now|is down|emergency)\b/;
-const SECOND = new RegExp(`^\\s*${PLEASE}(?:(?:can|could|will) you )?${PLEASE}(?!note\\b)${VERB}\\b`);
+const SECOND = new RegExp(`^\\s*${PLEASE}(?:(?:can|could|will) you )?${PLEASE}(?!note\\b)(?:${VERB}\\b|${CROSSING.source})`);
 const BACK_REFERS = /\b(?:it|that|this|them|him|her)\b/;
 
 export const bare = (message: string): string => fold(message).trim().replace(HELLO, "");

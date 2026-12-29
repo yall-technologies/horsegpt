@@ -1,6 +1,6 @@
 // One message, read as far as it can be: which action, and its details or the one question to ask. Code only.
 import { fill } from "./fill.ts";
-import { logging } from "./gates.ts";
+import { CROSSES, crossing, logging } from "./gates.ts";
 import { backsOut, bare, doubt, isOrder, states, toldNot } from "./order.ts";
 import { everyHorse } from "./horse.ts";
 import { theirs } from "./others.ts";
@@ -24,8 +24,8 @@ export const NONE: Read = { result: "not an order" };
 
 /** The actions the words point to, among those switched on. */
 export function candidates(message: string, deps: ActDeps): Candidate[] {
-  const low = bare(message);
-  const all = SPECS.filter((spec) => deps.allowed.has(spec.key) && spec.gate(low)), leads = all.filter((spec) => spec.leads);
+  const low = bare(message), cross = crossing(low);
+  const all = SPECS.filter((spec) => deps.allowed.has(spec.key) && (!cross || CROSSES.has(spec.key)) && spec.gate(low)), leads = all.filter((spec) => spec.leads);
   return leads.length ? leads : all;
 }
 

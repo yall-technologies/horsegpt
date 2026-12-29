@@ -7,7 +7,7 @@ import { dayIn } from "../when.ts";
 import { itemNamed } from "./item-bits.ts";
 
 function fill(draft: Draft): Args {
-  draft.claimAll(/\b(?:mark|check(?:ed)?)\b|\b(?:as )?(?:done|complete[d]?|finished)\b|\boff\b|\bput\b|\b(?:on|off|from) (?:the|my) calendar\b|(?<=day)'s\b/);
+  draft.claimAll(/\b(?:mark|(?:check|tick|cross|scratch)(?:ed)?|strike)\b|\b(?:off|from) (?:the|my|our) (?:list|to[- ]?dos?(?: list)?)\b|\b(?:as )?(?:done|complete[d]?|finished)\b|\boff\b|\bput\b|\b(?:on|off|from) (?:the|my) calendar\b|(?<=day)'s\b/);
   // "Got it done today" says when it was done, not which item, unless something is on the calendar that day.
   if (!draft.records.calendar.some((r) => r.on === draft.today)) draft.claimAll(/\b(?:today|this morning|tonight|just now)\b/);
   draft.claimAll(/\b(?:got|get|finally|already|at last)\b/);

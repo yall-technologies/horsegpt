@@ -18,7 +18,7 @@ const MANNERS = /\b(?:(?:don't|dont|do not) mind (?:my|me) asking|if i (?:may|ca
 export const isOwn = (message: string) => OWN.test(message.replace(MANNERS, " "));
 
 const TO_DO = new RegExp(
-  "^\\s*(?:please |pls |hey |ok |okay |can you |could you |will you |would you |go ahead and )*(?:(?:log|add|save|book|mark|enter|write down|jot down|delete|cancel|change|move)\\b(?! (?:of|for)\\b)"
+  "^\\s*(?:please |pls |hey |ok |okay |can you |could you |will you |would you |go ahead and )*(?:(?:log|add|save|book|mark|enter|tick|cross|strike|scratch|write down|jot down|delete|cancel|change|move)\\b(?! (?:of|for)\\b)"
   + "|(?:put|set|schedule) (?:a|an|the|my|me|him|her|it|this|that|up)\\b)"
   + "|^\\s*(?:i |we )?(?:(?:need|needs|have|ought) to|gotta) (?!know\\b|see\\b|find\\b|check\\b|ask\\b|hear\\b|look\\b)[^?]*$|^\\s*put (?:\\S+ ){1,3}(?:down|on|in)\\b"
   + "|\\b(?:need|want|set|give me|make|get me|like) (?:me )?(?:a |another )?reminders?\\b|\\bremind (?:me|us)\\b|\\bdon'?t let (?:me|us) forget\\b", "i");
