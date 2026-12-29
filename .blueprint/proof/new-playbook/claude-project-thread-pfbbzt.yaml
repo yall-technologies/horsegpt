@@ -5,6 +5,6 @@ subject:
   ref: claude/project-thread-pfbbzt
 roadmap_item: S-5-09-02
 steps:
-  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pulls No process is added or changed. This record is needed because the dead ends list changes"}]}
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/361 No process is added or changed. This record is needed because the dead ends list changes"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": ".blueprint/dead-ends.yaml"}, {"kind": "gate_log", "ref": "python3 scripts/playbook/lock_tool.py check: 0 problems. No playbook changed, so no new hash"}]}
