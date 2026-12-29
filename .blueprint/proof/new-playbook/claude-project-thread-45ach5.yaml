@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893035625"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893141506"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893035625"}
-  SAAS-006: {"status": "fail", "why": "open: waits for GitHub's job 'process proof' to be green on this code"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52639155188/job/162896329212"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893141506"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893035625"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
-  SAAS-101: {"status": "fail", "why": "open: waits for GitHub's job 'process proof' to be green on this code"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52639155188/job/162896329212"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893035625"}
@@ -243,5 +243,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-45ach5-looks.txt"}
-  STEP-14: {"status": "fail", "why": "open: waits for GitHub's job 'process proof' to be green on this code"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893035625", "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162893141506", "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162894807130", "https://github.com/yall-technologies/horsegpt/actions/runs/52637964958/job/162894767598", "https://github.com/yall-technologies/horsegpt/actions/runs/52637964875/job/162892300614", "https://github.com/yall-technologies/horsegpt/actions/runs/52639155188/job/162896329212", "https://github.com/yall-technologies/horsegpt/actions/runs/52639155188/job/162896328826", "https://github.com/yall-technologies/horsegpt/actions/runs/52637964960/job/162892301740"]}
   STEP-15: {"status": "fail", "why": "open: the owner has not been asked yet and has not said yes"}
