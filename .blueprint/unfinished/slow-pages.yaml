@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: slow-pages
+saved_commit: 5aa825c1b58756b83daba41bab21af22e9d135e4
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "Partly written and tested, not reviewed"
+left: "Remaining pages, tests, before and after times, review"
+read_it: "git diff origin/main...origin/claude/unfinished-slow-pages"
