@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { AI_JOB_SETTINGS } from "./settings-ai-jobs";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { SOCIAL_SETTINGS } from "./settings-social";
@@ -7,6 +8,7 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...AI_JOB_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...SOCIAL_SETTINGS,

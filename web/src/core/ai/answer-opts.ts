@@ -1,12 +1,13 @@
 import type { ModelMessage, ToolSet } from "ai";
 import { pickRoute, type ModelChoice, type Route } from "./model-route";
+import type { AiJob } from "./pool/job-places";
 import type { UsageCtx } from "./usage";
 export { stepTools } from "./last-steps";
 
 // Admin dials for one answer (settings chat_max_steps, chat_deep_over_chars, chat_lookup_seconds), read by liveDials().
 export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: number };
 
-export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx };
+export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx; job: Extract<AiJob, "chat" | "ads"> };
 
 // The route for an answer: the one asked for, else picked from the member's last question.
 export function routeOf(opts: AnswerOpts, dials: AnswerDials): Route {

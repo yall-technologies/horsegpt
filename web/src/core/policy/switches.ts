@@ -6,6 +6,7 @@ const B = "boolean" as const;
 
 export const SWITCHES = {
   stop_ai: { table: F, kind: B, owner: "chat-ai", whenOff: "AI answers pause with a plain 'AI is paused' note; the rest of the app works" },
+  cloud_ai: { table: F, kind: B, owner: "admin-support", whenOff: "Only AI on our own computers answers; with none added, chat says the AI isn't available and papers wait, saved" },
   pause_paid_signups: { table: F, kind: B, owner: "plans-billing", whenOff: "Paid plans can't be bought; Free sign-up still works" },
   free_trials: { table: F, kind: B, owner: "plans-billing", whenOff: "No trial offer on the plans page" },
   promo_codes: { table: F, kind: B, owner: "plans-billing", whenOff: "Checkout hides the promo code box" },

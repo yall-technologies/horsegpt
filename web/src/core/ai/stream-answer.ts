@@ -32,7 +32,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const dials = await liveDials();
   const route = routeOf(opts, dials);
   let failedProvider: string | null = null;
-  for await (const { slot, labels } of trySlots(route)) {
+  for await (const { slot, labels } of trySlots(route, opts.job)) {
     if (Date.now() >= endsAt) break;
     const kind = providerOf(slot.label);
     const otherProvider = hasOtherProvider(labels, failedProvider);
