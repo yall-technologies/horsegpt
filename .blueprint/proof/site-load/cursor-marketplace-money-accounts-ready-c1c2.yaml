@@ -2,7 +2,7 @@ playbook: site-load
 playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
 subject:
   kind: pr
-  ref: cursor/marketplace-money-accounts-fixes-f6ce
+  ref: cursor/marketplace-money-accounts-ready-c1c2
 roadmap_item: S-5-09-02
 steps:
   SL-1:

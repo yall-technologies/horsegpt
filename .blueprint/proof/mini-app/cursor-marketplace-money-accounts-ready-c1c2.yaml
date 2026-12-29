@@ -2,7 +2,7 @@ playbook: mini-app
 playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
-  ref: cursor/marketplace-money-accounts-fixes-f6ce
+  ref: cursor/marketplace-money-accounts-ready-c1c2
 roadmap_item: S-5-09-02
 steps:
   MA-1:

@@ -1,4 +1,4 @@
--- Undoes 20261226091500: takes the added words off the two rows again. The web version can stay: without them it picks as before.
+-- Undoes 20261226169980: takes the added words off the two rows again. The web version can stay: without them it picks as before.
 update horsegpt.ai_tool_registry r set words = array(select w from unnest(r.words) with ordinality x(w, n) where w <> all (a.words) order by n)
   from (values
     ('check_horse_status', '{my horse}'::text[]),

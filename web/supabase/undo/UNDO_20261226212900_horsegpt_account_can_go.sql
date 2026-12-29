@@ -1,4 +1,4 @@
--- Undo: accounts tied to other people's records can't be deleted again, and the nightly job works in one batch. Links already emptied stay empty, so those columns stay optional.
+-- Undo: accounts tied to other people's records can't be deleted again, and the nightly job works in one batch. A column goes back to required unless a link in it was already emptied; that one stays optional.
 drop trigger if exists horsegpt_account_going on auth.users;
 drop function if exists horsegpt._account_going();
 drop trigger if exists animals_cross_keeps_horse on horsegpt.animals;
@@ -177,3 +177,23 @@ begin
   return v_n;
 end $function$;
 drop function if exists horsegpt._only_link_emptied(jsonb, jsonb, text);
+
+do $required$
+declare c record; v_empty boolean;
+begin
+  for c in select * from (values
+    ('waiver_signatures', 'signer_user_id'),
+    ('waiver_signatures', 'form_id'),
+    ('waiver_signatures', 'profile_id'),
+    ('client_contracts', 'client_user_id'),
+    ('creator_earnings', 'creator_id'),
+    ('learn_affiliate_earnings', 'affiliate_id'),
+    ('learn_purchases', 'buyer_id'),
+    ('learn_purchases', 'creator_id'),
+    ('learn_memberships', 'member_id'),
+    ('learn_memberships', 'creator_id'),
+    ('sport_result_uploads', 'submitted_by')) v(home, col) loop
+    execute format('select exists (select 1 from horsegpt.%I where %I is null)', c.home, c.col) into v_empty;
+    if not v_empty then execute format('alter table horsegpt.%I alter column %I set not null', c.home, c.col); end if;
+  end loop;
+end $required$;

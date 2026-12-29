@@ -1,113 +1,12 @@
--- Undo for 20261226190000_horsegpt_health_messages_directory_joined.sql: the five functions as they were before Horse Health, Messages and Directory.
--- Run it before the undo files of the three apps. The one thing it does to saved rows is just below.
+-- Undo for 20261226190000_horsegpt_health_messages_directory_joined.sql: the five functions as they stand on live after Horse Health (20261226169910).
+-- Run it before the undo files of Messages and Directory. Horse Health stays live, so no health record is set aside or changed.
 begin;
--- Health records, medicine plans and feed plans an owner keeps to themselves would open to the horse's people once these files are undone, so they are
--- set aside first, in a locked table nobody can read, with the owner's choices. Running 20261226190000 again puts them back.
--- Until then nobody sees them, the owner and the writer included. The table is only there while it holds something.
--- UNDO_20261226160100 and UNDO_20261226160000 run it again, for what was saved in between; the last one drops it.
-create or replace function horsegpt_lockbox.health_set_aside()
-returns void language plpgsql set search_path = '' as $aside$
-declare v_watched boolean;
-begin
-  create table if not exists horsegpt_lockbox.health_aside (
-    id uuid primary key default gen_random_uuid(),
-    home text not null,
-    row_id uuid not null,
-    animal_id uuid references horsegpt.animals (id) on delete cascade,
-    barn_id uuid references horsegpt.profiles (id) on delete cascade,
-    writer_id uuid references auth.users (id) on delete cascade,
-    owner_id uuid,           -- whose horse or barn it was: a new owner never gets it back by accident
-    group_key text,          -- the group the owner kept, or null when the record itself said "only me"
-    line jsonb not null,     -- the whole row
-    linked jsonb not null default '{}',
-    set_at timestamptz not null default now(),
-    unique (home, row_id));
-  create index if not exists health_aside_animal_idx on horsegpt_lockbox.health_aside (animal_id);
-  create index if not exists health_aside_barn_idx on horsegpt_lockbox.health_aside (barn_id);
-  create index if not exists health_aside_writer_idx on horsegpt_lockbox.health_aside (writer_id);
-  alter table horsegpt_lockbox.health_aside enable row level security;
-  alter table horsegpt_lockbox.health_aside force row level security;
-  revoke all on horsegpt_lockbox.health_aside from public, anon, authenticated, service_role;
-  lock table horsegpt.care_records, horsegpt.medication_plans, horsegpt.feed_plans, horsegpt.feed_items, horsegpt.feed_ticks, horsegpt.uploads, horsegpt.horse_field_settings, horsegpt.visibility_defaults in share row exclusive mode;
-
-  -- What the owner, and Admin for everybody, chose for each group: the undo deletes those choices.
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, owner_id, line)
-  select 'horse_field_settings', s.row_uuid, s.animal_id, a.owner_id, to_jsonb(s) from horsegpt.horse_field_settings s join horsegpt.animals a on a.id = s.animal_id
-   where s.group_key in ('medical', 'regimens', 'feed', 'papers', 'papers_badge')
-  on conflict (home, row_id) do update set line = excluded.line, owner_id = excluded.owner_id;
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, line)
-  select 'visibility_defaults', d.row_uuid, to_jsonb(d) from horsegpt.visibility_defaults d
-   where (d.key in ('medical', 'regimens', 'feed', 'papers') and d.default_audience <> 'team') or (d.key = 'papers_badge' and d.default_audience <> 'public')
-  on conflict (home, row_id) do update set line = excluded.line;
-
-  -- Records: by their own box, or by their group. The groups are the ones health_group names, written out because that function goes first.
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, barn_id, writer_id, owner_id, group_key, line, linked)
-  select 'care_records', r.id, r.animal_id, r.barn_id, r.created_by,
-         coalesce((select a.owner_id from horsegpt.animals a where a.id = r.animal_id), (select p.owner_id from horsegpt.profiles p where p.id = r.barn_id)),
-         case when not k.only_me then g.key end, to_jsonb(r),
-         jsonb_build_object(
-           'calendar_occurrences', (select jsonb_agg(o.id) from horsegpt.calendar_occurrences o where o.record_id = r.id),
-           'care_helper_asks', (select jsonb_agg(o.id) from horsegpt.care_helper_asks o where o.saved_record_id = r.id),
-           'expenses', (select jsonb_agg(o.id) from horsegpt.expenses o where o.care_record_id = r.id),
-           'invoice_lines', (select jsonb_agg(o.id) from horsegpt.invoice_lines o where o.care_record_id = r.id))
-    from horsegpt.care_records r
-    cross join lateral (select coalesce((to_jsonb(r) ->> 'only_me')::boolean, false) as only_me) k
-    cross join lateral (select case when r.kind = 'medication_dose' then 'regimens' when r.kind in ('coggins', 'health_certificate', 'equine_passport') then 'papers'
-                                    when r.area_code = 'feed' then 'feed' when horsegpt._area_sens(r.area_code) = 'health' then 'medical' end as key) g
-   where k.only_me or (r.animal_id is not null and horsegpt.horse_field_audience(r.animal_id, g.key) = 'owner')
-  on conflict (home, row_id) do update set line = excluded.line, linked = excluded.linked, animal_id = excluded.animal_id, owner_id = excluded.owner_id, group_key = excluded.group_key;
-
-  -- What those records said before, and hidden records that were taken off: the undo drops the older words, and a file on one must stay out of ads afterwards.
-  if to_regclass('horsegpt.care_record_history') is not null then
-    insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, writer_id, owner_id, group_key, line)
-    select 'care_record_history', h.id, h.animal_id, h.written_by, (select a.owner_id from horsegpt.animals a where a.id = h.animal_id),
-           case when not k.only_me and horsegpt.horse_field_audience(h.animal_id, g.key) = 'owner' then g.key end, to_jsonb(h)
-      from horsegpt.care_record_history h
-      cross join lateral (select coalesce((h.before ->> 'only_me')::boolean, false) as only_me) k
-      cross join lateral (select case when h.before ->> 'kind' = 'medication_dose' then 'regimens' when h.before ->> 'kind' in ('coggins', 'health_certificate', 'equine_passport') then 'papers'
-                                      when h.area_code = 'feed' then 'feed' when horsegpt._area_sens(h.area_code) = 'health' then 'medical' end as key) g
-     where exists (select 1 from horsegpt_lockbox.health_aside r where r.home = 'care_records' and r.row_id = h.record_id)
-        or (h.action = 'removed' and h.put_back_at is null and (k.only_me or (h.animal_id is not null and horsegpt.horse_field_audience(h.animal_id, g.key) = 'owner')))
-    on conflict (home, row_id) do update set line = excluded.line, animal_id = excluded.animal_id, owner_id = excluded.owner_id, group_key = excluded.group_key;
-  end if;
-
-  -- An ad that shows a horse's papers lists every file on the horse. A file of a hidden record leaves the horse for now; whoever put it up still has it.
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, writer_id, owner_id, line)
-  select 'uploads', u.id, u.animal_id, u.owner_id, a.owner_id, jsonb_build_object('file_path', u.file_path)
-    from horsegpt.uploads u join horsegpt.animals a on a.id = u.animal_id
-   where exists (select 1 from horsegpt_lockbox.health_aside r where r.animal_id = u.animal_id
-                    and ((r.home = 'care_records' and (r.line -> 'file_paths' ? u.file_path or u.file_path = r.line -> 'details' ->> 'filePath'))
-                      or (r.home = 'care_record_history' and (r.line -> 'before' -> 'file_paths' ? u.file_path or u.file_path = r.line -> 'before' -> 'details' ->> 'filePath'))))
-  on conflict (home, row_id) do update set animal_id = excluded.animal_id, owner_id = excluded.owner_id;
-  alter table horsegpt.uploads disable trigger uploads_guard;
-  update horsegpt.uploads u set animal_id = null from horsegpt_lockbox.health_aside x where x.home = 'uploads' and x.row_id = u.id and u.animal_id = x.animal_id;
-  alter table horsegpt.uploads enable trigger uploads_guard;
-
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, writer_id, owner_id, group_key, line)
-  select 'medication_plans', m.id, m.animal_id, m.created_by, a.owner_id, 'regimens', to_jsonb(m)
-    from horsegpt.medication_plans m join horsegpt.animals a on a.id = m.animal_id where horsegpt.horse_field_audience(m.animal_id, 'regimens') = 'owner'
-  on conflict (home, row_id) do update set line = excluded.line, animal_id = excluded.animal_id, owner_id = excluded.owner_id;
-  insert into horsegpt_lockbox.health_aside as x (home, row_id, animal_id, writer_id, owner_id, group_key, line, linked)
-  select 'feed_plans', f.id, f.animal_id, f.created_by, a.owner_id, 'feed', to_jsonb(f),
-         jsonb_build_object('feed_items', (select jsonb_agg(to_jsonb(i)) from horsegpt.feed_items i where i.plan_id = f.id),
-                            'feed_ticks', (select jsonb_agg(to_jsonb(t)) from horsegpt.feed_ticks t where t.plan_id = f.id))
-    from horsegpt.feed_plans f join horsegpt.animals a on a.id = f.animal_id where horsegpt.horse_field_audience(f.animal_id, 'feed') = 'owner'
-  on conflict (home, row_id) do update set line = excluded.line, linked = excluded.linked, animal_id = excluded.animal_id, owner_id = excluded.owner_id;
-
-  -- Setting a record aside isn't taking it off: the older-words list gets no line for it.
-  v_watched := exists (select 1 from pg_catalog.pg_trigger t where t.tgrelid = 'horsegpt.care_records'::regclass and t.tgname = 'care_records_keep_removed');
-  if v_watched then alter table horsegpt.care_records disable trigger care_records_keep_removed; end if;
-  delete from horsegpt.care_records r using horsegpt_lockbox.health_aside x where x.home = 'care_records' and x.row_id = r.id;
-  if v_watched then alter table horsegpt.care_records enable trigger care_records_keep_removed; end if;
-  delete from horsegpt.medication_plans m using horsegpt_lockbox.health_aside x where x.home = 'medication_plans' and x.row_id = m.id;
-  delete from horsegpt.feed_plans f using horsegpt_lockbox.health_aside x where x.home = 'feed_plans' and x.row_id = f.id;
-  if not exists (select 1 from horsegpt_lockbox.health_aside) then drop table horsegpt_lockbox.health_aside; end if;
-end $aside$;
-revoke all on function horsegpt_lockbox.health_set_aside() from public, anon, authenticated, service_role;
-select horsegpt_lockbox.health_set_aside();
-
-create or replace function horsegpt.horse_merge_lines(p_animal uuid)
-returns table (place int, home text, line uuid) language sql stable security definer set search_path = '' as $$
+CREATE OR REPLACE FUNCTION horsegpt.horse_merge_lines(p_animal uuid)
+ RETURNS TABLE(place integer, home text, line uuid)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
   select 0, 'animal_photos', x.id from horsegpt.animal_photos x where x.animal_id = p_animal
   union all select 1, 'animal_parentage', x.row_uuid from horsegpt.animal_parentage x where x.animal_id = p_animal
   union all select 2, 'animal_parentage.parent_animal_id', x.row_uuid from horsegpt.animal_parentage x where x.parent_animal_id = p_animal
@@ -144,11 +43,19 @@ returns table (place int, home text, line uuid) language sql stable security def
   union all select 33, 'chat_documents', x.id from horsegpt_lockbox.chat_documents x where x.animal_id = p_animal
   union all select 34, 'horse_video_links', x.id from horsegpt.horse_video_links x where x.animal_id = p_animal
   union all select 35, 'result_marks', x.id from horsegpt.result_marks x where x.animal_id = p_animal
+  union all select 36, 'care_record_history', x.id from horsegpt.care_record_history x where x.animal_id = p_animal
+  union all select 37, 'health_shares', x.id from horsegpt.health_shares x where x.animal_id = p_animal
+  union all select 38, 'health_asks', x.id from horsegpt.health_asks x where x.animal_id = p_animal
+  union all select 39, 'health_watches', x.id from horsegpt.health_watches x where x.animal_id = p_animal
   order by 1;
-$$;
+$function$;
 
-create or replace function horsegpt.horse_merge_move(p_home text, p_row uuid, p_from uuid, p_to uuid)
-returns boolean language plpgsql security definer set search_path = '' as $$
+CREATE OR REPLACE FUNCTION horsegpt.horse_merge_move(p_home text, p_row uuid, p_from uuid, p_to uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare v_now uuid;
 begin
   case p_home
@@ -188,14 +95,17 @@ begin
     when 'animal_identifiers' then update horsegpt_lockbox.animal_identifiers x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'chat_documents' then update horsegpt_lockbox.chat_documents x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'result_marks' then update horsegpt.result_marks x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'care_record_history' then update horsegpt.care_record_history x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'health_shares' then update horsegpt.health_shares x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'health_asks' then update horsegpt.health_asks x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'health_watches' then update horsegpt.health_watches x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     else return false;
   end case;
   return coalesce(v_now = p_to, false);
 exception when unique_violation or check_violation or invalid_parameter_value then return false;
-end $$;
-revoke all on function horsegpt.horse_merge_lines(uuid), horsegpt.horse_merge_move(text, uuid, uuid, uuid) from public, anon, authenticated;
+end $function$;
 
-create or replace FUNCTION horsegpt.horse_merge_busy(p_animal uuid)
+CREATE OR REPLACE FUNCTION horsegpt.horse_merge_busy(p_animal uuid)
  RETURNS text
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -305,12 +215,23 @@ begin
     'feed_settings', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.social_prefs x where x.user_id = v_me), '[]'),
     'comment_likes', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.comment_likes x where x.user_id = v_me), '[]'),
     'post_edits', coalesce((select jsonb_agg(to_jsonb(e)) from horsegpt.post_edits e join horsegpt.posts p on p.id = e.post_id where p.author = v_me), '[]'),
-    'groups_joined', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.group_members x where x.user_id = v_me), '[]'))
+    'groups_joined', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.group_members x where x.user_id = v_me), '[]'),
+    -- Horse Health: older words of records, links, asks and fever watches.
+    'health_record_changes', coalesce((select jsonb_agg(to_jsonb(x) - 'changed_by') from horsegpt.care_record_history x where x.written_by = v_me or (not coalesce((x.before ->> 'only_me')::boolean, false) and exists (select 1 from horsegpt.animals an where an.id = x.animal_id and an.owner_id = v_me))), '[]'),
+    'health_links', coalesce((select jsonb_agg(to_jsonb(x) - 'maker_id' - 'path' || jsonb_build_object(
+        'opened', (select jsonb_agg(jsonb_build_object('what', v.what, 'at', v.seen_at)) from horsegpt.health_share_views v where v.share_id = x.id),
+        'notes', (select jsonb_agg(to_jsonb(n) - 'share_id') from horsegpt.health_share_notes n where n.share_id = x.id))) from horsegpt.health_shares x where x.maker_id = v_me), '[]'),
+    'health_asks', coalesce((select jsonb_agg(to_jsonb(x) - 'asker_id' - 'decided_by' || jsonb_build_object('asked_by', horsegpt.display_name(x.asker_id))) from horsegpt.health_asks x where x.asker_id = v_me or exists (select 1 from horsegpt.animals an where an.id = x.animal_id and an.owner_id = v_me)), '[]'),
+    'health_watches', coalesce((select jsonb_agg(to_jsonb(x) - 'created_by') from horsegpt.health_watches x where x.created_by = v_me or exists (select 1 from horsegpt.animals an where an.id = x.animal_id and an.owner_id = v_me)), '[]'))
   || horsegpt.racing_my_data();
 end $function$;
 
-create or replace function horsegpt.photo_open(p_name text)
-returns boolean language sql stable security invoker set search_path = '' as $$
+CREATE OR REPLACE FUNCTION horsegpt.photo_open(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
   select split_part(coalesce(p_name, ''), '/', 1) = (select auth.uid())::text
       or horsegpt.photo_on_member(p_name)
       or exists (select 1 from horsegpt.animals a where a.photo_path = p_name)
@@ -322,5 +243,5 @@ returns boolean language sql stable security invoker set search_path = '' as $$
       or exists (select 1 from horsegpt.events e where e.venue_map_path = p_name)
       or exists (select 1 from horsegpt.event_sponsors s where s.logo_path = p_name)
       or exists (select 1 from horsegpt.horse_alerts_open() x where x.photo = p_name);
-$$;
+$function$;
 commit;

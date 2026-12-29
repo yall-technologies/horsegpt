@@ -2,7 +2,7 @@ playbook: ai-rule-change
 playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
 subject:
   kind: pr
-  ref: cursor/marketplace-money-accounts-fixes-f6ce
+  ref: cursor/marketplace-money-accounts-ready-c1c2
 roadmap_item: S-5-09-02
 steps:
   AI-1:

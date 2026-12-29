@@ -6,7 +6,7 @@ import { cnt, eq, ok, one, rows, world } from "./harness/barn_care-helpers.mjs";
 import { ad, answer, member, offer, run, save as keep } from "./harness/market-helpers.mjs";
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
-const files = [...readFileSync(at("bundles/20261226_group5_together.yaml"), "utf8").matchAll(/^\s+undo: (undo\/\S+\.sql)$/gm)].map((m) => m[1]).toReversed();
+const files = [...readFileSync(at("bundles/20261226_group5_ready.yaml"), "utf8").matchAll(/^\s+undo: (undo\/\S+\.sql)$/gm)].map((m) => m[1]).filter((f) => f >= "undo/UNDO_20261226210000").toReversed();
 const undo = async () => {
   for (const f of files) {
     await asOwner();

@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION horsegpt.booking_open_slots(p_offer uuid, p_from date
 AS $function$
   with o as (
     select * from horsegpt.booking_offers bo
-    where bo.id = p_offer and horsegpt.is_member() and (bo.active or bo.owner_id = (select auth.uid()))
+    where bo.id = p_offer and horsegpt.is_member() and horsegpt.test_row_visible(bo.owner_id) and (bo.active or bo.owner_id = (select auth.uid()))
   ), d as (
     select (p_from + g)::date as day from generate_series(0, least(greatest(coalesce(p_days, 14), 1), 31) - 1) g
   ), w as (

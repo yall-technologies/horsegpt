@@ -5,4 +5,5 @@ alter table horsegpt.offer_bookings drop column if exists address, drop column i
 drop index if exists horsegpt.booking_offers_profile_idx;
 alter table horsegpt.booking_offers drop column if exists yes_at_once, drop column if exists gap_minutes, drop column if exists notice_hours, drop column if exists ahead_days, drop column if exists cancel_hours, drop column if exists again_weeks, drop column if exists needs_address;
 drop table if exists horsegpt.biz_passes, horsegpt.biz_waits, horsegpt.biz_days_off, horsegpt.biz_faves, horsegpt.biz_want_answers, horsegpt.biz_wants, horsegpt.biz_review_flags, horsegpt.biz_reviews, horsegpt.biz_workbooks, horsegpt.biz_clients, horsegpt.biz_jobs, horsegpt.biz_quotes, horsegpt.biz_ask_pros, horsegpt.biz_asks, horsegpt.biz_searches, horsegpt.biz_sponsors, horsegpt.biz_counts, horsegpt.biz_edits, horsegpt.biz_deals, horsegpt.biz_travel_days, horsegpt.biz_papers, horsegpt.biz_places, horsegpt.biz_photos, horsegpt.biz_services, horsegpt.biz_details;
-drop function if exists horsegpt.owns_offer(uuid), horsegpt.runs_business(uuid);
+drop function if exists horsegpt.owns_offer(uuid);
+-- runs_business stays: My pages (20261226155000) already uses it.

@@ -1,6 +1,6 @@
 -- The words that tell a question from an order, the lookups that count as our own listings or only show a button, the line
 -- about general knowledge and the instruction beside our Help pages move from the code to Admin, as the code had them. Nothing saved before is changed.
--- Undo: undo/UNDO_20261226091600_horsegpt_question_words.sql
+-- Undo: undo/UNDO_20261226169990_horsegpt_question_words.sql
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values

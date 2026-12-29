@@ -1,5 +1,6 @@
 -- Undo of 20261226180000_horsegpt_biz_rules.sql. Undo the later directory files first. The words members proposed go with the lists.
-drop function if exists horsegpt.admin_biz_term(jsonb), horsegpt.biz_term_propose(text, text), horsegpt.biz_need(boolean, text);
+drop function if exists horsegpt.admin_biz_term(jsonb), horsegpt.biz_term_propose(text, text);
+-- biz_need stays: My pages (20261226155000) already uses it.
 delete from core.node_sources where home_table = 'biz_terms';
 drop table if exists horsegpt.biz_terms;
 delete from horsegpt.setting_definitions where app_id = 'directory-services' and key in ('directory_radius_miles', 'business_tags_max', 'business_photos_max', 'business_services_max', 'business_places_max', 'business_deals_max', 'business_credentials_max', 'credential_warn_days', 'route_days_max', 'business_edits_per_day', 'asks_per_day', 'ask_pros_max', 'ask_days_open', 'ask_photos_max', 'ask_reach_miles', 'quote_days', 'quote_lines_max', 'reply_badge_days', 'reply_badge_min', 'reply_badge_hour_minutes', 'reply_badge_hours_minutes', 'reply_badge_day_minutes', 'business_reviews_per_day', 'review_photos_max', 'pro_wants_per_day', 'fave_min_votes', 'business_clients_max', 'business_visits_per_day', 'booking_wait_tell', 'search_alerts_max');

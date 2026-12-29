@@ -1,5 +1,5 @@
 -- How much of a Coggins PDF is read moves from the code to Admin settings, at the same numbers. Changes no saved row.
--- Undo: web/supabase/undo/UNDO_20261226090000_horsegpt_coggins_pdf_limits.sql
+-- Undo: web/supabase/undo/UNDO_20261226169920_horsegpt_coggins_pdf_limits.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('coggins_pdf_pages', '4'::jsonb, false, false, 'How many pages of a Coggins PDF are read for the AI. More pages cost more AI reading.', 'integer', 1, 50, null, false, 'Pages read of a Coggins PDF', 'Uploads', 'pages'),
   ('coggins_pdf_letters', '20000'::jsonb, false, false, 'How many letters of a Coggins PDF go to the AI. More letters cost more AI reading.', 'integer', 1000, 200000, null, false, 'Letters read of a Coggins PDF', 'Uploads', 'letters'),

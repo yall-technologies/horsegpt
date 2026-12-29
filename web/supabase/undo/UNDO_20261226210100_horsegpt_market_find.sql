@@ -80,7 +80,7 @@ AS $function$
   (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
-      -- A photo or paper goes where its record goes, including a file saved under its older name, and stays kept after that record is taken off.
+      -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
       and not horsegpt.health_file_kept(u.animal_id, u.file_path)
     order by u.created_at desc limit 200);
 $function$;

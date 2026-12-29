@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { ownHorseNamed } from "../../src/features/chat-ai/domain/own-horse-named.ts";
 import { twoStepLoad } from "../../src/features/chat-ai/domain/tool-loader.ts";
 
-const added = [...readFileSync(new URL("../../supabase/migrations/20261226091500_horsegpt_ai_own_horse_words.sql", import.meta.url), "utf8")
+const added = [...readFileSync(new URL("../../supabase/migrations/20261226169980_horsegpt_ai_own_horse_words.sql", import.meta.url), "utf8")
   .matchAll(/\('(\w+)', '\{(.*?)\}'::text\[\]\)/g)].map((m) => [m[1], m[2].split(",")]);
 const row = (tool_key, app_id, words) => ({ tool_key, app_id, enabled: true, risk_tier: "read", words: [...words, ...(Object.fromEntries(added)[tool_key] ?? [])] });
 const ROWS = [row("draft_show_entry", "events-entries", ["show", "entry"]), row("add_expense_or_split", "money", ["bill", "spent"]),

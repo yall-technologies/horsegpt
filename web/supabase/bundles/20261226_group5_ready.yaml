@@ -1,0 +1,162 @@
+# Marketplace, Money and Accounts with Messages, Directory and the AI answer checks, in one release.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Goes before the code of the same pull request.
+# What starts off: card payment, reading receipts, private invoice links, and asking an adult to connect as a parent. The nightly job that deletes closed accounts stays off.
+# Undoing a part takes away what members saved in its new parts since. Horse Health stays as it is on live.
+bundle: 20261226_group5_ready
+branch: cursor/marketplace-money-accounts-ready-c1c2
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226169920_horsegpt_coggins_pdf_limits.sql
+    does: "Adds three Admin settings for how much of a Coggins PDF is read, at the numbers the code had, and stops next year's Coggins from being marked as disagreeing with last year's. Changes no saved row."
+    undo: undo/UNDO_20261226169920_horsegpt_coggins_pdf_limits.sql
+  - file: migrations/20261226169930_horsegpt_ai_search_places.sql
+    does: "The server-only list of web search accounts no longer leaves out our own machine. Changes no saved row."
+    undo: undo/UNDO_20261226169930_horsegpt_ai_search_places.sql
+  - file: migrations/20261226169940_horsegpt_chat_first_word_seconds.sql
+    does: "The wait for an AI's first word becomes an Admin setting (30 seconds; it was 12, fixed in the code). Changes no saved row."
+    undo: undo/UNDO_20261226169940_horsegpt_chat_first_word_seconds.sql
+  - file: migrations/20261226169950_horsegpt_ai_answer_checks.sql
+    does: "The checks on AI answers become Admin settings and instructions, at the values they had in the code. The AI price list gets the prices that were only in the code, and the one for the backup \"deep\" model. No other saved row changes. Taking it back also takes out wording, limits and prices an admin changed after it went on."
+    undo: undo/UNDO_20261226169950_horsegpt_ai_answer_checks.sql
+  - file: migrations/20261226169960_horsegpt_rulebook_search.sql
+    does: "The rulebook lookup ranks passages by how much of the question they hold and reads only the named association's books. Admin can add a book in one step. Six new Admin settings. Changes no saved row."
+    undo: undo/UNDO_20261226169960_horsegpt_rulebook_search.sql
+  - file: migrations/20261226169970_horsegpt_care_facts.sql
+    does: "Saves 45 care facts on seven subjects in the horse wiki, each with the page and the words it is from. Eight new Admin settings and one AI instruction. Changes no saved row."
+    undo: undo/UNDO_20261226169970_horsegpt_care_facts.sql
+  - file: migrations/20261226169980_horsegpt_ai_own_horse_words.sql
+    does: "Adds words to two rows of the AI tool list, so naming your own horse or saying \"shots\" offers the right action. Takes no word away."
+    undo: undo/UNDO_20261226169980_horsegpt_ai_own_horse_words.sql
+  - file: migrations/20261226169990_horsegpt_question_words.sql
+    does: "Six word lists, one line members see and one AI instruction that were in the code move to Admin, worded the same. Changes no saved row."
+    undo: undo/UNDO_20261226169990_horsegpt_question_words.sql
+  - file: migrations/20261226170000_horsegpt_messages_settings.sql
+    does: "Every number and switch of the Messages app, as Admin settings. Changes no saved row."
+    undo: undo/UNDO_20261226170000_horsegpt_messages_settings.sql
+  - file: migrations/20261226170100_horsegpt_messages_tables.sql
+    does: "Sixteen locked tables for replies, reactions, pins, polls, messages for later, page replies and a parent's choices, and three empty columns, on private chats and barn messages. Chat files may also be voice notes, and open for people in a group or barn chat and a linked parent. Three added stricter rules keep a sent file with its message, open it for the people who see that message, and take a file only from someone who may write there."
+    undo: undo/UNDO_20261226170100_horsegpt_messages_tables.sql
+  - file: migrations/20261226170200_horsegpt_messages_reading.sql
+    does: "Functions that list chats and read, search and follow one chat, for the signed-in member only. Read times follow the member's own choice everywhere. Changes no saved row."
+    undo: undo/UNDO_20261226170200_horsegpt_messages_reading.sql
+  - file: migrations/20261226170300_horsegpt_messages_sending.sql
+    does: "One place that writes a message, with the same safety checks as before, plus changes, deletes, reactions, polls and messages for later. The older send functions go through it or ask the same questions. Messages for later go out with the site's 5-minute reminder job, and the watch on timed jobs looks at them too. Changes no saved row."
+    undo: undo/UNDO_20261226170300_horsegpt_messages_sending.sql
+  - file: migrations/20261226170400_horsegpt_messages_pages.sql
+    does: "Members write to a page and its owner answers as the page, with saved and automatic replies and updates to followers. A seller with a live ad gets first messages without a request. Copies any old BarnLine chat into Messages (there were none on Dec 26); the old rows stay."
+    undo: undo/UNDO_20261226170400_horsegpt_messages_pages.sql
+  - file: migrations/20261226170500_horsegpt_messages_parent.sql
+    does: "A linked parent sees every kind of chat a child is in, deleted messages included, and what was said in a group or barn chat before the child left it, and can turn private messages or group chats off. Notes when a child leaves a chat, and once for children already off a barn team."
+    undo: undo/UNDO_20261226170500_horsegpt_messages_parent.sql
+  - file: migrations/20261226170600_horsegpt_messages_reports.sql
+    does: "Barn messages and page updates can be reported, and staff read a reported message with its earlier words. Changes no saved row."
+    undo: undo/UNDO_20261226170600_horsegpt_messages_reports.sql
+  - file: migrations/20261226170700_horsegpt_closed_accounts.sql
+    does: "The job that removes closed accounts for good, off unless the owner turns it on, no longer stops on a member who owns a horse, a group or a barn with a team. Changes no saved row."
+    undo: undo/UNDO_20261226170700_horsegpt_closed_accounts.sql
+  - file: migrations/20261226180000_horsegpt_biz_rules.sql
+    does: "The directory's Admin settings at their starting values, eight switches, and the lists pages choose words from (tags, services, review points, papers, ways to pay, visit forms)."
+    undo: undo/UNDO_20261226180000_horsegpt_biz_rules.sql
+  - file: migrations/20261226180100_horsegpt_biz_tables.sql
+    does: "Twenty-four new tables and a few new columns on booking offers and bookings, each readable only by the member or business it belongs to. The undo deletes what was kept in them and leaves listings, pages and bookings."
+    undo: undo/UNDO_20261226180100_horsegpt_biz_tables.sql
+  - file: migrations/20261226180200_horsegpt_biz_pages.sql
+    does: "What a visitor sees on a business page, what the business changes, finding a pro with filters, suggested fixes, and saving any page to my pros. Replaces one function (saving a page); the undo puts it back."
+    undo: undo/UNDO_20261226180200_horsegpt_biz_pages.sql
+  - file: migrations/20261226180300_horsegpt_biz_work.sql
+    does: "Quote requests, quotes, jobs from yes to paid, a business's own clients and visit workbooks. No money moves. Asking is for adults."
+    undo: undo/UNDO_20261226180300_horsegpt_biz_work.sql
+  - file: migrations/20261226180400_horsegpt_biz_booking.sql
+    does: "Each pro's own booking rules, days off, a waiting list, packs, moving a booking and missed visits. Replaces three booking functions; the undo puts them back."
+    undo: undo/UNDO_20261226180400_horsegpt_biz_booking.sql
+  - file: migrations/20261226180500_horsegpt_biz_reviews.sql
+    does: "Reviews, recommendations asked and answered, yearly favorites, saved searches, a business's numbers, labeled sponsors (switched off), and staff decisions, each logged."
+    undo: undo/UNDO_20261226180500_horsegpt_biz_reviews.sql
+  - file: migrations/20261226180600_horsegpt_page_addresses.sql
+    does: "HorsePages. Every page a member runs in one list, a short address they pick for each (old ones keep working), and finding a page by name. Two Admin settings."
+    undo: undo/UNDO_20261226180600_horsegpt_page_addresses.sql
+  - file: migrations/20261226180800_horsegpt_directory_photos_open.sql
+    does: "Adds the question \"may this member see this photo on a business page or a review\", and two indexes for it. Hidden and taken-down ones stay shut."
+    undo: undo/UNDO_20261226180800_horsegpt_directory_photos_open.sql
+  - file: migrations/20261226190000_horsegpt_health_messages_directory_joined.sql
+    does: "The three apps together, in five functions more than one of them adds lines to: putting two copies of a horse together, download my data, and which photos open. The rest of each function is unchanged. Changes no saved row. Its undo puts back the five functions as live has them after Horse Health."
+    undo: undo/UNDO_20261226190000_horsegpt_health_messages_directory_joined.sql
+  - file: migrations/20261226210000_horsegpt_market_rules.sql
+    does: "Adds the Marketplace's Admin settings at their starting values and ten switches. Card payment starts off. Adds rows only."
+    undo: undo/UNDO_20261226210000_horsegpt_market_rules.sql
+  - file: migrations/20261226210100_horsegpt_market_find.sql
+    does: "Six new tables and new columns on ads, for search by distance, wanted ads, public questions, group boards, price drops and notices. An ad by a member under 18 waits for a linked parent, whose yes counts only for the ad and price they were shown, and is hidden when no parent is linked any more. Hidden sold prices are not kept."
+    undo: undo/UNDO_20261226210100_horsegpt_market_find.sql
+  - file: migrations/20261226210200_horsegpt_market_deals.sql
+    does: "Five new tables for offers, visits, special prices, problem talks and test card payments, and the steps of a deal. A bill of sale starts as a draft that both sides sign, and a linked parent signs for a child. An offer on an ad by a member under 18 becomes a deal only after a linked parent says yes, and on a page's ad an adult agrees to the price. No real card is taken."
+    undo: undo/UNDO_20261226210200_horsegpt_market_deals.sql
+  - file: migrations/20261226210300_horsegpt_market_shops.sql
+    does: "Seven new tables for shops, products, sizes, codes, orders and reminders, and booth sales that work with no signal. Shop photos open to members who can see the shop."
+    undo: undo/UNDO_20261226210300_horsegpt_market_shops.sql
+  - file: migrations/20261226210400_horsegpt_market_auctions.sql
+    does: "Late bids add overtime, a won lot opens a deal, a sale can carry a video link, and the job that runs every minute also sends the Marketplace's notices, closes offers no parent answered, and hides an ad whose seller under 18 has no linked parent left."
+    undo: undo/UNDO_20261226210400_horsegpt_market_auctions.sql
+  - file: migrations/20261226210900_horsegpt_market_joined.sql
+    does: "The Marketplace with the apps before it. An ad that enough members reported waits until staff decide on the staff reports page. Adds the list of what the Marketplace keeps about a member, for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226210900_horsegpt_market_joined.sql
+  - file: migrations/20261226211000_horsegpt_money_rules.sql
+    does: "Adds the app's numbers, lists, switches and the receipt reader's words as Admin settings. Changes no saved row. Paying a barn's bill by card starts off, with its own switch that only the Owner can turn on."
+    undo: undo/UNDO_20261226211000_horsegpt_money_rules.sql
+  - file: migrations/20261226211100_horsegpt_money_books.sql
+    does: "Adds categories with tax lines, money in, separate books, a closed month and people who may look. A barn's money shows only to people who have money access there now. Gives the seven shared categories a tax line and clearer names; changes no expense."
+    undo: undo/UNDO_20261226211100_horsegpt_money_books.sql
+  - file: migrations/20261226211200_horsegpt_money_plan.sql
+    does: "Adds bills to pay, budgets and savings goals, and copies in the repeating bills and budgets members already saved. The old copies stay."
+    undo: undo/UNDO_20261226211200_horsegpt_money_plan.sql
+  - file: migrations/20261226211300_horsegpt_money_invoices.sql
+    does: "Lets a barn bill clients without an account, take part payments, send estimates and add late fees. A payment, line or fee can't change a closed month, and a card payment is written down once per checkout. Writes one payment row for each invoice already paid. Its undo keeps a copy of bills to clients without an account, estimates and payments, takes the first two off the list, and writes what was already paid on each open bill."
+    undo: undo/UNDO_20261226211300_horsegpt_money_invoices.sql
+  - file: migrations/20261226211400_horsegpt_money_people.sql
+    does: "Adds co-owners' parts of a bill, crew hours and pay, insurance policies and claims, and what a member owns and owes. When a member's account is deleted, what they typed in a barn's books goes to the barn's owner (a trigger on auth.users). Adds a private mark to expenses, set when a horse is deleted (a trigger on animals), and one index on the health history. Moves no money."
+    undo: undo/UNDO_20261226211400_horsegpt_money_people.sql
+  - file: migrations/20261226211500_horsegpt_money_reports.sql
+    does: "Adds one report and one searchable list over each set of books, and finds costs paid elsewhere in the app. A cost from a health record kept private shows its amount but not its words to somebody who may only look. Changes no saved row."
+    undo: undo/UNDO_20261226211500_horsegpt_money_reports.sql
+  - file: migrations/20261226211900_horsegpt_money_joined.sql
+    does: "Adds the list of what Money keeps about a member, for Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226211900_horsegpt_money_joined.sql
+  - file: migrations/20261226212000_horsegpt_proactive_cards.sql
+    does: "Makes cards from a member's own records (Coggins, care, shows, entries closing, program dates, winnings, claims, missing facts), with done, later and turn off. Adds ten settings, one switch and columns; changes no saved row."
+    undo: undo/UNDO_20261226212000_horsegpt_proactive_cards.sql
+  - file: migrations/20261226212100_horsegpt_earned_questions.sql
+    does: "Lets members earn extra AI questions for rating answers and filling in horse facts, used only after the day's plan questions are gone. Rewrites chat_quota with that one change. Tells somebody in the app when they are given a Business seat."
+    undo: undo/UNDO_20261226212100_horsegpt_earned_questions.sql
+  - file: migrations/20261226212200_horsegpt_plan_commissions.sql
+    does: "Keeps what each person earns when somebody they invited pays for a plan, at the settled shares, held and taken back on refunds. Adds the invite earnings screen's reads and the sharing words."
+    undo: undo/UNDO_20261226212200_horsegpt_plan_commissions.sql
+  - file: migrations/20261226212300_horsegpt_plan_earnings_in_wallet.sql
+    does: "The wallet also counts what a member earned from plans people they invited paid for, refunds taken off. Changes one reading function, no saved row."
+    undo: undo/UNDO_20261226212300_horsegpt_plan_earnings_in_wallet.sql
+  - file: migrations/20261226212400_horsegpt_account_care.sql
+    does: "Lets members see and sign out their other devices, see their page helpers, and take a child rider off their list. Lets a linked parent stop new follows to and from their teen. Changes no saved row."
+    undo: undo/UNDO_20261226212400_horsegpt_account_care.sql
+  - file: migrations/20261226212500_horsegpt_parent_links.sql
+    does: "Lets a teen ask an adult to connect as their parent. The adult says yes and our team checks before anything opens. Starts off. Adds three columns to the guardian links; changes no saved row."
+    undo: undo/UNDO_20261226212500_horsegpt_parent_links.sql
+  - file: migrations/20261226212600_horsegpt_one_seat_each.sql
+    does: "Somebody who already has a seat on a Business plan can't be given a second paid one. Rewrites team_seat_add with that one check; changes no saved row."
+    undo: undo/UNDO_20261226212600_horsegpt_one_seat_each.sql
+  - file: migrations/20261226212700_horsegpt_blocks_end_links.sql
+    does: "Makes a block end a page helper either way round, and end an ask to connect a parent that is still open. A block on a connected parent tells our team instead. Rewrites can_act_for with that one check; changes no saved row."
+    undo: undo/UNDO_20261226212700_horsegpt_blocks_end_links.sql
+  - file: migrations/20261226212800_horsegpt_child_names_kept.sql
+    does: "Taking a child rider off keeps their name in the lockbox instead of writing \"Removed\" over it, and closes that record. Rewrites guardian_remove_child; changes no saved row."
+    undo: undo/UNDO_20261226212800_horsegpt_child_names_kept.sql
+  - file: migrations/20261226212900_horsegpt_account_can_go.sql
+    does: "Lets any account be deleted whatever the member did, keeping money lines, signed papers, results sheets, staff logs and hidden posts with only the link emptied. The nightly job stays off; when on it takes accounts one at a time and leaves one still owed real money. Makes twelve links optional, rewrites eleven functions; changes no saved row."
+    undo: undo/UNDO_20261226212900_horsegpt_account_can_go.sql
+  - file: migrations/20261226213000_horsegpt_records_stay.sql
+    does: "When somebody is deleted, what they typed for a barn or on another member's horse is handed to that barn's or horse's owner instead of going with them. Private dates and their own words still go. Changes no saved row."
+    undo: undo/UNDO_20261226213000_horsegpt_records_stay.sql
+  - file: migrations/20261226213900_horsegpt_accounts_joined.sql
+    does: "Fits these apps to Horse Health, Messages and Directory. Adds what they keep to the member's own download, lets an owner named twice on their own barn, group or horse be deleted, and hands a care record's history and a fever watch to the horse's owner. Changes no saved row."
+    undo: undo/UNDO_20261226213900_horsegpt_accounts_joined.sql
+  - file: migrations/20261226214000_horsegpt_group5_joined.sql
+    does: "The three apps together, in four functions more than one of them adds lines to: putting two copies of a horse together, and download my data. A horse in a sale can't be put together with another copy. The rest of each function is unchanged. Changes no saved row."
+    undo: undo/UNDO_20261226214000_horsegpt_group5_joined.sql
+undo_in_order: [20261226214000, 20261226213900, 20261226213000, 20261226212900, 20261226212800, 20261226212700, 20261226212600, 20261226212500, 20261226212400, 20261226212300, 20261226212200, 20261226212100, 20261226212000, 20261226211900, 20261226211500, 20261226211400, 20261226211300, 20261226211200, 20261226211100, 20261226211000, 20261226210900, 20261226210400, 20261226210300, 20261226210200, 20261226210100, 20261226210000, 20261226190000, 20261226180800, 20261226180600, 20261226180500, 20261226180400, 20261226180300, 20261226180200, 20261226180100, 20261226180000, 20261226170700, 20261226170600, 20261226170500, 20261226170400, 20261226170300, 20261226170200, 20261226170100, 20261226170000, 20261226169990, 20261226169980, 20261226169970, 20261226169960, 20261226169950, 20261226169940, 20261226169930, 20261226169920]

@@ -1,4 +1,4 @@
-// Lab test lines (20261226090000): next year's Coggins is no disagreement with last year's; two foaling dates still are.
+// Lab test lines (20261226169920): next year's Coggins is no disagreement with last year's; two foaling dates still are.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_coggins_facts.mjs
 import pg from "pg";
 

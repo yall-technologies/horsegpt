@@ -1,5 +1,5 @@
 -- Care questions get what vet schools and vet associations say, saved in the horse wiki with the page each line is from.
--- Also one word list for the second reading. Nothing saved before is changed. Undo: undo/UNDO_20261226091400_horsegpt_care_facts.sql
+-- Also one word list for the second reading. Nothing saved before is changed. Undo: undo/UNDO_20261226169970_horsegpt_care_facts.sql
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values

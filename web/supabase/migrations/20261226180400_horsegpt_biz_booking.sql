@@ -28,7 +28,7 @@ returns table (starts_at timestamptz, ends_at timestamptz, spots_left integer)
 language sql stable security definer set search_path = '' as $$
   with o as (
     select * from horsegpt.booking_offers bo
-    where bo.id = p_offer and horsegpt.is_member() and (bo.active or bo.owner_id = (select auth.uid())) and not horsegpt.blocked_either(bo.owner_id)
+    where bo.id = p_offer and horsegpt.is_member() and horsegpt.test_row_visible(bo.owner_id) and (bo.active or bo.owner_id = (select auth.uid())) and not horsegpt.blocked_either(bo.owner_id)
   ), d as (
     select (p_from + g)::date as day from generate_series(0, least(greatest(coalesce(p_days, 14), 1), 31) - 1) g
   ), w as (

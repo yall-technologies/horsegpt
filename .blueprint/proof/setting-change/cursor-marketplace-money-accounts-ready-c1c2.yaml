@@ -2,7 +2,7 @@ playbook: setting-change
 playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
 subject:
   kind: pr
-  ref: cursor/marketplace-money-accounts-fixes-f6ce
+  ref: cursor/marketplace-money-accounts-ready-c1c2
 roadmap_item: S-5-09-02
 steps:
   ST-1:
