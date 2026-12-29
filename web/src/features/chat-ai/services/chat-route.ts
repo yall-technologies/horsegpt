@@ -79,7 +79,8 @@ function errorForMember(e: unknown, isAdmin: boolean): string {
 }
 
 // Lines sent while streaming:
-//   {type:"meta", conversationId}          first line
+//   {type:"meta", conversationId}          first line, sent before any lookup
+//   {type:"stage", name}                   what is happening now (domain/lookup-names.ts has the words)
 //   {type:"step"}                          new model step: drop text shown so far
 //   {type:"text", text}                    more answer text
 //   {type:"tool", name}                    looking something up (web, registry, rulebooks…)
@@ -141,28 +142,6 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     return ndjson([{ type: "meta", conversationId }, { type: "done", reply, backup: false }]);
   }
 
-  const reqHost = (req.headers.get("host") ?? "").trim();
-  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner), parsed.data.page ?? "").catch(() => null);
-  if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
-    const reply = {
-      role: "assistant" as const,
-      content: routed.confirm ? "Confirm this action before it runs." : "Opening that now.",
-      citations: [],
-      actions: routed.confirm ? [] : [{ label: "Open", href: routed.href }],
-      model: null, modelLabel: null,
-      undoId: routed.undoId,
-    };
-    await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: reply.content, p_citations: [], p_actions: reply.actions, p_model: null });
-    if (!parsed.data.stream) {
-      return NextResponse.json({ type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm, conversationId, reply });
-    }
-    return ndjson([
-      { type: "meta", conversationId },
-      { type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm, undoId: routed.undoId },
-      { type: "done", reply, backup: false },
-    ]);
-  }
-
   const messages: ModelMessage[] = [
     ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-dials.chat_history_messages).map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: message },
@@ -170,33 +149,52 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  const cite = citer(citations);
-  // These lookups run side by side. Language: the member's saved setting, else this device's choice.
-  // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
-  const about = askedAbout(message);
-  const [prefs, saved, appRecords, mine] = await Promise.all([
-    apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
-    savedResearchFor(message, citations).catch(() => null),
-    !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
-    !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
-  ]);
-  const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
-  const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
-  const allowed = scopedToolNames(routed?.tools ?? []);
-  const built: ToolSet = apiOwner ? {} : {
-    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
-    // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
-    ...horseTools(actions),
-    ...agentTools(actions, () => conversationId),
+
+  // Everything the AI needs before it is asked. A streamed answer runs it after the stream is open, so the member already sees a named step.
+  const prepare = async () => {
+    const reqHost = (req.headers.get("host") ?? "").trim();
+    const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner), parsed.data.page ?? "").catch(() => null);
+    if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
+      const reply = {
+        role: "assistant" as const,
+        content: routed.confirm ? "Confirm this action before it runs." : "Opening that now.",
+        citations: [],
+        actions: routed.confirm ? [] : [{ label: "Open", href: routed.href }],
+        model: null, modelLabel: null,
+        undoId: routed.undoId,
+      };
+      await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: reply.content, p_citations: [], p_actions: reply.actions, p_model: null });
+      return { open: { type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm }, undoId: routed.undoId, reply };
+    }
+    const cite = citer(citations);
+    // These lookups run side by side. Language: the member's saved setting, else this device's choice.
+    // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
+    const about = askedAbout(message);
+    const [prefs, saved, appRecords, mine] = await Promise.all([
+      apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
+      savedResearchFor(message, citations).catch(() => null),
+      !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
+      !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
+    ]);
+    const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
+    const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
+    const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+    const allowed = scopedToolNames(routed?.tools ?? []);
+    const built: ToolSet = apiOwner ? {} : {
+      ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
+      // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+      ...horseTools(actions),
+      ...agentTools(actions, () => conversationId),
+    };
+    const tools: ToolSet = guardTools(routed && routed.registryCount > 0
+      ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
+      : {}, {
+      userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
+      onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
+    });
+    return { system, tools };
   };
-  const tools: ToolSet = guardTools(routed && routed.registryCount > 0
-    ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
-    : {}, {
-    userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
-    onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
-  });
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
@@ -209,13 +207,13 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
-  const label = memberLabel(choice, await presetLabels());
   const timed = (messageId: string | null) => {
     clock.ended();
     background.push(recordTiming({ conversationId: usage.conversationId, userId: usage.userId, messageId, from: "ai" }, clock.times()));
   };
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + raw);
+    const label = memberLabel(choice, await presetLabels());
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = tidyCitations(clean.text, citations);
     const { data: messageId } = await rpc("chat_add_message", {
@@ -228,8 +226,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   if (!parsed.data.stream) {
     try {
+      const ready = await prepare();
+      if (ready.open) return NextResponse.json({ ...ready.open, conversationId, reply: ready.reply });
       clock.asking();
-      const result = await answer({ job: "chat", system, messages, tools, choice, usage });
+      const result = await answer({ job: "chat", system: ready.system, messages, tools: ready.tools, choice, usage });
       clock.whole(result.steps.length, result.steps.reduce((n, s) => n + s.toolCalls.length, 0));
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
@@ -257,7 +257,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); clock.sent(); } catch { /* reader gone */ } };
+      const stage = (name: string) => send({ type: "stage", name });
       send({ type: "meta", conversationId });
+      stage("records");
       if (check.first) send({ type: "text", text: check.first });
       const restart = () => { send({ type: "step" }); if (check.first) send({ type: "text", text: check.first }); };
       const written = new SafeAnswer();
@@ -268,9 +270,16 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         if (data === true) stop.abort();
       }, BARE_1000);
       try {
+        const ready = await prepare();
+        if (ready.open) {
+          send({ ...ready.open, undoId: ready.undoId });
+          send({ type: "done", reply: ready.reply, backup: false });
+          return;
+        }
         let model = "", backup = false;
+        stage("thinking");
         clock.asking();
-        for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
+        for await (const ev of streamAnswer({ job: "chat", system: ready.system, messages, tools: ready.tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { clock.step(); written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
@@ -278,7 +287,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
             if (safe.text) { clock.words(); send({ type: "text", text: safe.text }); }
           }
           else if (ev.type === "tool") { clock.lookup(); send({ type: "tool", name: ev.name }); }
-          else if (ev.type === "tool-done") { clock.lookedUp(); if (citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); } }
+          else if (ev.type === "tool-done") { clock.lookedUp(); stage("reading"); if (citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); } }
           else if (ev.type === "done") ({ model, backup } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);

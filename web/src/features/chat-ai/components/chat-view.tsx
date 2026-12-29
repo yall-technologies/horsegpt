@@ -20,23 +20,11 @@ import type { Msg, Live } from "../domain/chat-message";
 import { VoiceModeBar } from "./voice-mode";
 import { BackupPill } from "./backup-pill";
 import { TierConfirmCard } from "./tier-confirm-card";
+import { SENT, lookupName, stageName } from "../domain/lookup-names";
 const BARE_80 = 80;
 export type { Msg };
 
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
-
-const TOOL_STATUS: Record<string, string> = {
-  saved_facts: "Checking HorseGPT's saved research",
-  web_search: "Searching the web",
-  search_horses: "Looking up the horse registry",
-  horse_pedigree: "Reading the pedigree",
-  horse_foals: "Finding foals",
-  horse_timeline: "Reading the horse's story",
-  explain_pedigree: "Reading the pedigree",
-  search_member_pages: "Searching member pages",
-  search_rules_and_results: "Checking rulebooks and results",
-};
-
 
 export function ChatView({ conversationId, title, initial, labels, draft, switches, paused, maxChars }: {
   conversationId: string | null; title?: string; initial: Msg[]; labels: PresetLabels;
@@ -83,12 +71,12 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
     setText("");
     stick.current = true;
     setMessages((m) => [...m, { role: "user", content: q }]);
-    setLive({ text: "", sources: [], status: null });
+    setLive({ text: "", sources: [], status: SENT });
     const ctrl = new AbortController();
     stopper.current = ctrl;
     let id = convId;
     let saved = false;
-    let shown: Live = { text: "", sources: [], status: null };
+    let shown: Live = { text: "", sources: [], status: SENT };
     let kept = ""; // the last words that were on screen, so Stop never loses them
     const show = (next: Partial<Live>) => { shown = { ...shown, ...next }; if (shown.text.trim()) kept = shown.text; setLive(shown); };
     try {
@@ -118,7 +106,8 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           if (ev.type === "meta") { id = ev.conversationId; idRef.current = id; setConvId(ev.conversationId); }
           else if (ev.type === "step") show({ text: "" });
           else if (ev.type === "text") show({ text: shown.text + ev.text, status: null });
-          else if (ev.type === "tool") show({ status: TOOL_STATUS[ev.name] ?? "Looking that up" });
+          else if (ev.type === "tool") show({ status: lookupName(ev.name) });
+          else if (ev.type === "stage") show({ status: stageName(ev.name) });
           else if (ev.type === "sources") show({ sources: ev.citations });
           else if (ev.type === "stopped") { finished = saved = true; setMessages((m) => [...m, { ...ev.reply, stopped: true }]); }
           else if (ev.type === "navigate") {
