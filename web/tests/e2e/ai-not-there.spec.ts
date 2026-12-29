@@ -41,8 +41,9 @@ test("with no AI allowed, chat says so, and a paper waits with its tries left un
   await page.reload();
   await page.getByRole("button", { name: /read again/i }).click();
   await expect(page.getByText(/will be read by itself when the AI is back/)).toBeVisible({ timeout: 30_000 });
-  const newest = async () => (await sql<{ status: string; attempts: number }>("select j.status, j.attempts from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.owner_id where a.email = $1 order by j.created_at desc limit 1", [email]))[0];
-  await expect.poll(newest).toEqual({ status: "queued", attempts: 0 });
+  const newest = async () => (await sql<{ status: string; attempts: number; error: string | null }>("select j.status, j.attempts, j.error from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id join auth.users a on a.id = u.owner_id where a.email = $1 order by j.created_at desc limit 1", [email]))[0];
+  // The reader that runs just after the answer has to finish first, or it puts the paper back to waiting once the AI is on.
+  await expect.poll(newest).toEqual({ status: "queued", attempts: 0, error: "Waiting for an AI" });
 
   await runsOn("own");
   await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and j.status = 'queued' and a.email = $1", [email]);
