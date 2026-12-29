@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: app-folder-checks
+saved_commit: 3ef907c6f286818714dd9c009aa969ae516d8bfa
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "Draft, not reviewed"
+left: "Fix a spacing fault, prove each check still catches a fault, review"
+read_it: "git diff origin/main...origin/claude/unfinished-app-folder-checks"
