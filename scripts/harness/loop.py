@@ -7,7 +7,7 @@ What it can't do: the copy has no link to GitHub, no keys are passed on, no conn
 edit files there and run the commands in MAY. So it can't push, merge, reach the live site or change a database.
 Permission prompts are not skipped: whatever is not in MAY is refused. It does use up plan usage, so it stops at
 --rounds, --minutes a round and --dollars a round. Review and the go-live yes come after it, like for any other work.
-It needs a machine where Claude Code is signed in, like a laptop. The cloud threads' machines are not (tried 2026-12-29).
+It needs a machine where Claude Code is signed in, like a laptop. Cloud threads' machines are not (tried 2026-12-29).
 The preflight reads its rules from a database, so DATABASE_URL must point at a test one on this machine.
 Tasks file (yaml): tasks: [{id: short-name, do: "what to build", prove: "command that must pass"}]
 Usage: python3 scripts/harness/loop.py tasks.yaml --rounds 4 --minutes 20 --dollars 5"""
