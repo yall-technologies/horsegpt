@@ -1,0 +1,48 @@
+# How often each quick check in scripts/harness/preflight.py was right on real reviews. Measured 2026-12-29.
+# Tried on 86 commits that failed an outside review and 114 that passed one (Handoffs, Dec 25 to 29, 2026; 2 more
+# passed commits are gone from GitHub). 74 and 92 of them had database files. The checks were tuned on these same
+# commits, so on new work they will do a little worse. A name in passed work counts as a false alarm because that review
+# let it pass; nobody has checked each one, so some may be real.
+# A check may stop a builder only when it was right every time here. Everything else is a LOOK and never stops anyone.
+measured: 2026-12-29
+checks:
+  - name: settings
+    fault: A switch or setting is in the database but not in the app's list, or the other way round.
+    does: stop
+    failed_reviews_with_this_fault: 2
+    caught: 2
+    passed_commits_with_a_false_alarm: 0 of 114
+  - name: teen-words
+    fault: An adult's own words can reach a teen and nothing asks whether they may.
+    does: look
+    failed_reviews_with_this_fault: 9
+    caught: 5
+    passed_commits_with_a_false_alarm: 43 of 92
+    different_names_behind_those_alarms: 10
+  - name: account-delete
+    fault: A barn or group loses rows when the helper who typed them deletes their account.
+    does: look
+    failed_reviews_with_this_fault: 5
+    caught: 2
+    passed_commits_with_a_false_alarm: 14 of 92
+    different_names_behind_those_alarms: 3
+  - name: parent-sees
+    fault: Words to or from a teen are kept, and a linked parent isn't shown them.
+    does: look
+    failed_reviews_with_this_fault: 4
+    caught: 2
+    passed_commits_with_a_false_alarm: 14 of 92
+    different_names_behind_those_alarms: 4
+  - name: change-by-id
+    fault: Something that runs with full rights changes a row by an id a member may have typed.
+    does: look
+    failed_reviews_with_this_fault: 1
+    caught: 1
+    passed_commits_with_a_false_alarm: 2 of 92
+    different_names_behind_those_alarms: 1
+left_out:
+  wrong logic and money: The most common faults, 38 and 13 failed reviews. A script can't see them; a test or a reviewer can.
+  who may see or do what: 29 failed reviews. change-by-id finds one kind. The rest need the row security tests and a reader.
+  too noisy or caught nothing: >-
+    A new switch starts on, no daily limit, not in the data download, no block check, a guard lost in a rewrite, a read
+    rule open to everybody, a wider parent check.

@@ -50,6 +50,21 @@ handover:
         Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
         rebuilding finished work needs a reason and Kinnon's yes.
 
+# The way of working, not the rules: those stay on the tab named in handover.rules_home.
+working_fast:
+  before_asking_for_a_review:
+    - >-
+      Run python3 scripts/harness/preflight.py. STOP lines are fixed first. A LOOK line is a place where reviewers have
+      found a fault before: read it, fix it, or say in the database file why it is fine (-- looked: ...). LOOK lines
+      never block, and no LOOK line doesn't mean the work is right. NOT RUN HERE lines are left to GitHub.
+    - It runs the ten checks below too. Use --quick while building, to leave those out.
+    - How often each check was right on real reviews is in .blueprint/speed/quick_checks.yaml. Only one that is right every time may stop anyone.
+  unattended:
+    - >-
+      scripts/harness/loop.py works through small tasks, a fresh context each, with limits on rounds, minutes and dollars
+      for the whole run. It works in copies it throws away and saves local branches only. Use it when the owner asks for
+      it. Its work still needs a review and a yes.
+
 stage_0_preflight:
   description: Run all 10 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
