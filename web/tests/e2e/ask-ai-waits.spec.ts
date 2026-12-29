@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
+import pg from "pg";
 import { signUpMember, sql } from "./helpers";
 
 // With Admin's switch chat_guided_flow on, everything the AI does for a member waits for their tap, and tapping twice saves once.
 // Code reads this order without the AI's help (the stand-in AI gives no usable pick); the save is real, in the test database.
 
+const DB = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const flow = (on: boolean) => sql("update horsegpt.system_settings set value = to_jsonb($1::boolean) where key = 'chat_guided_flow'", [on]);
 test.beforeAll(() => flow(true));
 test.afterAll(() => flow(false));
@@ -31,7 +33,17 @@ test("a private action waits on its card, and two taps on Confirm at the same mo
   await other.goto(`/ai/do/${made[0].id}`, { waitUntil: "networkidle" });
   const second = other.getByTestId("agent-card").first();
   await expect(second).toHaveAttribute("data-status", "pending");
-  await Promise.all([card, second].map((c) => c.getByRole("button", { name: "Confirm" }).click()));
+  // The database holds the card until both taps have read it as waiting, so they really do meet.
+  const hold = new pg.Client({ connectionString: DB });
+  await hold.connect();
+  try {
+    await hold.query("begin");
+    await hold.query("select 1 from horsegpt.agent_actions where id = $1 for update", [made[0].id]);
+    await Promise.all([card, second].map((c) => c.getByRole("button", { name: "Confirm" }).click()));
+    const meeting = () => sql<{ n: number }>("select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query like '%agent_actions%'").then((r) => r[0].n);
+    await expect.poll(meeting, { message: "both taps are waiting for the card", timeout: 30_000 }).toBe(2);
+    await hold.query("commit");
+  } finally { await hold.end(); }
   await expect.poll(async () => (await cards())[0].status, { timeout: 30_000 }).toBe("done");
   await other.reload({ waitUntil: "networkidle" });
   await expect(second).toHaveAttribute("data-status", "done");
