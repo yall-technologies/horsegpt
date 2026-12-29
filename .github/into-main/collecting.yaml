@@ -1,0 +1,13 @@
+# The one branch that may go into main. GitHub reads main's copy of this file, never a pull request's own copy.
+# To hand over to a new branch: in the NEW branch, set collecting_branch to it and add a line at the end of handovers.
+# The old branch's pull request must be merged or closed first. .github/into-main/check.py holds the rules.
+# An emergency fix the owner agreed to: add .github/into-main/emergency/<pull request number>.yaml with
+#   pull_request, branch, approval (the message id of the owner's yes), owner_words, why
+collecting_branch: claude/project-thread-m7o1kw
+warn_above_open_pull_requests: 10
+handovers:
+  - from: none
+    to: claude/project-thread-m7o1kw
+    when: 2026-12-29
+    approval: cmsg_01XzXiq49e3ecnLuVyYxHkZSVDm7orcaunYrD6hJjkRLbP
+    why: the first collecting branch, when the one-branch rule came back

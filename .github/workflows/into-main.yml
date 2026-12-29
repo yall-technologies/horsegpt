@@ -1,0 +1,36 @@
+name: into-main
+# Only the collecting branch goes into main. The rules are in .github/into-main/check.py.
+# pull_request_target runs main's copy of this file and of the check, so a pull request can't edit its own judge.
+# Nothing from the pull request is checked out or run: its commit is only fetched, to read two small files as text.
+# edited: a pull request pointed at main later is checked then. It answers the same for drafts, so marking one ready
+# can't slip past an old answer.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  into-main:
+    name: only the collecting branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - name: Is this the collecting branch, a recorded handover or an agreed emergency?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch -q --no-tags --depth=1 origin "$HEAD_SHA"
+          python3 .github/into-main/check.py
