@@ -1,0 +1,697 @@
+# Live look at PR 316, taken on horsegpt.com after it was merged. Look only: nothing was pressed, typed or sent. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-316-live-look
+roadmap_item: S-1-02-12
+status: backfill
+live_screens:
+  of: claude-project-thread-7u8qjd
+  looked_by: session_016NssW6B4MRB7KGepbgPv3K
+  seen:
+    "/health/coggins":
+      phone: c85040753e559f7e55fb42b88ab6988b2de0b446ecb4cbb56fc6fb0d3cb1c790
+      laptop: 9b18adb8b242232a90c809e459cacf1b6f3c9dc9f6b6eb828eede132fdae79dc
+      kept: &k MacBook, dev/live-looks/2026-12-29-pr316
+      missing: ["no ready status until a horse is picked (none was picked)", "phone: search box squeezed to an icon"]
+    "/horses":
+      phone: d35a0d374d405809670ba8f76a1a82f7ec79264ec97053cb6aab108af9003bae
+      laptop: 4f2439388ef4a361ed7d7b3ece2292f158bf5586d758f256302efd031f0ea881
+      kept: *k
+      missing: ["laptop: Ask AI button covers a star button", "no horse shows as ready", "phone: search box squeezed to an icon"]
+    "/horses/[id]":
+      phone: dae74d9d404d435dcf2b1a46d049092fcbd9eab31a766327f941520cddcc29ea
+      laptop: d835b93dc9e70717d3897aa07f88d48f19a264fd44db4e3b8b1f26bc77668797
+      kept: *k
+      missing: ["phone: Offspring part failed by itself (500), laptop was fine", "extra fields box did not load because of the block", "breed, color and foaled say Not on file", "laptop: Ask AI button covers the end of a row", "phone: search box squeezed to an icon"]
+    "/horses/[id]/passport":
+      phone: 767ff6353d1789f31aaba32e4c59048dfd631c7572061ec3e984d3e395521041
+      laptop: a26c848b2efd3e9182e76aac3f0ab9e82765687a28c5f0fa906e638e031699de
+      kept: *k
+      missing: ["most facts say Not filled in", "Coggins and health certificate say Missing", "laptop: Ask AI button covers the card edge", "phone: search box squeezed to an icon"]
+    "/health/shots":
+      phone: c20bfbb5b892a8afc9a58a44c5d346408490734f6dafa2d7b6c9be47778eaa46
+      laptop: 7fd97550f347b2a94f01bb3c3002d4777332443114b16f316974f7caaa60a902
+      kept: *k
+      missing: ["vaccines and Coggins say Not on file", "phone: search box squeezed to an icon"]
+    "/events/[slug]":
+      phone: 81bb8347e99c7949a3646e5b21ffecca38b123c090e2a739c076e98376f0652b
+      laptop: 9031605ddd4aafa0dec3d57b6db040038a4b48f56d26c6d246045ab5b78050a6
+      kept: *k
+      missing: ["test event shown", "extra fields box did not load because of the block", "laptop: Ask AI button covers the spot next to the follow box", "phone: search box squeezed to an icon"]
+    "/showday":
+      phone: c4d64e7a6a024c0e8442c8109a2503ccfa1b747a1334db3e4009cbd9c9238f0d
+      laptop: 7b2180ef442024c76b7aa693d6ab1cdc17a2a68d80f37be87352819da4e5095f
+      kept: *k
+      missing: ["opens /events", "test event shown", "phone: search box squeezed to an icon"]
+    "/showoffice/gate":
+      phone: ff7b194087f072de27b54ff5ef004d5c1a7f381483c85d17c101a068f73aa921
+      laptop: 995ff9d5a07d0889d31769a57d76c61faebc4d65e1c506c6baf92800254d3805
+      kept: *k
+      missing: ["opens /producer", "test producer name and test events shown", "says No events yet", "laptop: Ask AI button covers the table edge", "phone: search box squeezed to an icon"]
+    "/travel/trips/[id]":
+      phone: 136225c61c1703a4a6a5249e4ba5fd9f1ef365b2dddd6805df1ac9bc5ff41d7f
+      laptop: a3d86d4b0f373aa59998cdeab90d82509251f362217d3ecb7a0c366c189749e5
+      kept: *k
+      missing: ["no real record to open (shows Page not found)", "laptop: Ask AI button covers the cookie Accept button", "phone: search box squeezed to an icon"]
+    "/uploads":
+      phone: 70a887a2675293da388edb8057a13b54e3c933b4be9b7dcb10614b32d80cbdaa
+      laptop: 34f8ad47559e912ca86537d65e590ebc016c52838493928665a15fab0566b5f8
+      kept: *k
+      missing: ["some files say Needs your review and Not linked yet", "laptop: Ask AI button covers a status label", "phone: search box squeezed to an icon"]
+    "/uploads/[id]":
+      phone: a2fce72d53ebe762a027ff769fa49a02fba6b35a717cb21f48d002ba64bdc306
+      laptop: 5ea025f9e3bd710791ee06abb6c5c1a5af67b6decfc0e9988a1032cbe1158d41
+      kept: *k
+      missing: ["some facts say UNKNOWN", "phone: search box squeezed to an icon"]
+    "/ride/safety":
+      phone: 7006355dbe49ab899f5b36bdc1469482bf3c5b890f2c6146bf48aa7ad18b2e96
+      laptop: d32495829b3e67ad996e53205ce8733e5ca7f70a20a1a1936f95111f803db5a1
+      kept: *k
+      missing: ["no check-in running, shows the start form", "test accounts offered in the people list", "phone: search box squeezed to an icon"]
+    "/ride/track":
+      phone: 7edf4544f36d2aa67f39ea0d17c1ec17ff566567d057088c89c7e9c82f7b7188
+      laptop: cdfefc5428d8cba13053f84cbe990563a675b05b8eb3200e61c6e6f0f6adff68
+      kept: *k
+      missing: ["no ride running, all numbers 0", "location was kept off by the look", "phone: search box squeezed to an icon"]
+    "/safety":
+      phone: 95b61484ecb1c8d0553504545a2968754984a1f1995a208fe2eee013d4a48f46
+      laptop: 7b04be7de6b7536ce971a894f176416eb3b657f1796b6ada2cdefc15ba2ea225
+      kept: *k
+      missing: ["no reports or blocked members to show", "phone: search box squeezed to an icon"]
+    "/market":
+      phone: 1bdf63e1f9480d7208ef8b7a1450babd6eff084d918ca5976404d14bf242dea2
+      laptop: c4a6b7fd5659d68012e8092b4ee6039f7e7954bca026176b5db408aff269166c
+      kept: *k
+      missing: ["test ad shown", "two ads have no photo", "laptop: Ask AI button covers an ad title", "phone: search box squeezed to an icon"]
+    "/market/[id]":
+      phone: 7e3495f4c6f4c5d9a88e01cf4a466d4ce68d05643bb9c8cb036a27902a194246
+      laptop: af3de4c79648be03a4f3aaa3dd31b7a08566d36f76189889f6e821f914327f95
+      kept: *k
+      missing: ["test seller account", "ad has no photo", "laptop: Ask AI button covers part of the Block seller button", "phone: search box squeezed to an icon"]
+    "/messages/[id]":
+      phone: ed33b84eafef8b5457c05d6466262a80f6e1b27f9c4e79caa0689ff3c8997bb2
+      laptop: f869b5fc3093d23281b06267a4bd96041fb65c9e2cfd05db165cd1d8f9629414
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/chat":
+      phone: 2f73c5140aeb197b0bd252781f6a05d2c964825149ef2a6ce5260d4bb89aeb98
+      laptop: 755848c47677748c3466fbf50049d6ceadb6dab14e2bdec814c90111655d21ea
+      kept: *k
+      missing: ["phone: search box text cut short"]
+    "/chat/[id]":
+      phone: 9133db9b7f5da0a57a2d00b4e7ce61c3acda5b859c8487a5e570b101fa4645f1
+      laptop: 5c2dd4c7c544641c61e1255090e2e0ea27744b54e740bf4caf18e9e5070ee959
+      kept: *k
+      missing: ["the last question has no answer under it", "phone: search box text cut short"]
+    "/groups":
+      phone: 0cbd9adb1cefcc10d92d4ceda86c8a432488aeb24a1ba66fc519eefc7c6c5b3c
+      laptop: 5a99583e8d96d76ea1eca52381ec9ab275a684b114a3a925eaf886f2ad371b58
+      kept: *k
+      missing: ["phone: right side cut off (Start a group button, cards and text)", "phone: search box squeezed to an icon"]
+    "/groups/[slug]":
+      phone: eef43248fcde2b0aba7d322722308cb81614bc4d156a3fcaf75e1b3e955e5480
+      laptop: 346ab081e854e7adcc956f10dc004f03bbd6fc2fb0f47b3189e415605b038bbe
+      kept: *k
+      missing: ["group description is nonsense text", "phone: search box squeezed to an icon"]
+    "/feed":
+      phone: febc096f507df83e792206f37589bc5dc0194c9433e165bb6d0f9e493050d75f
+      laptop: 93239b9d82ba9e18a3ffc65724d587153c34ca7a07a7611a327e8414c767b3ff
+      kept: *k
+      missing: ["post links to a test event", "phone: search box squeezed to an icon"]
+    "/feed/[id]":
+      phone: 5a1e7cfc108ab52d24060c31bbed89ec30581a389138ab73eadc70d5708a4c08
+      laptop: 79b13ea9c0265576bbea1c88983ee8299687fb8ac9e4b921695e75b9f8384b50
+      kept: *k
+      missing: ["post links to a test event", "phone: search box squeezed to an icon"]
+    "/admin/reports":
+      phone: 815f3c5be5012b48a5600cc3ce67ab184f1116fb876ead9d54402b844defecea
+      laptop: 0d6f9f8f0f09a7795d99f3c7aa84131fe0f00e5a4df3323b0ad0d1e40ffbd5db
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/reports", "no open reports to show", "phone: search box text cut short"]
+    "/admin/members/[no]":
+      phone: 5c2ab92535c59abe4e5010190e892bad45f8e4de36d8dfe3ef078122a70fe721
+      laptop: 243c37c374e35ed4613c7996f9b15392a5483dec5cb2687c2f05e58b285052b8
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/members/[no]", "test member", "no give-money-back button on this member", "phone: search box text cut short"]
+    "/studio/dlq":
+      phone: 1b18e13aac2705b9450b9bbe4c68ad802fa5242ce028202e3891eeb64c463b6a
+      laptop: 8ab5e2f9fea936fc4d6a88e6a7adcedd016e17338e2e7c0a87d27168d8942ce6
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/dlq", "some failed notices listed"]
+    "/studio/switches":
+      phone: cb861f84bfa8843d86076bac883937e9b9ab215ca1f5b45791065538d2d7562a
+      laptop: 28d7ca71fa7dfc479ce69c90c21cdb2fe93589ddf60a92b367115985df29fb8a
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/switches", "switches show internal code names"]
+    "/":
+      phone: 2f73c5140aeb197b0bd252781f6a05d2c964825149ef2a6ce5260d4bb89aeb98
+      laptop: 13764b753352afa73b15622c7e28bd86dc978d880b1a600ba36873548e5a5129
+      kept: *k
+      missing: ["opens /chat", "phone: search box text cut short"]
+    "/ai":
+      phone: b6d7ad4094b15da3384f87d1ecf88fd18fd81d9e35e975261dfacb539abbbab0
+      laptop: 70e0236450c8bd5582f0be0ebc0757f8267d3fabeedb79bf79d7b45fd536059e
+      kept: *k
+      missing: ["opens /ai/activity", "phone: search box squeezed to an icon"]
+    "/account":
+      phone: 3c6225596f128e30630e7364147156f1e1b2b2fa7e038181a5cf2b4fc8452fd5
+      laptop: 0ee47f21ce19812c788827def6708331f7b14acab4fa01e3d361bbaf691bc365
+      kept: *k
+      missing: ["extra fields box did not load because of the block", "phone: search box text cut short"]
+    "/admin":
+      phone: 07b5cda99c9f03e9fee46cfe9ab45e2cf9e2f9952c6d602ee5bc45b09f17eaa7
+      laptop: 7a375bb4fba3ac87dc402e56e3116fa6fc96fe760fc1008b3081669a4776f9ad
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin", "phone: live numbers still loading in the picture", "laptop: live numbers show some failures", "phone: extra fields box did not load because of the block"]
+    "/admin/answer-test":
+      phone: 9f794a07a79cc85a330b51c666b26d4d0d858d3412085fc2c4f0578034323b92
+      laptop: cfab88cdba28d5db8e3f26724f148a072ac1b97fde38567ea377e8d099ef32e8
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/answer-test", "only run shown is a test run", "no reported answers", "phone: runs table runs past the right edge", "phone: search box text cut short"]
+    "/admin/data-requests":
+      phone: d4b3d3704012c76c1b4cddd4610b8e68a78de2e22182623e681d991bad62673d
+      laptop: 5e4c2499993acc9aa0dea081850639d38f5d63e4660c7336a828d3a43c9830df
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/data-requests", "phone: search box text cut short"]
+    "/admin/invites":
+      phone: 539f7cb12ccebedcdabfdf04a155967849b31c63d9c6c13d447619e1ba50f43a
+      laptop: 2d553e3a357ca33b9f51d7cb0233e650d063af393213ea4bd0359906fe030acd
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/invites", "phone: search box text cut short"]
+    "/admin/knowledge":
+      phone: 0b4ef0d4113c158606cd5bf1775ffb635ef7f3aacc3f00483141c14bae3460d4
+      laptop: 52ddedbe2dd4ed581f4d43b6e44210add3c6571dbc4652a6dcb8a7941a20d6a7
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/knowledge", "says No notebooks yet"]
+    "/admin/settings":
+      phone: 8441e20b2ef8f330fd54db991713f5083ebc071acd1017b04e6ac91e3b79b562
+      laptop: 5bb619f331d4135df9f4349d1fdd5b63959c198f1245e944d93681da71b971f5
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/settings"]
+    "/admin/support/[id]":
+      phone: 8e5e347405a9a6c1e0ce7c70cb9cfb01186a30a7839190e07e6820e1ef9e83a9
+      laptop: e5e3fa845078eaa59df79fa50cda58cdaa6a96780d753a5ece5ea487bf1532c7
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/support/[id]", "test ticket shown", "the words Horse not found are in the page text below the picture, cause not checked", "phone: search box text cut short"]
+    "/ai/activity":
+      phone: b6d7ad4094b15da3384f87d1ecf88fd18fd81d9e35e975261dfacb539abbbab0
+      laptop: 3839c6cfeb879b78265f8460f007b72efd5d5fc407e5b759e4c6d3c4d369d7d2
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/ai/do/[id]":
+      phone: 6d90b65c6fbd07984641f58a8c820c7a6698b5b15563a43e391817becd7945ce
+      laptop: f940ab9529693db96549b3d2dd344abfdba257cfaf97fb2bbad71a9f2daf4711
+      kept: *k
+      missing: ["no real record to open (shows Page not found)", "phone: search box text cut short"]
+    "/apps":
+      phone: 8e07d62fd5d68fe20a18341600f2e33ab17c3143ede88ee9e4154f5d31c6170f
+      laptop: 0236b22f155f38ea7f3116be51e6420299df09aefaef67c90729e97506cb80cf
+      kept: *k
+      missing: ["laptop: one pinned app name cut short", "phone: search box squeezed to an icon"]
+    "/auctions/new":
+      phone: a97eb39124b7c9ec1aa4e500288e64177b873119f3156ef3f1176f81caa8256d
+      laptop: dda8243ee2ba7b7266b218baf77ee8199f5307d50406b4287d87a272b89e86d0
+      kept: *k
+      missing: ["says Post a listing first (no active listing)", "phone: search box squeezed to an icon"]
+    "/audit":
+      phone: aa295a56c88c4df89e8f9e4abe1ebff761b619612ff6b1a14fd236ba2a00dc6c
+      laptop: b5105b366cfcd64b8966f37cfd9014fc84438be20d1ffc077115bd7ffae875a3
+      kept: *k
+      missing: ["says Nothing to check right now", "phone: search box squeezed to an icon"]
+    "/barn/billing":
+      phone: 0eb440d3edabf5c9149db1a3bdc3010854d57100ef6fc59781afe8721889f6d6
+      laptop: 125e2367af7e8804eb4187ffc2c41a4921916ecb1d6715617206c1f636cf633a
+      kept: *k
+      missing: ["says online payments are in test mode", "says paying barn owners directly is not built", "all amounts 0", "phone: search box squeezed to an icon"]
+    "/barn/clients":
+      phone: 7861cd42ec2ca441f5d9477b8527536c9eedb25adc8c41cbd374a5c117c8d42c
+      laptop: cf459b05ff6f3c69c92235882334f5e098adbaae6ff55ed4f49b6a26f013c8b8
+      kept: *k
+      missing: ["says No clients yet", "phone: search box squeezed to an icon"]
+    "/business":
+      phone: 1cd44b8cbfd01b506ab534b6fd5ab1d23e00c05a5eeecf156cc8b2e9563704dd
+      laptop: 1ed8ef4b5885423c4bd2fd9fa2f736487f991d4dacf863d08db6a07d4bb4f1b5
+      kept: *k
+      missing: ["title shows twice", "one page says Claimed here but Not claimed yet on its own page", "extra fields box did not load because of the block", "phone: search box squeezed to an icon"]
+    "/businesses/[slug]":
+      phone: bfdd953adf0edab59d5dc85d66b4fd0c8113750ec54016899df1012bcf613da6
+      laptop: b76af2df0d20cfef3c65243b87602248140ac8cd500e664584efb7cc4a65d7ba
+      kept: *k
+      missing: ["extra fields box did not load because of the block", "disciplines, website and address say not listed", "phone: search box squeezed to an icon"]
+    "/calendar":
+      phone: 425a41b310a12f57c2089f724c8590e30bb3fee4a59bbd1ececd0d2536988070
+      laptop: b277004bf00fcc93dc1c84ae5f54fc2f2000479c4141baa2ecd282191614ba86
+      kept: *k
+      missing: ["phone: extra fields box did not load because of the block", "laptop: Ask AI button covers a Saturday entry", "phone: search box squeezed to an icon"]
+    "/care/[horseId]":
+      phone: 73dd1cc255892cc10d9b5f265f8f7bbef8b3c17de7efdc034bd4255009ba3598
+      laptop: 70704ad7ca6ac1242e50c0a8507622b66f0419926f39511dbfbe5b101e5a39fc
+      kept: *k
+      missing: ["no vaccine records yet", "horse has no photo", "laptop: Ask AI button covers the edge of the helper box", "phone: search box squeezed to an icon"]
+    "/community":
+      phone: 6d4492179ec85eeeb4e1f5f1dec1ed8c2f318adaef3aedb40fe34a64027d68f7
+      laptop: a7befbfe5ca7949106397c213123f965ffeb2568b551e881f96f423e6af8aa71
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/community/fundraisers/[id]/thanks":
+      phone: ee6921e5b090806bc25a13065ed7c5c5fd9e232d8a89860696f9aa19c3090082
+      laptop: e14aa44d03f49da7bd039d0dcbefaf7038dfe434f778bafd09514c15f5fc01de
+      kept: *k
+      missing: ["no gift to show (says We could not find that gift)", "phone: search box squeezed to an icon"]
+    "/community/rescue":
+      phone: cf9812b7cdb0f87d2dfac80899600d3c9da581a0c3f697353501d5caab28e629
+      laptop: be593be8c64e226ac6a4e19871c193a46ad1bf03cad66bb27a8219bae6b6ab6d
+      kept: *k
+      missing: ["two test horses shown", "no photos", "phone: search box squeezed to an icon"]
+    "/connect/cameras":
+      phone: 904ce485296f0fc1ca2d85911e647e4f7f7c3617f3c03c0095d11f2d618c6d88
+      laptop: 835eae549457948b7dc66b559f06c1301846297cb660f8b95b17bb78c879a4e5
+      kept: *k
+      missing: ["says No cameras yet", "laptop: Ask AI button covers the end of the camera link box", "phone: search box squeezed to an icon"]
+    "/connect/cameras/[id]":
+      phone: 136225c61c1703a4a6a5249e4ba5fd9f1ef365b2dddd6805df1ac9bc5ff41d7f
+      laptop: 9c4b79c2afc8cd89877f2cb447501ea0d62bf8a0ff1de9f8fe74535e9e91a969
+      kept: *k
+      missing: ["no real record to open (shows Page not found)", "laptop: Ask AI button covers the cookie Accept button", "phone: search box squeezed to an icon"]
+    "/crm":
+      phone: 395da38b3196d48c2706b8778a05cd4fb06e9dffee4000c670cdb87b659866fe
+      laptop: 41ff0ff82cafafd0e5077297f668861d69356b6748d3de8f6fdcdca36eab2ab3
+      kept: *k
+      missing: ["says No follows yet while the member page shows 2 following", "phone: search box squeezed to an icon"]
+    "/directory":
+      phone: 50864ab9d3ddaed48f46a89043ae2dfe2a46c0a43b4ac1a8b69fb00b438fcca4
+      laptop: 505580ba4d7c6feb0fe238cec9a4043adc434f0bf70550b47904be8173e3e6a1
+      kept: *k
+      missing: ["only 1 business found", "phone: search box squeezed to an icon"]
+    "/directory/list":
+      phone: eb631526cb8b1045e62bedf73d33ca5d0211fe77c67ad6382608338347369026
+      laptop: 43a8afaffa4a10e67f21d294b229b3e3bb9f75a80d6f5f1476c65ef9bb6a9032
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/feed/contacts":
+      phone: e787e0c026227bce2e3614cb2f11c95067f570c1602773bbced9e8e22bde87c2
+      laptop: 151f6116d614bc05d5c2451e3d20d20d4dd65b4b4a3a3736f1fa77f0d671bf7c
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/feed/insights":
+      phone: 89df9c439fa9f81fc571a33a152392909ebe5c40aa85141eb62617692b88b37a
+      laptop: 6552cc7f14caad78f7b0e0fa72b2d89bf47d3f32f4304d6a8aa9b170feb560a9
+      kept: *k
+      missing: ["nearly every number is 0", "says no post was seen in 30 days", "phone: search box squeezed to an icon"]
+    "/feed/new":
+      phone: 9b7d10285130be1f29aaa4ef740bad77f11bd7635bccadc47efe7754c99cc497
+      laptop: 71df3ff43072edc1d598c76b3f96f1037508904e9093902003ebd82622d4522a
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/groups/[slug]/chat":
+      phone: 28381507b6f4a365157a46c8174c1a6cfa622630921d432815cf24ecb9e62ef4
+      laptop: f6265770a31b5c1b262b161429dff5204d16e440993a7da14a5c2f1437007260
+      kept: *k
+      missing: ["says No messages yet", "phone: search box squeezed to an icon"]
+    "/health/medicine":
+      phone: ea94de82378426f0e5e1d75234d15746b31f84df50e5d4801cd9351aafec7669
+      laptop: a0a275ae81116f5847aa125ab5afc7c05f1d15970eb8e0bb8c42ce2ee64ce922
+      kept: *k
+      missing: ["says No plans in progress", "no doses logged", "phone: search box squeezed to an icon"]
+    "/horses/[id]/edit":
+      phone: 1074ebe6e25f26ed00ef64dd67e8566d8ff97918ea8356fae1b1163d5ef8c4fd
+      laptop: d38d497c361b3b780fa6b05ac811a15af94150170ed95509eb96fc2143881817
+      kept: *k
+      missing: ["most facts are empty", "phone: search box squeezed to an icon"]
+    "/horses/[id]/people":
+      phone: 04c106e34235076702be1041b17f8124d0e329a1f2c7ba69d948873c1e23207d
+      laptop: a01a307c9456016b2f8e1220e39e73d1bb1f8c2054888bff27ba333ef7560c5e
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/horses/[id]/people/[line]":
+      phone: 3d56db94424282beaaff0e88832dcd4afa38b2905e8264f2c1b8083c69aa2d71
+      laptop: 88fe04e4a5bdba5f4e3c8047f0e2a5dbb48fdb40706bec33db255848ff838c72
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/horses/[id]/people/sell":
+      phone: a410b6f317503695888556dbb07b679487ba79a5f15729c158f6c54d1b96d209
+      laptop: 17bb7808f4851259f33b3f3114614e01d06834f4026244f33f6b172c2f3e54d0
+      kept: *k
+      missing: ["sale date starts on Dec 29 while it was still Dec 28 in Utah", "phone: search box squeezed to an icon"]
+    "/horses/[id]/people/shares":
+      phone: 31134066e1519ea4b6da64faa8685e3a526afd9525f2018864808a70e94536db
+      laptop: 334721e33f24eb44868ac96a36a946476e7901a6f63c8d3957fb42271428f490
+      kept: *k
+      missing: ["sale date starts on Dec 29 while it was still Dec 28 in Utah", "phone: search box squeezed to an icon"]
+    "/horses/[id]/people/shares/racing":
+      phone: 15dae675740e819914c02bece3fdb8440850b381aa12590ec8b9bc724cd80dfa
+      laptop: 087edc22f5c0269f3241dae90f29afb590d4ab3b71dc0ab64c5d9e6d2e93e19b
+      kept: *k
+      missing: ["says No racing partnership yet", "no published race record found", "phone: search box squeezed to an icon"]
+    "/horses/manage":
+      phone: 272645dcd0e6db11d05b01491fa9718d91b8e130fb0f28771aadc15e9d367bc7
+      laptop: f4e8ad4122f5eb039f935697c6bdc8b3ce4327c264fcfdf01f644d2df33febc4
+      kept: *k
+      missing: ["where each horse lives is empty", "laptop: Ask AI button covers the edge of a box", "phone: search box squeezed to an icon"]
+    "/horses/new":
+      phone: 5d3e12f06c6aa435aeb009c57649fed233c1065358da8ece45bb8d69dd42aa6c
+      laptop: f32d2d53e21389892d92b98063e7383e96c1eeb5171df7b973441eb8fd3b01b7
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/invite":
+      phone: 982ff09781cc806bbd44aac5b200d6423dabdccd9bf9d8e82f968b7b4b0dc71b
+      laptop: 86f8defaa8c8bc59c46eb248f97b3ee42c61a661348b91ad680dfe9b84422116
+      kept: *k
+      missing: ["invite counts do not add up (12 opened, 13 joined)", "laptop: Ask AI button covers the corner of a number box", "phone: search box squeezed to an icon"]
+    "/invites":
+      phone: 982ff09781cc806bbd44aac5b200d6423dabdccd9bf9d8e82f968b7b4b0dc71b
+      laptop: 86f8defaa8c8bc59c46eb248f97b3ee42c61a661348b91ad680dfe9b84422116
+      kept: *k
+      missing: ["opens /invite", "invite counts do not add up (12 opened, 13 joined)", "laptop: Ask AI button covers the corner of a number box", "phone: search box squeezed to an icon"]
+    "/jobs":
+      phone: e2f16f4ccfeebe3500d4bfe0896fa029a28469538a70fe638258ce03dde65cc0
+      laptop: 48289210feaf51d1703aad177e0f410bd61e3fb399d92ed186e0cdcf5ca4b117
+      kept: *k
+      missing: ["test jobs shown", "phone: search box squeezed to an icon"]
+    "/jobs/[id]":
+      phone: 1f49d9ecae6dcd9821d452e2ebb1030a79cb7c8b4f5b2fcab4f166f350fea782
+      laptop: a2d4fc543dea175b8e12b6ee97f554746c14cef0f7e0f5297761fbbb0f0eab69
+      kept: *k
+      missing: ["test job shown", "phone: search box squeezed to an icon"]
+    "/jobs/new":
+      phone: 67a4cf61780ab79e58d43ffde1d8f1c7e0e14e70267f8ea591867e0ad405b341
+      laptop: 4ff29902eadbedbd62e45939778a7399e60ad935b7efd82dc5b022618d73180e
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/join/[code]":
+      phone: 4f80e9c7e539121cae478dd5b2ac2c0b16c4d784e281e468abdcd03d51ab56d4
+      laptop: 8fa7e036918b8d118b778dcca7aac17326cca3a57d7c1a1841fe2771eb718631
+      kept: *k
+      missing: ["no real record to open (made-up code on purpose, says We can not find this invite link)"]
+    "/knowledge":
+      phone: e9a4955731c78c20d46407ea014e1da5781c5c701c9e7fefa6dc1581e4df5ef9
+      laptop: 2f8e60f8fbf2c777f1e551a829c36767547e1ef01c2494b2b14a7aaad46886fe
+      kept: *k
+      missing: ["says No notebooks yet", "phone: search box squeezed to an icon"]
+    "/learn":
+      phone: 9aebb6d1b1811393161a050f765cd174b4839838997d7431a609f44c576b76ce
+      laptop: f57879d2e816c4223ce7661735af3e34e67b01c74bf7aec3b7972fabf4ef212b
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/courses/[slug]":
+      phone: e0b24f5cc6f5faa357653c58492e6576e9850d1ee4559823044a8d1825e0b856
+      laptop: 3abbbaf1d55427d91b8a88c274e603bb085e4cd8874253f8bb7eca80a708cd0f
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/courses/[slug]/[lesson]":
+      phone: d31674d05f1a77d71823b5378372170379ded9b868d2e545356273105b9f062c
+      laptop: 55e2c7e271fbd1a5972efc1ee7a96ad2164a8ce6a7cf32fe51e6db127afaf7af
+      kept: *k
+      missing: ["marking the lesson as opened was stopped by the block", "phone: search box squeezed to an icon"]
+    "/learn/earnings":
+      phone: 1b6ae18b902dc837bb331d4fc5e4f14c00ddaf6fb1450002f5eedadfea37a337
+      laptop: 11ae30bb15ba8caaa00c4510dec49dd1892416abb8d36126a0fe4bbaf8c58aaa
+      kept: *k
+      missing: ["says payouts to your wallet are coming soon", "all amounts 0", "phone: search box squeezed to an icon"]
+    "/learn/glossary":
+      phone: 7ccb9ff7ed116100d3669e20a12bc5a91a794ec9017655a4ad0cb1e4b7683e72
+      laptop: 9d48716796371f7bfd766b8a28434737e544c1aa965a134aadefc9ea20162924
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/new":
+      phone: 28ddcb65f6ae52a48ba8eff8ce4fb2b1a729c9df142e03f7965eb0ee044a9151
+      laptop: cad65f9ecf572a858e10e66f09119a74cfcff2d74da77be85183ae78cff02b5e
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/paid":
+      phone: 017b1931822c2f4ac1777f804788b15c35d3ac269bff8ae530ac030209c46af8
+      laptop: f7eb404cdfb302ee54ecd07fc5d8c4010d11f6e2d1fd7d23983a2983d3a3e20a
+      kept: *k
+      missing: ["no payment to show (says Payment not finished)", "says test mode", "phone: search box squeezed to an icon"]
+    "/learn/patterns":
+      phone: de6dba3a8876d2538e438e386bcfdf6ec495911b435a50198c6b8acf1b16d492
+      laptop: 1450bafbcb1d8f1317ea5cb065ca8451a762f114a7bf4779d83283eebbf8c775
+      kept: *k
+      missing: ["only 2 patterns shown", "phone: search box squeezed to an icon"]
+    "/learn/patterns/[id]":
+      phone: 1036daa2ed87985892e3469a1f6678f5e87b367c72be71e47183192728ed3c70
+      laptop: f94c1a32da14d4617fc11bb75bd3ffc671ac90d2c941db3f674f72a5848cfe34
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/quiz/[id]":
+      phone: e3c3e023b4a188ad800c4a76d92ea136aa7c947a265c14a34bfc6bd25ca57000
+      laptop: 5ea0332381cb69a534f6480dbd78b97399a0492b55b3e34771354339e79dec88
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/learn/videos":
+      phone: 9844904a3d9cb319cae79ef99c84b6bb22a8dacfa00162b8f5075e2a1645fe3c
+      laptop: fe32fb6668805c5ae31990ce9b563c4a656d1a3a6173d8d6ea6ccaa3e955439d
+      kept: *k
+      missing: ["both videos shown are test videos", "phone: search box squeezed to an icon"]
+    "/learn/videos/[id]":
+      phone: 50187a62ff91d7728ff20dcc9ac4f55e2958e662a0d426ea578747708d72b851
+      laptop: 767f52db4c38866d62997cda9b9d59e1b07b7baec75a5282dee87900f05011ce
+      kept: *k
+      missing: ["test video shown", "phone: search box squeezed to an icon"]
+    "/learn/voice":
+      phone: 626d148fc5e7a649d916fe2d0da6938fc7977665fa5195bc870517b2e0dddb07
+      laptop: edbaa18ac91076757e300fd16134b4659ffca19f9cca7665527d8e63886c2ee9
+      kept: *k
+      missing: ["says live two-way talking is not part of HorseGPT yet", "no voice notes yet", "phone: search box squeezed to an icon"]
+    "/log":
+      phone: 3f6f4f89b6695556e10cb7f08f1a45a313750c4fa600c00481559bc4ff449185
+      laptop: fda77ad456dc8dcdca107d3ecd82e106cd8cd3eeea16efdad87a986f2575d8ff
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/market/[id]/edit":
+      phone: a4e6a570a41758c94f8d3309dbaa46c76ecdf7dfa8ae78569cdc90a4b549ac8f
+      laptop: e0b57814b286adc3b3418e762ec7d2314b2746379bf09f07391266ab29fac1e7
+      kept: *k
+      missing: ["no real record to open (says That ad is not one of yours)", "phone: search box squeezed to an icon"]
+    "/market/mine":
+      phone: 9f5328e73ebb470b8c38c7e62334d898c6aa476886cf2f07009b3bcdcd20f4e0
+      laptop: 567f16e387942599f097a6e470407c1768be9ea6e823df36a9cbad91675a59fe
+      kept: *k
+      missing: ["says You have not posted an ad yet", "phone: search box squeezed to an icon"]
+    "/market/new":
+      phone: af515a3233ed39fbbe31b3b93ee3f710688ab8e654b6e505e727710b2ba26a62
+      laptop: 98a0d6aa6118d288aa3584cc45283f446fdc33e1fed33864cac855210029f2b7
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/market/saved":
+      phone: 98b3f7de6baabe6ac50a9542f20bb2c2fadcf1c9b48ce38b3916be0ccd997581
+      laptop: a2bf8321b4d7f3a7f42c11028d88e32731c1c25c38011ae234a5fd239495db77
+      kept: *k
+      missing: ["no saved searches or saved ads", "phone: search box squeezed to an icon"]
+    "/market/sellers/[id]":
+      phone: 093d2beba599572299dcd786e125abc8b6f8e0f9fcd11a7b8ffada8da70073dc
+      laptop: 7d74bf9ff1f3b0685fe0786487f3c62cf5f7aa4fb3b5262c266dff270ea15a0a
+      kept: *k
+      missing: ["no reviews yet", "ads have no photo", "phone: search box squeezed to an icon"]
+    "/meet":
+      phone: 95e77ec4860184d95584e49d4c6e8d441a319d6a73c99f0c399baeaac9772eeb
+      laptop: c42855093521a930d0523ec74370476497c5fa29afadbab310052c6c3393ca59
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/members/[handle]":
+      phone: c487f56226154f9d25235d6810ee920846fa25bea8889d0da05b62618d9bcdff
+      laptop: 0ea86c3f3b72972b34eac15312f4b52815ced2dd5f6041d028aa33217530055c
+      kept: *k
+      missing: ["extra fields box did not load because of the block", "post links to a test event", "phone: search box squeezed to an icon"]
+    "/money":
+      phone: 4bbb8f0d9dc3efa2e7fba4e750e3dea65da750028c5513176982498db931be9a
+      laptop: ef26fc529a027a283bcb7e18c2e0a11ba153b0abd4745291c482a8862554133d
+      kept: *k
+      missing: ["odd wording (This month is nothing either month)", "nothing spent, all amounts 0", "one sign-in check stopped by the block", "phone: extra fields box did not load because of the block", "laptop: Ask AI button covers the Set a budget button", "phone: search box squeezed to an icon"]
+    "/money/bills":
+      phone: c474384453800f187a9dc3f62ca5a1fbdc6182e15337dec4a71365da8e625247
+      laptop: 45e3d8b92906118ad92950826c7947e7e1867fa9bbb1e72735d387cb0aa22361
+      kept: *k
+      missing: ["says card payments are in test mode and gives a test card number", "says paying barn owners directly is not built yet", "no bills", "phone: search box squeezed to an icon"]
+    "/p/[slug]":
+      phone: 4222f5da78dab39da7d0873aef502738c8d233a08bf8ec31ef26359aa89d4453
+      laptop: ab0a89d1724da86206c40ce8643c618fb5d7f98decfc04fa7002dbb7e59975d5
+      kept: *k
+      missing: ["opens /profiles/[slug]", "phone: Post as button runs off the right edge", "extra fields box did not load because of the block", "no photos, no services listed, 0 followers", "phone: search box squeezed to an icon"]
+    "/profiles":
+      phone: 765c7c8ed456fdd924b9de8b207e20cf9f3581585200b4deaa0a7ebd3f406515
+      laptop: d8c0fd98a81734cc2dfcbee38daf42885dcb23b99322790cec064a98358ce07a
+      kept: *k
+      missing: ["3 test pages shown", "phone: extra fields box did not load because of the block", "phone: search box squeezed to an icon"]
+    "/profiles/[slug]":
+      phone: 4222f5da78dab39da7d0873aef502738c8d233a08bf8ec31ef26359aa89d4453
+      laptop: ab0a89d1724da86206c40ce8643c618fb5d7f98decfc04fa7002dbb7e59975d5
+      kept: *k
+      missing: ["phone: Post as button runs off the right edge", "extra fields box did not load because of the block", "no photos, no services listed, 0 followers", "phone: search box squeezed to an icon"]
+    "/profiles/[slug]/animals/new":
+      phone: 136225c61c1703a4a6a5249e4ba5fd9f1ef365b2dddd6805df1ac9bc5ff41d7f
+      laptop: 5c21302d0b2a2aa1e25808946f5fe5ddd0b045ce0fe4d4e477037d5c0b2e921f
+      kept: *k
+      missing: ["shows Page not found because the page used is an Event page, and only farm and business pages have this screen", "phone: extra fields box did not load because of the block", "laptop: Ask AI button covers the cookie Accept button", "phone: search box squeezed to an icon"]
+    "/profiles/[slug]/contacts":
+      phone: 99c582414ecab2088121a30dc463653c6e127e5a468cf660d0fa4813017754cf
+      laptop: fb0575eeed441e6a8e892038eb7dd7756ec95716b91424e0b270cd6faf574924
+      kept: *k
+      missing: ["says Nobody has shared yet", "phone: search box squeezed to an icon"]
+    "/profiles/[slug]/edit":
+      phone: 219840f425f80a22adf9782ff3d574dd8af407af2a8ac4d389b28188585cc9b2
+      laptop: bf03a2b04473624a48444748de9789ec2be1c0d7a9059a22324300e1947eede3
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/profiles/[slug]/followers":
+      phone: 5179e764d476ec5edf56faa1a778f77d4e126107c3b7902cd0133d653838cddd
+      laptop: 4b7df50a07e60620bcc39f117846613628d0e0a77cc3e7800723968677878308
+      kept: *k
+      missing: ["says No followers yet", "phone: search box squeezed to an icon"]
+    "/profiles/[slug]/people/[line]":
+      phone: 3670311cded32cecf8be7a924332cded7e273e278bb048ccd78ad9d8511f4e6a
+      laptop: c0add5ac8cc1eedb74cea309a8eaefcfbca638798d65f6d87257ed504bbb7cbd
+      kept: *k
+      missing: ["no real record to open (says This person is not on the list anymore)", "phone: search box squeezed to an icon"]
+    "/profiles/new":
+      phone: b955f8eea62c2d025ce22b1b872f94579286872ae49430f83d69f55b16f2580f
+      laptop: 57d85f4bdc88900887c9c05916ea111e85f41a3db7cc01e4edf6460c138cf962
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/reminders":
+      phone: 8559ed8c8648ed628fe00fd4e3c33799f6c62a3d616d33395bbc519a4568f000
+      laptop: 83223f8c756ab82defabfb286b3e839952fd70fb6bfd6b0e1f261c7a525a95a8
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/ride/[id]":
+      phone: 2e98054662e2d61c17d9c986f2f3f6eb23929892d59b1ed4c611246d9bfa462d
+      laptop: ac05d43f96da1f02b8ffb9b93ca765a423499c0d72cf864f2ad3003ba15ba8b7
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/ride/log":
+      phone: a5012cc55806740c66d3065defc1d806b144dd5784d14d54f3f44adcbe1fcb78
+      laptop: 5448edec92f909f9629d5aac72bf94c99c6d8d08adc7751441af4018bb10e9f3
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/search":
+      phone: 6390d9c98dd9df846776abe5e6fa13b1be11ad66dde143f87275b6b231dfff60
+      laptop: df6413a25419157d4feab2b78ac7b8507de4178fadaedc831ee9e1728a039925
+      kept: *k
+      missing: ["nothing searched, so no results shown", "phone: search box squeezed to an icon"]
+    "/setup/chat":
+      phone: 5668678550264b257af3c70e68302201e6207a8925ceedb31803ad54552ac866
+      laptop: 11a33700e1537aa01c75a3eed4c18a252305ae79563bec21ce781720ad2452c2
+      kept: *k
+      missing: ["most profile lines say Coming up", "phone: says 0 filled in although name and town are filled"]
+    "/showday/packet":
+      phone: c4d64e7a6a024c0e8442c8109a2503ccfa1b747a1334db3e4009cbd9c9238f0d
+      laptop: 7b2180ef442024c76b7aa693d6ab1cdc17a2a68d80f37be87352819da4e5095f
+      kept: *k
+      missing: ["opens /events", "test event shown", "phone: search box squeezed to an icon"]
+    "/showoffice":
+      phone: ff7b194087f072de27b54ff5ef004d5c1a7f381483c85d17c101a068f73aa921
+      laptop: b85dfee1fdc042a73d9310fbffd5741ec4066acc6b91297e49bee1df1ab72f14
+      kept: *k
+      missing: ["opens /producer", "test producer name and test events shown", "says No events yet", "laptop: Ask AI button covers the table edge", "phone: search box squeezed to an icon"]
+    "/studio":
+      phone: 07b5cda99c9f03e9fee46cfe9ab45e2cf9e2f9952c6d602ee5bc45b09f17eaa7
+      laptop: 81680642c2782c996c837c2352d72facf312ee82b9913eaadb3449779a45fbbb
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin", "phone: live numbers still loading in the picture", "laptop: live numbers show some failures"]
+    "/studio/asks":
+      phone: c073f8bd6ddc06aba2c8eb33937def3e6476d8a744874caafead26d5d64acf08
+      laptop: aec1380d1da95d684f2a27b198ebfff213744685e61a23fcab3e2b0d86d052c8
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/asks", "says No asks yet"]
+    "/studio/builder":
+      phone: b1b0519113e6237791da94381120c0389a6f4479f549d626cd6ca81c89ab9c83
+      laptop: c9c0cc0597cfb41147bf291af9eae1095fbb5dee77c864e73016b23375d98289
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/builder", "says No builder runs yet"]
+    "/studio/evening":
+      phone: 8702833762938a29da4c000ba03b7eb9200cb66772afb7cf7460e3d0b9ca7190
+      laptop: c20bad0cdbdbfe104ea13cd58e7795a3e31ef9efe45a05c559ca688c8463e5fe
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/evening", "same content as /studio/slo", "little data, mostly a plain list of rules"]
+    "/studio/fields":
+      phone: f0e552698b6e08f34f964a5d57facad16ef9d93b1948fb077d65ecb0ab04da2e
+      laptop: 100d0dcf54c72d7dbee4ddf2823dfc30530eb49720c11204b1e0b205aa9a996f
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/fields"]
+    "/studio/knowledge":
+      phone: 0b4ef0d4113c158606cd5bf1775ffb635ef7f3aacc3f00483141c14bae3460d4
+      laptop: b63ade181dfd7d9390df32ae69bfeb1be41e397b6a602178dba1615fb81460d1
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/knowledge", "says No notebooks yet"]
+    "/studio/moderation":
+      phone: 65a2e2fb4954992a223c968f2d006f992e25ac5e2bd2601c45bc387be7ef5d3e
+      laptop: 5c65f4e3949c8cf6bcce7abb54ccba257a35865e38bfb54c697f253d094d7b35
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/moderation", "no open reports to show"]
+    "/studio/open-ag":
+      phone: 2144b4a2c12423bdf917c52ffacacdedcccf124f797fb76037fbda86db2ccc63
+      laptop: 68ca5709cc078ce720d5e6fcb9ca0fbe188aa01953a3dc5e57eac4e8a0923072
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/open-ag", "Partner access box sits above the page title", "says No partner has a key yet"]
+    "/studio/pathways":
+      phone: 48e55c4a5034c78bb33a9aa3af4db64496e13cb601b192817b686b13f25c51e3
+      laptop: 47ed9de13611996d9931d95cd4b9cd34d9a9dc8322c9bc349355399ec767410e
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/pathways", "pathways show internal code names"]
+    "/studio/roadmap":
+      phone: 96e3667a8609286e85378a9e9e2e991bdf0846dc1087999a3856aa42a5094e47
+      laptop: 60a7a12175e40bc06786495121113b86f8bede118ef043a3f9f574cdbf0447bc
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/roadmap", "55 of 909 items shown as done live"]
+    "/studio/rules":
+      phone: 3592d92d5f570dc750f96c2d8bc37023a0ed74c6be22413b501adfbe0b2b38ea
+      laptop: 5600246f5080cbd3cef80470e9b1456053bb007536c82d18a7032848b35a6e9e
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/rules", "the same reason box repeats three times for each rule"]
+    "/studio/settings":
+      phone: 8441e20b2ef8f330fd54db991713f5083ebc071acd1017b04e6ac91e3b79b562
+      laptop: 5bb619f331d4135df9f4349d1fdd5b63959c198f1245e944d93681da71b971f5
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/settings"]
+    "/studio/slo":
+      phone: 8702833762938a29da4c000ba03b7eb9200cb66772afb7cf7460e3d0b9ca7190
+      laptop: e2edc8780c87d5b59e425a8b4a35d7806906f4aab75c38fbe94290c7221f8941
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/slo", "shows the Evening report, same content as /studio/evening", "little data, mostly a plain list of rules"]
+    "/studio/starter":
+      phone: 1df399db576f2f0160d1ab00bdfc858295bb6de5050e2f34ad8be6d66236fac6
+      laptop: d2d318658c8f296d656bef121041a3cbec1f1630cc0e08c069baf02767601b0d
+      kept: *k
+      missing: ["opens on admin.horsegpt.com/admin/starter", "instructions are technical, written for a builder"]
+    "/today":
+      phone: bd7a96727db115b975c278a8501fc96ea3b37dc9ec935a32bdc29ae778b1fce3
+      laptop: 54c8fa6502d106272b477375a54f6106c88a4137cbe7f250e23c21a9c281c757
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
+    "/travel":
+      phone: 95d5f968d47069feda2d1ba44c749933fbd345b48c33bc7ff9e63eb3546d3c49
+      laptop: b1195c2a4d6851c62244df978469c3e706056daf555219429dc73807842aedce
+      kept: *k
+      missing: ["says No trips coming up", "laptop: Ask AI button covers a card title", "phone: search box squeezed to an icon"]
+    "/vet":
+      phone: 75f7b31b44703efe7fa103e45d6d1d8fd2d370b99a4d052efa471a0acf6b3b71
+      laptop: d4c2417469a7799fd6f017c0e21a4c7ac1755584233c63930680f83a39c36bed
+      kept: *k
+      missing: ["says No horses shared with you yet", "phone: search box squeezed to an icon"]
+    "/vet/[horseId]":
+      phone: 24cc75d8692ad73099fa6cb091e91968dcdfbfce70d04d6971fe0737e4f99529
+      laptop: 3de95c35706db41edad42487a6fe3d97b29bb47550c8880603751e8f8bc6a1d8
+      kept: *k
+      missing: ["no real record to open (shows Page not found)", "laptop: Ask AI button covers the cookie Accept button", "phone: search box squeezed to an icon"]
+    "/video":
+      phone: 5640fc7b0b616532a3d69537571be552137bea37c3f3f5329252dc8d25da860e
+      laptop: 312010c77813eb893e3e00a2d68dd7e2f37b9d0d2d6308188e9021e8517f6186
+      kept: *k
+      missing: ["laptop: Ask AI button covers text on a card", "phone: search box squeezed to an icon"]
+    "/auctions":
+      phone: ec25ef97ec081181ad059052d7bb5fa2a6e6d6f07ed253bd53829b65a84846c0
+      laptop: 56fad867a14b47aaa92a371f9a746d91c7993c46568e06d4200c131c03147c9c
+      kept: *k
+      missing: ["says No sales are live right now", "phone: search box squeezed to an icon"]
+    "/auctions/[id]":
+      phone: 996010fadea9e2b71de0c0c8e6f6c20f8e21ca3c5f17adfbf5c513fb96bdbd9d
+      laptop: 633ec8c6ca885ab334b193ecefa74119c12adf021435c1fff200963864571ffb
+      kept: *k
+      missing: ["no real record to open (says No sale here)", "phone: search box squeezed to an icon"]
+    "/travel/haul":
+      phone: cc4e5b313546148d88c79cc02f10b88d04e88a68359ad3bb211339cdd3dea618
+      laptop: 4528a9ea0e37898576659ce061fbfd4c5864a20b979d59799cd265bd990066de
+      kept: *k
+      missing: ["says No open posts yet", "laptop: Ask AI button covers a form box", "phone: search box squeezed to an icon"]
