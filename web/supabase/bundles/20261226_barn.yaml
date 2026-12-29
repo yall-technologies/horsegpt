@@ -20,7 +20,7 @@ apply_in_order:
     does: "Lets work done with no signal land once, and adds the late-hours setting."
     undo: undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
   - file: migrations/20261226201500_horsegpt_barn_on.sql
-    does: "Keeps Barn closed behind app_barn_manager until Admin turns it on."
+    does: "Keeps Barn closed behind app_barn_manager, and seeds that switch off until Admin turns it on."
     undo: undo/UNDO_20261226201500_horsegpt_barn_on.sql
   - file: migrations/20261226201900_horsegpt_barn_joined.sql
     does: "Adds barn_my_data, the barn's own list for Download my data. Members cannot call it themselves."

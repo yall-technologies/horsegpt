@@ -35,3 +35,5 @@ begin
     execute format('create trigger %I before insert or update or delete on horsegpt.%I for each row execute function horsegpt.barn_must_be_on()', t || '_switch', t);
   end loop;
 end $$;
+-- The Day 1 seed left this switch on. Barn stays closed until Admin turns it on in Settings.
+update horsegpt.feature_flags set enabled = false where key = 'app_barn_manager';

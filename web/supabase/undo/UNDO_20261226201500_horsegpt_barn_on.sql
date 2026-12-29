@@ -1,4 +1,6 @@
 -- Undoes 20261226201500. The new barn tables stay; the switch no longer closes them.
+-- Puts app_barn_manager back to the Day 1 seed value.
+update horsegpt.feature_flags set enabled = true where key = 'app_barn_manager';
 do $$
 declare
   t text;

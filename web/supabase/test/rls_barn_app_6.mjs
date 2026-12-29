@@ -76,7 +76,7 @@ await check("Download my data: staff, a boarder and a stranger get only the rows
 });
 
 await check("two copies put together take the health rows and the barn rows along, and both come back", async () => {
-  const w = await world();
+  const w = await ranch();
   const own = async () => { const id = await add(w.O, "animals", { name: "Sample Echo" }); await call(w.O, "update horsegpt.animals set farm_id = $2 where id = $1", [id, w.barn]); return id; };
   const kept = await own(), copy = await own();
   await call(w.O, "select horsegpt.health_share_add($1, $2, now() + interval '1 day')", [copy, `${w.O.id}/care-share/m.csv`]);

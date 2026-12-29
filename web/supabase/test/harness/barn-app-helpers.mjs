@@ -10,6 +10,8 @@ export async function add(who, table, values) {
   return r.id;
 }
 export async function ranch() {
+  await db.query("reset role");
+  await db.query("update horsegpt.feature_flags set enabled = true where key = 'app_barn_manager'");
   const w = await world();
   const site = await add(w.O, "barn_sites", { barn_id: w.barn, name: "Home place", lat: 32.2, lng: -98.2 });
   const far = await add(w.O, "barn_sites", { barn_id: w.barn, name: "Second place", kind_key: "second" });

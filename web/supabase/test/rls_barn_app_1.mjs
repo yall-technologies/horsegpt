@@ -6,6 +6,12 @@ import { add, call, chore, ranch } from "./harness/barn-app-helpers.mjs";
 
 const TEAM_READS = ["barn_sites", "barn_pins", "barn_files", "barn_horse_jobs", "barn_repairs", "field_jobs", "stock_orders", "shift_templates"];
 
+await check("a fresh apply leaves Barn closed until the switch is turned on", async () => {
+  await db.query("reset role");
+  const flag = await one("select enabled from horsegpt.feature_flags where key = 'app_barn_manager'");
+  const on = await one("select horsegpt.barn_on() as on");
+  if (flag.enabled !== false || on.on !== false) throw new Error(`Barn opened by default: flag ${flag.enabled}, barn_on ${on.on}`);
+});
 await check("the team reads locations, pins, files, jobs, repairs, field work, orders and shift plans; a client and a stranger don't", async () => {
   const w = await ranch();
   await add(w.S, "barn_pins", { barn_id: w.barn, name: "Main water", kind_key: "water_shutoff" });

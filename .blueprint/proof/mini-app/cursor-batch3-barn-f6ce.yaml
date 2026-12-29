@@ -3,7 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: cursor/batch3-barn-f6ce
-roadmap_item: S-5-09-02
+roadmap_item: S-4-03-02
 steps:
   MA-1:
     status: done
@@ -16,7 +16,7 @@ steps:
     evidence:
     - kind: catalog_row
       ref: Barn manager Day 1 pieces. catalog.ts id barn-manager, storeName Barn manager, path /barn. Live order currently
-        allows S-3-01-01 and S-5-09-02
+        names Barn story S-4-03-02, Move code into the mini-app
   MA-3:
     status: done
     evidence:
@@ -36,14 +36,15 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/policy_check.py on local horsegpt_today: 600 database keys, 0 problems. Barn keys are in settings-barn.ts
+      ref: 'python3 scripts/policy_check.py on local horsegpt_232: 600 database keys, 0 problems. Barn keys are in settings-barn.ts
         and spread from settings.ts. Barn part switches are in switches.ts. node scripts/magic-numbers.mjs: 0'
   MA-7:
     status: done
     evidence:
     - kind: gate_log
       ref: 'python3 scripts/deadends/check.py --base origin/main: 306 against a ceiling of 306. barn_my_data is called from
-        my_data_export. python3 scripts/preflight.py: 9 passed'
+        my_data_export. python3 scripts/preflight.py: 9 passed. Signed-out GET http://127.0.0.1:3000/tv returned HTTP 200,
+        title Barn TV, and did not redirect to sign-in. The page payload rendered TvScreen.'
   MA-8:
     status: done
     evidence:
@@ -320,7 +321,7 @@ saas_checks:
     proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
   SAAS-006:
     status: fail
-    why: SAAS-006 waits for a green process proof job on this proof commit
+    why: Local dead ends are 306 against a ceiling of 306. A process proof job on this commit is not linked yet.
   SAAS-007:
     status: tested
     proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
@@ -671,7 +672,7 @@ saas_checks:
     why: looked at the registry state and the files this pull request already carries
   SAAS-101:
     status: fail
-    why: SAAS-101 waits for a green process proof job on this proof commit
+    why: Local roadmap order says S-4-03-02 is not next in lane rebuild.
   SAAS-102:
     status: looked
     proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
@@ -1149,7 +1150,7 @@ saas_checks:
     why: The outside inspector has not returned a verdict yet
   STEP-14:
     status: fail
-    why: STEP-14 waits for a green process proof job on this proof commit
+    why: The six GitHub workflows have not all gone green on this new commit yet.
   STEP-15:
     status: fail
     why: The owner has not sent the merge yes for this item yet

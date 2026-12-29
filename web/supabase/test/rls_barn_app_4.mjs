@@ -147,6 +147,8 @@ await check("trying PINs pauses after five, saved or not, and never pauses the t
   eq((await call(w.M, "select horsegpt.barn_kiosk_clock($1, '1357') r", [w.barn]))[0].r.state, "in", "the tablet");
 });
 await check("one connection can't take every waiting TV code", async () => {
+  await db.query("reset role");
+  await db.query("update horsegpt.feature_flags set enabled = true where key = 'app_barn_manager'");
   await setting("barn_screens_per_visitor", 2);
   const start = (from) => service("select horsegpt.barn_screen_start($1) r", [from]);
   await start("9.9.9.9"); await start("9.9.9.9");
