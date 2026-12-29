@@ -8,7 +8,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -17,32 +17,186 @@ defaults:
   run:
     working-directory: web
 
+env:
+  PARTS: "18"  # click test parts for each size; the account may run 40 machines at once
+  SUPABASE_CLI: 3.6.0
+  CLICK_IMAGES: /tmp/click-images  # the programs the click tests' database runs on (scripts/playbook/click_database.py)
+
 jobs:
-  checks:
-    name: lint, typecheck, build
+  # The fast checks run side by side. Every click test part waits for all of them, so a red one stops them all.
+  lint-src:
+    name: fast checks (lint src, unit tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - &code
+        uses: actions/checkout@v4
+      - &node
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - &packages
+        run: npm ci --no-audit --no-fund --prefer-offline
+      - run: npx eslint src
+      - run: npm run test:unit
+
+  lint-rest:  # everything npm run lint covers, except src
+    name: fast checks (lint the rest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: npx eslint . --ignore-pattern 'src/**'
+
+  types:
+    name: fast checks (types)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: npx next typegen  # the types of the app's own pages, which next build would make and check
+      - run: npm run typecheck
+
+  # Builds the app once; every click test part starts this same build. It also lists the tests and deals them out.
+  app:
+    name: fast checks (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - name: Cache Next.js build
-        uses: actions/cache@v4
-        with:
+        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
+      - *node
+      - name: Restore the Next.js build cache (the next-cache job saves it)
+        uses: actions/cache/restore@v4
+        with: &next-cache
           path: web/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run test:unit
-      - run: npm run build
-        env:
+      - *packages
+      # Beside the build: work out which screens this branch changes, list every test, and deal them out.
+      - run: ../scripts/playbook/side.sh start plan ../scripts/playbook/click_plan.sh /tmp/plan "origin/${{ github.base_ref || 'main' }}"
+      - name: Build, for the test database each part starts (its key is filled in there)
+        env: &app-env
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: filled-in-when-the-app-starts
+          REGISTRY_SUPABASE_URL: http://127.0.0.1:4010
+          REGISTRY_PUBLISHABLE_KEY: test
+          HORSE_LOOKUP_KEY: test-lookup-key
+          OLLAMA_MODEL: mock
+          # Test-only fake AI account (the owner, Dec 19): the app lets only this exact address through, and only in CI.
+          MOCK_AI_BASE_URL: https://127.0.0.1:4443/v1
+          MOCK_TLS_CERT: /tmp/mock-tls/cert.pem
+          MOCK_TLS_KEY: /tmp/mock-tls/key.pem
+          NODE_EXTRA_CA_CERTS: /tmp/mock-tls/cert.pem
+          WEATHER_API_BASE: http://127.0.0.1:4010/weather
+          GEOCODE_API_BASE: http://127.0.0.1:4010/geo
+          LEARN_FEEDS_ALLOW_LOCAL: "1"
           NEXT_TELEMETRY_DISABLED: "1"
+          SHARED_CACHE_SECONDS: "0"
+          TYPES_CHECKED_BESIDE: "1"  # the types job checks them, and no click test part starts unless it is green
+        run: npm run build
+      - name: Pack the built app and its packages, so no part installs them again (without what only a build or lint uses)
+        run: |
+          mkdir /tmp/app
+          tar --exclude=.next/cache --exclude='*.map' -cf - .next | zstd -q -1 -T0 -o /tmp/app/app.tar.zst
+          tar --exclude=node_modules/{deno,@deno,sentry,typescript,eslint,@typescript-eslint} --exclude='*-musl' --exclude='*.map' \
+            --exclude='*.d.ts' --exclude='*.d.mts' --exclude='*.d.cts' -cf - node_modules | zstd -q -1 -T0 -o /tmp/app/packages.tar.zst
+      - name: Wait for the list of tests
+        run: ../scripts/playbook/side.sh wait plan
+      - uses: actions/upload-artifact@v4
+        with: { name: click-plan, path: /tmp/plan, overwrite: true, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        with: { name: click-app, path: /tmp/app, compression-level: 0, overwrite: true, retention-days: 1 }
+
+  # Applies every database file once; every click test part starts with the result.
+  database:
+    name: fast checks (click test database)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - &supabase
+        uses: supabase/setup-cli@v1
+        with: { version: "${{ env.SUPABASE_CLI }}" }
+      - name: Restore the programs it runs on (the click-images job saves them)
+        uses: actions/cache/restore@v4
+        with: &click-images
+          path: /tmp/click-images
+          key: ${{ runner.os }}-click-images-${{ env.SUPABASE_CLI }}-${{ hashFiles('scripts/playbook/click_database.py') }}
+      - run: python3 ../scripts/playbook/click_database.py start
+      - name: Keep its data and its settings (the same test keys on every machine)
+        run: |
+          mkdir /tmp/db
+          supabase status -o env > /tmp/db/settings.env
+          python3 ../scripts/playbook/click_database.py save-data /tmp/db/data.tar.zst
+      - uses: actions/upload-artifact@v4
+        with: { name: click-db, path: /tmp/db, compression-level: 0, overwrite: true, retention-days: 1 }
+
+  # Keeps a smaller copy of the programs the test database runs on, away from the fast checks. It works only when there
+  # is no copy yet for this version. Until then every machine fetches the full ones, which takes about half a minute more.
+  click-images:
+    name: save the test database's programs
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - *code
+      - id: kept
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/click-images
+          key: ${{ runner.os }}-click-images-${{ env.SUPABASE_CLI }}-${{ hashFiles('scripts/playbook/click_database.py') }}
+          lookup-only: true
+      - *supabase
+      - name: Make the copy and start a database from it
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          python3 ../scripts/playbook/click_database.py start
+          python3 ../scripts/playbook/click_database.py save-images
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with: *click-images
+
+  # Saves the build cache for every later run, away from the fast checks. Only main's cache can be read by all branches.
+  next-cache:
+    name: save the Next.js build cache
+    needs: [checks]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - *code
+      - *node
+      - uses: actions/cache/restore@v4
+        with: *next-cache
+      - *packages
+      - name: Build the same way
+        env: *app-env
+        run: npm run build
+      - uses: actions/cache/save@v4
+        with: { path: web/.next/cache, key: "${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}" }
+
+  # The one name main asks for. always(): GitHub counts a skipped required check as passed.
+  checks:
+    name: lint, typecheck, build
+    needs: [lint-src, lint-rest, types, app, database]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    defaults: { run: { working-directory: . } }
+    steps:
+      - name: All of them passed
+        env: { RESULTS: "${{ needs.lint-src.result }} ${{ needs.lint-rest.result }} ${{ needs.types.result }} ${{ needs.app.result }} ${{ needs.database.result }}" }
+        run: test "$RESULTS" = "success success success success success"
 
   rls:
     name: row security tests (signed-in user)
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # the same image; public.ecr.aws refused it: "Data limit exceeded"
@@ -78,102 +232,73 @@ jobs:
       - run: python3 ../scripts/db_guard_test.py
 
   # Click tests: phone and laptop each run in parts, side by side, each part on its own machine with its own database
-  # and app. One machine per size went past the time limit. To add a part, add its number to both lists.
+  # and the one shared build. A part is stopped at 4 minutes, which is red. To add parts, change PARTS and both lists.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [lint-src, lint-rest, types, app, database]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env: { SIZE: phone }
+    timeout-minutes: 4
+    env: { SIZE: phone, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
     steps: &click-steps
-      - &whole-history
-        uses: actions/checkout@v4
-        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
-      - &node
-        uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - uses: supabase/setup-cli@v1
-        with: { version: 3.6.0 }
-      - name: Cache Next.js build
-        uses: actions/cache@v4
-        with:
-          path: web/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
+      - *code
+      - *supabase
+      - &plan
+        name: Fetch the list of tests and who runs what
+        uses: actions/download-artifact@v4
+        with: { name: click-plan, path: /tmp/plan }
+      - name: Fetch the ready-made test database
+        uses: actions/download-artifact@v4
+        with: { name: click-db, path: /tmp/db }
+      - name: Restore the programs it runs on
+        uses: actions/cache/restore@v4
+        with: *click-images
+      - name: Start the database beside the next steps
+        run: ../scripts/playbook/side.sh start database python3 ../scripts/playbook/click_database.py start /tmp/db/data.tar.zst
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fetch the built app and its packages
+        uses: actions/download-artifact@v4
+        with: { name: click-app, path: /tmp/app }
+      - name: Start the app with the test stand-ins, beside the next steps
+        env: *app-env
+        run: ../scripts/playbook/side.sh start app ../scripts/playbook/click_app.sh /tmp/app /tmp/db/settings.env
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('web/package-lock.json') }}
-      - run: npm ci
-      - name: Clear any local Supabase left by an earlier test on this machine
-        run: docker ps -aq --filter label=com.supabase.cli.project | xargs -r docker rm -f; docker volume ls -q --filter label=com.supabase.cli.project | xargs -r docker volume rm
-      - name: Start a local Supabase (applies web/supabase/migrations)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,mailpit
-      - name: Read local Supabase settings
-        run: |
-          supabase status -o env > /tmp/sb.env
-          echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
-          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(grep '^ANON_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
-          # server-only doors (business directory pages and claims); masked so it never shows in the log
-          SECRET="$(grep '^SERVICE_ROLE_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')"; echo "::add-mask::$SECRET"
-          echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
-      - name: Test-only fake AI account (throwaway certificate + one pool row; never a real database)
-        run: |
-          mkdir -p /tmp/mock-tls
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" \
-            -keyout /tmp/mock-tls/key.pem -out /tmp/mock-tls/cert.pem
-          psql "$(grep '^DB_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" -v ON_ERROR_STOP=1 -f scripts/ci-seed-ai-pool.sql
-      - name: Build and start the app with the test stand-ins
-        env:
-          REGISTRY_SUPABASE_URL: http://127.0.0.1:4010
-          REGISTRY_PUBLISHABLE_KEY: test
-          HORSE_LOOKUP_KEY: test-lookup-key
-          OLLAMA_MODEL: mock
-          # Test-only fake AI account (Kinnon, Dec 19): the app lets only this exact address through, and only in CI.
-          MOCK_AI_BASE_URL: https://127.0.0.1:4443/v1
-          MOCK_TLS_CERT: /tmp/mock-tls/cert.pem
-          MOCK_TLS_KEY: /tmp/mock-tls/key.pem
-          NODE_EXTRA_CA_CERTS: /tmp/mock-tls/cert.pem
-          WEATHER_API_BASE: http://127.0.0.1:4010/weather
-          GEOCODE_API_BASE: http://127.0.0.1:4010/geo
-          LEARN_FEEDS_ALLOW_LOCAL: "1"
-          NEXT_TELEMETRY_DISABLED: "1"
-          SHARED_CACHE_SECONDS: "0"
-        run: |
-          node scripts/mock-services.mjs &
-          npm run build
-          npm run start -- -p 3000 &
-          npx wait-on -t 60000 http://127.0.0.1:3000/sign-in
+      - name: Wait for the app
+        run: ../scripts/playbook/side.sh wait app
       - name: Install Playwright Chromium (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       - name: Ensure Playwright OS deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: dpkg -s libgbm1 libnss3 >/dev/null 2>&1 || npx playwright install-deps chromium
-      - &changed-screens
-        name: Work out which screens this branch changes
-        working-directory: .
+      - name: Wait for the database
+        run: ../scripts/playbook/side.sh wait database
+      - name: The database runs with the settings the app was started with, and gets the test-only fake AI account
         run: |
-          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
-          echo "$list"
-          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
-      - &full-list
-        name: List every test of this size
-        run: PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/all.json npx playwright test --project="$SIZE" --list --reporter=json
+          supabase status -o env > /tmp/sb.env
+          setting() { grep "^$1=" /tmp/sb.env | cut -d= -f2- | tr -d '"'; }
+          SECRET="$(setting SERVICE_ROLE_KEY)"; echo "::add-mask::$SECRET"  # so it never shows in the log
+          diff /tmp/db/settings.env /tmp/sb.env > /dev/null || { echo "its settings are not those of the database job"; exit 1; }
+          [ "$(setting API_URL)" = http://127.0.0.1:54321 ] || { echo "the app was built for another address"; exit 1; }
+          echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
+          echo "SUPABASE_KEY=$(setting ANON_KEY)" >> "$GITHUB_ENV"
+          psql "$(setting DB_URL)" -v ON_ERROR_STOP=1 -f scripts/ci-seed-ai-pool.sql  # one pool row; never a real database
+          curl -sSf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/sign-in
       - name: Run this part's tests
-        env: { PART: "${{ matrix.part }}", OF: "${{ strategy.job-total }}" }
         run: |
-          python3 ../scripts/playbook/click_parts.py pick --part "$PART" --of "$OF" /tmp/all.json > /tmp/files.txt
-          mapfile -t files < /tmp/files.txt
+          export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_KEY"
+          CHANGED_SCREENS="$(cat "/tmp/plan/$SIZE/$PART.screens")"; export CHANGED_SCREENS
+          mapfile -t files < "/tmp/plan/$SIZE/$PART.files"
           PLAYWRIGHT_JSON_OUTPUT_NAME="/tmp/clicks/$SIZE-$PART.json" \
-            npx playwright test --project="$SIZE" --add-reporter=json "${files[@]}"
+            npx playwright test --project="$SIZE" --add-reporter=json "${files[@]:?no tests for this part}"
       - name: Hand this part's results to the closing job
         uses: actions/upload-artifact@v4
         if: always()
@@ -182,36 +307,33 @@ jobs:
           path: /tmp/clicks
           overwrite: true
           retention-days: 14
-      # one file takes all the pictures, so only the part that has it keeps any
-      - name: Keep a picture of every changed screen, with what is blank on it
+      - name: Hand over its pictures of changed screens, with what is blank on them
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-${{ env.SIZE }}
+          name: pictures-${{ env.SIZE }}-${{ matrix.part }}
           path: /tmp/changed-screens
           if-no-files-found: ignore
           overwrite: true
-          retention-days: 90
+          retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure() || cancelled()
         with:
           name: playwright-report-${{ env.SIZE }}-${{ matrix.part }}
           path: web/playwright-report
+          if-no-files-found: ignore
           overwrite: true
           retention-days: 14
-      - name: Stop the local Supabase so the next test starts clean
-        if: always()
-        run: docker ps -aq --filter label=com.supabase.cli.project | xargs -r docker rm -f; docker volume ls -q --filter label=com.supabase.cli.project | xargs -r docker volume rm
 
   clicks-laptop:
     name: click tests (laptop, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [lint-src, lint-rest, types, app, database]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env: { SIZE: laptop }
+    timeout-minutes: 4
+    env: { SIZE: laptop, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
     steps: *click-steps
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the
@@ -221,25 +343,40 @@ jobs:
     needs: [clicks-phone]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 2
     env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}" }
     steps: &closing-steps
-      - *whole-history
-      - *node
-      - run: npm ci
-      - *changed-screens
-      - *full-list
+      - *code
+      - *plan
       - name: Fetch what each part ran
         uses: actions/download-artifact@v4
         with: { pattern: "clicks-${{ env.SIZE }}-*", path: /tmp/clicks, merge-multiple: true }
+      - name: Fetch each part's pictures
+        uses: actions/download-artifact@v4
+        with: { pattern: "pictures-${{ env.SIZE }}-*", path: /tmp/pictures }
+      - name: Put the pictures of every part in one folder (each part numbers its own from 0)
+        run: |
+          mkdir -p /tmp/changed-screens /tmp/pictures
+          find /tmp/pictures -type f | while read -r f; do
+            mv "$f" "/tmp/changed-screens/$(basename "$(dirname "$f")")-$(basename "$f")"
+          done
+      - name: Keep a picture of every changed screen, with what is blank on it
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ env.SIZE }}
+          path: /tmp/changed-screens
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - name: Every part passed, and every test ran in exactly one
-        run: mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+        run: mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" "/tmp/plan/$SIZE/all.json" /tmp/clicks
 
   e2e-laptop:
     name: click-through + accessibility (laptop)
     needs: [clicks-laptop]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 2
     env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}" }
     steps: *closing-steps
