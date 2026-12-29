@@ -8,6 +8,7 @@ import { applyBarnInvoicePayment } from "./apply-barn-invoice-payment";
 import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
+import { handleEventPayment } from "@features/events-entries/server";
 import { handleTicketEvent } from "./handle-ticket-event";
 import { isHoldSession, type HoldSession } from "../domain/card-hold";
 import { confirmCardHold } from "./confirm-card-hold";
@@ -82,6 +83,9 @@ async function ownBooks(svc: Svc, event: StripeEvent): Promise<string | null> {
   // A spectator ticket bought by card: save the order once (keyed on the Checkout session), or mark it refunded.
   const ticket = await handleTicketEvent(svc, event);
   if (ticket) return ticket;
+  // Entry fees and extras a member paid by card for a show.
+  const entry = await handleEventPayment(svc, event);
+  if (entry) return entry;
   // A gift to a fundraiser: count it now, whether or not the giver comes back to the thank-you page.
   const gift = await handleGiftEvent(event);
   if (gift) return gift;

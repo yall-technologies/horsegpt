@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 307
+ceiling: 303
 growth_approval: https://claude.ai/code/project/chan_01XzXiq49e3ecnLuVyYxHkZS?thread=cmsg_01XzXiq49e3ecnLuVyYxHkZSRmbfPoesUyfXh5yW6aCZKn
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
@@ -17,7 +17,6 @@ known:
     - "cattle-stock"
     - "directory-services"
     - "learn"
-    - "producer-office"
     - "riding-training"
     - "test-tooling"
     - "tools"
@@ -149,10 +148,8 @@ known:
     - "research_job_set"
     - "research_lookup"
     - "research_request"
-    - "result_correct"
     - "result_opt_in"
     - "results_alert_targets"
-    - "revoke_results"
     - "service_affiliate_events_since"
     - "service_claim_website"
     - "service_emit_billing_event"
@@ -183,7 +180,6 @@ known:
     - "team_seat_remove"
     - "team_seat_set_role"
     - "upload_field_match"
-    - "upload_payout_check"
     - "upload_reread"
     - "upload_rights_link"
     - "upload_share_link"
