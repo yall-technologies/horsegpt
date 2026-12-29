@@ -1,5 +1,5 @@
 import "server-only";
-import { parseRepeat, ymdIn } from "@/lib/care-dates";
+import { parseRepeat, ymdIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { db, savedError, type Saved } from "@core/data/db";
 import { KIND_RX, REMINDER_MINUTES_MAX, TITLE_MAX, type CalendarItem, type NewCalendarItem } from "./calendar-types";
@@ -38,9 +38,10 @@ export async function closeCalendarItem(item: CalendarItem, s: "done" | "skipped
 
 export async function moveCalendarItem(item: CalendarItem, toYmd: string, tz: string): Promise<Saved> {
   const { sb } = await db();
-  const from = ymdIn(item.startsAt, tz);
-  const shift = new Date(item.startsAt).getTime() + (Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`));
-  const { error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "move", p_move_to: new Date(shift).toISOString() });
+  const shifted = () => new Date(new Date(item.startsAt).getTime() + (Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${ymdIn(item.startsAt, tz)}T00:00:00Z`))).toISOString();
+  // An all-day date moves to noon of the new day in its own zone, so neither the viewer's zone nor a clock change shifts it.
+  const moveTo = item.allDay ? zonedToUtc(toYmd, null, item.tz ?? tz) : shifted();
+  const { error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "move", p_move_to: moveTo });
   if (error) return savedError(error, "moveCalendarItem");
   return { ok: true, id: item.id };
 }

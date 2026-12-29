@@ -3,6 +3,7 @@ import type { AreaSlug } from "@/lib/areas";
 import { db, loaded, type Loaded } from "@core/data/db";
 import { shortCached } from "@core/data/user-cache";
 import { cache } from "react";
+import { eventDay } from "../domain/event-day";
 import { CACHE_MS, ID_BATCH, MS_PER_DAY, RANGE_STEP_DAYS, type EventRow, type RangeRow, EVENT_COLS } from "./calendar-types";
 
 const calStamp = cache(async () => {
@@ -80,6 +81,26 @@ export async function calendarRangeCached(args: { p_from: string; p_to: string; 
     const r = (e as { r?: Awaited<ReturnType<typeof call>> }).r;
     return r ?? { data: null, error: { message: "calendar_range failed" } };
   }
+}
+
+type Saved = { tz: string | null; allDay: boolean };
+
+/** The time zone each date was saved in, for screens that don't read whole calendar items. */
+export async function eventZones(ids: string[]): Promise<Map<string, Saved>> {
+  const { sb } = await db();
+  const out = new Map<string, Saved>();
+  for (let i = 0; i < ids.length; i += ID_BATCH) {
+    const { data, error } = await sb.from("calendar_events").select("id,tz,all_day").in("id", ids.slice(i, i + ID_BATCH));
+    if (error) { console.error("[care data] calendar_events zones:", error.message); break; }
+    for (const e of (data ?? []) as { id: string; tz: string | null; all_day: boolean }[]) out.set(e.id, { tz: e.tz, allDay: e.all_day });
+  }
+  return out;
+}
+
+/** The day each row falls on: an all-day one in the zone it was saved in, a timed one on the viewer's clock. */
+export async function daysOf<T extends { event_id: string; occurs_at: string; all_day: boolean }>(rows: T[], viewerTz: string): Promise<(T & { day: string })[]> {
+  const zones = await eventZones([...new Set(rows.filter((r) => r.all_day).map((r) => r.event_id))]);
+  return rows.map((r) => ({ ...r, day: eventDay(r.occurs_at, r.all_day, zones.get(r.event_id)?.tz, viewerTz) }));
 }
 
 export async function eventDetails(ids: string[]): Promise<Map<string, EventRow>> {

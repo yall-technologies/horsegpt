@@ -139,8 +139,8 @@ async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awai
         ) : (
           <ul className="grid gap-3">
             {items.rows.map((a) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={canAdd} canClaim={powers.team} mine={meId ? a.assignees.includes(meId) : false}
-              a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a.occursAt, a.allDay, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done",
-                repeat: a.repeat, byday: bydays.get(a.eventId) ?? [], time: a.allDay ? null : hmIn(a.occursAt, tz), date: ymdIn(a.occursAt, tz), notes: a.notes, barn: barn.barn_id }} />)}
+              a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done",
+                repeat: a.repeat, byday: bydays.get(a.eventId) ?? [], time: a.allDay ? null : hmIn(a.occursAt, tz), date: a.day, notes: a.notes, barn: barn.barn_id }} />)}
           </ul>
         )}
       </section>
@@ -151,10 +151,10 @@ async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awai
 async function Mine({ meId, people, tz, today, barn }: { meId: string | null; people: Person[]; tz: string; today: string; barn: string | null }) {
   const [items, open0, hand, names] = await Promise.all([assignedItems({ onlyMine: true, days: 60 }), barn ? clockOpen(barn) : Promise.resolve(null), barn ? listHandoffs(barn) : Promise.resolve([]), nameMap(barn)]);
   const open = items.rows.filter((a) => a.status !== "skipped" && a.status !== "cancelled" && a.kind !== "shift");
-  const isToday = (a: (typeof open)[number]) => ymdIn(a.occursAt, tz) <= today && a.status !== "done" || ymdIn(a.occursAt, tz) === today;
+  const isToday = (a: (typeof open)[number]) => a.day <= today && a.status !== "done" || a.day === today;
   const todays = open.filter(isToday), later = open.filter((a) => !isToday(a));
   const row = (a: (typeof open)[number]) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={false} mine
-    a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a.occursAt, a.allDay, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done", repeat: a.repeat }} />;
+    a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done", repeat: a.repeat }} />;
   return (
     <div className="grid gap-5">
       {barn && <ClockCard barn={barn} since={open0?.since ?? null} sinceLabel={open0 ? timeIn(open0.since, tz) : null} />}
@@ -248,4 +248,4 @@ async function VisitTab({ barn, today }: { barn: string; today: string }) {
 }
 
 const hmIn = (iso: string, tz: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
-const when = (iso: string, allDay: boolean, tz: string) => `${dayShort(ymdIn(iso, tz))}${allDay ? "" : ` at ${timeIn(iso, tz)}`}`;
+const when = (a: { day: string; occursAt: string; allDay: boolean }, tz: string) => `${dayShort(a.day)}${a.allDay ? "" : ` at ${timeIn(a.occursAt, tz)}`}`;

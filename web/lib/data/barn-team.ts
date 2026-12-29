@@ -4,7 +4,7 @@ import { PAIR_CHAT_TEXT } from "@/lib/groups-core";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
-import { calendarRangeCached } from "./calendar";
+import { calendarRangeCached, daysOf } from "./calendar";
 
 // Barn team, assigned chores, reminders and calendar links. Backend: 20261216130000_horsegpt_barn_care.sql.
 //   my_barns(), barn_team(p_barn), care_invite_create / care_invite_peek / care_invite_accept,
@@ -26,7 +26,7 @@ export type Reminder = { id: string; kind: string; title: string; event_id: stri
 export type Feed = { id: string; label: string | null; barn_id: string | null; created_at: string; last_used_at: string | null };
 export type Checklist = { id: string; name: string; time_of_day: string | null; items: { key: string; label: string }[] };
 export type Assigned = {
-  eventId: string; occursAt: string; originalAt: string; title: string; kind: string; status: string; allDay: boolean;
+  eventId: string; occursAt: string; originalAt: string; title: string; kind: string; status: string; allDay: boolean; day: string;
   animalName: string | null; assignees: string[]; barnId: string | null; notes: string | null; repeat: string;
 };
 
@@ -152,8 +152,8 @@ type RangeRow = {
   event_id: string; occurs_at: string; original_at: string; title: string; kind: string; animal_name: string | null;
   barn_id: string | null; status: string; all_day: boolean; assignees: string[] | null; notes: string | null; repeat_freq?: string;
 };
-const toAssigned = (r: RangeRow): Assigned => ({
-  eventId: r.event_id, occursAt: r.occurs_at, originalAt: r.original_at, title: r.title, kind: r.kind, status: r.status, allDay: r.all_day,
+const toAssigned = (r: RangeRow & { day: string }): Assigned => ({
+  eventId: r.event_id, occursAt: r.occurs_at, originalAt: r.original_at, title: r.title, kind: r.kind, status: r.status, allDay: r.all_day, day: r.day,
   animalName: r.animal_name, assignees: r.assignees ?? [], barnId: r.barn_id, notes: r.notes, repeat: r.repeat_freq ?? "none",
 });
 
@@ -166,7 +166,8 @@ export async function assignedItems(opts: { onlyMine: boolean; barn?: string | n
   const from = `${addDays(today, -14)}T00:00:00Z`;
   const to = `${addDays(today, opts.days ?? 60)}T00:00:00Z`;
   const r = await loadRows<RangeRow>(calendarRangeCached({ p_from: from, p_to: to, p_barn: opts.barn ?? null, p_animals: null, p_areas: null }));
-  const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0 || (opts.includeUnassigned && x.kind === "chore"))).map(toAssigned);
+  const kept = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0 || (opts.includeUnassigned && x.kind === "chore")));
+  const rows = (await daysOf(kept, tz)).map(toAssigned);
   rows.sort((a, b) => a.occursAt.localeCompare(b.occursAt));
   return { rows, state: r.state };
 }

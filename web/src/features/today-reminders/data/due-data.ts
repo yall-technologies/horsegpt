@@ -2,10 +2,11 @@ import "server-only";
 import { addCareRecord, listHorses, callName } from "@/lib/data/care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
-import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { addDays, todayIn, ymdIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { buildDueList, categoryOf, rollNext, type Category, type DueItem, type LastRecord } from "../domain/due-rules";
 import { loadDaysheetRules } from "./load-daysheet-rules";
+import { eventZones } from "./calendar-range";
 import { listCalendar } from "./calendar-read";
 import { TITLE_MAX } from "./calendar-types";
 
@@ -97,8 +98,9 @@ export async function snooze(d: { eventId: string | null; occursAt: string | nul
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const tz = await getTz();
   if (d.eventId && d.occursAt) {
-    const ymdLen = "YYYY-MM-DD".length;
-    const moveTo = d.allDay || !d.startsAt ? zonedToUtc(d.toYmd, null, tz) : new Date(Date.parse(d.startsAt) + (Date.parse(`${d.toYmd}T00:00:00Z`) - Date.parse(`${new Date(d.startsAt).toISOString().slice(0, ymdLen)}T00:00:00Z`))).toISOString();
+    // An all-day date moves in the zone it was saved in, the same zone its day is read in.
+    const savedTz = (await eventZones([d.eventId])).get(d.eventId)?.tz ?? tz;
+    const moveTo = d.allDay || !d.startsAt ? zonedToUtc(d.toYmd, null, savedTz) : new Date(Date.parse(d.startsAt) + (Date.parse(`${d.toYmd}T00:00:00Z`) - Date.parse(`${ymdIn(d.startsAt, tz)}T00:00:00Z`))).toISOString();
     const { error } = await sb.rpc("calendar_complete", { p_event: d.eventId, p_occurs_at: d.occursAt, p_action: "move", p_move_to: moveTo });
     return error ? savedError(error, "snooze") : { ok: true, id: d.eventId };
   }
