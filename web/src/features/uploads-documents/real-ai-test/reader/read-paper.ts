@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { readStructured } from "@core/ai";
 import { isItThereTask, LETTERS, Mark, markTask, NONE, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
-import { alsoSays, choiceWords, find, isLabel, isOther, labelPrinted, markedInText, mentions, readable, titleOf, unexplained, type Found } from "./find";
+import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInText, mentions, otherTitle, readable, titleOf, unexplained, type Found } from "./find";
 import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
@@ -12,7 +12,7 @@ import { compare, dateOf, flat, letters, settled, valueOf } from "./values";
 // Test copy only, never merged. Reads any paper that is described in papers/, by itself, until every field is proven or the looks run out.
 // A value counts only when two witnesses that work differently say the same: a plain text reader with no AI in it, and the AI.
 // Nobody is asked to type. What isn't proven is never told as a fact.
-const MOST_LOOKS = 26, MOST_MS = 6 * 60_000, COPIES = 3, PICKS = 4;
+const MOST_LOOKS = 40, MOST_MS = 6 * 60_000, COPIES = 6, PICKS = 4, SAME_OTHER = 3;
 type Content = Parameters<typeof readStructured>[0]["messages"][number]["content"];
 export type Look = { how: string; about: string; ms: number; error: string | null; seen: unknown; says?: string };
 /** What the text reader makes of one field. `at`: the pass its place on the picture comes from. */
@@ -102,7 +102,7 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
   }
 
   // 1. One look at the whole paper. A good AI needs no more than this.
-  const titles = r.passes.flatMap((p, at) => { const l = titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => isOther(paper, p));
+  const titles = r.passes.flatMap((p, at) => { const l = titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => otherTitle(paper, p));
   const named = titles.length > 0 && !other;
   // "No" is never taken while the paper is titled so, or carries the same labelled boxes, or couldn't be read.
   const labelled = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p))).length, mayBeNo = !titles.length && r.passes.some(readable) && (other || labelled + (r.passes.some((p) => mentions(paper, p)) ? 1 : 0) < 2);
@@ -139,10 +139,11 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
       if (!got) continue;
       const is = same(got.seen.words); got.look.says = is;
       if (is === "same") yes++; else if (is.startsWith("other")) { tally[is] = (tally[is] ?? 0) + 1; said.push(is.slice(6)); }
+      else if (is.startsWith("part")) said.push(is.slice(5));
       if (yes >= need && yes > Math.max(0, ...Object.values(tally))) return "copied";
     }
     // The AI keeps reading one and the same other value there: then the two witnesses disagree, and picking may not settle it.
-    if (need > 1 || Object.values(tally).some((n) => n >= COPIES)) return null;
+    if (need > 1 || Object.values(tally).some((n) => n >= SAME_OTHER)) return null;
     for (let turn = 0, right = 0; turn < PICKS && time(); turn++) {
       const options = choices(f, words, turn, said.filter((s) => s.length < 60).slice(-1)), got = await ask(`pick from a list, ${turn + 1}`, about, pickTask(options), Pick, await show(turn + 1));
       const ok = got && options[LETTERS.indexOf(got.seen.letter || "?")] === words;
@@ -159,6 +160,14 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     const places = titles.map(({ l, at }) => ({ box: l.box ?? null, own: l.box ?? null, at, letter: l.box ? l.box.y1 - l.box.y0 : 0 }));
     if (await witness("title", null, titleWords, 1, places, (c) => (saysTitle(c) ? "same" : "unclear"))) kind = true;
   }
+  // Another paper's title, copied by the AI, settles it. Without one, it has to say twice that this isn't the paper.
+  const theirs = r.passes.flatMap((p, at) => { const l = otherTitle(paper, p); return l ? [{ text: l.text, box: l.box ?? null, own: l.box ?? null, at, letter: l.box ? l.box.y1 - l.box.y0 : 0 }] : []; });
+  if (kind === undefined && mayBeNo && theirs.length && await witness("title", null, theirs.at(-1)!.text, 1, theirs, (c) => (paper.notPaper!.test(flat(c)) ? "same" : "unclear"))) kind = false;
+  if (kind === undefined && mayBeNo && !theirs.length) {
+    // The tallest line at the top is that paper's own title. When the AI copies the very same words, the paper is called something else.
+    const heads = r.passes.flatMap((p, at) => { const l = heading(p); return l?.box ? [{ text: l.text, box: l.box, own: l.box, at, letter: l.box.y1 - l.box.y0 }] : []; }), head = heads.at(-1)?.text ?? "", agreed = heads.filter((h) => letters(h.text) === letters(head)).length >= 2;
+    if (agreed && await witness("title", null, head, 1, heads, (c) => (letters(c) === letters(head) ? "same" : "unclear"))) kind = false;
+  }
   if (kind === undefined && mayBeNo) for (let i = 0; i < 3 && noes < 2 && time(); i++) {
     const again = (await ask("whole paper, again", "title", wholeTask({ ...paper, fields: [] }), wholeForm({ ...paper, fields: [] }), whole(i % 2 === 0)))?.seen as WholeSeen | undefined;
     if (again?.is_it === false && !saysTitle(again.title)) noes++;
@@ -170,7 +179,7 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     const p = print[f.key]!, said = f.key;
     if (proven[said]) continue;
     if (p.state === "value") {
-      const how = await witness(said, f, p.words, p.need, p.found, (c) => { const is = compare(f, c, p.words); return is === "other" ? `other ${f.type === "date" ? c.slice(0, 40) : letters(c).slice(0, 40)}` : is; });
+      const how = await witness(said, f, p.words, p.need, p.found, (c) => { const is = compare(f, c, p.words); return is === "other" || is === "part" ? `${is} ${f.type === "date" ? c.slice(0, 40) : letters(c).slice(0, 40)}` : is; });
       if (how) proven[said] = { words: p.words, value: p.value, how };
     } else if (p.state === "blank") {
       let blanks = first?.[f.key] === "" ? 1 : 0;

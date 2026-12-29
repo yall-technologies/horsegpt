@@ -89,6 +89,8 @@ export const alsoSays = (f: Field, page: Printed) => Boolean(f.notWhile && page.
 
 /** The title names this paper, and says little else. */
 export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => paper.title.test(flat(l.text)) && !HAS_DATE.test(l.text) && i <= Math.max(3, page.length / 2) && flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length <= 10) ?? null;
+/** The tallest line in the top half: what this paper is called, whatever kind it is. */
+export const heading = (page: Printed) => page.slice(0, Math.max(3, page.length / 2)).filter((l) => letters(l.text).length >= 6).sort((a, b) => ((b.box?.y1 ?? 0) - (b.box?.y0 ?? 0)) - ((a.box?.y1 ?? 0) - (a.box?.y0 ?? 0)))[0] ?? null;
 /** The paper's name is somewhere on the page, as a title or not. */
 export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
 const LIKE_DATE = new RegExp(`${ANY_DATE.source}|${/\d+\s?[/.-]\s?\d+\s?[/.-]\s?\d+|\b\d{1,2},? (?:19|20)\d\d\b/.source}`, "gi");
@@ -98,6 +100,6 @@ export function unexplained(paper: Paper, passes: Printed[]): string[] {
   const known = new Set(all.filter((d) => d.known).map((d) => d.day));
   return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d));
 }
-export const isOther = (paper: Paper, page: Printed) => page.some((l) => paper.notPaper?.test(flat(l.text)));
+export const otherTitle = (paper: Paper, page: Printed) => page.find((l) => paper.notPaper?.test(flat(l.text))) ?? null;
 /** Enough was read off the paper to say what is NOT on it. */
 export const readable = (page: Printed) => page.reduce((n, l) => n + l.text.replace(/[^\p{L}]/gu, "").length, 0) >= 60;

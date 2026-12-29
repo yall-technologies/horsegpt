@@ -37,12 +37,14 @@ export function valueOf(f: Field, words: string): string | null {
 }
 export const settled = (v: string) => v !== "" && !v.startsWith("open:");
 
-/** What the AI copied, with a label it may have copied along taken off: does it say what is printed? "other" is a different value, "unclear" says nothing. */
-export function compare(f: Field, copied: string, printed: string): "same" | "other" | "unclear" {
+/** What the AI copied, with a label it may have copied along taken off: does it say what is printed? "other" is a different value, "part" is some of it, "unclear" says nothing. */
+export function compare(f: Field, copied: string, printed: string): "same" | "other" | "part" | "unclear" {
   const want = valueOf(f, printed);
   if (f.type === "date" || f.type === "number") {
     const seen = [...new Set([...copied.matchAll(f.type === "date" ? ANY_DATE : NUMBER)].map((m) => valueOf(f, m[0])).filter((v): v is string => v !== null))];
-    return seen.length === 1 ? (seen[0] === want ? "same" : "other") : "unclear";
+    // Weak AIs often stop halfway through a number. That is no other value, but no proof either.
+    const digits = (v: string) => v.replace(/\D/g, ""), some = digits(copied);
+    return seen.length === 1 && seen[0] === want ? "same" : some && digits(printed).includes(some) ? "part" : seen.length === 1 ? "other" : "unclear";
   }
   const a = letters(copied), p = letters(printed);
   if (!a || !p) return a === p ? "same" : a ? "other" : "unclear";
@@ -50,7 +52,8 @@ export function compare(f: Field, copied: string, printed: string): "same" | "ot
   const at = a.indexOf(p), rest = at < 0 ? "" : flat(copied).replace(/[^a-z0-9+]+/g, " ");
   // The whole value with only its label before it. Anything after it could change what it means.
   if (at > 0 && at + p.length === a.length && f.label.test(rest)) return "same";
-  if (f.type === "text") return "other";
+  // The value is there, behind a label that was copied badly: no other value, but no proof either.
+  if (f.type === "text") return p.includes(a) ? "part" : a.endsWith(p) ? "unclear" : "other";
   const said = meaning(f, copied), real = want && settled(want) ? want : "";
   // A shorter copy will do for a result that isn't good news. For any other, every word counts.
   if (said === real && a.length >= 3 && p.includes(a) && real !== f.notWhile?.value) return "same";
