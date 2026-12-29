@@ -41,7 +41,7 @@ def mac_rules(work: Path, scratch: Path, home: Path) -> str:
     return "\n".join((
         "(version 1)", "(allow default)",
         "(deny network*)",  # then only this computer itself, for a test database. Never "local" in the way out:
-        '(allow network-outbound (remote ip "localhost:*"))',  # there it lets the whole internet through (seen on a Mac)
+        '(allow network-outbound (remote ip "localhost:*"))',  # it lets the internet through (seen on a Mac)
         '(allow network-bind network-inbound (local ip "localhost:*"))',
         "(deny lsopen)", "(deny appleevent-send)", "(deny job-creation)",  # no other program acts for it
         # the keychain, where sign-ins are kept
