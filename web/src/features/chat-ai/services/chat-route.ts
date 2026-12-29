@@ -156,7 +156,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  const usage = { userId: me.userId, conversationId };
+  const usage = { userId: me.userId, conversationId, answerId: crypto.randomUUID() };
 
   // Everything the AI needs before it is asked: waits for the lookups started above. A streamed answer runs it after the stream is open, so the member already sees a named step.
   const prepare = async () => {
@@ -210,7 +210,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The real model id is in ai_usage (admin) and the logs.
   const timed = (messageId: string | null) => {
     clock.ended();
-    background.push(recordTiming({ conversationId: usage.conversationId, userId: usage.userId, messageId, from: "ai" }, clock.times()));
+    background.push(recordTiming({ conversationId: usage.conversationId, userId: usage.userId, answerId: usage.answerId, messageId, from: "ai" }, clock.times()));
   };
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + raw);
@@ -221,6 +221,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
     });
+    if (modelId !== "stopped") clock.finished();
     timed(typeof messageId === "string" ? messageId : null);
     return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
   }
@@ -288,7 +289,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
             if (safe.text) { clock.words(); send({ type: "text", text: safe.text }); }
           }
           else if (ev.type === "tool") { clock.lookup(); send({ type: "tool", name: ev.name }); }
-          else if (ev.type === "tool-done") { clock.lookedUp(); stage("reading"); if (citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); } }
+          else if (ev.type === "tool-done") { clock.lookedUp(); if (!clock.looking) stage("reading"); if (citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); } }
           else if (ev.type === "done") ({ model, backup } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);

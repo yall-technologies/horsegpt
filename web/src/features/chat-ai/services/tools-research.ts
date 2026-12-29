@@ -9,7 +9,7 @@ import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { factSource } from "../domain/fact-source";
 import { pagePart } from "../domain/page-part";
-import { liveNumbers } from "@core/policy/live";
+import { pageLetters } from "./page-letters";
 import type { ToolCtx, WikiCtx } from "../domain/tool-ctx";
 
 const BARE_4 = 4;
@@ -55,7 +55,7 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
           return { note: "HorseGPT's saved research (in your instructions) already answers this. Answer from it. Search again only for something it does not cover." };
         }
         // The AI reads the best part of each page (Admin setting web_page_letters); the whole text is still saved and learned from.
-        const [saved, { web_page_letters: letters }] = await Promise.all([savedSearch(queries), liveNumbers(["web_page_letters"])]);
+        const [saved, letters] = await Promise.all([savedSearch(queries), pageLetters()]);
         const read = (text: string) => pagePart(text, queries.join(" "), letters);
         if (saved) {
           return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: read(h.text), source: cite(h.title, h.url) })) };

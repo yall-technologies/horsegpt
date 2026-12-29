@@ -6,6 +6,9 @@ const PART_CHARS = 1200;
 
 export const ruleLabel = (r: RuleRow) => [r.title, r.year, r.heading].filter(Boolean).join(", ");
 
+/** The question as plain words. The search reads "or", quotes and a dash as commands: "NBHA or WPRA" would also fit a part that names only one. */
+export const everyWord = (question: string) => question.replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\bor\b/giu, " ").replace(/\s+/g, " ").trim();
+
 /** Loaded rulebook parts that hold every word of the question, given with the question so the AI needs no extra call. */
 export function rulesNote(question: string, rows: readonly RuleRow[], cite: CiteFn): string {
   if (!rows.length) return "";

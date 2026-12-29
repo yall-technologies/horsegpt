@@ -30,6 +30,10 @@ export class AnswerClock {
   step() { this.steps += 1; this.emptyStep = true; this.word = null; this.closeLookups(); }
   /** Answer words went to the screen. */
   words() { this.emptyStep = false; this.word ??= this.ms; }
+  /** The finished answer goes to the screen. One so short that none of it went before has its first word now. */
+  finished() { this.word ??= this.ms; }
+  /** A lookup is still running. */
+  get looking() { return this.open > 0; }
   lookup() { this.emptyStep = false; this.lookups += 1; if (this.open === 0) this.lookingSince = this.now(); this.open += 1; }
   lookedUp() { if (this.open > 0 && --this.open === 0) this.lookupsMs += this.now() - this.lookingSince; }
   /** The answer ended. A last step with nothing in it only cleared the screen: no AI was called for it. */

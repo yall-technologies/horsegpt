@@ -1,7 +1,6 @@
 // Horse wiki helpers that need no database or model, so they are unit tested (tests/unit/fact-terms.test.mjs).
 
 const BARE_3 = 3;
-const BARE_12 = 12;
 const BARE_30 = 30;
 const BARE_60 = 60;
 const BARE_160 = 160;
@@ -24,10 +23,13 @@ const STOP = new Set(("the a an and or of in on at to for from by with who what 
   "did does do won win wins winner winners latest current this that these those about tell me show give list " +
   "horse horses rider riders please our your their his her its it has had have done lately recently much many").split(" "));
 
+/** The most words a question is searched with. */
+export const TERMS_MAX = 12;
+
 // Words worth matching a saved fact on: names, events, years. Lower case, no stop words, no duplicates.
 export function searchTerms(text: string): string[] {
   const words = text.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).map((w) => w.replace(/'s$|'/g, ""));
-  return [...new Set(words.filter((w) => w.length >= BARE_3 && !STOP.has(w) || /^(19|20)\d{2}$/.test(w)))].slice(0, BARE_12);
+  return [...new Set(words.filter((w) => w.length >= BARE_3 && !STOP.has(w) || /^(19|20)\d{2}$/.test(w)))].slice(0, TERMS_MAX);
 }
 
 // How well a saved fact matches the words: share of words found in its subject, field and value.
