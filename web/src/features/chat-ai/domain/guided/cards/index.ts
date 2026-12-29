@@ -31,6 +31,8 @@ const GENERAL = /\b(?:can|do|does|are|is|will|would|should) (?:a |an )?horses?\b
 export const THEIRS = /\b(?:neighbou?r|friend|buddy|sister|brother|trainer|boarder)(?:'s|s'|s)? (?:horse|pony|mare|gelding|stallion|colt|filly)\b/i;
 /** "My neighbor wormed all theirs." */
 export const THEIR_OWN = /\b(?:neighbou?rs?|friends?|buddy|sister|brother|cousin|uncle|aunt|guy|lady|boarders?)\b.*\b(?:theirs|their|his own|her own|hers)\b/i;
+/** "The vet and Cedar Mill" is two totals. One of vet bills from Cedar Mill leaves both out. */
+const KIND_AND_VENDOR = /\b(?:and|plus|or|also)\b|&|,/i;
 export const WHICH = "which-horse";
 
 const BUILD: Record<Exclude<Subject, "money">, (ctx: Ctx) => Card[]> = {
@@ -109,6 +111,9 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   if (!searching && (mine.name || theirs?.name)) return null;
   if ((!searching && !net && (strange.length || theirs?.words.length)) || asked.unreadable || asked.mixed || now.doubt || (prior?.doubt && !now.horses.length)) return [];
   if (asked.numbers.length && !(asked.subjects.includes("stock") && asked.numbers.length <= tagsIn(message, records.stock?.rows ?? []).length)) return [];
+  const paidTo = asked.moneyKind ? vendorsIn(message, records.expenses?.rows ?? []) : [];
+  // The "&" in a vendor's own name joins nothing.
+  if (paidTo.length && KIND_AND_VENDOR.test(paidTo.reduce((left, v) => left.toLowerCase().replaceAll(v.toLowerCase(), " "), message))) return [];
   // "My mares", "my Morgans": only those, so the answer is never wider than the question.
   const group = now.horses.length || !asked.subjects.some((s) => PER_HORSE.includes(s)) ? null : groupIn(message, records.horses.rows);
   if (group === "unsure") return [];

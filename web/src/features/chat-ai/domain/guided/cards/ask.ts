@@ -108,7 +108,12 @@ export function readAsk(raw: string, today: string, about: readonly Subject[] = 
     mixed = kinds.length > 1 || (!kinds.length && topics.some((t) => NO_EXPENSE_KIND.includes(t) && t !== "coggins"));
     subjects = ["money"];
     topics = [];
-  } else if (subjects.includes("money") && !subjects.includes("vitals")) moneyKind = expenseKinds(message)[0] ?? null;
+  } else if (subjects.includes("money") && !subjects.includes("vitals")) {
+    // "The hay and vet bills": every kind named has to be in the total, so two are no one total.
+    const kinds = expenseKinds(message);
+    moneyKind = kinds[0] ?? null;
+    mixed = kinds.length > 1;
+  }
   // "How much does Dusty weigh" is not about money.
   if (subjects.includes("vitals") && !spending) subjects = subjects.filter((s) => s !== "money");
   return {
