@@ -1,0 +1,10 @@
+# Real members and signed-out visitors never meet a test account's made-up horses, shows, jobs, hauls, lessons, posts or groups. No code goes with it.
+# Not run live. Waits for the owner's go by name. Goes after the bundle 20261226_coggins_and_safety.
+bundle: 20261226_hide_test_rows
+branch: claude/project-thread-mc87f9
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226150900_horsegpt_hide_test_rows.sql
+    does: Finishes the rule that hides test accounts' rows. Replaces seven functions and adds nine policies. Deletes nothing and changes no saved row.
+    undo: undo/UNDO_20261226150900_horsegpt_hide_test_rows.sql
+undo_in_order: [20261226150900]
