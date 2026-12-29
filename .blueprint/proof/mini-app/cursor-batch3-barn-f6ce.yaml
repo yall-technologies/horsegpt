@@ -8,70 +8,1148 @@ steps:
   MA-1:
     status: done
     evidence:
-      - kind: gate_log
-        ref: "Read for this record on 2026-12-29: branch cursor/batch3-barn-f6ce rebased onto cursor/batch3-today-f6ce 2ebbed758, catalog.ts barn-manager row, features/index.ts imports barn-manager"
+    - kind: gate_log
+      ref: 'Read for this record on 2026-12-29: branch cursor/batch3-barn-f6ce rebased onto cursor/batch3-today-f6ce 2ebbed758,
+        catalog.ts barn-manager row, features/index.ts imports barn-manager'
   MA-2:
     status: done
     evidence:
-      - kind: catalog_row
-        ref: "Barn manager Day 1 pieces. catalog.ts id barn-manager, storeName Barn manager, path /barn. Live order currently allows S-3-01-01 and S-5-09-02"
+    - kind: catalog_row
+      ref: Barn manager Day 1 pieces. catalog.ts id barn-manager, storeName Barn manager, path /barn. Live order currently
+        allows S-3-01-01 and S-5-09-02
   MA-3:
     status: done
     evidence:
-      - kind: spec_link
-        ref: "https://github.com/yall-technologies/horsegpt/pull/366 Carry Barn onto Today, closed behind its own switch"
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/366 Carry Barn onto Today, closed behind its own switch
   MA-4:
     status: done
     evidence:
-      - kind: commit
-        ref: web/supabase/migrations/20261226209000_horsegpt_barn_apps_joined.sql
+    - kind: commit
+      ref: web/supabase/migrations/20261226209000_horsegpt_barn_apps_joined.sql
   MA-5:
     status: done
     evidence:
-      - kind: gate_log
-        ref: "python3 scripts/line_law.py: 0 files over 300. barn-manager has index.ts, server.ts and manifest.ts"
+    - kind: gate_log
+      ref: 'python3 scripts/line_law.py: 0 files over 300. barn-manager has index.ts, server.ts and manifest.ts'
   MA-6:
     status: done
     evidence:
-      - kind: gate_log
-        ref: "python3 scripts/policy_check.py on local horsegpt_today: 600 database keys, 0 problems. Barn keys are in settings-barn.ts and spread from settings.ts. Barn part switches are in switches.ts. node scripts/magic-numbers.mjs: 0"
+    - kind: gate_log
+      ref: 'python3 scripts/policy_check.py on local horsegpt_today: 600 database keys, 0 problems. Barn keys are in settings-barn.ts
+        and spread from settings.ts. Barn part switches are in switches.ts. node scripts/magic-numbers.mjs: 0'
   MA-7:
     status: done
     evidence:
-      - kind: gate_log
-        ref: "python3 scripts/deadends/check.py --base origin/main: 306 against a ceiling of 306. barn_my_data is called from my_data_export. python3 scripts/preflight.py: 9 passed"
+    - kind: gate_log
+      ref: 'python3 scripts/deadends/check.py --base origin/main: 306 against a ceiling of 306. barn_my_data is called from
+        my_data_export. python3 scripts/preflight.py: 9 passed'
   MA-8:
     status: done
     evidence:
-      - kind: screenshot
-        ref: "Phone and laptop of /barn, /barn/feed, /barn/horses and /barn/team on the mock stand-in, 2026-12-29: /opt/cursor/artifacts/barn-phone-barn.png /opt/cursor/artifacts/barn-laptop-barn.png /opt/cursor/artifacts/barn-phone-barn-feed.png /opt/cursor/artifacts/barn-laptop-barn-feed.png /opt/cursor/artifacts/barn-phone-barn-horses.png /opt/cursor/artifacts/barn-laptop-barn-horses.png /opt/cursor/artifacts/barn-phone-barn-team.png /opt/cursor/artifacts/barn-laptop-barn-team.png"
+    - kind: screenshot
+      ref: 'Phone and laptop of /barn, /barn/feed, /barn/horses and /barn/team on the mock stand-in, 2026-12-29: /opt/cursor/artifacts/barn-phone-barn.png
+        /opt/cursor/artifacts/barn-laptop-barn.png /opt/cursor/artifacts/barn-phone-barn-feed.png /opt/cursor/artifacts/barn-laptop-barn-feed.png
+        /opt/cursor/artifacts/barn-phone-barn-horses.png /opt/cursor/artifacts/barn-laptop-barn-horses.png /opt/cursor/artifacts/barn-phone-barn-team.png
+        /opt/cursor/artifacts/barn-laptop-barn-team.png'
   MA-9:
     status: missing
   MA-10:
     status: done
     evidence:
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201000_horsegpt_barn_rules.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201100_horsegpt_barn_tables.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201200_horsegpt_barn_people.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201300_horsegpt_barn_work.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201500_horsegpt_barn_on.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226201900_horsegpt_barn_joined.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226209000_horsegpt_barn_apps_joined.sql
-      - kind: undo_file
-        ref: web/supabase/undo/UNDO_20261226209100_horsegpt_group4_chores.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201000_horsegpt_barn_rules.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201100_horsegpt_barn_tables.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201200_horsegpt_barn_people.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201300_horsegpt_barn_work.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201500_horsegpt_barn_on.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226201900_horsegpt_barn_joined.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226209000_horsegpt_barn_apps_joined.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261226209100_horsegpt_group4_chores.sql
   MA-11:
     status: done
     evidence:
-      - kind: commit
-        ref: web/src/core/policy/settings-barn.ts
+    - kind: commit
+      ref: web/src/core/policy/settings-barn.ts
   MA-12:
     status: missing
+saas_commit: 1e6e216bc2a1531def51f58a021d741068864e40
+saas_people:
+  built_by: session_bcff30f1af009b4714908bcd4e22eb86c0
+  reviewed_by: session_inspectorpending000000000001
+screens:
+  phone: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+  laptop: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  missing:
+    /: []
+    /admin:
+    - What needs you today, from the live data. Nothing here is estimated.
+    - No runs yet
+    /admin/settings:
+    - A parent pays for a child's plan (pick, not yet approved).
+    - the screen goes on below this picture
+    /ai:
+    - Nothing yet
+    - 'opens another screen: /ai/activity'
+    /ai/activity:
+    - Nothing yet
+    /ai/do/[id]: []
+    /areas/[slug]:
+    - Nothing on the calendar for profile in the next 90 days.
+    - No profile records yet
+    - No suggestions yet. Yours could be the first.
+    /audit: []
+    /barn: []
+    /barn-announcements:
+    - No announcements yet
+    /barn/billing:
+    - Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet.
+      Paying barn owners directly needs Stripe
+    - No board plans yet.
+    - No invoices yet. Make this month's invoices above.
+    /barn/bookings: []
+    /barn/charges:
+    - No extras waiting
+    /barn/checklists: []
+    /barn/clients:
+    - No clients yet
+    /barn/emergency:
+    - 'Not marked yet: Water shut-off, Breaker box, Gas shut-off, Hydrant, First-aid kit, Fire extinguisher, Way out, Meeting
+      spot.'
+    /barn/feed: []
+    /barn/fields: []
+    /barn/find: []
+    /barn/horses: []
+    /barn/horses/[id]: []
+    /barn/join/[code]: []
+    /barn/kids:
+    - No points yet. The first finished chore starts the list.
+    /barn/locations: []
+    /barn/machines: []
+    /barn/orders: []
+    /barn/places:
+    - No horse is kept here
+    - Not placed yet
+    /barn/places/[id]:
+    - Nothing here yet.
+    - No camera looks at this area.
+    - No horse has been here yet.
+    /barn/repairs: []
+    /barn/reports:
+    - Nothing in these days
+    /barn/requests: []
+    /barn/settings:
+    - No warning
+    - No TV is connected.
+    /barn/stock:
+    - No daily use set
+    /barn/tablet: []
+    /barn/tack: []
+    /barn/team: []
+    /barn/tools: []
+    /barn/turnout: []
+    /barn/waivers:
+    - No forms yet.
+    - Nobody has signed yet.
+    /barn/walk: []
+    /barn/whiteboard:
+    - Nothing was set up or written down for this day.
+    /breeding/stallion/[animalId]:
+    - No bookings yet
+    - Nothing logged yet.
+    - Not yet
+    - None planned
+    /calendar: []
+    /calendar/[id]:
+    - Nothing yet. Each time it's marked done, it shows here with who did it.
+    /care:
+    - No details yet
+    - Nothing coming up
+    /care/[horseId]:
+    - No vitals or weights for Sample yet
+    - No medicine plans for Sample
+    /care/[horseId]/injuries: []
+    /care/[horseId]/report:
+    - Nothing on file.
+    /chat: []
+    /chat/[id]: []
+    /connect: []
+    /connect/cameras:
+    - No cameras yet
+    /connect/cameras/[id]:
+    - The camera picture didn't load. The camera may be off, or the link may have changed. Open the link directly
+    - 'picture that didn''t load: Camera: Sample stall camera'
+    /crm:
+    - No follows yet
+    /fan: []
+    /feed/new:
+    - You have no list yet. Make one under My people.
+    - Nobody else can see it.
+    /groups:
+    - You're not in any groups yet
+    - "No rides logged this month yet. Log a ride from a horse\u2019s page, then share it here."
+    /groups/[slug]:
+    - No posts yet
+    /groups/[slug]/chat:
+    - No messages yet. Say hello to the group.
+    /groups/new: []
+    /health:
+    - No temperature written down yet. Ends Jan 11, 2027.
+    - Nothing booked
+    /health/coggins: []
+    /health/medicine:
+    - No doses are logged here from the last 4 months, so this can't say when a horse is clear. Log each dose you give and
+      the wait shows here.
+    - A dose is past due. Give it when you can, or skip it. Never give two at once to catch up. Ask your vet if you are not
+      sure what to do about a missed dose.
+    /horses: []
+    /horses/[id]/edit: []
+    /join/[code]: []
+    /log: []
+    /market:
+    - No photo yet
+    /market/[id]:
+    - No photo yet
+    - No reviews yet
+    /market/[id]/edit: []
+    /market/new: []
+    /meet:
+    - Meet is turned off right now
+    /notifications/settings: []
+    /print/barn-feed: []
+    /print/barn-labels: []
+    /race-picks:
+    - No races yet
+    - Not picked yet
+    /race-picks/leagues/[id]:
+    - Nobody is in the table yet
+    /reminders:
+    - 'Dates that are not booked yet are worked out from the last record: farrier every 6 to 8 weeks (University of Minnesota
+      Extension), dental once a year (AAEP), Co'
+    - 'Email: not switched on for this site yet. Reminders still show in the app.'
+    /safety: []
+    /settings: []
+    /showday:
+    - 'opens another screen: /events'
+    /showday/packet:
+    - 'opens another screen: /events'
+    /studio:
+    - 'Not connected, records: 0'
+    /studio/asks:
+    - No asks yet
+    /studio/builder:
+    - No builder runs yet.
+    /studio/dlq:
+    - No timed job has fallen behind.
+    - Nothing is waiting.
+    /studio/open-ag:
+    - No partner has a key yet.
+    - No active connection-string circles yet.
+    - No verified HTTPS web finds recorded yet.
+    /studio/roadmap:
+    - No roadmap change requests yet.
+    - the screen goes on below this picture
+    /studio/rules:
+    - "No markdown files \xB7 block"
+    - "On: a paid sale settles only after the buyer releases it. Off: the seller can settle it as soon as it is paid. \xB7\
+      \ boolean \xB7 high"
+    - What a rider younger than this earns goes to their linked parent. From this age they are paid themselves. 13 is the
+      lowest. A change counts for money not sent y
+    - "No texts to followers from this hour on, on a 24-hour clock. \xB7 integer \xB7 high"
+    - "The notice at the bottom of the wallet. Draft wording: the attorney has not approved it yet. \xB7 text \xB7 high"
+    - No claims waiting.
+    - No failed webhooks.
+    - the screen goes on below this picture
+    /studio/settings:
+    - A parent pays for a child's plan (pick, not yet approved).
+    - the screen goes on below this picture
+    /studio/starter:
+    - the screen goes on below this picture
+    /studio/switches:
+    - A parent pays for a child's plan (pick, not yet approved).
+    - the screen goes on below this picture
+    /today:
+    - Nothing coming up
+    - No details yet
+    /tools/blankets:
+    - No blankets saved yet.
+    /tools/ration: []
+    /travel:
+    - No trips coming up
+    /travel/haul:
+    - No open posts yet
+    /travel/roadside:
+    - No emergency contacts saved yet. Add one now, before you need it.
+    /travel/stops:
+    - No stops yet
+    /travel/stops/new: []
+    /travel/stops/review:
+    - Only reviewers can see this page
+    /travel/trips/[id]: []
+    /travel/trips/new: []
+    /tv: []
+    /uploads: []
+    /vet/[horseId]:
+    - No health visits on Sample yet.
+    /weather:
+    - Nothing filed yet
+saas_checks:
+  SAAS-001:
+    status: tested
+    proof: this job
+  SAAS-002:
+    status: tested
+    proof: this job
+  SAAS-003:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-004:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-005:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-006:
+    status: fail
+    why: SAAS-006 waits for a green process proof job on this proof commit
+  SAAS-007:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-008:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-009:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-010:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-011:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-012:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-013:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-014:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-015:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-016:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-017:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-018:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-019:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-020:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-021:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-022:
+    status: tested
+    proof: this job
+  SAAS-023:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-024:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-025:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-026:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-027:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-028:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-029:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-030:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-031:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-032:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-033:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-034:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-035:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-036:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-037:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-038:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-039:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-040:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-041:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-042:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-043:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-044:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-045:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-046:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-047:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-048:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-049:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-050:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-051:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-052:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-053:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-054:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-055:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-056:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-057:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-058:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-059:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-060:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-061:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-062:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-063:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-064:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-065:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-066:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-067:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020943/job/162473315749
+  SAAS-068:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-069:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-070:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-071:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-072:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-073:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-074:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-075:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-076:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-077:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-078:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-079:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-080:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-081:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-082:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-083:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-084:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-085:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-086:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-087:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-088:
+    status: tested
+    proof: this job
+  SAAS-089:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-090:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-091:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-092:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-093:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-094:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-095:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-096:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-097:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-098:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-099:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-100:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-101:
+    status: fail
+    why: SAAS-101 waits for a green process proof job on this proof commit
+  SAAS-102:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-103:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-104:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-105:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-106:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-107:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-108:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-109:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-110:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-111:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-112:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-113:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-114:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-115:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-116:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-117:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-118:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-119:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-120:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-121:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-122:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-123:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-124:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-125:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-126:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-127:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-128:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-129:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-130:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-131:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-132:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-133:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-134:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-135:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-136:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-137:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-138:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-139:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-140:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-141:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-142:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-143:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-144:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-145:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-146:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-147:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162487096719
+    - https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162485747518
+  SAAS-148:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-149:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-150:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-151:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-152:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-153:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-154:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-155:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-156:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-157:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-158:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-159:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-160:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-161:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-162:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-163:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-164:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-165:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-166:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-167:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-168:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-169:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-170:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-171:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-172:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-173:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-174:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-175:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-176:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-177:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-178:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-179:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-180:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-181:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-182:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-183:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-184:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-185:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-186:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-187:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-188:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-189:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-190:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-191:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-192:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-193:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-194:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-195:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316076
+  SAAS-196:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-197:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-198:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-199:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-200:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-201:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-202:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-203:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-204:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-205:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-206:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/52516020953/job/162473316488
+  SAAS-207:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-208:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-209:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-210:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-211:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-212:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-213:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-214:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-215:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  SAAS-216:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the registry state and the files this pull request already carries
+  STEP-01:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-02:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-03:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-04:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-05:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-06:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-07:
+    status: tested
+    proof: this job
+  STEP-08:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-09:
+    status: tested
+    proof: this job
+  STEP-10:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-11:
+    status: tested
+    proof: this job
+  STEP-12:
+    status: looked
+    proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt
+    why: looked at the named place and wrote what was seen
+  STEP-13:
+    status: fail
+    why: The outside inspector has not returned a verdict yet
+  STEP-14:
+    status: fail
+    why: STEP-14 waits for a green process proof job on this proof commit
+  STEP-15:
+    status: fail
+    why: The owner has not sent the merge yes for this item yet
