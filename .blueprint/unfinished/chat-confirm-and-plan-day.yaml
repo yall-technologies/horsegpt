@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: chat-confirm-and-plan-day
+saved_commit: 155915b91f673c2d569ed951896f3d5a65fb1961
+base: 9d7a3a331c38bf433ae4a5f7adf7d8d4dc6780f5
+state: "Passed review. Not joined."
+left: "Join into Batch-2"
+read_it: "git diff origin/main...origin/claude/unfinished-chat-confirm-and-plan-day"
