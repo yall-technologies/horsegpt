@@ -10,8 +10,9 @@ let held = "";
 /** The key, and the number of this try. Every call is a new try. */
 export function startTry(): { key: string; number: string } {
   try { held = localStorage.getItem(KEY) || held; } catch { /* private mode: this page still remembers it */ }
-  const [key = "", last = ""] = held.split("|");
-  const next = { key: key || uuid(), number: String((Number(last) || 0) + 1) };
+  // Anything but a key with its number is thrown away: a new key can always start, a low number with an old key could be refused.
+  const [, key, last] = /^([0-9a-f-]{36})\|(\d{1,5})$/i.exec(held) ?? [];
+  const next = { key: key ?? uuid(), number: String(Number(last ?? 0) + 1) };
   held = `${next.key}|${next.number}`;
   try { localStorage.setItem(KEY, held); } catch { /* as above */ }
   return next;

@@ -66,6 +66,15 @@ await check("a first try that lands after a newer one changes nothing, and start
   await mustFail(`select horsegpt.safety_start(now() + interval '5 hours', $1, null, $2, 1)`, [[w.O.id], key], /HG_LATE_TRY/);
   eq((await mine(w)).map((r) => r.status), ["done"], "a late try started a ride nobody can end");
   eq((await send(3, [w.O.id], null, key, 3)).hours, 3, "a newer tap still starts");
+  // The newest ride is late, or its rider called for help: a late try leaves both alone.
+  const [ride] = (await mine(w)).filter((r) => r.status === "active");
+  for (const status of ["overdue", "alert"]) {
+    await asOwner();
+    await db.query(`update horsegpt_lockbox.safety_checkins set status = $2 where id = $1`, [ride.id, status]);
+    await as("authenticated", w.S.id);
+    await mustFail(`select horsegpt.safety_start(now() + interval '5 hours', $1, null, $2, 2)`, [[w.C.id], key], /HG_LATE_TRY/);
+    eq((await mine(w)).filter((r) => r.id === ride.id).map((r) => [r.status, r.hours]), [[status, 3]], `a late try touched a ride that is ${status}`);
+  }
 });
 
 await check("nobody else's key reaches a ride, a refused try changes nothing, and signed-out callers are shut out", async () => {
