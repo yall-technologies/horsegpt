@@ -33,7 +33,7 @@ from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
 from saas_reuse import (
-    KEPT, RULES_NAME, added_problems, check_of, kept_ids, kept_problem, newest, reuse_problem, rule_problems, rules,
+    RULES_NAME, added_problems, kept_edits, kept_ids, kept_looks, kept_problem, reuse_problem, rule_problems, rules,
     words)
 from saas_screens import download, screen_problems
 from saas_signoff import merge_problems, signed, signoff_problems
@@ -47,6 +47,7 @@ STEPS = "STEPS"
 STATUSES = ("tested", "looked", "reused", "untouched", "fail")
 STATES = ("proven", "unfinished")
 MIN_WHY = 20
+NAMED, MADE = {"scripts/blueprint/store.py"}, {"web/src/features/catalog.ts"}
 
 
 def kind_of(check: dict, registry: dict) -> dict:
@@ -150,6 +151,8 @@ def rule_problem(changed: set[str], registry: dict, also: set[str]) -> str | Non
     """The checks can't be edited in the same pull request as the work they judge."""
     ours = {f for f in changed if f.startswith(tuple(registry["rule_files"]))} | also
     other = {f for f in changed - ours if not f.startswith(".blueprint/")}
+    if ours == NAMED:  # app names and tile links, with the list made from them; the tool that makes it hasn't changed
+        other -= MADE
     return f"{', '.join(sorted(ours))}: a change to these checks needs its own pull request" if ours and other else None
 
 
@@ -178,26 +181,6 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     if hit := sorted(f for f in ctx["changed"] if covers and f.startswith(covers)):
         return f"untouched is wrong: {hit[0]} is covered by this check"
     return None
-
-
-def kept_edits(base: str) -> list[str]:
-    """Kept proofs on main that this pull request changes or removes. No signature excuses it."""
-    other = names("--diff-filter=a", f"{base}...HEAD") or set()  # a small a: everything but added
-    return [f"{f}: a kept proof on main is never changed or removed; add a new one"
-            for f in sorted(other) if f.startswith(KEPT)]
-
-
-def kept_looks(reasons: dict[str, set[str]], added: set[str], base: str, checks: dict[str, dict]) -> None:
-    """Count the words of added kept proofs, and of main's newest ones that say the same as an added one."""
-    new = set()
-    for path in (p for p in added if p.startswith(KEPT) and check_of(p) in checks):
-        check = checks[check_of(path)]
-        if said := bare(words(check["id"], "HEAD", path), check):
-            new.add(said)
-            reasons[said].add(check["dept"])
-    for cid in kept_ids(base) & set(checks):  # two old copies on main alone never join: only new words are matched
-        if (said := bare(words(cid, base, newest(cid, base)[0]), checks[cid])) in new:
-            reasons[said].add(checks[cid]["dept"])
 
 
 def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) -> list[str]:

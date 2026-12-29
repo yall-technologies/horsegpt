@@ -20,7 +20,7 @@ import yaml
 
 from common import load_yaml, path_match
 from proof_check import PROOF_ONLY, git, names
-from saas_look import HOLDS, OPEN, judge_line
+from saas_look import HOLDS, OPEN, bare, judge_line
 from saas_proof import OneKey, people_problem
 from saas_signoff import vouch_problem
 
@@ -207,3 +207,23 @@ def added_problems(added: set[str], base: str, book: dict, record: dict) -> list
             why = vouch_problem(record, base, path, str(kept["built_by"]))
         out += [f"{path}: {why}"] if why else []
     return out
+
+
+def kept_edits(base: str) -> list[str]:
+    """Kept proofs on main that this pull request changes or removes. No signature excuses it."""
+    other = names("--diff-filter=a", f"{base}...HEAD") or set()  # a small a: everything but added
+    return [f"{f}: a kept proof on main is never changed or removed; add a new one"
+            for f in sorted(other) if f.startswith(KEPT)]
+
+
+def kept_looks(reasons: dict[str, set[str]], added: set[str], base: str, checks: dict[str, dict]) -> None:
+    """Count the words of added kept proofs, and of main's newest ones that say the same as an added one."""
+    new = set()
+    for path in (p for p in added if p.startswith(KEPT) and check_of(p) in checks):
+        check = checks[check_of(path)]
+        if said := bare(words(check["id"], "HEAD", path), check):
+            new.add(said)
+            reasons[said].add(check["dept"])
+    for cid in kept_ids(base) & set(checks):  # two old copies on main alone never join: only new words are matched
+        if (said := bare(words(cid, base, newest(cid, base)[0]), checks[cid])) in new:
+            reasons[said].add(checks[cid]["dept"])
