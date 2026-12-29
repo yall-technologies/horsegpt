@@ -316,7 +316,16 @@
    "outcome",
    "ms",
    "created_at",
-   "row_uuid"
+   "row_uuid",
+   "first_word_ms",
+   "first_sign_ms",
+   "before_ai_ms",
+   "lookup_ms",
+   "total_ms",
+   "ai_steps",
+   "lookups",
+   "tries",
+   "answered_from"
   ],
   "ancestor_stubs": [
    "id",
@@ -27226,6 +27235,38 @@
     "required": [],
     "returns": "value",
     "type": "numeric"
+   }
+  ],
+  "svc_answer_timing": [
+   {
+    "args": [
+     "p_conversation",
+     "p_user",
+     "p_message",
+     "p_from",
+     "p_total_ms",
+     "p_first_word_ms",
+     "p_first_sign_ms",
+     "p_before_ai_ms",
+     "p_lookup_ms",
+     "p_ai_steps",
+     "p_lookups"
+    ],
+    "required": [
+     "p_conversation",
+     "p_user",
+     "p_message",
+     "p_from",
+     "p_total_ms",
+     "p_first_word_ms",
+     "p_first_sign_ms",
+     "p_before_ai_ms",
+     "p_lookup_ms",
+     "p_ai_steps",
+     "p_lookups"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_auction_hold_released": [

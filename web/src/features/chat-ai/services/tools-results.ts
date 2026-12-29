@@ -5,6 +5,8 @@ import { findResults, resultsFor, findEvents, eventPlacings, standingsBoards, st
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
+import { matchBoard } from "../domain/match-board";
+import { ruleLabel, type RuleRow } from "../domain/rules-note";
 
 const BARE_6 = 6;
 const BARE_8 = 8;
@@ -26,11 +28,11 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     execute: async ({ query }) => {
       const { data, error } = await sb.rpc("knowledge_search", { p_q: query, p_limit: 8 });
       if (error) return { error: "Rulebooks and results could not be read right now." };
-      const rows = (data ?? []) as { heading: string | null; body: string; title: string; publisher: string | null; year: number | null; url: string }[];
+      const rows = (data ?? []) as RuleRow[];
       if (rows.length === 0) return { found: 0, note: "Nothing on this in the loaded rulebooks and results." };
       return rows.map((r) => ({
         title: r.title, publisher: r.publisher, year: r.year, heading: r.heading, text: r.body,
-        source: cite([r.title, r.year, r.heading].filter(Boolean).join(", "), r.url),
+        source: cite(ruleLabel(r), r.url),
       }));
     },
   }),
@@ -56,14 +58,15 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     },
   }),
   standings: tool({
-    description: "Our own season standings and leaderboards: PRCA world standings for every event (all-around, bareback, bull riding, barrel racing, breakaway, saddle bronc, steer roping, steer wrestling, tie-down, team roping), WPRA barrel racing, barrel horses, and money leaders per discipline. Call with no board to list the boards and seasons we hold; then call with a board and season. Use for 'who leads', 'world champion', 'standings', 'top 15', 'NFR qualifiers'.",
+    description: "Our own season standings and leaderboards: PRCA world standings for every event (all-around, bareback, bull riding, barrel racing, breakaway, saddle bronc, steer roping, steer wrestling, tie-down, team roping), WPRA barrel racing, barrel horses, and money leaders per discipline. Give board in plain words (such as 'WPRA barrel racing' or 'PRCA Tie-down roping'): when one board fits, its standings come back at once; otherwise the boards and seasons we hold are listed to pick from. Use for 'who leads', 'world champion', 'standings', 'top 15', 'NFR qualifiers'.",
     inputSchema: z.object({ board: z.string().max(BARE_60).optional(), season: z.number().int().min(BARE_1950).max(BARE_2100).optional(), top: z.number().int().min(1).max(BARE_50).optional() }),
-    execute: async ({ board, season, top }) => {
+    execute: async ({ board: asked, season, top }) => {
       const boards = await standingsBoards();
       if (!boards.ok) return { error: boards.error };
-      if (!board) return boards.data.map((b) => ({ board: b.board, ...boardLabel(b.board), seasons: b.seasons.slice(-BARE_6), rows: b.rows }));
-      const b = boards.data.find((x) => x.board === board);
-      if (!b) return { error: `No board ${board}. Call standings with no board to list them.` };
+      const list = boards.data.map((x) => ({ ...x, ...boardLabel(x.board) }));
+      const b = asked ? matchBoard(asked, list) : null;
+      if (!b) return list.map((x) => ({ board: x.board, title: x.title, group: x.group, note: x.note, seasons: x.seasons.slice(-BARE_6), rows: x.rows }));
+      const board = b.board;
       const yr = season ?? Math.max(...b.seasons);
       const r = await standings(board, yr);
       if (!r.ok) return { error: r.error };

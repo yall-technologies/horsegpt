@@ -8,6 +8,8 @@ import { z } from "zod";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { factSource } from "../domain/fact-source";
+import { pagePart } from "../domain/page-part";
+import { liveNumbers } from "@core/policy/live";
 import type { ToolCtx, WikiCtx } from "../domain/tool-ctx";
 
 const BARE_4 = 4;
@@ -19,7 +21,7 @@ const webDown = (wiki?: WikiCtx) => { if (wiki) wiki.webDown = true; return WEB_
 export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
   return {
   saved_facts: tool({
-    description: "HorseGPT's own horse wiki: facts we already found and saved from earlier research (winners, champions, times, money, sires, dates, rules), each with its source page and the date it was true. Call this FIRST for any factual question, with the names of the horses, people and events (and the year). Use fresh facts directly. Only call web_search when a fact is missing, marked stale, or the question needs more.",
+    description: "HorseGPT's own horse wiki: facts we already found and saved from earlier research (winners, champions, times, money, sires, dates, rules), each with its source page and the date it was true. When your instructions say saved research was already checked, don't ask again with the same words. Otherwise call this FIRST for any factual question, and always for a name the question leaves out, such as a follow-up ('how much did she win'), with the full names of the horses, people and events (and the year). Use fresh facts directly. Only call web_search when a fact is missing, marked stale, or the question needs more.",
     inputSchema: z.object({ about: z.string().min(2).max(BARE_300).describe("Names and year, e.g. '2026 Kentucky Derby winner' or 'Kassie Mowry 2026 NFR'") }),
     execute: async ({ about }) => {
       const facts = await findFacts(about);
@@ -52,9 +54,11 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
           wiki.savedFirst = false;
           return { note: "HorseGPT's saved research (in your instructions) already answers this. Answer from it. Search again only for something it does not cover." };
         }
-        const saved = await savedSearch(queries);
+        // The AI reads the best part of each page (Admin setting web_page_letters); the whole text is still saved and learned from.
+        const [saved, { web_page_letters: letters }] = await Promise.all([savedSearch(queries), liveNumbers(["web_page_letters"])]);
+        const read = (text: string) => pagePart(text, queries.join(" "), letters);
         if (saved) {
-          return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: h.text, source: cite(h.title, h.url) })) };
+          return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: read(h.text), source: cite(h.title, h.url) })) };
         }
         if (wiki?.webDown) return { found: 0, note: WEB_DOWN };
         const { hits, failed, providers } = await webSearch(queries, { recency, usage: { userId: wiki?.userId, conversationId: wiki?.conversationId } });
@@ -69,7 +73,7 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
               .catch((e) => console.error("horse wiki", (e as Error).message)),
           );
         }
-        const results = hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));
+        const results = hits.map((h) => ({ title: h.title, date: h.date, text: read(h.text), source: cite(h.title, h.url) }));
         return limited ? { note: webDown(wiki), results } : results;
       } catch {
         return { error: webDown(wiki) };

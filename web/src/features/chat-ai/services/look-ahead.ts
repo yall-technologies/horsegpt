@@ -9,6 +9,7 @@ import type { Sb } from "../domain/tool-ctx";
 import { aboutMember } from "./about-member";
 import { runCenterRouter } from "./center-router-run";
 import { notesForPrompt } from "./notes-for-prompt";
+import { rulesFor } from "./rules-for";
 import { savedResearchFor } from "./saved-research-for";
 
 type Asked = {
@@ -32,8 +33,11 @@ export function lookAhead({ sb, me, message, page, host, confirmed, citations, l
       return isLang(saved) ? saved : lang;
     },
     notes: () => notesForPrompt(),
-    // Horse wiki: HorseGPT's saved facts. App records: the horse named by the "Ask about this horse" button.
-    saved: () => savedResearchFor(message, citations).catch(() => null),
+    // Horse wiki: HorseGPT's saved facts. Rules: loaded rulebook parts. Both get their source numbers after the member's own records,
+    // so those records read the same in every question and the AI's provider can reuse them.
+    saved: () => savedResearchFor(message).catch(() => null),
+    rules: async () => (!api ? rulesFor(sb, message).catch(() => []) : []),
+    // App records: the horse named by the "Ask about this horse" button.
     appRecords: async () => (!api && about ? appRecordsFor(sb, about, cite).catch(() => null) : null),
     mine: async () => (!api ? aboutMember(sb, me.userId, cite).catch(() => null) : null),
   });

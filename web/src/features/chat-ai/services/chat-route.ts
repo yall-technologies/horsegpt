@@ -11,6 +11,9 @@ import { buildTools, type Action } from "./build-tools";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
+import { citer } from "../domain/source-numbers";
+import { savedNote } from "../domain/saved-note";
+import { rulesNote } from "../domain/rules-note";
 import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap, scrubPii, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { agentTools } from "./agent-tools";
@@ -21,7 +24,7 @@ import { getLang } from "@core/i18n/server";
 import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers, liveText } from "@core/policy/live";
 import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
-import { scopedToolNames } from "../domain/tool-scope";
+import { scopedToolNames, steadyTools } from "../domain/tool-scope";
 import type { Sb } from "../domain/tool-ctx";
 import { AnswerClock } from "../domain/answer-clock";
 import { recordTiming } from "./record-timing";
@@ -170,18 +173,23 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: reply.content, p_citations: [], p_actions: reply.actions, p_model: null });
       return { open: { type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm }, undoId: routed.undoId, reply };
     }
-    const [lang, notes, saved, appRecords, mine] = await Promise.all([ahead.lang, ahead.notes, ahead.saved, ahead.appRecords, ahead.mine]);
+    const [lang, notes, facts, rules, appRecords, mine] = await Promise.all([ahead.lang, ahead.notes, ahead.saved, ahead.rules, ahead.appRecords, ahead.mine]);
+    const cite = citer(citations), saved = savedNote(message, facts, cite);
     const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-    const system = (await systemPrompt(lang, routed?.off)) + notes + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+    // What never changes comes first, then what is the same for this member, then this question: AI providers reuse the part that reads the same as last time.
+    const system = [
+      await systemPrompt(lang, routed?.off), specialistNote ? `\n${specialistNote}` : "", notes, mine ?? "",
+      parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords ?? "", rulesNote(message, rules, cite), saved.text,
+    ].join("");
     const allowed = scopedToolNames(routed?.tools ?? []);
     const built: ToolSet = apiOwner ? {} : {
-      ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
+      ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: saved.answers, userId: me.userId }),
       // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
       ...horseTools(actions),
       ...agentTools(actions, () => conversationId),
     };
     const tools: ToolSet = guardTools(routed && routed.registryCount > 0
-      ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
+      ? steadyTools(built, allowed, routed.tools)
       : {}, {
       userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
       onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
