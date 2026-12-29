@@ -9,7 +9,7 @@ if (!url) throw new Error("DATABASE_URL is required");
 const db = new pg.Client({ connectionString: url });
 await db.connect();
 const FAKE = "Zzmadeup", REAL = "Zzgenuine";
-const KINDS = ["animals", "events", "posts", "profiles", "groups", "job_posts", "haul_posts", "booking_offers", "race_cards", "waiver_forms"];
+const KINDS = ["animals", "events", "posts", "profiles", "groups", "job_posts", "haul_posts", "booking_offers", "race_cards", "waiver_forms", "horsepages_listings", "corral_posts"];
 const failures = [];
 let passed = 0;
 const check = (name, ok, more = "") => { if (ok) { passed++; console.log("ok   -", name); } else { failures.push(name); console.log("FAIL -", name, more); } };
@@ -48,10 +48,16 @@ async function make(owner, mark) {
     race_cards: [`insert into horsegpt.race_cards (created_by, track, race_date, race_no) values ($1, $2, current_date, 1)`, [owner, `${mark} Park`]],
     waiver_forms: [`insert into horsegpt.waiver_forms (profile_id, title, body, created_by) select id, $2, 'Riding is risky and I accept that.', $1 from horsegpt.profiles where owner_id = $1 limit 1`, [owner, `${mark} Waiver`]],
   };
+  // The app has no way left to make these two, so the database makes them itself.
+  const old = {
+    horsepages_listings: [`insert into horsegpt.horsepages_listings (owner_id, entity_uuid, title, claim_status) values ($1, gen_random_uuid(), $2, 'claimed')`, [owner, `${mark} HorsePage`]],
+    corral_posts: [`insert into horsegpt.corral_posts (author_id, body, visibility) values ($1, $2, 'public')`, [owner, `${mark} corral post`]],
+  };
   await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: owner, role: "authenticated" })]);
   const worked = [];
   for (const [table, [sql, p]] of Object.entries(made)) { const r = await tryRows(sql, p); if (Array.isArray(r)) worked.push(table); else console.log(`       (${table}: ${r.message})`); }
   await as(null);
+  for (const [table, [sql, p]] of Object.entries(old)) { const r = await tryRows(sql, p); if (Array.isArray(r)) worked.push(table); else console.log(`       (${table}: ${r.message})`); }
   await db.query(`update horsegpt.animals set audience = 'public' where owner_id = $1`, [owner]);
   await db.query(`update horsegpt.profiles set audience = 'public' where owner_id = $1`, [owner]);
   return worked;
@@ -78,7 +84,7 @@ try {
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [admin]);
   const made = await make(fake, FAKE);
   await make(real, REAL);
-  check("the test account could make a horse, a show, a post, a page, a group, a job, a haul, a lesson, a race card and a waiver", made.length === 10, made.join());
+  check("the test account could make a horse, a show, a post, a page, a group, a job, a haul, a lesson, a race card, a waiver, a HorsePage and a corral post", made.length === 12, made.join());
   const tables = (await db.query(`select quote_ident(tablename) t from pg_tables where schemaname = 'horsegpt' and tablename not in ('audit_log') order by 1`)).rows.map((r) => r.t);
   const searches = (await db.query(`select quote_ident(p.proname) f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'horsegpt' and p.provolatile = 's' and p.pronargs - p.pronargdefaults <= 1 and p.proargtypes[0] = 'text'::regtype and p.prorettype <> 'trigger'::regtype
@@ -87,13 +93,17 @@ try {
     where n.nspname = 'horsegpt' and p.provolatile = 's' and p.proretset and p.pronargs = p.pronargdefaults and has_function_privilege('authenticated', p.oid, 'execute') group by 1 order by 1`)).rows.map((r) => r.f);
   const offerOf = async (owner) => (await one(`select id from horsegpt.booking_offers where owner_id = $1`, [owner])).id;
   const [fakeOffer, realOffer] = [await offerOf(fake), await offerOf(real)];
+  const corral = async (mark) => (await db.query(`select 1 from horsegpt.corral_feed(20) p where p.body ilike $1`, [`%${mark}%`])).rows.length;
+  const pages = async (mark) => (await db.query(`select 1 from horsegpt.horsepages_search($1)`, [mark])).rows.length;
   await as("authenticated", viewer);
+  check("a member's page search and corral list skip a test account and show a real member", (await pages(FAKE)) + (await corral(FAKE)) === 0 && (await pages(REAL)) === 1 && (await corral(REAL)) === 1);
   const [leaks, normal] = [await seen(FAKE, tables, searches, lists), await seen(REAL, tables, searches, lists)];
   check("a real member never meets a test account's rows, on any table or search", leaks.length === 0, leaks.join(", "));
   check(`a real member still sees another real member's rows (${normal.join(", ")})`, [...KINDS, "job_list() list", "booking_offers_open() list"].every((t) => normal.includes(t)), normal.join(", "));
   const slots = async (id) => (await db.query(`select * from horsegpt.booking_open_slots($1, current_date + 1, 7)`, [id])).rows.length;
   check("a test account's lesson shows no open times to a real member; a real one does", (await slots(fakeOffer)) === 0 && (await slots(realOffer)) > 0);
   await as("anon");
+  check("so do they for someone signed out", (await pages(FAKE)) + (await corral(FAKE)) === 0 && (await pages(REAL)) === 1 && (await corral(REAL)) === 1);
   const out = await seen(FAKE, tables, []);
   check("someone signed out never meets them either", out.length === 0, out.join(", "));
   const pub = await seen(REAL, tables, []);

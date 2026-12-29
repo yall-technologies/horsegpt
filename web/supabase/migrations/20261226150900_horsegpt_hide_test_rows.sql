@@ -120,3 +120,34 @@ CREATE OR REPLACE FUNCTION "horsegpt"."booking_open_slots"("p_offer" "uuid", "p_
                         and b.starts_at = (s.local_start at time zone s.tz))
   order by 1;
 $$;
+
+-- The Directory's page search and the corral list read past the tables' own rules too, signed out included.
+CREATE OR REPLACE FUNCTION horsegpt.horsepages_search(p_q text)
+ RETURNS SETOF horsegpt.horsepages_listings
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select l.* from horsegpt.horsepages_listings l
+   where horsegpt.test_row_visible(l.owner_id) and (p_q is null or btrim(p_q) = ''
+      or l.title ilike '%' || btrim(p_q) || '%'
+      or coalesce(l.town, '') ilike '%' || btrim(p_q) || '%')
+   order by l.claim_status = 'claimed' desc, l.title
+   limit horsegpt.setting_int('graph_page_size', 20);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION horsegpt.corral_feed(p_limit integer)
+ RETURNS SETOF horsegpt.corral_posts
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select p.* from horsegpt.corral_posts p
+   where horsegpt.test_row_visible(p.author_id) and (p.visibility = 'public'
+      or p.author_id = (select auth.uid())
+      or (p.visibility = 'members' and (select auth.uid()) is not null))
+   order by p.created_at desc
+   limit least(coalesce(p_limit, horsegpt.setting_int('feed_page_size', 20)), horsegpt.setting_int('feed_page_size', 20));
+$function$
+;

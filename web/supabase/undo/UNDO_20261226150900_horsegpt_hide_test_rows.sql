@@ -1,4 +1,4 @@
--- Undo of 20261226150900_horsegpt_hide_test_rows.sql: puts the seven earlier functions back, word for word, and removes the nine policies.
+-- Undo of 20261226150900_horsegpt_hide_test_rows.sql: puts the nine earlier functions back, word for word, and removes the nine policies.
 drop policy if exists booking_offers_hide_test on horsegpt.booking_offers;
 drop policy if exists club_barns_hide_test on horsegpt.club_barns;
 drop policy if exists corral_groups_hide_test on horsegpt.corral_groups;
@@ -108,3 +108,33 @@ CREATE OR REPLACE FUNCTION "horsegpt"."booking_open_slots"("p_offer" "uuid", "p_
                         and b.starts_at = (s.local_start at time zone s.tz))
   order by 1;
 $$;
+
+CREATE OR REPLACE FUNCTION horsegpt.horsepages_search(p_q text)
+ RETURNS SETOF horsegpt.horsepages_listings
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select l.* from horsegpt.horsepages_listings l
+   where p_q is null or btrim(p_q) = ''
+      or l.title ilike '%' || btrim(p_q) || '%'
+      or coalesce(l.town, '') ilike '%' || btrim(p_q) || '%'
+   order by l.claim_status = 'claimed' desc, l.title
+   limit horsegpt.setting_int('graph_page_size', 20);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION horsegpt.corral_feed(p_limit integer)
+ RETURNS SETOF horsegpt.corral_posts
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select p.* from horsegpt.corral_posts p
+   where p.visibility = 'public'
+      or p.author_id = (select auth.uid())
+      or (p.visibility = 'members' and (select auth.uid()) is not null)
+   order by p.created_at desc
+   limit least(coalesce(p_limit, horsegpt.setting_int('feed_page_size', 20)), horsegpt.setting_int('feed_page_size', 20));
+$function$
+;
