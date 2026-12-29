@@ -23,7 +23,9 @@ test("only jobs that ran on the Mac Studio count, newest first", () => {
 test("launch checks are counted from the gate's own list, and a page that isn't the list counts as nothing", () => {
   const list = readFileSync(new URL("../../../scripts/playbook/saas_departments.yaml", import.meta.url), "utf8");
   const real = countChecks(list);
-  assert.equal(real?.total, 216);
+  const rows = list.split("\n").filter((line) => /^\s*- \{ id: SAAS-\d{3},/.test(line)).length;
+  assert.equal(real?.total, rows);
+  assert.ok(rows >= 216, "checks may be added, never removed");
   assert.equal(countChecks(list.replace("state: unfinished", "state: proven"))?.proven, (real?.proven ?? 0) + 1);
   assert.equal(countChecks("<html>Not found</html>"), null);
 });
