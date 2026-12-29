@@ -109,6 +109,7 @@ $function$;
 drop table if exists horsegpt.listing_groups, horsegpt.listing_price_changes, horsegpt.listing_private, horsegpt.listing_questions, horsegpt.market_notices, horsegpt.market_wants cascade;
 drop function if exists
   horsegpt.ad_cleared(uuid,text),
+  horsegpt.ad_mark(horsegpt.listings),
   horsegpt.ad_content(horsegpt.listings),
   horsegpt.ad_up_days(),
   horsegpt.guard_listing_minor(),
@@ -116,7 +117,7 @@ drop function if exists
   horsegpt.is_my_child(uuid),
   horsegpt.listing_groups_set(uuid,uuid[]),
   horsegpt.listing_open_to(uuid,uuid),
-  horsegpt.listing_parent_answer(uuid,boolean),
+  horsegpt.listing_parent_answer(uuid,boolean,text),
   horsegpt.listing_private_save(uuid,jsonb),
   horsegpt.listing_question_answer(uuid,text),
   horsegpt.listing_question_ask(uuid,text),

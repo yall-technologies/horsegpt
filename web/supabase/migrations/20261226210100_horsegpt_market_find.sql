@@ -239,6 +239,10 @@ returns jsonb language sql stable set search_path = '' as $$
   select to_jsonb(l) - array['status', 'created_at', 'updated_at', 'expires_at', 'live_at', 'bumped_at', 'nudged_at', 'checked_at', 'hidden_at', 'hidden_by', 'held_at', 'parent_ok', 'drop_from_cents', 'dropped_at', 'sold_cents', 'sold_at', 'hide_sold_price', 'featured_until', 'views', 'big_live_at', 'owner_page_slug'];
 $$;
 
+-- One short mark for what an ad says right now, price included. A parent's yes counts only for the mark they were shown.
+create or replace function horsegpt.ad_mark(l horsegpt.listings)
+returns text language sql stable set search_path = '' as $$ select md5(horsegpt.ad_content(l)::text); $$;
+
 -- An ad by a member under 18 waits for a linked parent. Any change to what it says or shows asks again, whether the ad is up or down.
 create or replace function horsegpt.guard_listing_minor()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -267,13 +271,15 @@ begin
 end $$;
 create trigger zz_guard_minor before insert or update on horsegpt.listings for each row execute function horsegpt.guard_listing_minor();
 
-create or replace function horsegpt.listing_parent_answer(p_listing uuid, p_yes boolean)
+create or replace function horsegpt.listing_parent_answer(p_listing uuid, p_yes boolean, p_seen text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare l horsegpt.listings%rowtype;
 begin
   select * into l from horsegpt.listings where id = p_listing for update;
   if l.id is null or horsegpt.guardian_teen_link(l.seller_id) is null then raise exception 'HG_NOT_PARENT: only a linked parent can answer this' using errcode = '42501'; end if;
   if l.parent_ok is distinct from 'waiting' then raise exception 'HG_ANSWERED: this was already answered' using errcode = '22023'; end if;
+  -- the child can change the ad while the parent has it open: a yes is for the ad and price they saw, nothing else
+  if p_yes and p_seen is distinct from horsegpt.ad_mark(l) then raise exception 'HG_AD_CHANGED: the ad changed since the parent opened it' using errcode = '22023'; end if;
   perform set_config('horsegpt.market_parent', 'on', true);
   update horsegpt.listings set parent_ok = case when p_yes then 'yes' else 'no' end, live_at = case when p_yes then now() end where id = p_listing;
   perform set_config('horsegpt.market_parent', 'off', true);
@@ -681,15 +687,15 @@ AS $$
   limit 500;
 $$;
 
-revoke all on function horsegpt.market_muted(uuid, uuid, uuid), horsegpt.ad_cleared(uuid, text), horsegpt.ad_content(horsegpt.listings), horsegpt.market_quiet(uuid, uuid), horsegpt.market_quiet_me(uuid, uuid), horsegpt.market_acts_for(uuid, uuid), horsegpt.market_quiet_line(), horsegpt.inquiry_quiet(uuid, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.market_muted(uuid, uuid, uuid), horsegpt.ad_cleared(uuid, text), horsegpt.ad_content(horsegpt.listings), horsegpt.ad_mark(horsegpt.listings), horsegpt.market_quiet(uuid, uuid), horsegpt.market_quiet_me(uuid, uuid), horsegpt.market_acts_for(uuid, uuid), horsegpt.market_quiet_line(), horsegpt.inquiry_quiet(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.market_quiet_me(uuid, uuid), horsegpt.inquiry_quiet(uuid, uuid) to authenticated;
-revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
+revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean, text), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
   horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_groups_set(uuid, uuid[]),
   horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text), horsegpt.market_alerts_run() from public, anon, authenticated;
 grant execute on function horsegpt.is_my_child(uuid), horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
-  horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
+  horsegpt.listing_parent_answer(uuid, boolean, text), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
   horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid),
   horsegpt.listing_groups_set(uuid, uuid[]), horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text) to authenticated;
 grant execute on function horsegpt.market_alerts_run() to service_role;

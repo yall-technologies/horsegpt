@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_find.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { group } from "./harness/social-helpers.mjs";
-import { ad, assert, block, call, enter, family, find, flag, member, no, nope, one, q, row, run, save, service, setting, staff, told } from "./harness/market-helpers.mjs";
+import { ad, assert, block, call, enter, family, find, flag, member, no, nope, one, parentYes, q, row, run, save, service, setting, staff, told } from "./harness/market-helpers.mjs";
 
 // These two are for the database's own use: a member who could ask them would learn who blocked or follows whom.
 const owned = async (sql, args) => { await asOwner(); return (await db.query(sql, args)).rows; };
@@ -91,7 +91,7 @@ await check("an under-18 ad waits for a parent: market_tell_parents, guard_listi
   assert((await told(parent, "market_parent")) === 1, "parent told");
   await nope(teen, /permission denied/, "market_tell_parents", teen, "x", "/", id);
   for (const who of [teen, buyer, "anon"]) await nope(who, /HG_NOT_PARENT|permission denied/, "listing_parent_answer", id, true);
-  await run(parent, "listing_parent_answer", id, true);
+  await parentYes(parent, id);
   assert(await open(id, buyer), "live after yes");
   await nope(parent, /HG_ANSWERED/, "listing_parent_answer", id, false);
   await flag("market_minors", false);
@@ -100,7 +100,7 @@ await check("an under-18 ad waits for a parent: market_tell_parents, guard_listi
 await check("a teen can't change an approved ad while it is down and put it back without a new parent yes", async () => {
   const { parent, teen } = await family();
   const id = await ad(teen);
-  await run(parent, "listing_parent_answer", id, true);
+  await parentYes(parent, id);
   await enter(teen);
   await db.query("update horsegpt.listings set status = 'draft' where id = $1", [id]);
   await db.query("update horsegpt.listings set title = 'Something else', price_cents = 100 where id = $1", [id]);

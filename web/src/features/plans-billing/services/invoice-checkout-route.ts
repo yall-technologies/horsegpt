@@ -7,6 +7,7 @@ import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { getMe } from "@core/supabase/server";
 import { rememberIdempotency } from "@core/idempotency";
+import { readLiveFlag } from "@core/policy/live-flag";
 
 // POST (form) invoice=<id> -> 303 to a Stripe Checkout page (TEST MODE) that pays one invoice made out to the signed-in member.
 // The invoice is read with the member's own sign-in, so row-level security only lets them pay their own. It charges what is still
@@ -19,6 +20,8 @@ export async function invoiceCheckoutRoute(req: Request) {
   const back = (q: string) => NextResponse.redirect(new URL(`/money/bills?${q}`, origin), 303);
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  // The Admin switch, read here and not only on the page: off means no card page opens, whoever sends this.
+  if (!(await readLiveFlag("money_card_pay"))) return back("problem=off");
   const id = String((await req.formData().catch(() => null))?.get("invoice") ?? "");
   const idem = req.headers.get("idempotency-key")?.trim() || `invoice-${me.userId}-${id}`;
   await rememberIdempotency(idem, "/api/billing/invoice-checkout", me.userId);

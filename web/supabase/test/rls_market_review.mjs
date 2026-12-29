@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { asOwner, check, finish, mustFail } from "./harness/rls-harness.mjs";
 import { bid, lot } from "./harness/wave4-helpers.mjs";
-import { ad, assert, block, call, deal, family, find, lines, member, no, nope, offer, one, product, q, row, run, service, shop, staff, takeDown, told } from "./harness/market-helpers.mjs";
+import { ad, assert, block, call, deal, family, find, lines, member, no, nope, offer, one, parentYes, product, q, row, run, service, shop, staff, takeDown, told } from "./harness/market-helpers.mjs";
 
 const QUIET = "Your parent has this message";
 const SECRET = "Meet me behind the barn";
@@ -17,7 +17,7 @@ const heard = async (uid) => JSON.stringify(await q("select title, body from hor
 async function teenDeal() {
   const { parent, teen } = await family();
   const listing = await ad(teen);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   const buyer = await member();
   const id = await run(buyer, "market_buy", listing, null);
   return { parent, teen, buyer, listing, id };
@@ -30,7 +30,7 @@ await check("a child's ad changed while it is down needs a new yes, whatever was
     const viewer = await member();
     const id = await ad(teen);
     assert(!(await sees(viewer, id)), "shown before the yes");
-    await run(parent, "listing_parent_answer", id, true);
+    await parentYes(parent, id);
     assert(await sees(viewer, id), "not shown after the yes");
     await change(teen, id, "status = 'withdrawn'");
     await change(teen, id, set, value);
@@ -41,7 +41,7 @@ await check("a child's ad changed while it is down needs a new yes, whatever was
 await check("a child's live ad with a new video asks again; put back unchanged it does not", async () => {
   const { parent, teen } = await family();
   const id = await ad(teen);
-  await run(parent, "listing_parent_answer", id, true);
+  await parentYes(parent, id);
   await change(teen, id, "status = 'withdrawn'");
   await change(teen, id, "status = 'active'");
   assert((await row("listings", id)).parent_ok === "yes", "asked again with nothing changed");
@@ -83,7 +83,7 @@ await check("a problem: the child writes nothing, the adult's words go to the pa
 await check("a visit: a child sends and gets no words; the parent is told, reads them and answers", async () => {
   const { parent, teen } = await family();
   const listing = await ad(teen);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   const buyer = await member();
   const soon = new Date(Date.now() + 86_400_000).toISOString();
   const before = await told(parent, "market_parent");
@@ -122,7 +122,7 @@ await check("offers and papers: no words from a child, none to a child, all of t
 await check("a question or a contact on a child's ad reaches the parent, not the child", async () => {
   const { parent, teen } = await family();
   const listing = await ad(teen);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   const buyer = await member();
   await q("insert into horsegpt.listing_inquiries (listing_id, buyer_id, kind, body) values ($1, $2, 'question', $3)", [listing, buyer, SECRET]);
   const mine = await call(teen, "select * from horsegpt.my_listing_inquiries()");
@@ -149,7 +149,7 @@ await check("two adults, and a child with their own parent, still write to each 
   assert((await list(w.seller, w.id))[0].problem_reason === "It limps", "adults");
   const { parent, teen } = await family();
   const listing = await ad(teen);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   const id = await run(parent, "market_buy", listing, null);
   await run(teen, "market_case_say", id, "Mum, it limps", true);
   assert((await list(parent, id))[0].problem_reason === "Mum, it limps", "own parent");
@@ -166,7 +166,7 @@ await check("online sales: a child's ad, a hidden ad and a child's sale are refu
   // the system itself is refused too, so no screen or job can get past it
   const system = async (l, why) => { await asOwner(); await mustFail(...add(l), why); };
   await system(waiting, /HG_ADULTS_ONLY/);
-  await run(parent, "listing_parent_answer", waiting, true);
+  await parentYes(parent, waiting);
   await system(waiting, /HG_ADULTS_ONLY/);
   const hidden = await ad(host);
   await q("update horsegpt.listings set held_at = now() where id = $1", [hidden]);

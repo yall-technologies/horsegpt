@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_review_small.mjs
 import { randomUUID } from "node:crypto";
 import { check, finish } from "./harness/rls-harness.mjs";
-import { ad, assert, call, deal, family, lines, member, nope, one, product, q, row, run, shop } from "./harness/market-helpers.mjs";
+import { ad, assert, call, deal, family, lines, member, nope, one, parentYes, product, q, row, run, shop } from "./harness/market-helpers.mjs";
 
 await check("a price that moved since it was seen is refused, for an ad and for an order", async () => {
   const seller = await member();
@@ -32,7 +32,7 @@ await check("signing: only the words that were read, and a parent signs both sid
   await run(w.buyer, "deal_paper_sign", p.id, "Test Rider", (await paper(w.id)).words);
   const { parent, teen } = await family();
   const listing = await ad(teen);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   const id = await run(parent, "market_buy", listing, null);
   const mine = await paper(id);
   await run(parent, "deal_paper_sign", mine.id, "Test Parent", mine.words);

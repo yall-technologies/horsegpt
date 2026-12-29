@@ -3,6 +3,7 @@ import { listMyBills, pageNames, type Invoice } from "@/lib/data/invoices";
 import { balanceCents, dueWords, isOpen, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { stripeReady } from "@features/plans-billing/server";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { Card } from "@core/ui/card";
@@ -14,13 +15,13 @@ const lines = (b: Invoice) => <ul className="grid gap-1 text-[15px]">{b.lines.ma
 
 /** Invoices and estimates a barn or vet made out to the member. An invoice can be paid by card (Stripe, test mode). */
 export async function BillsSent({ today }: { today: string }) {
-  const bills = await listMyBills();
+  const [bills, cardPay] = await Promise.all([listMyBills(), readLiveFlag("money_card_pay")]);
   const names = await pageNames(bills.rows.map((b) => b.barnId));
   const invoices = bills.rows.filter((b) => b.kind === "invoice");
   const open = invoices.filter((b) => isOpen(b.status));
   const paid = invoices.filter((b) => b.status === "paid");
   const estimates = bills.rows.filter((b) => b.kind === "estimate");
-  const online = stripeReady();
+  const online = stripeReady() && cardPay;
   const from = (b: Invoice) => names.get(b.barnId) ?? "Your barn";
   return (
     <section aria-labelledby="bl-sent" className="grid gap-6">

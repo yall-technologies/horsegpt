@@ -16,6 +16,7 @@ import { loadRows } from "@core/data/safe";
 import { barnHorses, listBarnInvoices, listBoardPlans, listUnbilledExpenses } from "@/lib/data/invoices";
 import { balanceCents, dueWords, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
+import { readLiveFlag } from "@core/policy/live-flag";
 
 export const metadata: Metadata = { title: "Barn billing" };
 
@@ -23,7 +24,7 @@ const TONE = { draft: "neutral", sent: "teal", overdue: "danger", paid: "ok", vo
 
 // Monthly invoices for a barn: board plans plus billable expenses become drafts, you send them, clients pay online or you mark them paid.
 export default async function BarnBilling() {
-  const tz = await getTz();
+  const [tz, cardPay] = await Promise.all([getTz(), readLiveFlag("money_card_pay")]);
   const today = todayIn(tz);
   const mine = await myBarns();
   const barns = mine.rows.filter((b) => b.can_see_money);
@@ -43,11 +44,14 @@ export default async function BarnBilling() {
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and get paid online or by cash or check." />
+      <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and mark them paid." />
       <BarnTabs current="billing" />
       <Card tone="cream" className="mb-6">
-        <p className="font-semibold">Online payments are in test mode.</p>
-        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>
+        {!cardPay ? <>
+          <p className="font-semibold">Card payments are switched off.</p>
+          <p className="text-[15px]">Clients pay you the way they usually do. When the money is in your hand, use &quot;Mark paid (cash or check)&quot;.</p>
+        </> : <><p className="font-semibold">Online payments are in test mode.</p>
+        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p></>}
       </Card>
       {mine.state === "missing" ? <NotSwitchedOn what="Billing" /> : mine.state === "error" ? <ErrorState title="Your barns didn't load." body="It may be a weak signal. Reload the page to try again." /> : !barn ? (
         <EmptyState icon="farm" title="No barn with billing yet" body={<>Billing is for the owner of a farm or business page, or a manager with money access. Set one up on your <Link href="/profiles">profiles page</Link>.</>} />

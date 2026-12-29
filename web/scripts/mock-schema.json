@@ -8660,6 +8660,18 @@
     "type": "jsonb"
    }
   ],
+  "ad_mark": [
+   {
+    "args": [
+     "l"
+    ],
+    "required": [
+     "l"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "ad_photo_check_on": [
    {
     "args": [],
@@ -22670,7 +22682,8 @@
    {
     "args": [
      "p_listing",
-     "p_yes"
+     "p_yes",
+     "p_seen"
     ],
     "required": [
      "p_listing",
@@ -23523,7 +23536,8 @@
      "child",
      "at",
      "who",
-     "note"
+     "note",
+     "seen"
     ]
    }
   ],

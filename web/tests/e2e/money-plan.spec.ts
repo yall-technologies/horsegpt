@@ -154,7 +154,9 @@ test("bills sent to you: only what is still owed can be paid, and an estimate ta
   const bill = page.getByTestId("bill");
   await expect(bill).toContainText("Still owed");
   await expect(bill).toContainText("$500.00");
-  await expect(bill.getByRole("button", { name: "Pay $500.00 to Sample Bill Barn" }).or(bill.getByText(/Online payment isn't switched on yet/))).toBeVisible();
+  // Card payment starts off (money_card_pay): no Pay button, and a form sent by hand opens no card page.
+  await expect(bill.getByText(/Online payment isn't switched on yet/)).toBeVisible();
+  await expect(bill.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
   const card = page.getByTestId("estimate");
   await expect(card).toContainText("$300.00");
   await expect(card.getByRole("button", { name: /^Pay/ })).toHaveCount(0);

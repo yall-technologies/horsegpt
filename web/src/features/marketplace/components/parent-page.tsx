@@ -12,7 +12,7 @@ import { ChildActivity } from "./child-activity";
 import { Box, linkClass, Section } from "./section";
 import { VisitCard, type Visit } from "./visit-card";
 
-type Waiting = { what: "ad" | "offer" | "accept" | "order" | "paper"; id: string; listing_id: string | null; title: string; cents: number | null; child: string; who: string | null; note: string | null };
+type Waiting = { what: "ad" | "offer" | "accept" | "order" | "paper"; id: string; listing_id: string | null; title: string; cents: number | null; child: string; who: string | null; note: string | null; seen: string | null };
 type Child = { user_id: string; display_name: string };
 
 const WANTS = { ad: "Wants to post an ad", offer: "Wants to make an offer", accept: "Wants to accept an offer", order: "Wants to order from a shop", paper: "Has a paper for you to read and sign" } as const;
@@ -53,6 +53,7 @@ export async function ParentPage({ searchParams }: { searchParams: Promise<{ don
               {w.what === "paper" ? <div><ButtonLink href={`/deal-papers/${w.id}`} variant="primary">Read and sign</ButtonLink></div> : <AdActForm action={answerAsParent} className="grid gap-2">
                 <input type="hidden" name="what" value={w.what} />
                 <input type="hidden" name="item" value={w.id} />
+                {w.seen && <input type="hidden" name="seen" value={w.seen} />}
                 <ConfirmButton className="btn btn-primary" name="answer" value="yes" label="Say yes" confirmLabel="Confirm yes" />
                 <ConfirmButton className="btn btn-secondary" name="answer" value="no" label="Say no" confirmLabel="Confirm no" />
               </AdActForm>}

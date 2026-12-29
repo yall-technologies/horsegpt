@@ -51,7 +51,7 @@ export default async function PatientPage({ params }: { params: Promise<{ horseI
           </Card>
           <Card>
             <h2 className="mb-1 text-[19px]">Bill the owner</h2>
-            <p className="mb-3 text-[15px] text-muted">One line per visit, tied to the record. The owner gets it under Money, then Bills, and can pay by card.</p>
+            <p className="mb-3 text-[15px] text-muted">One line per visit, tied to the record. The owner gets it under Money, then Bills.</p>
             {visits.state === "ok" && !prac.practice ? (
               <p className="text-muted">Bills go out from a practice page of your own. Make a business on your <Link href="/profiles">profiles page</Link>, then come back.</p>
             ) : !client ? (

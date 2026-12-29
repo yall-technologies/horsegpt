@@ -16,7 +16,9 @@ export async function answerAsParent(_: FormResult, f: FormData): Promise<FormRe
   const ask = ASKS[text(f, "what")];
   const yes = text(f, "answer");
   if (!item || !ask || (yes !== "yes" && yes !== "no")) return say(false, LOST);
-  const r = await change(ask[0], { [ask[1]]: item, p_yes: yes === "yes" });
+  const r = await change(ask[0], { [ask[1]]: item, p_yes: yes === "yes", ...(ask[0] === "listing_parent_answer" ? { p_seen: text(f, "seen") } : {}) });
+  // The child changed the ad meanwhile: the page shows the new one, and the parent answers again.
+  if (!r.ok) revalidatePath("/market/parent");
   if (!r.ok) return say(false, r.error);
   revalidatePath("/market/parent");
   redirect(`/market/parent?done=${yes}`);

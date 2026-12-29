@@ -36,7 +36,8 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('money_policies', true, false, 'Members can keep insurance policies and claims.'),
   ('money_lender_packet', true, false, 'Members can print a packet for a lender: what they own, what they owe and a year of money in and out.'),
   ('money_receipt_read', false, false, 'The AI fills in an expense from a photo of the receipt. Off until a real answer test passes.'),
-  ('money_invoice_links', false, false, 'A barn can give a client without an account a private link to one invoice. Off until the public page is checked.')
+  ('money_invoice_links', false, false, 'A barn can give a client without an account a private link to one invoice. Off until the public page is checked.'),
+  ('money_card_pay', false, false, 'Shows a Pay button on a bill a barn sent. Test cards only: no real money moves and the barn is not paid.')
 on conflict (key) do nothing;
 insert into horsegpt.prompts (key, version, body, active, notes)
 select 'money.receipt_read', 1, 'You read one receipt or bill for a horse owner and fill in the fields.

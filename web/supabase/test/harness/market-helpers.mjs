@@ -44,6 +44,9 @@ export async function family() {
   await linkParent(parent, teen);
   return { parent, teen };
 }
+/** What the parent's page shows for this ad: the mark their yes has to carry. */
+export const seenBy = async (parent, listing) => (await call(parent, "select seen from horsegpt.market_parent_waiting() where what = 'ad' and id = $1", [listing]))[0]?.seen ?? null;
+export const parentYes = async (parent, listing) => run(parent, "listing_parent_answer", listing, true, await seenBy(parent, listing));
 export const shop = (owner, set = {}) => run(owner, "shop_save", { name: "Sample Tack", pickup: true, ships: true, ship_cents: 800, ...set });
 /** A live product with one size. Gives back its size id, which is what a basket holds. */
 export async function product(owner, shopId, { title = "Sample halter", price_cents = 2500, stock = 5 } = {}) {

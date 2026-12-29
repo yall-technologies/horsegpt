@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_seller_parent.mjs
 import { asOwner, check, db, finish } from "./harness/rls-harness.mjs";
 import { linkParent } from "./harness/profiles_social-helpers.mjs";
-import { ad, answer, assert, block, call, family, flag, member, nope, offer, one, q, row, run, save, tick } from "./harness/market-helpers.mjs";
+import { ad, answer, assert, block, call, family, flag, member, nope, offer, one, parentYes, q, row, run, save, seenBy, tick } from "./harness/market-helpers.mjs";
 
 const WAIT = "waiting_seller_parent";
 const orders = async (listing) => (await q("select * from horsegpt.tradingpost_orders where listing_uuid = $1", [listing])).length;
@@ -20,7 +20,7 @@ const birthday = async (teen) => {
 async function sale(set = {}) {
   const { parent, teen } = await family();
   const listing = await ad(teen, set);
-  await run(parent, "listing_parent_answer", listing, true);
+  await parentYes(parent, listing);
   return { parent, teen, listing, buyer: await member() };
 }
 const agreed = async (set) => { const s = await sale(set); const o = await offer(s.buyer, s.listing); const out = await answer(s.teen, o, "accept"); return { ...s, o, out }; };
@@ -89,6 +89,47 @@ await check("the teen's special price waits; the price the parent said yes to on
   await run(s.buyer, "market_offer_answer", f.id, "take_back", null, null);
   assert((await title(s.teen, "took the offer back")) === 1, "teen not told");
   assert(await run(s.buyer, "market_buy", s.listing, null), "asking price");
+});
+await check("the parent's yes is for the ad they saw: a price, word or photo the teen changes meanwhile has to be read again", async () => {
+  const { parent, teen } = await family();
+  const buyer = await member();
+  const listing = await ad(teen);
+  const change = async (set, v) => { await run(teen, "is_member"); await db.query(`update horsegpt.listings set ${set} = $2 where id = $1`, [listing, v]); };
+  const live = async () => (await row("listings", listing)).parent_ok;
+  // still waiting, page open, then the teen changes it: the old page's yes is refused, and so is a yes that names nothing
+  for (const [set, v] of [["price_cents", 100], ["title", "Something else"], ["description", "New words"]]) {
+    const old = await seenBy(parent, listing);
+    await change(set, v);
+    await nope(parent, /HG_AD_CHANGED/, "listing_parent_answer", listing, true, old);
+    await nope(parent, /HG_AD_CHANGED/, "listing_parent_answer", listing, true, null);
+    await nope(parent, /HG_AD_CHANGED/, "listing_parent_answer", listing, true);
+    assert((await live()) === "waiting" && (await seenBy(parent, listing)) !== old, `${set}: went through`);
+    await nope(buyer, /HG_NOT_FOUND/, "market_buy", listing, null);
+  }
+  await parentYes(parent, listing);
+  assert((await live()) === "yes", "the new ad can't be approved");
+  // after the yes: a new price closes the ad to buyers at once, for the teen and for whoever runs the page
+  await change("price_cents", 90000);
+  assert((await live()) === "waiting" && (await orders(listing)) === 0, "a new price stayed up");
+  await nope(buyer, /HG_NOT_FOUND/, "market_buy", listing, null);
+  await nope(buyer, /HG_NOT_FOUND/, "market_buy", listing, null, 90000);
+  // going back to the old price is still a change, and a no never needs the mark
+  await change("price_cents", 100);
+  await nope(buyer, /HG_NOT_FOUND/, "market_buy", listing, null);
+  await run(parent, "listing_parent_answer", listing, false);
+  await change("price_cents", 70000);
+  await parentYes(parent, listing);
+  await run(buyer, "market_buy", listing, null, 70000);
+  assert(Number((await one("select amount_cents c from horsegpt.tradingpost_orders where listing_uuid = $1", [listing])).c) === 70000, "price");
+});
+await check("an offer the parent is asked about can't move: a changed ad stops their yes until they read the ad again", async () => {
+  const s = await agreed();
+  await run(s.teen, "is_member");
+  await db.query("update horsegpt.listings set description = 'New words' where id = $1", [s.listing]);
+  await nope(s.parent, /HG_AD_DOWN/, "market_offer_parent", s.o, true);
+  await parentYes(s.parent, s.listing);
+  await run(s.parent, "market_offer_parent", s.o, true);
+  assert((await one("select amount_cents c from horsegpt.tradingpost_orders where listing_uuid = $1", [s.listing])).c === 400000, "price");
 });
 await check("either side can step back while it waits, and nobody else can", async () => {
   for (const side of ["teen", "buyer"]) {
