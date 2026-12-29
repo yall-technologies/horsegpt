@@ -8,7 +8,7 @@ alter table horsegpt.listings
   add column if not exists nudged_at timestamptz,
   add column if not exists checked_at timestamptz,
   add column if not exists held_at timestamptz,
-  add column if not exists parent_ok text check (parent_ok in ('yes', 'waiting', 'no')),
+  add column if not exists parent_ok text check (parent_ok in ('yes', 'waiting', 'no', 'no_parent')),
   add column if not exists drop_from_cents bigint check (drop_from_cents >= 0),
   add column if not exists dropped_at timestamptz,
   add column if not exists sold_cents bigint check (sold_cents >= 0),
@@ -21,6 +21,7 @@ grant insert (audience, hide_sold_price, lat, lng), update (audience, hide_sold_
 create index if not exists listings_live_idx on horsegpt.listings (kind, live_at desc) where status = 'active';
 create index if not exists listings_sold_idx on horsegpt.listings (kind, sold_at desc) where status = 'sold';
 create index if not exists listings_nudge_idx on horsegpt.listings (nudged_at) where status = 'active';
+create index if not exists listings_parent_idx on horsegpt.listings (seller_id) where status = 'active' and parent_ok in ('yes', 'waiting');
 
 -- When a deal finished or was called off, needed here to say how long its buyer keeps seeing the ad.
 alter table horsegpt.tradingpost_orders add column if not exists done_at timestamptz, add column if not exists cancelled_at timestamptz;
@@ -123,9 +124,9 @@ alter table horsegpt.market_notices force row level security;
 create or replace function horsegpt.is_my_child(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$ select horsegpt.guardian_teen_link(p_user) is not null; $$;
 
--- An ad may be shown: a linked parent said yes, or the seller is not under 18.
+-- An ad may be shown: a linked parent said yes and somebody is still linked, or the seller is not under 18.
 create or replace function horsegpt.ad_cleared(p_seller uuid, p_ok text)
-returns boolean language sql stable security definer set search_path = '' as $$ select p_ok = 'yes' or (p_ok is null and not horsegpt.is_minor_account(p_seller)); $$;
+returns boolean language sql stable security definer set search_path = '' as $$ select coalesce(p_ok, 'yes') = 'yes' and (not horsegpt.is_minor_account(p_seller) or (p_ok = 'yes' and horsegpt.is_linked_parent(null, p_seller))); $$;
 
 -- True when one side is under 18, the other is an adult, and the adult is not their linked parent. Words between these two go through the parent.
 create or replace function horsegpt.market_quiet(p_a uuid, p_b uuid)

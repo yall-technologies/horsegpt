@@ -495,12 +495,14 @@ end $$;
 
 -- One look for a linked parent: the ads, offers and orders that wait for them, across all their children.
 create or replace function horsegpt.market_parent_waiting()
-returns table (what text, id uuid, listing_id uuid, title text, cents bigint, child text, at timestamptz) language sql stable security definer set search_path = '' as $$
+returns table (what text, id uuid, listing_id uuid, title text, cents bigint, child text, at timestamptz, who text, note text) language sql stable security definer set search_path = '' as $$
   select * from (
-    select 'ad', l.id, l.id, l.title, l.price_cents, t.display_name, l.updated_at from horsegpt.guardian_my_teens() t join horsegpt.listings l on l.seller_id = t.user_id where l.parent_ok = 'waiting' and l.status = 'active'
-    union all select 'offer', o.id, l.id, l.title, o.amount_cents::bigint, t.display_name, o.created_at from horsegpt.guardian_my_teens() t join horsegpt.market_offers o on o.buyer_id = t.user_id join horsegpt.listings l on l.id = o.listing_id where o.status = 'waiting_parent' and o.expires_at > now()
-    union all select 'order', o.id, null, s.name || ': ' || (select string_agg(n.qty || ' x ' || n.title, ', ') from horsegpt.shop_order_lines n where n.order_id = o.id), o.total_cents::bigint, t.display_name, o.created_at from horsegpt.guardian_my_teens() t join horsegpt.shop_orders o on o.buyer_id = t.user_id join horsegpt.shops s on s.id = o.shop_id where o.status = 'waiting_parent'
-    union all select 'paper', d.id, null, d.title, t2.amount_cents::bigint, t.display_name, d.created_at from horsegpt.guardian_my_teens() t join horsegpt.dealpapers d on (d.owner_id = t.user_id and d.owner_signed is null) or (d.counterparty_id = t.user_id and d.other_signed is null)
+    select 'ad', l.id, l.id, l.title, l.price_cents, t.display_name, l.updated_at, null::text, null::text from horsegpt.guardian_my_teens() t join horsegpt.listings l on l.seller_id = t.user_id where l.parent_ok = 'waiting' and l.status = 'active'
+    union all select 'offer', o.id, l.id, l.title, o.amount_cents::bigint, t.display_name, o.created_at, null, null from horsegpt.guardian_my_teens() t join horsegpt.market_offers o on o.buyer_id = t.user_id join horsegpt.listings l on l.id = o.listing_id where o.status = 'waiting_parent' and o.expires_at > now()
+    -- both sides agreed on a price for the child's ad: who is buying, and what they wrote
+    union all select 'accept', o.id, l.id, l.title, o.amount_cents::bigint, t.display_name, o.created_at, horsegpt.safe_name(o.buyer_id), o.note from horsegpt.guardian_my_teens() t join horsegpt.market_offers o on o.seller_id = t.user_id join horsegpt.listings l on l.id = o.listing_id where o.status = 'waiting_seller_parent' and o.expires_at > now() and l.status = 'active' and horsegpt.is_minor_account(t.user_id)
+    union all select 'order', o.id, null, s.name || ': ' || (select string_agg(n.qty || ' x ' || n.title, ', ') from horsegpt.shop_order_lines n where n.order_id = o.id), o.total_cents::bigint, t.display_name, o.created_at, null, null from horsegpt.guardian_my_teens() t join horsegpt.shop_orders o on o.buyer_id = t.user_id join horsegpt.shops s on s.id = o.shop_id where o.status = 'waiting_parent'
+    union all select 'paper', d.id, null, d.title, t2.amount_cents::bigint, t.display_name, d.created_at, null, null from horsegpt.guardian_my_teens() t join horsegpt.dealpapers d on (d.owner_id = t.user_id and d.owner_signed is null) or (d.counterparty_id = t.user_id and d.other_signed is null)
       left join horsegpt.tradingpost_orders t2 on t2.id = d.order_id where d.status = 'draft' and d.body is not null and t2.cancelled_at is null) x order by 7;
 $$;
 

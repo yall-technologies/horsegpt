@@ -30,6 +30,27 @@ create or replace function horsegpt.market_minute_run()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare r record; v_n integer := 0;
 begin
+  -- the seller turned 18 while their parent was asked: from here the two sides answer for themselves
+  for r in update horsegpt.market_offers o set status = 'open', expires_at = now() + make_interval(hours => horsegpt.setting_int('offer_hours', 48)) where o.status = 'waiting_seller_parent' and o.expires_at > now() and not horsegpt.is_minor_account(o.seller_id) returning o.id, o.buyer_id, o.seller_id, o.from_buyer, o.listing_id loop
+    perform horsegpt.notify(case when r.from_buyer then r.seller_id else r.buyer_id end, 'messages', 'offer_new', case when r.from_buyer then 'You are 18 now, so you answer this offer yourself' else 'No parent has to say yes any more. Accept the price again to open the deal' end, l.title, '/market/offers', null, 'market_offer', r.id) from horsegpt.listings l where l.id = r.listing_id;
+    v_n := v_n + 1;
+  end loop;
+  -- nobody is linked to the seller any more, so nobody can say yes: the offer closes and the ad waits until a new parent is asked
+  for r in update horsegpt.market_offers o set status = 'declined', answered_at = now() where o.status = 'waiting_seller_parent' and horsegpt.is_minor_account(o.seller_id) and not horsegpt.is_linked_parent(null, o.seller_id) returning o.id, o.buyer_id, o.seller_id, o.listing_id loop
+    perform horsegpt.notify(w.who, 'messages', 'offer_no', case when w.who = r.seller_id then 'This offer is closed. You have no parent or guardian linked' else 'This offer is closed. The seller has no parent or guardian linked' end, l.title, '/market/offers', null, 'market_offer', r.id) from horsegpt.listings l, unnest(array[r.buyer_id, r.seller_id]) w(who) where l.id = r.listing_id;
+    v_n := v_n + 1;
+  end loop;
+  perform set_config('horsegpt.market_parent', 'on', true);
+  for r in update horsegpt.listings l set parent_ok = 'no_parent' where l.parent_ok in ('yes', 'waiting') and l.status = 'active' and horsegpt.is_minor_account(l.seller_id) and not horsegpt.is_linked_parent(null, l.seller_id) returning l.id, l.seller_id, l.title loop
+    perform horsegpt.notify(r.seller_id, 'account', 'market_parent', 'Your ad is hidden. You have no parent or guardian linked', r.title, '/market/mine', null, 'listing', r.id);
+    v_n := v_n + 1;
+  end loop;
+  perform set_config('horsegpt.market_parent', 'off', true);
+  -- the parent never answered: both sides are told
+  for r in update horsegpt.market_offers o set status = 'expired', answered_at = now() where o.id in (select x.id from horsegpt.market_offers x where x.status = 'waiting_seller_parent' and x.expires_at <= now() limit 200) returning o.id, o.buyer_id, o.seller_id, o.listing_id loop
+    perform horsegpt.notify(w.who, 'messages', 'offer_expired', case when w.who = r.seller_id then 'The offer ran out before your parent or guardian answered' else 'The offer ran out before the seller''s parent or guardian answered' end, l.title, '/market/offers', null, 'market_offer', r.id) from horsegpt.listings l, unnest(array[r.buyer_id, r.seller_id]) w(who) where l.id = r.listing_id;
+    v_n := v_n + 1;
+  end loop;
   for r in update horsegpt.market_offers o set status = 'expired', answered_at = now() where o.id in (select x.id from horsegpt.market_offers x where x.status in ('open', 'waiting_parent') and x.expires_at <= now() limit 200) returning o.id, o.buyer_id, o.seller_id, o.from_buyer, o.listing_id loop
     perform horsegpt.notify(case when r.from_buyer then r.buyer_id else r.seller_id end, 'messages', 'offer_expired', 'Your offer ran out with no answer', l.title, '/market/offers', null, 'market_offer', r.id) from horsegpt.listings l where l.id = r.listing_id;
     v_n := v_n + 1;

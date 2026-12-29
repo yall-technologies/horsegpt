@@ -35,18 +35,19 @@ create table if not exists horsegpt.market_offers (
   amount_cents integer not null check (amount_cents between 1 and 2000000000),
   deposit_cents integer check (deposit_cents > 0),
   note text check (char_length(note) <= 1000),
-  status text not null default 'open' check (status in ('waiting_parent', 'open', 'countered', 'accepted', 'declined', 'taken_back', 'expired')),
+  status text not null default 'open' check (status in ('waiting_parent', 'open', 'waiting_seller_parent', 'countered', 'accepted', 'declined', 'taken_back', 'expired')),
   answers uuid references horsegpt.market_offers (id) on delete set null,
   too_low boolean not null default false,
+  seller_parent text check (seller_parent in ('yes', 'no')),
   sent_at timestamptz,
   expires_at timestamptz not null,
   answered_at timestamptz,
   created_at timestamptz not null default clock_timestamp()
 );
-create unique index if not exists market_offers_one_idx on horsegpt.market_offers (listing_id, buyer_id) where status in ('open', 'waiting_parent');
+create unique index if not exists market_offers_one_idx on horsegpt.market_offers (listing_id, buyer_id) where status in ('open', 'waiting_parent', 'waiting_seller_parent');
 create index if not exists market_offers_buyer_idx on horsegpt.market_offers (buyer_id, created_at desc);
 create index if not exists market_offers_seller_idx on horsegpt.market_offers (seller_id, created_at desc);
-create index if not exists market_offers_due_idx on horsegpt.market_offers (expires_at) where status in ('open', 'waiting_parent');
+create index if not exists market_offers_due_idx on horsegpt.market_offers (expires_at) where status in ('open', 'waiting_parent', 'waiting_seller_parent');
 create index if not exists market_offers_answers_idx on horsegpt.market_offers (answers) where answers is not null;
 comment on table horsegpt.market_offers is 'Offers and counter offers on an ad, one open at a time for each buyer.';
 
@@ -282,6 +283,12 @@ begin
   v_many := horsegpt.listing_section(l.kind, l.details) in ('feed', 'stallion_service');
   if p_cents is null or p_cents not between 1 and 2000000000 then raise exception 'HG_BAD_OFFER: price' using errcode = '22023'; end if;
   if not v_many and exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = p_listing and o.cancelled_at is null and o.done_at is null and o.status not in ('refunded', 'settled')) then raise exception 'HG_TAKEN: somebody else has a deal on this ad' using errcode = '22023'; end if;
+  -- The last lock, whatever called this: a price on an ad by somebody under 18 has a linked parent's yes, on the offer or on the ad at that very price.
+  if p_kind = 'ad' and horsegpt.is_minor_account(l.seller_id) and not horsegpt.is_linked_parent(p_buyer, l.seller_id)
+     and not exists (select 1 from horsegpt.market_offers f where f.id = p_offer and f.listing_id = p_listing and f.buyer_id = p_buyer and f.amount_cents = p_cents and f.seller_parent = 'yes')
+     and (p_offer is not null or l.parent_ok is distinct from 'yes' or l.price_cents is distinct from p_cents) then
+    raise exception 'HG_SELLER_PARENT: a linked parent has not said yes to this price' using errcode = '42501';
+  end if;
   insert into horsegpt.tradingpost_orders (id, listing_uuid, horse_uuid, seller_id, buyer_id, amount_cents, status, idempotency_key, kind, offer_id, lot_id, deposit_cents, terms)
   values (v_id, p_listing, l.animal_id, l.seller_id, p_buyer, p_cents, 'open', 'deal-' || v_id, p_kind, p_offer, p_lot, p_deposit, case when not v_quiet then v_terms end);
   if not v_many then
@@ -321,8 +328,8 @@ begin
   if btrim(coalesce(p_note, '')) <> '' and horsegpt.market_quiet_me(v_me, l.seller_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if p_cents is null or p_cents not between 1 and 2000000000 or p_deposit >= p_cents then raise exception 'HG_BAD_OFFER: enter your offer' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.market_offers o where o.buyer_id = v_me and o.from_buyer and o.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % offers a day', v_max using errcode = '54000'; end if;
-  update horsegpt.market_offers set status = 'expired' where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent') and expires_at <= now();
-  if exists (select 1 from horsegpt.market_offers o where o.listing_id = p_listing and o.buyer_id = v_me and o.status in ('open', 'waiting_parent')) then raise exception 'HG_OPEN_OFFER: you already have an offer on this ad' using errcode = '22023'; end if;
+  update horsegpt.market_offers set status = 'expired' where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent', 'waiting_seller_parent') and expires_at <= now();
+  if exists (select 1 from horsegpt.market_offers o where o.listing_id = p_listing and o.buyer_id = v_me and o.status in ('open', 'waiting_parent', 'waiting_seller_parent')) then raise exception 'HG_OPEN_OFFER: you already have an offer on this ad' using errcode = '22023'; end if;
   select p.min_offer_cents into v_low from horsegpt.listing_private p where p.listing_id = p_listing;
   if v_minor and horsegpt.market_tell_parents(v_me, 'Your child wants to make an offer. Say yes or no', '/market/parent', p_listing) = 0 then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
   insert into horsegpt.market_offers (listing_id, buyer_id, seller_id, amount_cents, deposit_cents, note, status, too_low, expires_at, answered_at, sent_at)
@@ -345,18 +352,40 @@ begin
   if horsegpt.market_quiet(o.buyer_id, l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'An offer on your child''s ad: $' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990'), '/market/parent', o.id, left(o.note, 200)); end if;
 end $$;
 
+-- True when an agreed price on this seller's ad waits for a linked parent: the seller is under 18, and neither the buyer nor the person answering is that parent.
+create or replace function horsegpt.market_parent_first(p_seller uuid, p_buyer uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.is_minor_account(p_seller) and not exists (select 1 from unnest(array[p_buyer, (select auth.uid())]) w(who) where w.who is not null and horsegpt.is_linked_parent(w.who, p_seller));
+$$;
+
+-- Both sides agreed on a price and the seller is under 18: their parent is asked, and both sides are told who it waits for.
+create or replace function horsegpt.market_ask_parent(p_offer uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); o horsegpt.market_offers%rowtype; v_title text;
+begin
+  update horsegpt.market_offers set status = 'waiting_seller_parent', answered_at = null, expires_at = now() + make_interval(hours => horsegpt.setting_int('offer_hours', 48)) where id = p_offer returning * into o;
+  select l.title into v_title from horsegpt.listings l where l.id = o.listing_id;
+  if horsegpt.market_tell_parents(o.seller_id, 'Your child wants to accept an offer. Say yes or no', '/market/parent', p_offer, v_title) = 0 then raise exception 'HG_SELLER_PARENT: the seller has no linked parent' using errcode = '22023'; end if;
+  if o.buyer_id is distinct from v_me then perform horsegpt.notify(o.buyer_id, 'messages', 'offer_parent', 'The seller''s parent or guardian has to say yes to this offer', v_title, '/market/offers', v_me, 'market_offer', p_offer); end if;
+  if o.seller_id is distinct from v_me then perform horsegpt.notify(o.seller_id, 'messages', 'offer_parent', 'Your parent or guardian has to say yes to this offer', v_title, '/market/offers', v_me, 'market_offer', p_offer); end if;
+end $$;
+
 create or replace function horsegpt.market_offer_answer(p_offer uuid, p_answer text, p_cents bigint, p_note text)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); o horsegpt.market_offers%rowtype; l horsegpt.listings%rowtype; v_seller boolean; v_id uuid; v_other uuid;
+declare v_me uuid := (select auth.uid()); o horsegpt.market_offers%rowtype; l horsegpt.listings%rowtype; v_seller boolean; v_ask boolean; v_id uuid; v_other uuid;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into o from horsegpt.market_offers where id = p_offer for update;
   v_seller := horsegpt.listing_is_mine(o.listing_id);
   if o.id is null or o.too_low or not (v_seller or o.buyer_id = v_me) or (v_seller and o.sent_at is null) then raise exception 'HG_NOT_FOUND: offer' using errcode = '22023'; end if;
   if p_answer = 'take_back' then
-    if (o.from_buyer and o.buyer_id <> v_me) or (not o.from_buyer and not v_seller) then raise exception 'HG_NOT_YOURS: offer' using errcode = '42501'; end if;
-    update horsegpt.market_offers set status = 'taken_back', answered_at = now() where id = p_offer and status in ('open', 'waiting_parent');
+    -- once both sides agreed and the seller's parent is asked, either side can still step back
+    if o.status <> 'waiting_seller_parent' and ((o.from_buyer and o.buyer_id <> v_me) or (not o.from_buyer and not v_seller)) then raise exception 'HG_NOT_YOURS: offer' using errcode = '42501'; end if;
+    update horsegpt.market_offers set status = 'taken_back', answered_at = now() where id = p_offer and status in ('open', 'waiting_parent', 'waiting_seller_parent');
     if not found then raise exception 'HG_ANSWERED: this offer was already answered' using errcode = '22023'; end if;
+    if o.status = 'waiting_seller_parent' then
+      perform horsegpt.notify(case when o.buyer_id = v_me then o.seller_id else o.buyer_id end, 'messages', 'offer_no', 'The other side took the offer back', (select x.title from horsegpt.listings x where x.id = o.listing_id), '/market/offers', v_me, 'market_offer', p_offer);
+    end if;
     return p_offer;
   end if;
   if o.status <> 'open' then raise exception 'HG_ANSWERED: this offer was already answered' using errcode = '22023'; end if;
@@ -370,6 +399,11 @@ begin
     return p_offer;
   end if;
   if l.status <> 'active' then raise exception 'HG_TAKEN: the ad has another deal or is down' using errcode = '22023'; end if;
+  v_ask := p_answer = 'accept' and horsegpt.market_parent_first(l.seller_id, o.buyer_id);
+  if v_ask and not horsegpt.is_linked_parent(null, l.seller_id) then
+    if l.seller_id = v_me then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
+    raise exception 'HG_SELLER_PARENT: the seller has no linked parent' using errcode = '22023';
+  end if;
   -- hidden by reports, run out, or one side blocked the other since
   if not horsegpt.listing_open_to(o.listing_id, o.buyer_id) then raise exception 'HG_AD_DOWN: the ad is not open to both of you' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_me) and v_me = o.buyer_id and p_answer = 'counter' then raise exception 'HG_COUNTER_MINOR: take this back and send a new offer for a parent to see' using errcode = '42501'; end if;
@@ -388,19 +422,39 @@ begin
     perform horsegpt.market_may_buy(o.listing_id);
     if horsegpt.is_minor_account(v_me) then raise exception 'HG_COUNTER_MINOR: take this back and send a new offer for a parent to see' using errcode = '42501'; end if;
   end if;
-  update horsegpt.market_offers set status = 'accepted', answered_at = now() where id = p_offer;
+  -- a seller under 18: no deal yet. Nothing comes back, and the offer waits for their parent.
+  if v_ask then perform horsegpt.market_ask_parent(p_offer); return null; end if;
+  update horsegpt.market_offers set status = 'accepted', answered_at = now(), seller_parent = case when horsegpt.is_minor_account(l.seller_id) then 'yes' end where id = p_offer;
   return horsegpt.market_deal_open(o.listing_id, o.buyer_id, o.amount_cents, 'ad', p_offer, null, o.deposit_cents, o.note);
 end $$;
 
+-- The buyer's parent says yes before an offer goes out. The seller's parent says yes before an agreed price becomes a deal.
 create or replace function horsegpt.market_offer_parent(p_offer uuid, p_yes boolean)
 returns void language plpgsql security definer set search_path = '' as $$
-declare o horsegpt.market_offers%rowtype;
+declare o horsegpt.market_offers%rowtype; l horsegpt.listings%rowtype; v_buyers boolean; v_sellers boolean; v_deal uuid;
 begin
   select * into o from horsegpt.market_offers where id = p_offer for update;
-  if o.id is null or horsegpt.guardian_teen_link(o.buyer_id) is null then raise exception 'HG_NOT_PARENT: only a linked parent can answer this' using errcode = '42501'; end if;
+  v_buyers := o.id is not null and horsegpt.is_my_child(o.buyer_id);
+  v_sellers := o.sent_at is not null and horsegpt.is_my_child(o.seller_id) and horsegpt.is_minor_account(o.seller_id);
+  if v_buyers is not true and v_sellers is not true then raise exception 'HG_NOT_PARENT: only a linked parent can answer this' using errcode = '42501'; end if;
+  if p_yes is null then raise exception 'HG_BAD_KIND: answer' using errcode = '22023'; end if;
+  if v_sellers and o.status = 'waiting_seller_parent' then
+    select * into l from horsegpt.listings where id = o.listing_id;
+    if p_yes then
+      if o.expires_at <= now() then raise exception 'HG_ANSWERED: this offer ran out' using errcode = '22023'; end if;
+      if l.status <> 'active' then raise exception 'HG_TAKEN: the ad has another deal or is down' using errcode = '22023'; end if;
+      if not horsegpt.listing_open_to(o.listing_id, o.buyer_id) then raise exception 'HG_AD_DOWN: the ad is not open to both of you' using errcode = '22023'; end if;
+    end if;
+    update horsegpt.market_offers set status = case when p_yes then 'accepted' else 'declined' end, seller_parent = case when p_yes then 'yes' else 'no' end, answered_at = now() where id = p_offer;
+    if p_yes then v_deal := horsegpt.market_deal_open(o.listing_id, o.buyer_id, o.amount_cents, 'ad', p_offer, null, o.deposit_cents, o.note);
+    else perform horsegpt.notify(o.buyer_id, 'messages', 'offer_no', 'The seller''s parent or guardian said no to this offer', l.title, '/market/offers', null, 'market_offer', p_offer); end if;
+    perform horsegpt.audit_write('market.parent_answer', 'market_offer', p_offer::text, null, jsonb_build_object('yes', p_yes, 'side', 'seller'), null);
+    perform horsegpt.notify(o.seller_id, 'account', 'market_parent', case when p_yes then 'Your parent said yes. Your deal is open' else 'Your parent said no to this offer' end, l.title, coalesce('/market/deals/' || v_deal, '/market/offers'), (select auth.uid()), 'market_offer', p_offer);
+    return;
+  end if;
   if o.status <> 'waiting_parent' then raise exception 'HG_ANSWERED: this was already answered' using errcode = '22023'; end if;
   if p_yes and o.expires_at <= now() then raise exception 'HG_ANSWERED: this offer ran out' using errcode = '22023'; end if;
-  if p_yes and not exists (select 1 from horsegpt.listings l where l.id = o.listing_id and l.status = 'active' and horsegpt.listing_open_to(l.id, o.buyer_id)) then raise exception 'HG_AD_DOWN: the ad is down' using errcode = '22023'; end if;
+  if p_yes and not exists (select 1 from horsegpt.listings x where x.id = o.listing_id and x.status = 'active' and horsegpt.listing_open_to(x.id, o.buyer_id)) then raise exception 'HG_AD_DOWN: the ad is down' using errcode = '22023'; end if;
   update horsegpt.market_offers set status = case when p_yes then 'open' else 'taken_back' end, sent_at = case when p_yes then now() end, expires_at = now() + make_interval(hours => horsegpt.setting_int('offer_hours', 48)) where id = p_offer;
   if p_yes then perform horsegpt.market_offer_tell(p_offer); end if;
   perform horsegpt.audit_write('market.parent_answer', 'market_offer', p_offer::text, null, jsonb_build_object('yes', p_yes), null);
@@ -410,7 +464,7 @@ end $$;
 -- Buying at the asking price, or at the special price sent to people who saved the ad.
 create or replace function horsegpt.market_buy(p_listing uuid, p_special uuid, p_seen bigint default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); l horsegpt.listings%rowtype; v_cents bigint;
+declare v_me uuid := (select auth.uid()); l horsegpt.listings%rowtype; v_cents bigint; v_offer uuid;
 begin
   l := horsegpt.market_may_buy(p_listing);
   if horsegpt.is_minor_account(v_me) then raise exception 'HG_COUNTER_MINOR: send an offer at this price, so a parent can say yes' using errcode = '42501'; end if;
@@ -422,7 +476,13 @@ begin
     v_cents := l.price_cents;
   end if;
   if p_seen <> v_cents then raise exception 'HG_PRICE_MOVED: the price changed since you opened this' using errcode = '22023'; end if;
-  update horsegpt.market_offers set status = 'taken_back', answered_at = now() where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent');
+  update horsegpt.market_offers set status = 'taken_back', answered_at = now() where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent', 'waiting_seller_parent');
+  -- A special price is the seller's own word. On an ad by somebody under 18 it waits for their parent like any other offer.
+  if v_cents is distinct from l.price_cents and horsegpt.market_parent_first(l.seller_id, v_me) then
+    insert into horsegpt.market_offers (listing_id, buyer_id, seller_id, amount_cents, status, expires_at, sent_at) values (p_listing, v_me, l.seller_id, v_cents, 'waiting_seller_parent', now(), now()) returning id into v_offer;
+    perform horsegpt.market_ask_parent(v_offer);
+    return null;
+  end if;
   return horsegpt.market_deal_open(p_listing, v_me, v_cents, 'ad', null, null, null, null);
 end $$;
 
@@ -444,15 +504,15 @@ begin
 end $$;
 
 create or replace function horsegpt.market_offers_list(p_listing uuid)
-returns table (id uuid, listing_id uuid, title text, photo_path text, asking_cents bigint, amount_cents integer, deposit_cents integer, note text, status text, mine boolean, from_buyer boolean, my_turn boolean, other_label text, expires_at timestamptz, created_at timestamptz, order_id uuid) language sql stable security definer set search_path = '' as $$
-  select o.id, l.id, l.title, l.photos -> 0 ->> 'path', l.price_cents, o.amount_cents, o.deposit_cents, case when o.note is not null and horsegpt.market_quiet_me(o.buyer_id, o.seller_id) then horsegpt.market_quiet_line() else o.note end, case when o.status = 'open' and o.expires_at <= now() then 'expired' else o.status end, o.buyer_id = (select auth.uid()), o.from_buyer,
+returns table (id uuid, listing_id uuid, title text, photo_path text, asking_cents bigint, amount_cents integer, deposit_cents integer, note text, status text, mine boolean, from_buyer boolean, my_turn boolean, other_label text, expires_at timestamptz, created_at timestamptz, order_id uuid, seller_parent text) language sql stable security definer set search_path = '' as $$
+  select o.id, l.id, l.title, l.photos -> 0 ->> 'path', l.price_cents, o.amount_cents, o.deposit_cents, case when o.note is not null and horsegpt.market_quiet_me(o.buyer_id, o.seller_id) then horsegpt.market_quiet_line() else o.note end, case when o.status in ('open', 'waiting_seller_parent') and o.expires_at <= now() then 'expired' else o.status end, o.buyer_id = (select auth.uid()), o.from_buyer,
          o.status = 'open' and o.expires_at > now() and l.status = 'active' and (o.from_buyer <> (o.buyer_id = (select auth.uid()))),
          case when o.buyer_id = (select auth.uid()) then horsegpt.member_label(l.seller_id, l.profile_id) else horsegpt.member_label(o.buyer_id, null) end, o.expires_at, o.created_at,
-         (select t.id from horsegpt.tradingpost_orders t where t.offer_id = o.id limit 1)
+         (select t.id from horsegpt.tradingpost_orders t where t.offer_id = o.id limit 1), o.seller_parent
     from horsegpt.market_offers o join horsegpt.listings l on l.id = o.listing_id
    where horsegpt.is_member() and (p_listing is null or l.id = p_listing) and o.status <> 'countered'
      and (o.buyer_id = (select auth.uid()) or (o.sent_at is not null and horsegpt.listing_is_mine(l.id) and not horsegpt.blocked_by_me(o.buyer_id)))
-   order by o.status = 'open' and o.expires_at > now() desc, o.created_at desc limit 200;
+   order by o.status in ('open', 'waiting_seller_parent') and o.expires_at > now() desc, o.created_at desc limit 200;
 $$;
 
 -- ---------- Steps of a deal ----------
@@ -501,7 +561,7 @@ begin
   update horsegpt.listings l set status = 'sold', sold_cents = o.amount_cents where l.id = o.listing_uuid and l.status in ('active', 'pending', 'expired') and horsegpt.listing_section(l.kind, l.details) not in ('feed', 'stallion_service') returning l.title into v_title;
   perform set_config('horsegpt.allow_listing_system', 'off', true);
   if v_title is null then return; end if;
-  for r in update horsegpt.market_offers f set status = 'declined', answered_at = now() where f.listing_id = o.listing_uuid and f.status in ('open', 'waiting_parent') returning f.buyer_id loop
+  for r in update horsegpt.market_offers f set status = 'declined', answered_at = now() where f.listing_id = o.listing_uuid and f.status in ('open', 'waiting_parent', 'waiting_seller_parent') returning f.buyer_id loop
     perform horsegpt.notify(r.buyer_id, 'messages', 'offer_no', 'It sold to somebody else', v_title, '/market/offers', null, 'listing', o.listing_uuid);
   end loop;
 end $$;
@@ -983,7 +1043,7 @@ begin
     union all select 'visit', v.created_at, l.title, '/market/' || l.id, v.kind, v.status, null, v.who, 'buyer', v.note, v.answer from horsegpt.market_visits v join horsegpt.listings l on l.id = v.listing_id where p_teen in (v.buyer_id, v.seller_id)) x order by x.at desc limit 200;
 end $$;
 
-revoke all on function horsegpt.case_note_quiet(uuid, uuid), horsegpt.guard_quiet_words(), horsegpt.in_market_deal(uuid), horsegpt.market_paper_name(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid, bigint), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(boolean), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.market_parent_first(uuid, uuid), horsegpt.market_ask_parent(uuid), horsegpt.case_note_quiet(uuid, uuid), horsegpt.guard_quiet_words(), horsegpt.in_market_deal(uuid), horsegpt.market_paper_name(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid, bigint), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(boolean), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.case_note_quiet(uuid, uuid), horsegpt.in_market_deal(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text, text), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid, bigint), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(boolean), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) to authenticated;
 grant execute on function horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.refund_market_payment(text), horsegpt.market_fee_bps(uuid) to service_role;
 

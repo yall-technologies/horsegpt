@@ -2,23 +2,23 @@
 # 26 change files, after Horse Health, Messages and Directory are live (20261226190000); run in this order before the code of this branch. Undo in the reverse order.
 # What starts off: card payment, reading receipts, private invoice links, and asking an adult to connect as a parent. The nightly job that deletes closed accounts stays off.
 bundle: 20261226_group5_together
-branch: claude/project-thread-v1g68e
+branch: claude/project-thread-zidjiy
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226210000_horsegpt_market_rules.sql
     does: "Adds the Marketplace's Admin settings at their starting values and ten switches. Card payment starts off. Adds rows only."
     undo: undo/UNDO_20261226210000_horsegpt_market_rules.sql
   - file: migrations/20261226210100_horsegpt_market_find.sql
-    does: "Six new tables and new columns on ads, for search by distance, wanted ads, public questions, group boards, price drops and notices. An ad by a member under 18 waits for a linked parent. Hidden sold prices are not kept."
+    does: "Six new tables and new columns on ads, for search by distance, wanted ads, public questions, group boards, price drops and notices. An ad by a member under 18 waits for a linked parent, and is hidden when no parent is linked any more. Hidden sold prices are not kept."
     undo: undo/UNDO_20261226210100_horsegpt_market_find.sql
   - file: migrations/20261226210200_horsegpt_market_deals.sql
-    does: "Five new tables for offers, visits, special prices, problem talks and test card payments, and the steps of a deal. A bill of sale starts as a draft that both sides sign, and a linked parent signs for a child. No real card is taken."
+    does: "Five new tables for offers, visits, special prices, problem talks and test card payments, and the steps of a deal. A bill of sale starts as a draft that both sides sign, and a linked parent signs for a child. An offer on an ad by a member under 18 becomes a deal only after a linked parent says yes. No real card is taken."
     undo: undo/UNDO_20261226210200_horsegpt_market_deals.sql
   - file: migrations/20261226210300_horsegpt_market_shops.sql
     does: "Seven new tables for shops, products, sizes, codes, orders and reminders, and booth sales that work with no signal. Shop photos open to members who can see the shop."
     undo: undo/UNDO_20261226210300_horsegpt_market_shops.sql
   - file: migrations/20261226210400_horsegpt_market_auctions.sql
-    does: "Late bids add overtime, a won lot opens a deal, a sale can carry a video link, and the job that runs every minute also sends the Marketplace's notices."
+    does: "Late bids add overtime, a won lot opens a deal, a sale can carry a video link, and the job that runs every minute also sends the Marketplace's notices, closes offers no parent answered, and hides an ad whose seller under 18 has no linked parent left."
     undo: undo/UNDO_20261226210400_horsegpt_market_auctions.sql
   - file: migrations/20261226210900_horsegpt_market_joined.sql
     does: "The Marketplace with the apps before it. An ad that enough members reported waits until staff decide on the staff reports page. Adds the list of what the Marketplace keeps about a member, for Download my data. Changes no saved row."
