@@ -1,4 +1,5 @@
 // One message, read as far as it can be: which action, and its details or the one question to ask. Code only.
+import { asksInside } from "./asks.ts";
 import { fill } from "./fill.ts";
 import { CROSSES, crossing, logging } from "./gates.ts";
 import { backsOut, bare, doubt, isOrder, states, toldNot } from "./order.ts";
@@ -78,7 +79,7 @@ export async function readOne(raw: string, deps: ActDeps, state: State): Promise
   let found = all.filter((c) => !ordered || !SAVEABLE.has(c.key) || logging(low));
   if (!state.ordered && !(ordered && found.length)) {
     const saveable = all.filter((c) => SAVEABLE.has(c.key));
-    const plain = states(message, deps.questionWords);
+    const plain = states(message, deps.questionWords) && !asksInside(message) && !asksInside(raw);
     const told = saveable.filter((c) => reports(c.key, low, mine || /\b(?:everybody|everyone)\b/.test(low)));
     // Shorthand: a finished thing, plainly said, is written down. Short of that, ask; chat is left alone.
     if (told.length && plain) found = told;

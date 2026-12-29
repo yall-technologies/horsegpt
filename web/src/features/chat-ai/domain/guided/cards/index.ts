@@ -10,7 +10,7 @@ import { breedsIn, detailCards, myHorseCards } from "./horses.ts";
 import { moneyCards, vendorsIn } from "./money.ts";
 import { goalCards, rideCards } from "./rides.ts";
 import { label, type Ctx } from "./scope.ts";
-import { forVendor, isOwn, inRides, maybeHorse, notStored, paidFor, toDo, widened, type Net } from "./net.ts";
+import { forVendor, isOwn, inRides, maybeHorse, notStored, paidFor, toDo, widened, withoutVendors, type Net } from "./net.ts";
 import { changesIt, mentioned, noMention, searchable, searchCards } from "./search.ts";
 import { MOST, stockCards, tagsIn } from "./stock.ts";
 import { tidy } from "./tidy.ts";
@@ -93,6 +93,8 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   const prior = follows ? namedIn(before, records) : null;
   const said: Asked = follows ? withBefore(first, readAsk(before, today), FOLLOW_OPEN.test(message), message) : first;
   const asked = net ? widened(said, net) : said;
+  // "The year before" what? With no stretch to count back from, nothing is read.
+  if (ONE_BEFORE.test(message) && !asked.period) return [];
   if (now.which && !now.horses.length) {
     return now.which.length > 1 && asked.subjects.length ? [whichCard(records, now.which)] : [];
   }
@@ -107,13 +109,14 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   if (net && (strange.some(changesIt) || maybeHorse(message, strange, now.horses.length > 0, asked))) return [];
   const known = strange.filter((w) => searchable(w) && mentioned(records, w));
   const searching = !net && strange.length > 0 && strange.every((w) => searchable(w) && mentioned(records, w))
-    && (now.horses.length > 0 || follows || isOwn(message));
+    // A day with it ("the jackpot this weekend") points at their own records too: only what stands on those days is quoted.
+    && (now.horses.length > 0 || follows || isOwn(message) || first.period !== null);
   if (!searching && (mine.name || theirs?.name)) return null;
   if ((!searching && !net && (strange.length || theirs?.words.length)) || asked.unreadable || asked.mixed || now.doubt || (prior?.doubt && !now.horses.length)) return [];
   if (asked.numbers.length && !(asked.subjects.includes("stock") && asked.numbers.length <= tagsIn(message, records.stock?.rows ?? []).length)) return [];
   const paidTo = asked.moneyKind ? vendorsIn(message, records.expenses?.rows ?? []) : [];
   // The "&" in a vendor's own name joins nothing.
-  if (paidTo.length && KIND_AND_VENDOR.test(paidTo.reduce((left, v) => left.toLowerCase().replaceAll(v.toLowerCase(), " "), message))) return [];
+  if (paidTo.length && KIND_AND_VENDOR.test(withoutVendors(message, paidTo))) return [];
   // "My mares", "my Morgans": only those, so the answer is never wider than the question.
   const group = now.horses.length || !asked.subjects.some((s) => PER_HORSE.includes(s)) ? null : groupIn(message, records.horses.rows);
   if (group === "unsure") return [];
@@ -125,7 +128,7 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   if (!named && horses.length > 1 && PERSON.test(message)) return [];
   if (asked.notStored) return named || isOwn(message) ? [notStored(ctxFor())] : [];
   // "When is it due?" with nothing before it to say what "it" is.
-  if (!prior && !named && !asked.topics.length && /\bit\b/i.test(message) && !/\bit (?:been|is)\b/i.test(message)) return [];
+  if (!prior && !named && !asked.topics.length && /\b(?<!\b(?:all|any|some|most|much|none|rest) of )it\b/i.test(message) && !/\bit (?:been|is)\b/i.test(message)) return [];
   const ctx = ctxFor();
   // "The most" is only answered by a card that sets them side by side.
   const most = MOST.test(message) && !asked.subjects.includes("stock");
@@ -158,12 +161,27 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   return net && known.length ? [...built, ...searchCards(ctx, known)] : built;
 }
 
-/** For words that stand nowhere in the records, or null when that can't be said for sure. */
-export function noMentionCard(raw: string, records: MyRecords, today: string, tz: string): Card | null {
+/** Some of the unknown words stand in this horse's records and some do not. The records are quoted, with what was not followed
+ *  said out loud. It claims no total and no "none", so it can't be wrong about what was left out. */
+export function partlyRead(raw: string, records: MyRecords, today: string, tz: string): Card[] {
   const message = tidy(raw, records.horses.rows), now = namedIn(message, records), asked = readAsk(message, today);
-  if (!now.horses.length || now.doubt) return null;
+  if (!now.horses.length || now.doubt || asked.mixed || asked.notStored) return [];
   const { words, name } = unknownWords(message, now.spans, asked, records);
-  if (name || !words.length || words.some((w) => !searchable(w) || changesIt(w)) || maybeHorse(message, words, true, asked)) return null;
+  const known = words.filter((w) => searchable(w) && mentioned(records, w)), rest = words.filter((w) => !known.includes(w));
+  if (name || !known.length || maybeHorse(message, rest, true, asked)) return [];
+  const days = asked.unreadable ? null : asked.period, quoted = [...rest.map((w) => `"${w}"`), ...asked.numbers.map((n) => `"${n}"`)];
+  const left = `${quoted.length ? ` I did not follow ${joined(quoted)}.` : ""}${asked.unreadable ? " I could not read the days you meant, so these are from any day." : ""}`;
+  return searchCards({ records, asked: { ...asked, topics: [], period: days }, today, tz, message, horses: now.horses, named: true }, known)
+    .map((card) => ({ ...card, text: `${card.text}${left}` }));
+}
+
+/** For words that stand nowhere in the records, or null when that can't be said for sure. "I did not find it" is a claim about
+ *  the question, so every word that narrows it has to be `understood`, and nothing else in it may be left unread. */
+export function noMentionCard(raw: string, records: MyRecords, today: string, tz: string, understood: (word: string) => boolean): Card | null {
+  const message = tidy(raw, records.horses.rows), now = namedIn(message, records), asked = readAsk(message, today);
+  if (!now.horses.length || now.doubt || asked.unreadable || asked.mixed || asked.numbers.length) return null;
+  const { words, name } = unknownWords(message, now.spans, asked, records);
+  if (name || !words.length || words.some((w) => !understood(w) || !searchable(w) || changesIt(w)) || maybeHorse(message, words, true, asked)) return null;
   return noMention({ records, asked, today, tz, message, horses: now.horses, named: true }, words);
 }
 

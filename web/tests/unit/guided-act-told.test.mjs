@@ -70,3 +70,10 @@ test("still a question when it isn't proven", async () => {
     assert.ok(got.ask?.includes(piece), `${message} -> ${JSON.stringify(got)}`);
   }
 });
+
+test("a question inside a statement is never offered to be saved", async () => {
+  for (const m of ["my cousin was bragging on the vet bill and it got me wondering what i paid the vet since june", "best wormer 4 a weanling", "we wormed Dusty and i can't remember when he was done before",
+    "Biscuit got her shots with the others, curious whether maple was in on it"]) assert.equal(await here(m), "not an order", m);
+  // Told, with nothing asked: still offered or saved.
+  assert.notEqual(await here("Dusty got wormed today with Ivermectin"), "not an order");
+});

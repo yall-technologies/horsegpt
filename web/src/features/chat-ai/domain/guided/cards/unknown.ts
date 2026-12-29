@@ -23,7 +23,7 @@ export function unknownWords(message: string, spans: readonly Span[], asked: Ask
     ...(asked.subjects.includes("money") ? [...vendorsIn(message, records.expenses?.rows ?? []), ...narrowIn(message)] : []),
     ...(asked.subjects.includes("horses") ? breedsIn(message, records.horses.rows).flatMap((b) => [b, `${b}s`]) : []),
     ...(asked.subjects.includes("stock") ? tagsIn(message, records.stock?.rows ?? []).map((s) => s.tag) : []),
-    ...(asked.compares ? ["more", "less", "fewer", "than"] : []),
+    ...(asked.compares ? ["more", "less", "fewer", "than", "compare", "compared"] : []),
     ...(season ? [season] : []),
   ]));
   const used = [...spans, ...asked.spans];

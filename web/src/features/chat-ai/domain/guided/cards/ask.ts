@@ -32,7 +32,7 @@ const AT_A_RUN = /\b(?:runs?|ran|race|barrels?|jackpot|show|rodeo|class|pattern|
 /** "Is the Coggins still good for Saturday": the day is a plan, not when it was done. */
 const STILL_GOOD = /\b(?:still (?:good|valid|current|ok|okay)|up to date|current on|expired?|out of date|good (?:through|until|till|for))\b/i;
 /** "The month before": counted back from the stretch the message before asked about. */
-export const ONE_BEFORE = /\b(?:the )?(week|month|year) before(?: that)?\b(?! last)/i;
+export const ONE_BEFORE = /\b(?:the )?(week|month|year) before(?: that)?\b(?! last)|\bthe (?:preceding|previous|prior) (?:(week|month|year)\b|(?:twelve|12)[- ](month)(?:s\b| period\b))/i;
 /** "ok and november?": in a follow-up a month by itself is that month. */
 const BARE_MONTH = /\b(?<!(?:in|during|for|of|last|this|next|since) )(january|february|march|april|may|june|july|august|september|october|november|december)\b(?!\s*\d)/i;
 /** Asks about what is ahead, so a stretch already past does not carry over to it. */
@@ -63,7 +63,7 @@ const LOST_SHOE = /\b(?:threw|throw|thrown|throws|lost|loses?|pull(?:ed|s)?|spru
 const matched = <T extends string>(message: string, lists: Partial<Record<T, string[]>>): T[] =>
   rank(message, (Object.keys(lists) as T[]).map((id) => ({ id, words: lists[id] ?? [] }))).map((r) => r.id as T);
 
-function expenseKinds(message: string): ExpenseKind[] {
+export function expenseKinds(message: string): ExpenseKind[] {
   const words = plainWords(message).replace(/ sho(?:d|eing|ed) /g, " shoe ").trim().split(" ");
   return [...new Set(words.filter((w) => w !== "other").map(guessKind).filter((k) => k !== "other"))];
 }
@@ -82,7 +82,8 @@ export function readAsk(raw: string, today: string, about: readonly Subject[] = 
   const periods = all.filter((p) => !longer.some((d) => d.from <= p.from && d.to >= p.to && d.to - d.from > p.to - p.from));
   const month = follow ? BARE_MONTH.exec(message)! : null;
   const days = longer.filter((d) => month || !periods.some((p) => d.from < p.to && p.from < d.to));
-  const spans: Span[] = month ? [{ from: month.index, to: month.index + month[0].length }, ...days] : [...periods, ...days];
+  const back = ONE_BEFORE.exec(message), backSpan: Span[] = back && !back[1] ? [{ from: back.index, to: back.index + back[0].length }] : [];
+  const spans: Span[] = month ? [{ from: month.index, to: month.index + month[0].length }, ...days, ...backSpan] : [...periods, ...days, ...backSpan];
   const found: AskedPeriod[] = [
     ...periods.map((p) => ({ start: p.start, end: p.end, words: p.words })),
     ...days.map((d) => ({ start: d.day, end: d.day, words: "" })),
@@ -134,18 +135,25 @@ const WEEK_DAYS = 7, YEAR_CHARS = 4, MONTH_CHARS = 7;
 /** A follow-up takes what it leaves out from the message before it. */
 export function withBefore(now: Asked, before: Asked, opens: boolean, message = ""): Asked {
   const subjects = !now.subjects.length ? before.subjects : opens || !now.topics.length ? [...new Set([...now.subjects, ...before.subjects])] : now.subjects;
-  const back = ONE_BEFORE.exec(message)?.[1]?.toLowerCase();
+  const stepped = ONE_BEFORE.exec(message), twelve = Boolean(stepped?.[3]);
+  const back = twelve ? "year" : (stepped?.[1] ?? stepped?.[2])?.toLowerCase();
+  // Twelve months counted back from a stretch that is not a whole year would not be a calendar year.
+  const uneven = twelve && !(before.period?.start.endsWith("-01-01") && before.period.end === `${before.period.start.slice(0, YEAR_CHARS)}-12-31`);
   // A day told ("he threw a shoe yesterday") is no stretch asked about, and "ever" or "before that" asks past it.
   const kept = AHEAD.test(message) || PAST_IT.test(message) ? null : before.period, told = kept !== null && !before.question && !back;
   const money = subjects.includes("money") && !now.subjects.includes("calendar");
+  // "How does that compare with the year before": both totals, side by side.
+  const beside = back && before.period && now.compares && money && !uneven ? before.period : null;
+  const stretch = beside ?? (back && before.period ? oneBefore(back, before.period) : now.period ?? kept);
   return {
     ...now,
+    against: beside ? oneBefore(back!, beside) : now.against,
     subjects: money ? ["money"] : subjects.filter((s) => s !== "money"),
     topics: money ? [] : now.topics.length ? now.topics : before.topics,
-    period: back && before.period ? oneBefore(back, before.period) : now.period ?? kept,
+    period: stretch,
     moneyKind: money ? now.moneyKind ?? (now.topics.length ? expenseKinds(now.topics.map((t) => TOPIC_WORDS[t][0]!).join(" "))[0] ?? null : before.moneyKind) : null,
     mixed: now.mixed || (!now.topics.length && !now.moneyKind && before.mixed),
-    unreadable: now.unreadable || (!now.period && (before.unreadable || told)),
+    unreadable: now.unreadable || uneven || (!now.period && (before.unreadable || told)),
   };
 }
 

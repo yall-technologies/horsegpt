@@ -10,11 +10,14 @@ import type { ActDeps, ActResult, Turn } from "./types.ts";
 const NONE_LINE = "Something else, or nothing to save";
 const QUESTION = "Which of these is the member asking to have done?";
 
-export async function act(say: Say, message: string, before: readonly Turn[], deps: ActDeps): Promise<ActResult> {
+export async function act(say: Say, message: string, before: readonly Turn[], deps: ActDeps,
+  /** A few words with no verb that the records answer ("vet $ this yr") are asked, not told: the AI is not offered an action for them. */
+  asked: () => Promise<boolean> = async () => false): Promise<ActResult> {
   const reply = await replyTo(say, message, before, deps);
   if (reply) return reply.result;
   const read = await readOne(message, deps, { answers: {}, ordered: false });
   if (read.result === "not an order") {
+    if (await asked()) return read.result;
     const key = await netKey(say, message, deps);
     return key ? (await readNet(key, message, deps, { answers: {}, ordered: false })).result : read.result;
   }

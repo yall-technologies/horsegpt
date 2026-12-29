@@ -2,7 +2,7 @@
 // Pure, so the app, the unit tests and the Mac Studio run the same code.
 import type { Say } from "./pieces/index.ts";
 import { act, type ActDeps, type ActResult, type Turn } from "./actions/index.ts";
-import { answerOwn, type Answer, type GuidedContext } from "./question.ts";
+import { answerOwn, answersIt, shortAsk, type Answer, type GuidedContext } from "./question.ts";
 import type { MyRecords } from "./records.ts";
 import { agreed } from "./cards/hints.ts";
 import type { Subject } from "./cards/words.ts";
@@ -26,6 +26,7 @@ export async function guidedFlow(say: Say, message: string, before: readonly Tur
   const asked = before.at(-1), first = before.at(QUESTION_BEFORE);
   const subject = asked?.role === "assistant" && first?.role === "user" ? agreed(message, asked.content) : undefined;
   if (subject) return own(say, first!.content, lastAsked(before.slice(0, QUESTION_BEFORE)), deps, subject);
-  const done = await act(say, message, before, deps.act);
+  const prior = lastAsked(before), records = async () => shortAsk(message) && answersIt(message, prior, await deps.records(message, prior), deps.question);
+  const done = await act(say, message, before, deps.act, records);
   return done === "not an order" ? own(say, message, lastAsked(before), deps) : { did: done };
 }

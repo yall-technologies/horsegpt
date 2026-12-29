@@ -123,6 +123,10 @@ const RULES: Rule[] = [
   { pattern: /\b(last|past|previous|next) couple (?:of )?(day|week|month|year)s?\b/, read: (m, today) => rolling(m[1]!, 2, m[2]!, today) },
   { pattern: /(?:\b(?:in|during|for) )?(?<![\w])'(2\d)\b(?!')/, read: (m) => (new RegExp(`(?:${MONTH}|\\d)\\.?,? $`).test(m.input.slice(0, m.index)) ? null : wholeYear(CENTURY + Number(m[1]))) },
   { pattern: /\b(this|the|last) weekend\b/, read: (m, today) => weekendOf(m[1]!, today) },
+  // "Over the course of the current year", "this whole year", "the entire month": a way of pointing at a stretch, and its unit.
+  { pattern: new RegExp(`\\b(?:(?:over|during|in|for|throughout|across|within) )?(?:(?:the )?(?:whole |entire |full )?(?:course|span|length) of )?(?:the |this |all )*(?:(?:whole|entire|full) )?(?:of )?(this|the current|the present|this current) (?:(?:whole|entire|full|calendar) )*${UNIT}\\b`),
+    read: (m, today) => calendar("this", m[2]!, today) },
+  { pattern: new RegExp(`\\b(?:the |this )?(?:(?:previous|prior) |last (?:whole|entire|full|calendar) )(?:(?:whole|entire|full|calendar) )*${UNIT}\\b`), read: (m, today) => calendar("last", m[1]!, today) },
   { pattern: new RegExp(`\\b(?:past|(?<=the )last) ${UNIT}\\b`), read: (m, today) => rolling("past", 1, m[1]!, today) },
   { pattern: new RegExp(`\\b(this|last|next) ${UNIT}\\b`), read: (m, today) => calendar(m[1]!, m[2]!, today) },
   { pattern: new RegExp(`\\b(?:(in|during|for|of) )?(?:(last|this|next) )?(${MONTH})\\b(?!')\\.?(?!,? (?:the )?\\d{1,2}(?!\\d)|,? ?'\\d)(?:,? (?:of )?(\\d{4})(?!\\w))?`),

@@ -1,6 +1,7 @@
 // The AI as a safety net. The word gates miss ways of talking, so a message they can't place is shown to the AI:
 // first what sort of thing the member wants, then which action. It still never writes a detail: code reads those.
 import { fold, pick, rank, type Say } from "../pieces/index.ts";
+import { asksInside } from "./asks.ts";
 import { isQuestion } from "../../is-question.ts";
 import { hasCareWord } from "./care-words.ts";
 import { CROSSES, crossing, money, notSpent } from "./gates.ts";
@@ -57,7 +58,7 @@ export function forNet(raw: string, deps: ActDeps): string | null {
   if (!horses || !message) return null;
   const low = bare(message), named = everyHorse(message, horses), mine = named.found.length > 0;
   if (low.split(/\s+/).length < LEAST_WORDS || POLITE.test(fold(raw).trim()) && !mine) return null;
-  if (low.includes("?") || WONDERS.test(low) || isAsking(message) || isQuestion(message, deps.questionWords)) return null;
+  if (low.includes("?") || asksInside(message) || asksInside(raw) || WONDERS.test(low) || isAsking(message) || isQuestion(message, deps.questionWords)) return null;
   if (backsOut(message) || theirs(low, mine) || worries(low) || LOSS.test(low) || FELL_THROUGH.test(low) || doubt(message)) return null;
   return message;
 }

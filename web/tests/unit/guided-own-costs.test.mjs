@@ -22,5 +22,5 @@ test("two kinds of cost and no spending verb leave no total of one of them", () 
 test("a kind joined to a vendor is two totals, a kind from a vendor is one", () => {
   for (const text of ["how much did i spend on the vet and cody vance", "what did i pay cody vance plus the vet"]) assert.equal(total(text), null, text);
   assert.match(total("how much did i pay cody vance for the farrier"), /\$90\.00 spent on Farrier with Cody Vance/);
-  assert.match(total("how much did i pay juniper feed & supply"), /\$120\.00 spent on Feed with Juniper Feed & Supply/, "the & is part of the name");
+  assert.match(total("how much did i pay juniper feed & supply"), /\$120\.00 spent with Juniper Feed & Supply/, "the & and the feed are part of the name");
 });

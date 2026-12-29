@@ -10,6 +10,8 @@ const SLANG: [RegExp, string][] = [
   [/\bcoming do\b/gi, "coming due"], [/\b(due|do) (?=in the next\b)/gi, "due "], [/\bwhose\b/gi, "who's"], [/\b(?:ferrier|farier|ferrior|farrior)\b/gi, "farrier"], [/\b(spent|spend|paid|pay)( on)? the fairy\b/gi, "$1$2 the farrier"],
   [/\bpreg(?:nancy)? (shots?|vaccines?)\b/gi, "rhino $1"], [/\b(?:immuni[sz]ations?|inoculations?)\b/gi, "vaccinations"], [/\bimmuni[sz]ed\b/gi, "vaccinated"],
   [/\b(?:expenditures?|outlays?|disbursements?)\b/gi, "expenses"], [/\bdisbursed\b/gi, "paid"], [/\b(?:aggregate|sum)\b/gi, "total"], [/\bobjectives?\b/gi, "goals"], [/\bdoctoring\b/gi, "vet"], [/\blapses?\b/gi, "expires"],
+  // Says that the kind does not matter, so it narrows nothing.
+  [/,?\s*\b(?:irrespective|regardless) of (?:the |its |what )?(?:category|categories|kind|kinds|type|types)\b/gi, ""],
   [/\bi need (?:it|them|this|that) (?:for|to|by)\b.*$/gis, ""],
   [/\b(com|go|look|runn|do|feed|rid|putt)in\b'?/gi, "$1ing"],
   [/\b(gain|los|drop|spend|feel|gett|mak|hav|need|runn|train|rop|pay|work|weigh)in\b'?/gi, "$1ing"],

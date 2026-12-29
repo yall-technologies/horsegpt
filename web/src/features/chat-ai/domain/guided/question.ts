@@ -1,11 +1,12 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
 import { pick, rank, tokens, type GuidedWords, type Say, type Span } from "./pieces/index.ts";
 import { followsOn, isFollowUp, readAsk } from "./cards/ask.ts";
-import { cardsFor, namedIn, noMentionCard, THEIR_OWN, THEIRS, WHICH } from "./cards/index.ts";
+import { cardsFor, namedIn, noMentionCard, partlyRead, THEIR_OWN, THEIRS, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
 import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
 import { fitting, isEmpty, partWords, together } from "./cards/part.ts";
 import { sameWord } from "./cards/same-word.ts";
+import { mentioned } from "./cards/search.ts";
 import { partsFor, THEMES, type Theme } from "./cards/subjects.ts";
 import { splitStory, withoutLead } from "./cards/story.ts";
 import { tidy } from "./cards/tidy.ts";
@@ -34,6 +35,15 @@ const ASKS = /\?|\b(?:who|what|when|where|which|how)(?:'?s|'?re)?\b|^\s*(?:(?:ok
 /** "Tango roping minutes this month": a few words with no verb are asked, not told. */
 const SHORT_WORDS = 7, TOLD = /\b(?:was|were|is|are|am|be|felt|got|had|did|went|will|feels|looks|looked|love|loves|like|likes)\b/i;
 const isShort = (message: string) => message.trim().split(/\s+/).length <= SHORT_WORDS && !TOLD.test(message);
+const WRITES = /\b(?:write|put|jot|log|save|note|mark|add|enter|record) (?:it|that|this|them)\b/i;
+const HAPPENED = /\b(?:gave|came|done|threw|lost|took|paid|spent|bought|rode|ran|put|\p{L}{3,}ed)\b/iu;
+/** Shorthand that may be a question: short, and with no verb that tells of something. */
+export const shortAsk = (message: string) => isShort(message) && !HAPPENED.test(message);
+/** Do their records answer it as it stands? */
+export function answersIt(message: string, before: string, records: MyRecords, context: GuidedContext): boolean {
+  const cards = cardsFor(message, records, context.today, context.tz, before, context.emergency);
+  return Boolean(cards?.length) && !toDo(message);
+}
 const SHOWS = /\b(?:tell|show|give|list|find|pull|look)\b/i;
 
 /** The message without its days and the horses' names, which may hold words like "last" of their own. */
@@ -99,14 +109,15 @@ export async function answerOwn(say: Say, whole: string, chat: string, first: My
 
   // "We sold the trailer" tells something: a list of records that say "trailer" is no answer to it.
   const told = !asks && !SHOWS.test(message) && cards.every((c) => c.id === "search");
-  const nowhere = () => { const card = named ? noMentionCard(raw, records, context.today, context.tz) : null; return card ? answer(card) : missing; };
+  const hint = hinted(message, found.spans);
+  // Pills have a place in the records, so not finding the word "pills" says nothing. Insurance has none, and is looked for by every word for it.
+  const nowhere = () => { const card = named ? noMentionCard(raw, records, context.today, context.tz, (w) => noPlace(w) && !mentioned(records, "insurance")) : null; return card ? answer(card) : missing; };
   const direct = told || agreed ? null : await choose(cards);
   if (direct) return answer(direct);
   if (!asks || toDo(message) || !(own || asked.subjects.length || prior)) return missing;
   // The word lists knew the subject but not every word: the same cards, read past those words.
   // Insurance has no place in the records, so no subject the AI could name would answer it.
   if (noPlace(message)) return nowhere();
-  const hint = hinted(message, found.spans);
   const strange = [...unknownWords(message, found.spans, asked, records).words, ...(follows ? unknownWords(earlier, earlierFound.spans, earlierAsk, records).words : [])];
   /** Every word we do not know has to stand in the answer itself, or the answer may be about something else. */
   const explained = (card: Card) => strange.every((w) => hint.words.has(w) || tokens(`${card.asks} ${card.text}`).some((t) => sameWord(t.w, w)));
@@ -114,6 +125,9 @@ export async function answerOwn(say: Say, whole: string, chat: string, first: My
     const near = await choose((cardsOf({}) ?? []).filter(explained), true);
     if (near) return through(near);
   }
+  // "Write that down on Juno" asks for something else than what is on record.
+  const quoted = agreed || WRITES.test(message) ? null : await choose(partlyRead(raw, records, context.today, context.tz), true);
+  if (quoted) return answer(quoted);
   // Nothing can be built for a day, a number or a word that changes the question, whatever the subject.
   if (!cardsOf({ probe: true })?.length) return missing;
   // Every unknown word has to be one the hint explains, or the hint may be about only half of the question.
@@ -131,7 +145,10 @@ export async function answerOwn(say: Say, whole: string, chat: string, first: My
     if (more && partsFor(about.net.subjects).some((p) => records[p] === undefined)) records = await more(about.net.subjects);
     const last = await choose(cardsOf(about.net) ?? [], true);
     // The AI's word alone does not settle the subject: a true card about something else is still a wrong answer.
-    if (last) return agreed ? through(last) : { text: askBack(about), links: [] };
+    // A yes settles the subject, not the words that were not read: a "none" is no answer then, and the rest says what it left out.
+    const unread = last ? strange.filter((w) => !tokens(`${last.asks} ${last.text}`).some((t) => sameWord(t.w, w))) : [];
+    if (last && agreed && unread.length && isEmpty(last)) return missing;
+    if (last) return agreed ? answer(last, `${readAs(last.asks, last.text)}${unread.length ? ` I did not follow ${unread.map((w) => `"${w}"`).join(" or ")}, so that is not in this.` : ""}`) : { text: askBack(about), links: [] };
   }
   return nowhere();
 }

@@ -2,11 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { answerOwn } from "../../src/features/chat-ai/domain/guided/question.ts";
-import { cardsFor, noMentionCard } from "../../src/features/chat-ai/domain/guided/cards/index.ts";
+import { cardsFor, noMentionCard, partlyRead } from "../../src/features/chat-ai/domain/guided/cards/index.ts";
 import { toDo } from "../../src/features/chat-ai/domain/guided/cards/net.ts";
-import { askBack, readAs } from "../../src/features/chat-ai/domain/guided/cards/hints.ts";
+import { askBack, noPlace, readAs } from "../../src/features/chat-ai/domain/guided/cards/hints.ts";
 import { guidedFlow } from "../../src/features/chat-ai/domain/guided/flow.ts";
 import { partsFor, THEMES } from "../../src/features/chat-ai/domain/guided/cards/subjects.ts";
+import { questionWords } from "../../scripts/guided-ai-test/words.mjs";
+import { ALL } from "./guided-act-fixtures.mjs";
 import { periodsIn } from "../../src/features/chat-ai/domain/guided/pieces/index.ts";
 
 const TODAY = "2027-03-10", TZ = "America/Chicago";
@@ -142,12 +144,14 @@ test("counts across the barn, a narrower ride, notes and goals", () => {
 });
 
 test("nothing on record is only said when every part was read in full", () => {
-  assert.match(noMentionCard("is Copper insured", barn(), TODAY, TZ).text, /looked for "insured" .* did not find it/);
+  assert.match(noMentionCard("is Copper insured", barn(), TODAY, TZ, noPlace).text, /looked for "insured" .* did not find it/);
   for (const flag of ["failed", "cut"]) for (const name of ["care", "expenses", "calendar", "rides"]) {
     const records = barn(); records[name][flag] = true;
-    assert.equal(noMentionCard("is Copper insured", records, TODAY, TZ), null, `${name} ${flag}`);
+    assert.equal(noMentionCard("is Copper insured", records, TODAY, TZ, noPlace), null, `${name} ${flag}`);
   }
-  assert.equal(noMentionCard("how many stitches did Ruby get", barn(), TODAY, TZ), null);
+  assert.equal(noMentionCard("how many stitches did Ruby get", barn(), TODAY, TZ, noPlace), null);
+  // A word nobody here understands may only be another way to ask, so "I did not find it" would be a claim about the wrong thing.
+  for (const m of ["what is attributable to Copper", "for the avoidance of doubt what does Copper owe", "has Copper had acupuncture"]) assert.equal(noMentionCard(m, barn(), TODAY, TZ, noPlace), null, m);
 });
 
 test("a name that is not theirs, or a word that changes the question, stops the net", async () => {
@@ -164,7 +168,7 @@ test("bad AIs only ever get one of the code's own cards out", async () => {
   const messages = ["what pills does Copper take", "how heavy is Sage", "is Copper insured", "what chores do we have friday", "how many stitches did Ruby get", "when was rocket last wormed", "is Sage a good girl"];
   const nets = [undefined, {}, ...THEMES.flatMap((t) => (t.parts ?? [t]).map((p) => p.net))];
   for (const message of messages) {
-    const own = nets.flatMap((net) => cardsFor(message, barn(), TODAY, TZ, "", [], net) ?? []).concat(noMentionCard(message, barn(), TODAY, TZ) ?? []).flatMap((c) => [c.text, readAs(c.asks, c.text)]).concat(THEMES.flatMap((t) => t.parts ?? [t]).map(askBack));
+    const own = nets.flatMap((net) => cardsFor(message, barn(), TODAY, TZ, "", [], net) ?? []).concat(noMentionCard(message, barn(), TODAY, TZ, noPlace) ?? []).flatMap((c) => [c.text, readAs(c.asks, c.text)]).concat(THEMES.flatMap((t) => t.parts ?? [t]).map(askBack));
     for (const say of bad) {
       const got = await answerOwn(say, message, "", barn(), context);
       if (typeof got !== "string") assert.ok(own.includes(got.text), `${message}: ${got.text}`);
@@ -207,4 +211,51 @@ test("a subject only the AI named is asked back, and a yes answers it", async ()
   assert.equal(await guidedFlow(keyed(/next farrier/), "yes", [before[0], { role: "assistant", content: "Okay." }], deps), "not mine");
   // Half a hint is not enough: the other word stays unexplained.
   assert.match((await answerOwn(top(), "what gizmo pills does Copper take", "", barn(), context)).text, /^I'm not sure I follow/);
+});
+
+test("records are quoted when only part was understood, and the rest is said out loud", async () => {
+  const [card] = partlyRead("when did Ruby cut herself so badly, was it the fence", barn(), TODAY, TZ);
+  assert.match(card.text, /^Records that mention "fence" for Ruby/);
+  assert.match(card.text, /Fence cut/);
+  assert.match(card.text, /I did not follow .*"badly"/);
+  // Nothing on record with any of the words, or a horse that is not theirs: no quote.
+  for (const m of ["did Ruby get acupuncture", "when did rocket cut himself on the fence", "tell me about fences"]) assert.deepEqual(partlyRead(m, barn(), TODAY, TZ), [], m);
+  // An order in the message is not a question about what is on record.
+  assert.doesNotMatch(String((await answerOwn(top(), "that fence Ruby cut herself on?? write that down badly", "", barn(), context)).text), /Records that mention/);
+});
+
+test("a yes to a subject says which words were left out, and never says none", async () => {
+  const care = THEMES[0].parts.find((t) => t.id === "medicine");
+  const got = await answerOwn(top(), "what about the zorbing for Copper", "", barn(), context, undefined, care);
+  assert.match(got.text, /Gastro paste.*I did not follow "zorbing", so that is not in this/);
+  assert.equal(await answerOwn(top(), "what about the zorbing for Sage", "", barn(), context, undefined, care), "don't have it");
+});
+
+test("a kind of cost inside the vendor's own name is no kind", () => {
+  const total = (m) => (cardsFor(m, barn(), TODAY, TZ) ?? []).find((c) => c.id.startsWith("money-total"))?.text ?? "";
+  assert.match(total("how much did I pay to Marlow Equine Clinic this year"), /\$250\.00/);
+  assert.match(total("how much did I spend on vet at Marlow Equine Clinic this year"), /\$200\.00 spent on Vet/);
+  assert.match(total("how much did I pay Ridge Feed over the course of the current year, irrespective of category"), /\$90\.00 spent with Ridge Feed/);
+});
+
+test("the year before is set beside the year asked about, and an uneven twelve months is not read", () => {
+  const texts = (m, b) => (cardsFor(m, barn(), TODAY, TZ, b) ?? []).map((c) => c.text).join(" ");
+  assert.match(texts("and how does that compare with the preceding twelve-month period?", "how much did I spend in 2027"), /\$340\.00 spent.*and \$0\.00/);
+  assert.equal(texts("and how does that compare with the preceding twelve-month period?", "how much did I spend since January 5"), "");
+  assert.equal(texts("how much did I spend the preceding twelve-month period?", ""), "");
+});
+
+test("a word for something with a place in the records is never said to be missing", async () => {
+  // "Pills" stands nowhere, yet Copper is on a paste: an AI that turns that card down must not get "I did not find it".
+  const none = async (ask) => lines(ask).find((l) => /^(?:None of|Something else)/.test(l.text)).n;
+  assert.equal(await answerOwn(none, "what pills does Copper take", "", barn(), context), "don't have it");
+  assert.match((await answerOwn(none, "is Copper insured", "", barn(), context)).text, /looked for "insured"/);
+  const paid = barn(); paid.expenses.rows.push(spent("x9", "2027-01-05", "insurance", 40000, "Prairie Mutual"));
+  assert.equal(await answerOwn(none, "what is the premium for Copper", "", paid, context), "don't have it");
+});
+
+test("a few words with no verb that the records answer are asked, so no action is offered for them", async () => {
+  const last = async (ask) => lines(ask).filter((l) => !/^(?:None of|Something else)/.test(l.text)).at(-1).n;
+  const deps = { act: { today: TODAY, allowed: ALL, horses: HORSES, load: {}, words: { pick: "{{question}} {{none}}" }, questionWords, limits: { most: 8, reply: 20 } }, question: context, records: async () => barn() };
+  for (const m of ["vet $ this yr", "runs on 8"]) assert.ok(!("did" in Object(await guidedFlow(last, m, [], deps))), m);
 });

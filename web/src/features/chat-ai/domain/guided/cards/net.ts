@@ -3,7 +3,7 @@ import { fold } from "../pieces/index.ts";
 import type { Card, MyRecords } from "../records.ts";
 import { on } from "./format.ts";
 import { about, label, type Ctx } from "./scope.ts";
-import type { Asked } from "./ask.ts";
+import { expenseKinds, type Asked } from "./ask.ts";
 import { vendorsIn } from "./money.ts";
 import { found } from "./search.ts";
 import type { Subject, Topic } from "./words.ts";
@@ -28,10 +28,21 @@ export const toDo = (message: string) => TO_DO.test(message);
 const MONEY = /\b(?:paid|pay|handed|gave|give|spent|how much|owe|bill|bills|charged)\b/i;
 const EVERYTHING = /\b(?:all|everything|total|altogether)\b/i;
 
-/** Everything paid to one vendor of theirs: the vendor sets the total, so the kinds it was for do not matter. */
-export const forVendor = (asked: Asked, message: string, records: MyRecords): Asked =>
-  (EVERYTHING.test(message) && MONEY.test(message) && vendorsIn(message, records.expenses?.rows ?? []).length
-    ? { ...asked, subjects: ["money"], topics: [], moneyKind: null, mixed: false } : asked);
+/** The message without the vendors' own names. */
+export const withoutVendors = (message: string, vendors: readonly string[]) =>
+  vendors.reduce((left, v) => left.toLowerCase().replaceAll(v.toLowerCase(), " "), message);
+
+/** Everything paid to one vendor of theirs: the vendor sets the total, so the kinds it was for do not matter.
+ *  "Paid to Cedar Feed & Supply" names no kind either: the "feed" is part of the name, and they may have bought tack there. */
+export function forVendor(asked: Asked, message: string, records: MyRecords): Asked {
+  const vendors = MONEY.test(message) ? vendorsIn(message, records.expenses?.rows ?? []) : [];
+  if (!vendors.length) return asked;
+  if (EVERYTHING.test(message)) return { ...asked, subjects: ["money"], topics: [], moneyKind: null, mixed: false };
+  const rest = withoutVendors(message, vendors);
+  if (!asked.subjects.includes("money") || rest === message) return asked;
+  const kinds = expenseKinds(rest);
+  return { ...asked, moneyKind: kinds[0] ?? null, mixed: kinds.length > 1 };
+}
 
 /** What was asked, with the subject the AI named. */
 export function widened(asked: Asked, net: Net): Asked {
