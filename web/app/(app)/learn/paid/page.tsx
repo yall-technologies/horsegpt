@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { applyLearnSession, stripe, stripeReady } from "@features/plans-billing/server";
+import { applyLearnSession, payments } from "@features/plans-billing/server";
 import { outcomeWords, safeLearnPath, type LearnSession } from "@features/plans-billing";
 import { courseHref } from "@/lib/learn-core";
 import { ButtonLink, Card, Icon } from "@core/ui";
@@ -20,9 +20,9 @@ export default async function PaidPage({ searchParams }: { searchParams: Promise
   let href = safeLearnPath(sp.back);
   let what = "Back to Learn";
   const svc = supabaseService();
-  if (me && /^cs_test_[A-Za-z0-9]{6,200}$/.test(id) && svc && stripeReady()) {
+  if (me && /^cs_test_[A-Za-z0-9]{6,200}$/.test(id) && svc && payments().ready()) {
     try {
-      const session = await stripe<LearnSession>("GET", `/checkout/sessions/${id}`, { expand: ["subscription"] });
+      const session = await payments().getCheckout<LearnSession>(id, ["subscription"]);
       const r = await applyLearnSession(svc, { ...session, id }, me.userId);
       if (r.verdict.ok) {
         const o = outcomeWords(r.result);

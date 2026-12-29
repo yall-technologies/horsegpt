@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { stripe, stripeReady } from "@features/plans-billing/server";
+import { payments } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, problemCode, purchaseCheckoutParams, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const id = String(form?.get("id") ?? "");
   if ((kind !== "course" && kind !== "video") || !isId(id)) return problem("gone");
   const svc = supabaseService();
-  if (!svc || !stripeReady()) return problem("off");
+  if (!svc || !payments().ready()) return problem("off");
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("learn_purchase_start", { p_kind: kind, p_id: id });
   const row = (Array.isArray(data) ? data[0] : data) as { purchase_id: string; amount_cents: number; item_title: string; creator_name: string } | null;
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       { purchaseId: row.purchase_id, buyerId: me.userId, title: row.item_title, creatorName: row.creator_name, amountCents: row.amount_cents },
       learnUrls(origin, back),
     );
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-learn-buy-${row.purchase_id}`);
+    const session = await payments().openCheckout(params, `hg-learn-buy-${row.purchase_id}`);
     if (!session.url) return problem("failed");
     const rec = await svc.rpc("svc_learn_session_created", { p_kind: "purchase", p_id: row.purchase_id, p_session: session.id });
     if (rec.error) console.error("learn.buy session record", rec.error.message);

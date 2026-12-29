@@ -10,7 +10,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { stripeReady } from "@features/plans-billing/server";
+import { payments } from "@features/plans-billing/server";
 import { listMyBills, pageNames, type Invoice } from "@/lib/data/invoices";
 import { dueWords, isOpen, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
@@ -31,7 +31,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const names = await pageNames(bills.rows.map((b) => b.barnId));
   const open = bills.rows.filter((b) => isOpen(b.status));
   const paid = bills.rows.filter((b) => b.status === "paid");
-  const online = stripeReady();
+  const online = payments().ready();
   const from = (b: Invoice) => names.get(b.barnId) ?? "Your barn";
   return (
     <>

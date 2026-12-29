@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { stripe, stripeReady } from "@features/plans-billing/server";
+import { payments } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, membershipCheckoutParams, problemCode, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const creator = String(form?.get("creator") ?? "");
   if (!isId(creator)) return problem("gone");
   const svc = supabaseService();
-  if (!svc || !stripeReady()) return problem("off");
+  if (!svc || !payments().ready()) return problem("off");
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("learn_membership_start", { p_creator: creator });
   const row = (Array.isArray(data) ? data[0] : data) as { membership_id: string; monthly_cents: number; creator_name: string } | null;
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       { membershipId: row.membership_id, memberId: me.userId, creatorId: creator, creatorName: row.creator_name, monthlyCents: row.monthly_cents },
       learnUrls(origin, back),
     );
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-learn-join-${row.membership_id}`);
+    const session = await payments().openCheckout(params, `hg-learn-join-${row.membership_id}`);
     if (!session.url) return problem("failed");
     const rec = await svc.rpc("svc_learn_session_created", { p_kind: "membership", p_id: row.membership_id, p_session: session.id });
     if (rec.error) console.error("learn.join session record", rec.error.message);

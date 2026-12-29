@@ -1,8 +1,8 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { refundSaid, refundTrouble, type RefundAnswer } from "../domain/refund-answer";
-import { refundOnce, type RefundJob } from "../domain/refund-once";
-import { stripe } from "./stripe-request";
+import type { RefundJob } from "../domain/refund-once";
+import { payments } from "./payments";
 
 export type { RefundJob };
 
@@ -10,7 +10,7 @@ export type { RefundJob };
 export async function sendRefund(job: RefundJob): Promise<{ answer: RefundAnswer; why?: string }> {
   let answer: RefundAnswer, why: string | undefined;
   try {
-    answer = refundSaid(await refundOnce(stripe, job));
+    answer = refundSaid(await payments().refund(job));
   } catch (e) {
     why = e instanceof Error ? e.message : "no answer";
     console.error("billing.refund", job.refund_id, why);

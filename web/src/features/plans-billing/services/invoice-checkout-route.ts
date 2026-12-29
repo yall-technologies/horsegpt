@@ -3,8 +3,7 @@ import { NextResponse } from "next/server";
 import { getMyBill, pageNames } from "@/lib/data/invoices";
 import { barnCheckoutParams, isOpen } from "@/lib/invoices";
 import { safeOrigin } from "../domain/billing-rules";
-import { stripe } from "./stripe-request";
-import { stripeReady } from "./stripe-ready";
+import { payments } from "./payments";
 import { getMe } from "@core/supabase/server";
 import { rememberIdempotency } from "@core/idempotency";
 
@@ -24,7 +23,7 @@ export async function invoiceCheckoutRoute(req: Request) {
   const inv = await getMyBill(id);
   if (!inv) return back("problem=gone");
   if (!isOpen(inv.status)) return back("problem=not_open");
-  if (!stripeReady()) return back("problem=off");
+  if (!payments().ready()) return back("problem=off");
   const names = await pageNames([inv.barnId]);
   const params = barnCheckoutParams(
     { id: inv.id, number: inv.number, clientUserId: inv.clientUserId, barnName: names.get(inv.barnId) ?? "your barn", lines: inv.lines },
@@ -32,7 +31,7 @@ export async function invoiceCheckoutRoute(req: Request) {
   );
   if (!params) return back("problem=empty");
   try {
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-barn-invoice-${inv.id}-${inv.totalCents}-${Math.floor(Date.now() / BARE_3_600_000)}`);
+    const session = await payments().openCheckout(params, `hg-barn-invoice-${inv.id}-${inv.totalCents}-${Math.floor(Date.now() / BARE_3_600_000)}`);
     if (!session.url) return back("problem=failed");
     return NextResponse.redirect(session.url, 303);
   } catch (e) {

@@ -1,8 +1,7 @@
 // Plans and Billing: server-only door (Stripe TEST MODE calls, webhook, plan loaders, route handlers, Plans page).
 import "server-only";
 
-export { stripe } from "./services/stripe-request";
-export { stripeReady } from "./services/stripe-ready";
+export { payments } from "./services/payments";
 export { giftPaymentsReady } from "./services/gift-payments-ready";
 export { createGiftCheckout } from "./services/create-gift-checkout";
 export { confirmGift } from "./services/confirm-gift";

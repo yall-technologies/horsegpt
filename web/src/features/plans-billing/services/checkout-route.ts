@@ -3,9 +3,8 @@ import { NextResponse } from "next/server";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
 import { checkoutSessionParams, dbErrorToResponse, parseCheckoutBody, safeOrigin, type CheckoutContext } from "../domain/billing-rules";
-import { stripe } from "./stripe-request";
-import { stripeReady } from "./stripe-ready";
-import { StripeError } from "../domain/stripe-error";
+import { payments } from "./payments";
+import { PaymentError } from "../domain/payment-provider";
 import { getSwitches } from "@core/switches/get-switches";
 import { once } from "@core/idempotency";
 
@@ -27,7 +26,7 @@ async function openCheckout(req: Request): Promise<Response> {
   const body = parseCheckoutBody(await req.json().catch(() => null));
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
   const svc = supabaseService();
-  if (!svc || !stripeReady()) return NextResponse.json({ error: "Paid plans aren't open yet." }, { status: 503 });
+  if (!svc || !payments().ready()) return NextResponse.json({ error: "Paid plans aren't open yet." }, { status: 503 });
 
   // 1. The member's own door: records the intent and their renewal consent.
   const sb = await supabaseServer();
@@ -56,9 +55,7 @@ async function openCheckout(req: Request): Promise<Response> {
   try {
     let customer = ctx.stripe_customer_id;
     if (!customer) {
-      const c = await stripe<{ id: string }>(
-        "POST",
-        "/customers",
+      const c = await payments().addCustomer(
         { email: ctx.email, metadata: { account_id: ctx.account_id, app: "horsegpt" } },
         `hg-customer-${ctx.account_id}`,
       );
@@ -66,16 +63,14 @@ async function openCheckout(req: Request): Promise<Response> {
       customer = (linked.data as string | null) ?? c.id;
     }
     const origin = safeOrigin(req.url, process.env.APP_ORIGIN);
-    const session = await stripe<{ id: string; url: string }>(
-      "POST",
-      "/checkout/sessions",
+    const session = await payments().openCheckout(
       checkoutSessionParams(ctx, customer, origin),
       `hg-checkout-${intentId}`,
     );
     await svc.rpc("svc_checkout_session_created", { p_intent: intentId, p_session: session.id });
     return NextResponse.json({ url: session.url });
   } catch (e) {
-    const status = e instanceof StripeError && e.status === 503 ? 503 : 502;
+    const status = e instanceof PaymentError && e.status === 503 ? 503 : 502;
     console.error("billing.checkout", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "Checkout could not start. Try again in a minute." }, { status });
   }

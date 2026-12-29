@@ -1,6 +1,6 @@
 import "server-only";
 import type { supabaseService } from "@core/supabase/service";
-import { stripe } from "./stripe-request";
+import { payments } from "./payments";
 import {
   judgeLearnSession, periodEndIso, sessionInvoiceId, sessionPaymentIntent, sessionSubscriptionId, type LearnSession, type SessionVerdict,
 } from "../domain/learn-pay";
@@ -25,7 +25,7 @@ export async function applyLearnSession(svc: Svc, session: LearnSession, signedI
   }
   let sub = session.subscription;
   const subId = sessionSubscriptionId(session);
-  if (subId && typeof sub !== "object") sub = await stripe<NonNullable<Exclude<LearnSession["subscription"], string>>>("GET", `/subscriptions/${subId}`);
+  if (subId && typeof sub !== "object") sub = await payments().getSubscription<NonNullable<Exclude<LearnSession["subscription"], string>>>(subId);
   const invoice = sessionInvoiceId(session) ?? (typeof sub === "object" && sub && typeof sub.latest_invoice === "string" ? sub.latest_invoice : null);
   if (!invoice || !subId) return { verdict, result: "refused_no_invoice" };
   const { data, error } = await svc.rpc("svc_learn_membership_paid", {

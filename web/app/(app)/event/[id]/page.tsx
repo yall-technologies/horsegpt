@@ -14,10 +14,10 @@ import { SaveButton } from "@/components/events-extra/save-button";
 import { StreamCard } from "@/components/events-extra/stream-card";
 import { VenueMap } from "@/components/events-extra/venue-map";
 import { dollars } from "@/lib/auction";
-import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
+import { SALE_LABEL, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@core/config/tz";
-import { recordTicketOrder } from "@features/plans-billing/server";
+import { payments, recordTicketOrder } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
@@ -125,12 +125,10 @@ function Schedule({ items, tz }: { items: { id: string; starts_at: string; label
 // Back from Stripe: ask Stripe whether the session is paid, then save the order (same upsert as the webhook, so a
 // reload or the webhook arriving too changes nothing). The note shows only after the order is saved.
 async function paidNote(session: string | undefined, eventId: string): Promise<string | null> {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!session || !/^cs_test_[A-Za-z0-9]+$/.test(session) || !stripeTestReady(key)) return null;
+  if (!session || !/^cs_test_[A-Za-z0-9]+$/.test(session) || !payments().quickReady()) return null;
   try {
-    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${session}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
-    const s = (await res.json()) as TicketSession;
-    if (s.metadata?.event_id !== eventId || s.payment_status !== "paid") return null;
+    const s = await payments().getQuickCheckout<TicketSession>(session);
+    if (!s || s.metadata?.event_id !== eventId || s.payment_status !== "paid") return null;
     const v = ticketOrderFromSession(s, eventId);
     const svc = supabaseService();
     if (v.ok && svc) {
@@ -157,7 +155,7 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
         action={canRun ? { label: "Add visitor info", href: `/event/${id}/manage?tab=tickets` } : undefined} />
     );
   }
-  const stripeOn = stripeTestReady(process.env.STRIPE_SECRET_KEY);
+  const stripeOn = payments().quickReady();
   return (
     <>
     {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note} <Link href="/event/tickets" className="underline">See My tickets</Link></p>}

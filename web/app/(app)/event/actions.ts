@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseDollars } from "@/lib/auction";
 import { isYmd, zonedToUtc } from "@/lib/care-dates";
-import { isPinKind, stripeTestReady, ticketProblems, videoLink, type TicketSale } from "@/lib/event-media";
+import { isPinKind, ticketProblems, videoLink, type TicketSale } from "@/lib/event-media";
+import { payments } from "@features/plans-billing/server";
 import { parseTiming } from "@/lib/timing-import";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
@@ -142,14 +143,13 @@ export async function visitInfoAction(_: ActResult, f: FormData): Promise<ActRes
 export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActResult> {
   const t = await getTicket(str(f, "ticket"));
   if (!t || t.sale !== "stripe" || t.price_cents == null) return { ok: false, message: "That ticket can't be bought here." };
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!stripeTestReady(key)) return { ok: false, message: "Payments aren't switched on yet. Buy at the gate, or ask the producer." };
+  if (!payments().quickReady()) return { ok: false, message: "Payments aren't switched on yet. Buy at the gate, or ask the producer." };
   const qty = Math.min(10, Math.max(1, Number(str(f, "qty", 2)) || 1));
   const { userId } = await db();
   if (!userId) return { ok: false, message: "Sign in to buy a ticket." };
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-  const body = new URLSearchParams({
+  const order = {
     mode: "payment",
     "line_items[0][quantity]": String(qty),
     "line_items[0][price_data][currency]": "usd",
@@ -164,14 +164,8 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
     client_reference_id: userId,
     success_url: `${origin}/event/${t.event_id}?tab=visit&paid={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/event/${t.event_id}?tab=visit`,
-  });
-  let url: string | null = null;
-  try {
-    const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store",
-    });
-    url = res.ok ? ((await res.json()) as { url?: string }).url ?? null : null;
-  } catch { url = null; }
+  };
+  const url = (await payments().openQuickCheckout<{ url?: string | null }>(order))?.url;
   if (!url) return { ok: false, message: "Card checkout didn't start. Try again in a minute." };
   redirect(url);
 }

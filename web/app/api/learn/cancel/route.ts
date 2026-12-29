@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { stripe, stripeReady } from "@features/plans-billing/server";
+import { payments } from "@features/plans-billing/server";
 import { safeOrigin, isId, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -19,18 +19,14 @@ export async function POST(req: Request) {
   const creator = String(form?.get("creator") ?? "");
   if (!isId(creator)) return done(["problem", "gone"]);
   const svc = supabaseService();
-  if (!svc || !stripeReady()) return done(["problem", "off"]);
+  if (!svc || !payments().ready()) return done(["problem", "off"]);
   const found = await svc.rpc("svc_learn_membership_for", { p_member: me.userId, p_creator: creator });
   const m = (Array.isArray(found.data) ? found.data[0] : found.data) as { id: string; stripe_subscription_id: string | null } | null;
   if (found.error) return done(["problem", "failed"]);
   if (!m?.stripe_subscription_id) return done(["problem", "nomember"]);
   try {
-    try {
-      await stripe("DELETE", `/subscriptions/${m.stripe_subscription_id}`);
-    } catch (e) {
-      // Already gone on Stripe's side (404): still mark ours canceled.
-      if ((e as { status?: number }).status !== 404) throw e;
-    }
+    // Already gone on the card company's side counts as ended: still mark ours canceled.
+    await payments().endSubscription(m.stripe_subscription_id);
     const res = await svc.rpc("svc_learn_membership_status", { p_subscription: m.stripe_subscription_id, p_status: "canceled", p_period_end: null });
     if (res.error) throw new Error(res.error.message);
     return done(["left", "1"]);
