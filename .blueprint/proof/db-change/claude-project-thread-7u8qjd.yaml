@@ -10,7 +10,7 @@ steps:
   DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "On the same practice copy the 8 files were applied, undone and applied again. After the undo the structure and settings were the same as before, and the second apply gave the same result as the first. That copy held no member records"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553100"}]}
   DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261226_coggins_and_safety.yaml"}]}
   DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "uuid graph guard 0 problems (https://github.com/yall-technologies/horsegpt/actions/runs/52422760668/job/162162552482). The dead ends check passes at 311 and lists no new table, function or setting"}]}
-  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSRHff7CtSWMtcGYuYAp8AzU", "by": "session_016NssW5vQniuPLyT8c3rToB", "verdict": "VERIFIED for commit f608c103d8f4328eeb8d0079ac4f2ded1b59a2ac", "signs": ["web/tests/e2e/my-horses-passport.spec.ts", "web/tests/e2e/w2b-db.spec.ts", "web/tests/e2e/wave3-events.spec.ts", "web/tests/e2e/wave6-travel.spec.ts", "web/tests/unit/billing.test.mjs", "web/tests/unit/coggins-scan.test.mjs", "web/tests/unit/uploads-read-queue.test.mjs", "web/supabase/migrations/20261225139930_horsegpt_coggins_plain_negative.sql", "web/supabase/migrations/20261225139940_horsegpt_safety_start_once.sql", "web/supabase/migrations/20261226100000_horsegpt_vault_walls.sql", "web/supabase/migrations/20261226110000_horsegpt_scam_check.sql", "web/supabase/migrations/20261226120000_horsegpt_mute_everywhere.sql", "web/supabase/migrations/20261226140000_horsegpt_payment_notices.sql", "web/supabase/migrations/20261226130000_horsegpt_second_look.sql", "web/supabase/migrations/20261226150000_horsegpt_refund_desk.sql"]}]}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSRHff7CtSWMtcGYuYAp8AzU", "by": "session_016NssW5vQniuPLyT8c3rToB", "verdict": "VERIFIED for commit f608c103d8f4328eeb8d0079ac4f2ded1b59a2ac", "signs": ["web/tests/e2e/my-horses-passport.spec.ts", "web/tests/e2e/w2b-db.spec.ts", "web/tests/e2e/wave3-events.spec.ts", "web/tests/e2e/wave6-travel.spec.ts", "web/tests/unit/billing.test.mjs", "web/tests/unit/coggins-scan.test.mjs", "web/tests/unit/uploads-read-queue.test.mjs", "web/supabase/migrations/20261225139930_horsegpt_coggins_plain_negative.sql", "web/supabase/migrations/20261225139940_horsegpt_safety_start_once.sql", "web/supabase/migrations/20261226100000_horsegpt_vault_walls.sql", "web/supabase/migrations/20261226110000_horsegpt_scam_check.sql", "web/supabase/migrations/20261226120000_horsegpt_mute_everywhere.sql", "web/supabase/migrations/20261226140000_horsegpt_payment_notices.sql", "web/supabase/migrations/20261226130000_horsegpt_second_look.sql", "web/supabase/migrations/20261226150000_horsegpt_refund_desk.sql"]}, {"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSDJCdGQGADiNTtLTBukrA5R", "commit": "f608c103d8f4328eeb8d0079ac4f2ded1b59a2ac"}]}
 saas_commit: f608c103d8f4328eeb8d0079ac4f2ded1b59a2ac
 saas_people: { built_by: session_016NssW9Zz5vY2zMgzW2pGm8, reviewed_by: session_016NssW5vQniuPLyT8c3rToB }
 saas_checks:
@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553100"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760683/job/162162553531"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52427548454/job/162178695611"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553100"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760683/job/162162553531"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52427548454/job/162178695611"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463"}
@@ -243,7 +243,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553100", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162171186671", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162170764928", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760672/job/162162552685", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760683/job/162162553531", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760683/job/162162552960", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760668/job/162162552482"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553463", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162162553100", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162171186671", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162170764928", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760672/job/162162552685", "https://github.com/yall-technologies/horsegpt/actions/runs/52427548454/job/162178695611", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760683/job/162162552960", "https://github.com/yall-technologies/horsegpt/actions/runs/52422760668/job/162162552482"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-7u8qjd-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52422760712/job/162171186671
@@ -364,7 +364,7 @@ screens:
     "/studio": ["Not connected, records: 0", "Updates every 15 seconds. Last checked 5:08:48 PM. No fresh answer from GitHub yet.", "Updates every 15 seconds. Last checked 5:09:09 PM. No fresh answer from GitHub yet."]
     "/studio/asks": ["No asks yet"]
     "/studio/builder": ["No builder runs yet."]
-    "/studio/dlq": ["No timed job has been checked yet.", "Nothing has failed"]
+    "/studio/dlq": ["No timed job has been checked yet.", "No timed job has fallen behind.", "Nothing has failed", "Nothing is waiting."]
     "/studio/evening": []
     "/studio/fields": ["No fields yet", "Switched on"]
     "/studio/knowledge": ["No notebooks yet"]
