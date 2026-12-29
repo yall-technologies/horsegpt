@@ -7,6 +7,8 @@ import { NoModelAvailable, charsIn } from "./models";
 import type { AiJob } from "./pool";
 import { trySlots } from "./try-slots";
 import { neverLooked } from "./service-down";
+import { plainError } from "./plain-error";
+import { SAFETY_STOP } from "./failover";
 
 const MS = 1000;
 
@@ -21,16 +23,17 @@ export async function extractJson(opts: { job: AiJob; system: string; prompt: st
   for await (const { slot } of trySlots(route, opts.job)) {
     const t0 = Date.now();
     try {
-      const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: wait * MS });
+      const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: slot.timeoutMs ?? wait * MS });
       await recordUsage({ provider: slot.provider, model: slot.modelId, billing: slot.billing, account: slot.account, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0 }, opts.usage);
       const out = opts.parse(result.text);
       if (out !== null) return { output: out, model: slot.modelId };
       untouched = false;
       errors.push(`${slot.label}: reply was not JSON`);
+      if (result.finishReason === SAFETY_STOP) break; // its safety rules said no: another AI isn't asked instead
     } catch (e) {
       slot.failed?.(e);
       if (!neverLooked(e)) untouched = false;
-      errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
+      errors.push(`${slot.label}: ${plainError(e)}`);
       await recordUsage({ provider: slot.provider, model: slot.modelId, billing: slot.billing, account: slot.account, route, job: "extract", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }

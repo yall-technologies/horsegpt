@@ -26,7 +26,7 @@ export async function saveAiPresetAction(_: FormState, f: FormData): Promise<For
     const wait = parseAiWait(typed);
     if (wait !== null && typeof wait !== "number") return wait;
     if (val !== "" && !PRIORITY.test(val)) return { error: "Priority is 1 to 9, or Off." };
-    const { error } = await sb.rpc("admin_set_preset_model", { p_preset: p.slug, p_model: model, p_priority: val === "" ? null : Number(val), p_timeout_ms: wait, p_reason: who.reason });
+    const { error } = await sb.rpc("admin_set_preset_model_wait", { p_preset: p.slug, p_model: model, p_priority: val === "" ? null : Number(val), p_timeout_ms: wait, p_reason: who.reason });
     if (error) return { error: "A model choice didn't save. Try again." };
   }
   revalidatePath("/admin/ai-accounts");

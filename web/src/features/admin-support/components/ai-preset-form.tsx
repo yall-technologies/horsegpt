@@ -28,7 +28,8 @@ export function AiPresetForm({ preset, choices }: { preset: AiPool["presets"][nu
       <fieldset className="grid gap-2 rounded-[12px] border border-line p-3">
         <legend className="text-[14px] font-semibold">Models behind it (1 is tried first; same number = split by share of traffic)</legend>
         {choices.length === 0 && <p className="text-[15px] text-muted">Add models to an account first.</p>}
-        {choices.length > 0 && <p id={`${id}-wait-hint`} className="hint">Wait: milliseconds before the next model is asked. In chat it counts to the first word; for photos and papers, to the whole reply. Blank uses the waits in Settings, AI jobs.</p>}
+        {choices.length > 0 && <p id={`${id}-wait-hint`} className="hint">Wait: milliseconds before the next model is asked. In chat it counts to the first word; everywhere else, to the whole reply. Blank uses the waits in Settings, AI jobs.</p>}
+        {choices.length > 0 && <p className="hint">The order is kept, with one exception: when an account refuses its key, isn&apos;t allowed or is out of credits, its other models go last.</p>}
         {choices.map((c) => (
           <div key={c.id} className="flex min-h-11 flex-wrap items-center justify-between gap-3">
             <label htmlFor={`${id}-${c.id}`} className="min-w-0 flex-1 text-[15px] long-text">{c.name}</label>

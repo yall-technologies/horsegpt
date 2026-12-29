@@ -194,18 +194,27 @@ await check("web search reads healthy ollama.com accounts and their keys only", 
 await check("a model's own wait is saved, logged, bounded and handed to the server; blank means the usual wait", async () => {
   const a = await admin(); await vaultStub(); const id = await account(a, "Pool W");
   const m = (await one(`select id from horsegpt.ai_models where account_id = $1`, [id])).id;
-  const SET = `select horsegpt.admin_set_preset_model('fast', $1, 2, $2, $3)`;
+  const SET = `select horsegpt.admin_set_preset_model_wait('fast', $1, 2, $2, $3)`;
   await as("authenticated", a);
   await db.query(SET, [m, R, 4000]);
   await mustFail(SET, [m, R, 100], /check constraint/);
   await mustFail(SET, [m, R, 200000], /check constraint/);
   await as("service_role", null);
-  const row = async () => one(`select priority, timeout_ms from horsegpt.ai_pool('fast') where account_id = $1`, [id]);
+  const row = async () => one(`select priority, timeout_ms from horsegpt.ai_pool_waits('fast') where account_id = $1`, [id]);
   expect((await row()).timeout_ms === 4000 && (await row()).priority === 2, "wait not handed over");
   await asOwner();
   expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai_preset.model' and after ->> 'timeout_ms' = '4000'`, [a])) === 1, "wait not logged");
   await as("authenticated", a);
+  // The older function, which the code before this one calls: still there, and it leaves a saved wait alone.
   await db.query(`select horsegpt.admin_set_preset_model(p_preset => 'fast', p_model => $1, p_priority => 1, p_reason => $2)`, [m, R]);
+  await as("service_role", null);
+  expect((await row()).timeout_ms === 4000 && (await row()).priority === 1, "the older function lost the wait");
+  const older = (await db.query(`select * from horsegpt.ai_pool('fast') where account_id = $1`, [id])).rows[0];
+  const { timeout_ms: wait, ...rest } = await one(`select * from horsegpt.ai_pool_waits('fast') where account_id = $1`, [id]);
+  expect(wait === 4000 && JSON.stringify(older) === JSON.stringify(rest), "the two pools disagree");
+  await as("authenticated", a);
+  await mustFail(`select * from horsegpt.ai_pool_waits('fast')`, [], /permission/);
+  await db.query(SET, [m, R, null]);
   await as("service_role", null);
   expect((await row()).timeout_ms === null, "blank is not the usual wait");
   await as("authenticated", await member());
@@ -215,8 +224,8 @@ await check("a model's own wait is saved, logged, bounded and handed to the serv
 await check("the longest account name and model id Admin can save also fit where an answer is recorded", async () => {
   await asOwner();
   const provider = "Barn AI (backup key) ".padEnd(60, "x"), model = "org/model:".padEnd(120, "x");
-  await db.query(`insert into horsegpt.ai_usage (provider, model, outcome) values ($1, $2, 'backup')`, [provider, model]);
-  await mustFail(`insert into horsegpt.ai_usage (provider) values ($1)`, [provider + "x"], /ai_usage_provider_check/);
+  await db.query(`insert into horsegpt.ai_usage (provider, provider_label, model, outcome) values (left($1, 30), $1, $2, 'backup')`, [provider, model]);
+  await mustFail(`insert into horsegpt.ai_usage (provider_label) values ($1)`, [provider + "x"], /ai_usage_provider_label_check/);
 });
 
 await check("cool-down and trip count are bounded admin settings", async () => {

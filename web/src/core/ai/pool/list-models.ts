@@ -14,7 +14,7 @@ async function getJson(url: string, key: string, waitMs: number): Promise<unknow
   if (!checked.ok) throw new Error(checked.reason);
   const r = await fetch(checked.url, { headers: { authorization: `Bearer ${key}` }, redirect: "error", signal: AbortSignal.timeout(waitMs) });
   if (!r.ok) throw new Error(`The account answered ${r.status}.`);
-  return r.json();
+  return r.json().catch(() => { throw new Error("The account's answer wasn't a list."); }); // never its own words
 }
 
 function names(body: unknown): string[] {

@@ -1,6 +1,6 @@
 // SSRF law (security invariant, never an admin switch): addresses a server-side fetch must never reach.
 // Loopback, private, link-local (incl. cloud metadata 169.254.169.254), carrier NAT, multicast, reserved,
-// and their IPv6 forms (incl. IPv4-mapped ::ffff:a.b.c.d).
+// and their IPv6 forms (an IPv4 address inside an IPv6 one, dotted or in hex, included).
 import { isIP } from "node:net";
 
 const BARE_4 = 4;
@@ -34,12 +34,29 @@ function v4Blocked(ip: string): boolean {
   return V4_BLOCKS.some(([first, lo, hi]) => a === first && b >= lo && b <= hi);
 }
 
+const HEX = 16, GROUPS = 8, BYTE = 256, LEADING = 5;
+const MAPPED = 0xffff, SIX_TO_FOUR = 0x2002, NAT64 = 0x64, NAT64_NEXT = 0xff9b, SPECIAL = 0x2001, DOCS = 0xdb8, LOCAL_FROM = 0xfe80, PRIVATE = 0xfc00, PRIVATE_MASK = 0xfe00;
+
+/** All eight groups as numbers, however the address was shortened or written (::1, ::ffff:10.0.0.1, ::ffff:a00:1). */
+function groupsOf(ip: string): number[] {
+  const hex = ip.replace(/%.*$/, "").replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) => `${(a * BYTE + +b).toString(HEX)}:${(c * BYTE + +d).toString(HEX)}`);
+  const [head = "", tail] = hex.split("::");
+  const read = (part = "") => (part ? part.split(":").map((g) => parseInt(g, HEX)) : []);
+  const front = read(head), back = read(tail);
+  return [...front, ...Array<number>(GROUPS - front.length - back.length).fill(0), ...back];
+}
+const v4Of = (high = 0, low = 0) => [Math.floor(high / BYTE), high % BYTE, Math.floor(low / BYTE), low % BYTE].join(".");
+
 function v6Blocked(ip: string): boolean {
-  const s = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped?.[1]) return v4Blocked(mapped[1]);
-  if (s === "::" || s === "::1") return true;
-  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(s) || s.startsWith("64:ff9b:") || s.startsWith("2001:db8:");
+  const g = groupsOf(ip.toLowerCase().replace(/^\[|\]$/g, ""));
+  const [first = 0, second = 0, third = 0] = g;
+  const [sixth = 0, high, low] = g.slice(LEADING);
+  // An IPv4 address inside an IPv6 one follows the IPv4 rule: mapped, the older compatible form (:: and ::1 too), 6to4.
+  if (g.slice(0, LEADING).every((n) => n === 0) && (sixth === 0 || sixth === MAPPED)) return v4Blocked(v4Of(high, low));
+  if (first === SIX_TO_FOUR) return v4Blocked(v4Of(second, third));
+  if (first === NAT64 && second === NAT64_NEXT) return true;
+  if (first === SPECIAL && (second === DOCS || second === 0)) return true; // examples, and tunnels that hide an IPv4 address
+  return (first & PRIVATE_MASK) === PRIVATE || first >= LOCAL_FROM;
 }
 
 /** True when the address is not a public internet address. Unknown text counts as blocked. */

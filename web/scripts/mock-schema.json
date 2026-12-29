@@ -317,6 +317,7 @@
    "ms",
    "created_at",
    "row_uuid",
+   "provider_label",
    "first_word_ms",
    "first_sign_ms",
    "before_ai_ms",
@@ -8624,6 +8625,24 @@
      "p_preset",
      "p_model",
      "p_priority",
+     "p_reason"
+    ],
+    "required": [
+     "p_preset",
+     "p_model",
+     "p_priority",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_preset_model_wait": [
+   {
+    "args": [
+     "p_preset",
+     "p_model",
+     "p_priority",
      "p_reason",
      "p_timeout_ms"
     ],
@@ -8631,7 +8650,8 @@
      "p_preset",
      "p_model",
      "p_priority",
-     "p_reason"
+     "p_reason",
+     "p_timeout_ms"
     ],
     "returns": "void",
     "type": "void"
@@ -9036,6 +9056,29 @@
    }
   ],
   "ai_pool": [
+   {
+    "args": [
+     "p_preset"
+    ],
+    "required": [
+     "p_preset"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "account_label",
+     "kind",
+     "base_url",
+     "share_of_traffic",
+     "model_id",
+     "reads_images",
+     "priority",
+     "api_key"
+    ]
+   }
+  ],
+  "ai_pool_waits": [
    {
     "args": [
      "p_preset"

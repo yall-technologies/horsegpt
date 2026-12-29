@@ -35,7 +35,7 @@ test("PII scrubber leaves an ISO date alone", () => {
   assert.equal(out.text.includes("[phone]"), false);
 });
 
-test("AI failover walks ollama to gemini and names the backup badge", () => {
+test("an answer from a backup AI carries the backup badge", () => {
   assert.equal(BACKUP_BADGE, "Answered by backup model");
 });
 

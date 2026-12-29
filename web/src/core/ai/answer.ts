@@ -9,10 +9,9 @@ import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
 import { neverLooked } from "./service-down";
+import { plainError } from "./plain-error";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE } from "./failover";
-
-const ERROR_CHARS = 200;
 
 export async function answer(opts: AnswerOpts) {
   const errors: string[] = [];
@@ -22,7 +21,7 @@ export async function answer(opts: AnswerOpts) {
   for await (const { slot } of trySlots(route, opts.job)) {
     const t0 = Date.now();
     try {
-      const base = { model: slot.model, system: opts.system, maxRetries: 0, timeout: dials.wholeReplyMs };
+      const base = { model: slot.model, system: opts.system, maxRetries: 0, timeout: slot.timeoutMs ?? dials.wholeReplyMs };
       const first = await generateText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
       const again = isWritten(first.text) ? null : await generateText({ ...base, messages: askAgain(opts.messages, first.responseMessages) });
       const said = (again ?? first).text;
@@ -35,7 +34,7 @@ export async function answer(opts: AnswerOpts) {
     } catch (e) {
       slot.failed?.(e);
       if (!neverLooked(e)) untouched = false;
-      errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
+      errors.push(`${slot.label}: ${plainError(e)}`);
       await recordUsage({ provider: slot.provider, model: slot.modelId, billing: slot.billing, account: slot.account, route, job: "chat", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }

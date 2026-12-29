@@ -9,9 +9,9 @@ import { isOwnHost, isOwnModel } from "./own-computer";
 
 const MS = 1000;
 export type AccountTest = { result: KeyVerdict | "cloud_off" | "address_refused"; ms: number };
-type Seat = { label: string; base_url: string; runs_on: "own" | "cloud"; model: string; key: string; embeds: boolean };
+type Seat = { label: string; base_url: string; runs_on: "own" | "cloud"; model: string; key: string; embeds: boolean; timeoutMs?: number };
 
-/** Admin "Test connection": one tiny real question to one model on one account, the same way a member's question goes.
+/** Admin "Test connection": one tiny real question to one model on one account, with the wait Admin set for it.
  *  Answers with a safe word and the time it took, never the provider's own words. Doesn't rest or wake the account.
  *  Asks nothing of a cloud account while the Cloud AI switch is off. */
 export async function testAccount(s: Seat): Promise<AccountTest> {
@@ -20,7 +20,7 @@ export async function testAccount(s: Seat): Promise<AccountTest> {
   const own = s.runs_on === "own" && isOwnHost(s.base_url, hosts) && isOwnModel(s.model, models);
   if (!own && !cloudOn) return { result: "cloud_off", ms: 0 };
   const t0 = Date.now();
-  const abortSignal = AbortSignal.timeout(wait * MS);
+  const abortSignal = AbortSignal.timeout(s.timeoutMs ?? wait * MS);
   const say = async (result: AccountTest["result"], tokens: { inputTokens?: number; outputTokens?: number } = {}): Promise<AccountTest> => {
     const ms = Date.now() - t0;
     if (result !== "address_refused") await recordUsage({ provider: s.label, model: s.model, route: "test", job: "test", ...tokens, ms, outcome: result === "ok" ? "ok" : "failed" });
