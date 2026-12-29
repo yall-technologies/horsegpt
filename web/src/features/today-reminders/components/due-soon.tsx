@@ -17,7 +17,7 @@ const BUCKET_TONE = { overdue: "danger", today: "warn", week: "teal", later: "ne
 const CAN_LOG: Category[] = ["vaccine", "deworm", "farrier", "dental", "coggins"];
 
 /** The one Due soon list: overdue, today, this week, later. Filter by horse and kind. Done logs the record and books the next one; Move puts it on another day. */
-export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { items: DueRow[]; horses: { id: string; name: string }[]; today: string; rules?: DaysheetRules }) {
+export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS, openDates = false }: { items: DueRow[]; horses: { id: string; name: string }[]; today: string; rules?: DaysheetRules; openDates?: boolean }) {
   const [horse, setHorse] = useState("");
   const [cat, setCat] = useState("");
   const shown = useMemo(() => items.filter((i) => (!horse || i.horseId === horse || !i.horseId) && (!cat || i.category === cat)), [items, horse, cat]);
@@ -40,7 +40,7 @@ export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { i
           {groups.map((g) => (
             <section key={g.bucket} aria-labelledby={`due-${g.bucket}`} className="grid gap-2">
               <h3 id={`due-${g.bucket}`} className="flex items-center gap-2 text-[18px]">{BUCKET_WORDS[g.bucket]} <Badge tone={BUCKET_TONE[g.bucket]}>{g.items.length}</Badge></h3>
-              <ul className="grid gap-2">{g.items.map((i) => <Row key={i.key} i={i} today={today} rules={rules} />)}</ul>
+              <ul className="grid gap-2">{g.items.map((i) => <Row key={i.key} i={i} today={today} rules={rules} openDates={openDates} />)}</ul>
             </section>
           ))}
         </>
@@ -49,7 +49,7 @@ export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { i
   );
 }
 
-function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRules }) {
+function Row({ i, today, rules, openDates }: { i: DueRow; today: string; rules: DaysheetRules; openDates: boolean }) {
   const [open, setOpen] = useState<"done" | "snooze" | null>(null);
   const [dr, doneAction, donePending] = useActionState(markDoneAction, null);
   const [sr, snoozeRun, snoozePending] = useActionState(snoozeAction, null);
@@ -72,7 +72,7 @@ function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRul
         <Badge tone="teal">{CATEGORY_WORDS[i.category]}</Badge>
         <span className={`text-[16px] ${i.bucket === "overdue" ? "font-semibold text-error" : "text-muted"}`}>{i.bucket === "overdue" || i.bucket === "today" ? dueWords(i.dueOn, today) : dayShortFull(i.dueOn, today)}</span>
       </div>
-      <p className="font-semibold long-text">{i.eventId ? <Link href={itemHref(i.eventId, i.occursAt)}>{i.title}</Link> : i.title}{i.horseName ? <span className="font-normal text-muted"> · {i.horseName}</span> : <span className="font-normal text-muted"> · {i.personal ? "just you" : "whole barn"}</span>}</p>
+      <p className="font-semibold long-text">{openDates && i.eventId ? <Link href={itemHref(i.eventId, i.occursAt)}>{i.title}</Link> : i.title}{i.horseName ? <span className="font-normal text-muted"> · {i.horseName}</span> : <span className="font-normal text-muted"> · {i.personal ? "just you" : "whole barn"}</span>}</p>
       {i.why && <p className="text-[15.5px] text-muted long-text">{i.why}</p>}
       {!finished && (
         <div className="flex flex-wrap gap-2">

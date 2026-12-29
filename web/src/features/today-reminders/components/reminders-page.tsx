@@ -50,7 +50,7 @@ export async function RemindersPage() {
         <section aria-labelledby="h-soon" className="grid gap-3">
           <h2 id="h-soon">Due soon</h2>
           {due.failed && due.items.length === 0 ? <ErrorState title="Your due list didn't load." body={<>It may be a weak signal. <Link href="/reminders">Reload the page</Link> to try again.</>} />
-            : <DueSoon items={due.items} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} rules={rules} />}
+            : <DueSoon items={due.items} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} rules={rules} openDates />}
           <p className="text-[15px] text-muted long-text">
             Dates that are not booked yet are worked out from the last record: farrier {midSentence(intervals.farrier?.words)}, dental {midSentence(intervals.dental?.words)}, Coggins {midSentence(intervals.coggins?.words)}.{" "}
             {SOURCES.slice(0, SOURCE_PREVIEW).map((s, i) => <span key={s.id}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}.
