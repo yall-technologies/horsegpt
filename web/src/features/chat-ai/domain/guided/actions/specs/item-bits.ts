@@ -24,10 +24,11 @@ export function freeWords(draft: Draft, field: string): string[] {
   return source.split(/[^a-z0-9$]+/).filter((w) => w.length > 1 && !SKIP.has(w));
 }
 
+const SHORT_WORD = 3; // too short to have an ending taken off
 /** The title or kind holds the word, or the word names that sort of care ("wormed" fits a deworming item). */
 function holds(item: OpenItem, word: string): boolean {
   const text = `${item.title} ${item.kind}`.toLowerCase();
-  if (text.includes(word) || (word.length > 3 && [word.replace(/(?:ed|ing|s)$/, ""), word.replace(/([a-z])\1(?:ed|ing)$/, "$1")].some((stem) => stem.length > 2 && text.includes(stem)))) return true;
+  if (text.includes(word) || (word.length > SHORT_WORD && [word.replace(/(?:ed|ing|s)$/, ""), word.replace(/([a-z])\1(?:ed|ing)$/, "$1")].some((stem) => stem.length > 2 && text.includes(stem)))) return true;
   return CARE_WORDS.some((c) => c.pattern.test(word) && c.kind === item.kind);
 }
 
