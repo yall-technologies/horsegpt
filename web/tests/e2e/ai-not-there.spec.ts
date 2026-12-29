@@ -12,6 +12,7 @@ const runsOn = (place: "own" | "cloud") => sql("update horsegpt.ai_accounts set 
 test.afterEach(() => runsOn("own"));
 
 test("with no AI allowed, chat says so, and a paper waits with its tries left until an AI is back", async ({ page }) => {
+  test.setTimeout(90_000); // two waits for the reader, and a sign-up
   const email = await signUpMember(page, "noai");
   await runsOn("cloud");
   await page.goto("/chat");
@@ -37,6 +38,10 @@ test("with no AI allowed, chat says so, and a paper waits with its tries left un
   await sql("update horsegpt.extraction_jobs j set run_after = now() from horsegpt.uploads u join auth.users a on a.id = u.owner_id where u.id = j.upload_id and a.email = $1", [email]);
   await page.goto("/uploads"); // opening the list reads what waits
   await expect.poll(async () => (await job())[0]?.status, { timeout: 30_000 }).toMatch(/done|needs_review/);
+  expect((await job())[0].attempts).toBe(1);
+  await page.reload();
+  await expect(page.getByRole("link", { name: /horse-photo/ })).toBeVisible();
+  await expect(page.getByText("Waiting to be read")).toHaveCount(0);
 });
 
 test("an admin picks the AI for a job and says where an account runs, and both are logged", async ({ page }) => {
