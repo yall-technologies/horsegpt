@@ -1,6 +1,6 @@
 "use server";
 import { todayIn } from "@/lib/care-dates";
-import { callName, getHorse } from "@/lib/data/care";
+import { callName, getHorses } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
 import { healthLists } from "../data/lists";
 import { healthNumbers } from "../data/numbers";
@@ -20,7 +20,7 @@ export async function startMedicineAction(_: AskFirst, f: FormData): Promise<Ask
   const text = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
   const ids = [...new Set(f.getAll("horse").map(String))].slice(0, HORSES_MAX);
   if (!ids.length) return { ok: false, message: "Pick at least one horse." };
-  const horses = (await Promise.all(ids.map((i) => getHorse(i)))).flatMap((h) => h ?? []);
+  const mine = await getHorses(ids), horses = ids.flatMap((i) => mine.find((h) => h.id === i) ?? []);
   if (horses.length !== ids.length) return { ok: false, message: "One of those horses isn't on your list." };
   const drug = text("drug", DRUG_LETTERS), stages = readStages(f), tz = await getTz(), today = todayIn(tz);
   if (!drug) return { ok: false, message: "Say what the medicine is, for example \"Adequan i.m.\"." };

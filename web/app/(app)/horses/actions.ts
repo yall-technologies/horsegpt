@@ -66,30 +66,32 @@ export async function addHorseFiles(animalId: string, kind: string, title: strin
   if (!sb) return { error: "Only this horse's owners and people with Can edit can add files." };
   if (!files.length || files.length > 20) return { error: "Pick between 1 and 20 files." };
   const k = FILE_KINDS.includes(kind) ? kind : "other";
-  const batch = crypto.randomUUID();
+  if (files.some((f) => !f.path.startsWith(`${me.userId}/horse-files/`) || !/^[0-9a-f]{64}$/.test(f.sha256))) return { error: "A file didn't upload. Try again." };
+  const t = title.trim().slice(0, 120);
+  // One call for all the files. The database checks each one, puts it on this horse, and stops at the first it refuses.
+  const { data, error } = await sb.rpc("upload_create_many", {
+    p_files: files.map((f) => ({ path: f.path, mime: f.type, size: f.size, sha256: f.sha256, name: f.name.slice(0, 200), title: t && files.length > 1 ? `${t} (${f.name})` : t })),
+    p_kind_hint: k, p_animal_id: animalId, p_visibility: "team", p_batch_id: crypto.randomUUID(), p_source: "horse_page", p_file_on_horse: true,
+  });
+  if (error) return { error: "Your files didn't save. Check your signal and try again.", added: 0 };
   let added = 0, duplicates = 0;
-  const paths: string[] = [];
-  for (const f of files) {
-    if (!f.path.startsWith(`${me.userId}/horse-files/`) || !/^[0-9a-f]{64}$/.test(f.sha256)) return { error: "A file didn't upload. Try again." };
-    const { data, error } = await sb.rpc("upload_create", {
-      p_file_path: f.path, p_mime: f.type, p_size: f.size, p_sha256: f.sha256, p_file_name: f.name.slice(0, 200),
-      p_kind_hint: k, p_animal_id: animalId, p_visibility: "team", p_batch_id: batch, p_source: "horse_page",
-    });
-    if (error) {
-      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { error: `That's ${limitIn(error.message) ?? "all your"} files today, the daily limit. Add the rest tomorrow.`, added };
-      return { error: `${f.name} didn't save. Check your signal and try again.`, added };
-    }
-    const row = (Array.isArray(data) ? data[0] : data) as { upload_id: string; duplicate: boolean };
-    if (row.duplicate) {
+  let stopped: { name: string; problem: string } | null = null;
+  const paths: string[] = [], copies: string[] = [];
+  for (const row of (data ?? []) as { ord: number; upload_id: string | null; duplicate: boolean; first_path: string | null; problem: string | null }[]) {
+    const f = files[row.ord - 1];
+    if (!f) continue;
+    if (!row.upload_id) stopped = { name: f.name, problem: row.problem ?? "" };
+    else if (row.duplicate) {
       // Same file added before: keep the first copy and point callers at it (the new copy is removed).
       duplicates++;
-      const { data: first } = await sb.from("uploads").select("file_path").eq("id", row.upload_id).maybeSingle();
-      const firstPath = (first as { file_path?: string } | null)?.file_path;
-      if (firstPath && firstPath !== f.path) await sb.storage.from("records").remove([f.path]);
-      paths.push(firstPath ?? f.path);
+      if (row.first_path && row.first_path !== f.path) copies.push(f.path);
+      paths.push(row.first_path ?? f.path);
     } else { added++; paths.push(f.path); }
-    const t = title.trim().slice(0, 120);
-    await sb.from("uploads").update({ ...(t ? { title: files.length > 1 ? `${t} (${f.name})` : t } : {}), animal_id: animalId, kind_hint: k }).eq("id", row.upload_id);
+  }
+  if (copies.length) await sb.storage.from("records").remove(copies);
+  if (stopped) {
+    if (/HG_UPLOAD_LIMIT/.test(stopped.problem)) return { error: `That's ${limitIn(stopped.problem) ?? "all your"} files today, the daily limit. Add the rest tomorrow.`, added };
+    return { error: `${stopped.name} didn't save. Check your signal and try again.`, added };
   }
   revalidatePath("/horses", "layout");
   return { added, duplicates, paths };

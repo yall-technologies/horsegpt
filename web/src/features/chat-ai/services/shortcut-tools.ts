@@ -182,10 +182,11 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           return { event: brief(ev), drawn: true, you_are_drawn: false, drawn_classes: classes.map((c) => c.name), note: "The member has no drawn entry in " + (class_name ? `a class like "${class_name}"` : "these classes") + ". Point them to the live page for the full order of go." };
         }
         const answers = [];
-        for (const m of mineRows.slice(0, BARE_4)) {
+        const shown = mineRows.slice(0, BARE_4);
+        const { data: draws } = await sb.rpc("event_draw_times", { p_classes: [...new Set(shown.map((m) => m.class_id))] });
+        for (const m of shown) {
           const c = classes.find((x) => x.id === m.class_id)!;
-          const { data: draw } = await sb.rpc("event_draw_list", { p_class: c.id });
-          const rows = (draw ?? []) as { draw_position: number; ride_at: string | null }[];
+          const rows = ((draws ?? []) as { class_id: string; draw_position: number; ride_at: string | null }[]).filter((r) => r.class_id === c.id);
           const row = rows.find((r) => r.draw_position === m.draw_position);
           answers.push({ class: c.name, horse: m.horse_name, say: drawSentence({ position: m.draw_position, total: rows.length || m.draw_position, rideAt: row?.ride_at ?? null, className: c.name }) });
         }

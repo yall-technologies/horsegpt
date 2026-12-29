@@ -35,10 +35,12 @@ export async function POST(req: Request) {
   const sb = await supabaseServer();
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-60) || "flyer";
   const path = `${me.userId}/event-flyers/${randomUUID()}-${name}`;
-  const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, stripLocation(bytes).bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
+  // Keeping the file and reading it don't depend on each other, so they run side by side. Each gets its own copy of the bytes.
+  const [up, { read, error, noAi }] = await Promise.all([
+    sb.storage.from(isPdf ? "records" : "photos").upload(path, stripLocation(bytes).bytes.slice(), { contentType: isPdf ? "application/pdf" : file.type, upsert: false }),
+    readFlyer({ name: file.name, type: file.type }, bytes, me.userId)]);
   if (up.error) console.error("[events] flyer store:", up.error.message);
 
-  const { read, error, noAi } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);
   if (!read) {
     console.error("[events] flyer read:", error);
     if (noAi) await giveBack(me.userId, "reader");

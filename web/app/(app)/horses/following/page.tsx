@@ -10,9 +10,8 @@ export const metadata: Metadata = { title: "Horses you follow" };
 
 export default async function FollowedHorses() {
   const me = (await getMe())!;
-  const horses = await followedHorses(me.userId);
-  const rules = await cardRules();
-  const news = await loadNews(horses.rows, todayIn(await getTz()), rules.newsDays);
+  const [horses, rules, tz] = await Promise.all([followedHorses(me.userId), cardRules(), getTz()]);
+  const news = await loadNews(horses.rows, todayIn(tz), rules.newsDays);
   return (
     <div className="mx-auto grid max-w-[960px] gap-5">
       <BackLink href="/horses">Horses</BackLink>

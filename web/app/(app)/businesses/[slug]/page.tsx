@@ -36,23 +36,17 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   }
   if (!b) notFound();
 
-  const me = await getMe();
   const sb = await supabaseServer();
-  const { data: pages } = await sb.rpc("directory_pages_for", { p_refs: [b.listing_id] });
-  const hg = ((pages ?? []) as { slug: string; claim_status: string }[])[0] ?? null;
+  // The page's own HorseGPT page with its member counts, and the member's horses, side by side.
+  const [{ data: found }, horses] = await Promise.all([
+    sb.rpc("directory_page_summary", { p_ref: b.listing_id }),
+    getMe().then(async (me) => me
+      ? (await sb.from("animals").select("id,name").eq("owner_id", me.userId).is("hidden_at", null).order("name").limit(200)).data : []),
+  ]);
+  const hg = (found ?? null) as { slug: string; claim_status: string; links: Summary[] } | null;
   const claimed = hg?.claim_status === "claimed" || hg?.claim_status === "verified";
   const pending = hg?.claim_status === "pending";
-  let summary: Summary[] = [];
-  if (hg) {
-    const { data: pg } = await sb.from("profiles").select("id").eq("slug", hg.slug).maybeSingle();
-    if (pg) {
-      const { data } = await sb.rpc("business_link_summary", { p_page: pg.id });
-      summary = ((data ?? []) as Summary[]).map((s) => ({ ...s, confirmed: Number(s.confirmed) }));
-    }
-  }
-  const { data: horses } = me
-    ? await sb.from("animals").select("id,name").eq("owner_id", me.userId).is("hidden_at", null).order("name").limit(200)
-    : { data: [] };
+  const summary = (hg?.links ?? []).map((s) => ({ ...s, confirmed: Number(s.confirmed) }));
   const myHorses = (horses ?? []) as { id: string; name: string }[];
   const siteRaw = safeWebsite(b.website);
   const site = b.website_dead ? null : siteRaw; // domain gone (DNS check Dec 16): no link

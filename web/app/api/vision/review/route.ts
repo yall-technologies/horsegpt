@@ -54,16 +54,18 @@ export async function POST(req: Request) {
   const b = parsed.data;
   const info = KINDS[b.kind];
 
-  const horse = b.animalId ? await getHorse(b.animalId) : null;
+  const { sb } = await db();
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const [horse, { count }] = await Promise.all([
+    b.animalId ? getHorse(b.animalId) : null,
+    sb.from("ai_reviews").select("id", { count: "exact", head: true }).eq("user_id", me.userId).gte("created_at", since),
+  ]);
   if (b.animalId && !horse) return err("That horse isn't on your list.");
   if ((b.kind === "ride" || b.kind === "gait") && !b.videoPath) return err("Add a video first.");
   if (b.videoPath && !new RegExp(`^${me.userId}/video/[0-9a-f-]{36}\\.(mp4|mov)$`).test(b.videoPath)) return err("That video didn't upload right. Pick it again.");
   if (b.discipline && !(DISCIPLINES as readonly string[]).includes(b.discipline)) return err("Pick a discipline from the list.");
   if (b.saveToLog && !b.videoPath) return err("Only a video can go on the training log.");
 
-  const { sb } = await db();
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count } = await sb.from("ai_reviews").select("id", { count: "exact", head: true }).eq("user_id", me.userId).gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) return err(`You've used today's ${DAILY_LIMIT} AI looks. More open up tomorrow.`, 429);
 
   const images: (VisionImage & { atMs: number | null })[] = [];
@@ -90,11 +92,12 @@ export async function POST(req: Request) {
       lines.push("The member's own horses (compare against these, by number):");
       matchList.forEach((h, i) => lines.push(`${i + 1}. ${h.callName}${h.callName !== h.name ? ` (${h.name})` : ""}: ${[h.color, h.sex, h.breed, h.foalYear ? `foaled ${h.foalYear}` : null].filter(Boolean).join(", ") || "no details"}. Markings on file: ${h.markings || "none written down"}.`));
       const room = VISION_MAX_IMAGES - images.length;
-      for (const [i, h] of matchList.entries()) {
-        if (extra.length >= Math.min(MATCH_PHOTOS, room)) break;
-        if (!h.photoPath) continue;
-        const photo = await horsePhoto(h.photoPath);
-        if (photo) extra.push({ data: photo, label: `Photo on file of horse number ${i + 1} (${h.callName}), for comparing` });
+      const most = Math.min(MATCH_PHOTOS, room);
+      const waiting = [...matchList.entries()].filter(([, h]) => h.photoPath);
+      while (extra.length < most && waiting.length) {
+        const next = waiting.splice(0, most - extra.length); // as many as are still needed, side by side
+        const photos = await Promise.all(next.map(([, h]) => horsePhoto(h.photoPath!)));
+        for (const [n, [i, h]] of next.entries()) if (photos[n]) extra.push({ data: photos[n], label: `Photo on file of horse number ${i + 1} (${h.callName}), for comparing` });
       }
     } else {
       lines.push("The member has no horses on file yet, so return no matches.");

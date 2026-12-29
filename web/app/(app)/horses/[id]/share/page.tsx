@@ -16,10 +16,9 @@ export default async function ShareHorse({ params, searchParams }: { params: Pro
   const ref = decodeURIComponent(id).slice(0, 80);
   const back = `/horses/${encodeURIComponent(ref)}${name ? `?name=${encodeURIComponent(name)}` : ""}`;
   const page = `/horses/${encodeURIComponent(ref)}/share`;
-  const access = await getHorseAccess(ref);
-  if (!access.animalId) notFound();
   const sb = await supabaseServer();
-  const me = (await sb.auth.getUser()).data.user?.id;
+  const [access, me] = await Promise.all([getHorseAccess(ref), sb.auth.getUser().then((r) => r.data.user?.id)]);
+  if (!access.animalId) notFound();
   const { data } = await sb.from("animals").select("id,name,barn_name,owner_id").eq("id", access.animalId).maybeSingle();
   if (!data) notFound();
   const horseName = (data.barn_name as string | null) || (data.name as string);

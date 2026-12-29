@@ -43,52 +43,42 @@ export default async function HorsePage({ params, searchParams }: {
   const ref = decodeURIComponent(rawId).slice(0, 80);
   if (isBareId(ref)) redirect(horsePage(ref));
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
-  const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
+  // The horse, who may do what with it, and the member's own copy don't wait for each other. Row security answers each one.
+  const sb = await supabaseServer();
+  const [col, value] = /^a-[0-9a-f-]{36}$/.test(ref) ? ["id", ref.slice(2)] : ["registry_ref", ref];
+  const mineAsk = getMe().then((me) => sb.from("animals").select("id").eq("owner_id", me!.userId).eq(col!, value).limit(1));
+  const [{ horse, problem }, access, { data: mineRows }, signedIn] = await Promise.all([
+    getHorse(ref, name?.trim() || undefined), getHorseAccess(ref), mineAsk, getMe()]);
   if (!horse) {
     const kept = ref.startsWith("a-") ? await keptHorse(ref.slice(2)) : null;
     if (kept) redirect(`/horses/a-${kept}`);
     notFound();
   }
 
-  const me = (await getMe())!;
-  const sb = await supabaseServer();
-  const { data: mineRows } = horse.source === "registry"
-    ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
-    : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
+  const me = signedIn!;
   const isMine = Boolean(mineRows?.length);
-  const lists = await healthLists();
-  const access = await getHorseAccess(ref);
   const canEdit = access.canEdit;
-  const [lives, place, follow, alert, titles] = await Promise.all([loadLives(access.animalId ? [access.animalId] : []), access.animalId ? loadPlace(access.animalId) : null, access.animalId && !isMine ? followNow(access.animalId, me.userId) : null, access.animalId ? loadAlert(access.animalId) : null, access.animalId ? loadTitles(access.animalId) : []]);
+  const programAnimal = programAnimalId(horse.source, ref, mineRows);
+  const [lives, place, follow, alert, titles, saleStatus, programs, { ped, line, parents }, claimToken, lists] = await Promise.all([
+    loadLives(access.animalId ? [access.animalId] : []),
+    access.animalId ? loadPlace(access.animalId) : null, access.animalId && !isMine ? followNow(access.animalId, me.userId) : null, access.animalId ? loadAlert(access.animalId) : null, access.animalId ? loadTitles(access.animalId) : [],
+    programAnimal ? sb.from("animals").select("sale_status").eq("id", programAnimal).maybeSingle().then((r) => r.data?.sale_status ?? null) : null,
+    programAnimal ? horsePrograms(sb, programAnimal) : { rows: [], names: [] },
+    familyLine(horse, me.userId),
+    isMine && programAnimal ? sb.rpc("stablebook_owner_claim_token", { p_animal: programAnimal }).then((r) => r.data as string | null) : null,
+    tab === "health" ? healthLists() : null,
+    access.animalId && !canEdit ? countVisit(access.animalId) : null,
+  ]);
 
   const life = lives.get(access.animalId ?? "");
   const lifeLine = life ? lifeWords(life, horse.foaled) : null;
-  const saleStatus = programAnimalId(horse.source, ref, mineRows) ? ((await sb.from("animals").select("sale_status").eq("id", programAnimalId(horse.source, ref, mineRows)!).maybeSingle()).data?.sale_status ?? null) : null;
-  // 1.32: incentive programs this horse is in (program_enrollments), shown on the horse itself.
-  const programAnimal = programAnimalId(horse.source, ref, mineRows);
-  let programRows: HorseProgram[] = [];
-  let programNames: string[] = [];
-  if (programAnimal) {
-    const [{ data: enr }, { data: progs }] = await Promise.all([
-      sb.from("program_enrollments").select("id,program_name,year,paid_status,programs(name)").eq("animal_id", programAnimal).order("year", { ascending: false }).limit(50),
-      sb.from("programs").select("name").order("name").limit(200),
-    ]);
-    type E = { id: string; program_name: string | null; year: number | null; paid_status: string; programs: { name: string } | { name: string }[] | null };
-    programRows = ((enr ?? []) as E[]).map((e) => { const p = Array.isArray(e.programs) ? e.programs[0] : e.programs;
-      return { id: e.id, name: p?.name ?? e.program_name ?? "Program", year: e.year, paid: e.paid_status }; });
-    programNames = Array.from(new Set([...((progs ?? []) as { name: string }[]).map((p) => p.name), ...programRows.map((r) => r.name)]));
-  }
-  if (access.animalId && !canEdit) await countVisit(access.animalId);
-  const ped = await getHorsePedigree(horse);
-  const line = pedigreeLine(ped.byPath);
-  const parents = line ? await parentHrefs([line.sire, line.dam, line.damSire], me.userId) : new Map<string, string>();
   const base = `/horses/${encodeURIComponent(ref)}?${new URLSearchParams(name ? { name } : {}).toString()}`;
   const tabHref = (k: string) => `${base}${name ? "&" : ""}tab=${k}`;
 
   return (
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
-      <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} claimToken={isMine && programAnimal ? ((await sb.rpc("stablebook_owner_claim_token", { p_animal: programAnimal })).data as string | null) : null} />
+      <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} claimToken={claimToken} />
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
       {alert && <AlertNotice alert={alert} name={horse.callName || horse.name}><Link href={`/horses/a-${access.animalId}/poster`} className="inline-flex min-h-12 items-center font-semibold">Open the poster</Link></AlertNotice>}
       {saleStatus === "sold" && canEdit && (
@@ -178,13 +168,13 @@ export default async function HorsePage({ params, searchParams }: {
 
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
-      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} animalId={access.animalId} canEdit={canEdit} me={me.userId} />}
+      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, ...programs, canAdd: isMine }} animalId={access.animalId} canEdit={canEdit} me={me.userId} />}
       {tab === "story" && <StoryTab animalId={access.animalId} horse={horse} life={life ?? NO_LIFE} canEdit={canEdit} show={show} rows={rows} href={tabHref("story")} />}
       {tab === "photos" && <PhotosTab animalId={access.animalId} name={horse.callName || horse.name} savedOnHorse={access.photoPath} canEdit={canEdit} isMine={isMine} me={me.userId} />}
       {tab === "photos" && access.animalId && <Videos animalId={access.animalId} name={horse.callName || horse.name} canEdit={canEdit} rows={rows} href={tabHref("photos")} />}
       {tab === "health" && (
         <>
-          {canEdit && access.animalId && (
+          {canEdit && access.animalId && lists && (
             // 2.105: health records could only be read here, not added. Same form as the care pages.
             <div className="mb-3">
               <AddRecordSheet label="Add a health record" buttonClassName="max-md:w-full" title={`Add a health record for ${horse.callName || horse.name}`} variant="primary"
@@ -222,6 +212,25 @@ export default async function HorsePage({ params, searchParams }: {
 
 function programAnimalId(source: string, ref: string, mineRows: { id: string }[] | null) {
   return source === "member" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
+}
+
+// 1.32: incentive programs this horse is in (program_enrollments), shown on the horse itself.
+async function horsePrograms(sb: Awaited<ReturnType<typeof supabaseServer>>, animal: string): Promise<{ rows: HorseProgram[]; names: string[] }> {
+  const [{ data: enr }, { data: progs }] = await Promise.all([
+    sb.from("program_enrollments").select("id,program_name,year,paid_status,programs(name)").eq("animal_id", animal).order("year", { ascending: false }).limit(50),
+    sb.from("programs").select("name").order("name").limit(200),
+  ]);
+  type E = { id: string; program_name: string | null; year: number | null; paid_status: string; programs: { name: string } | { name: string }[] | null };
+  const rows = ((enr ?? []) as E[]).map((e) => { const p = Array.isArray(e.programs) ? e.programs[0] : e.programs;
+    return { id: e.id, name: p?.name ?? e.program_name ?? "Program", year: e.year, paid: e.paid_status }; });
+  return { rows, names: Array.from(new Set([...((progs ?? []) as { name: string }[]).map((p) => p.name), ...rows.map((r) => r.name)])) };
+}
+
+// The family tree, then links to the parents named in it.
+async function familyLine(horse: HorseRecord, me: string) {
+  const ped = await getHorsePedigree(horse);
+  const line = pedigreeLine(ped.byPath);
+  return { ped, line, parents: line ? await parentHrefs([line.sire, line.dam, line.damSire], me) : new Map<string, string>() };
 }
 
 function Title({ horse }: { horse: HorseRecord }) {

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isYmd, longDate, todayIn, addDays } from "@/lib/care-dates";
-import { getHorse } from "@/lib/data/care";
+import { getHorse, getHorses } from "@/lib/data/care";
 import {
   addStop, addTrailer, closeHaulPost, createHaulPost, createTrip, deleteTrip, getHaulPost, getTrip, listTrailers, messageMember,
   editChecklist, putTripOnCalendar, removeStop, setStopStatus, addStay,
@@ -36,12 +36,9 @@ export async function createTripAction(_: FormResult, f: FormData): Promise<Form
   if (leaveOn < addDays(todayIn(tz), -365)) return { ok: false, message: "That leave day is more than a year ago. Pick the day you leave." };
   if (returnOn && (!isYmd(returnOn) || returnOn < leaveOn)) return { ok: false, message: "The day you come home has to be on or after the day you leave." };
   if (fromState && !isState(fromState)) return { ok: false, message: "Pick the state you leave from." };
-  const animalIds: string[] = [];
-  for (const id of f.getAll("horse").map(String)) {
-    if (!isId(id)) continue;
-    if (!(await getHorse(id))) return { ok: false, message: "One of those horses isn't on your list any more." };
-    animalIds.push(id);
-  }
+  const animalIds = f.getAll("horse").map(String).filter(isId);
+  const mine = new Set((await getHorses(animalIds)).map((h) => h.id));
+  if (animalIds.some((id) => !mine.has(id))) return { ok: false, message: "One of those horses isn't on your list any more." };
   let trailerId = orNull(str(f, "trailer", 40));
   if (trailerId === "new") {
     const name = str(f, "trailerName", 120);

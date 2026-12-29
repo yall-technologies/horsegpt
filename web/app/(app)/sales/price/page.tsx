@@ -30,8 +30,7 @@ export default async function PricePage({ searchParams }: { searchParams: Promis
   const typed = { horse: cleanQuery(sp.horse, 120), sire: cleanQuery(sp.sire, 120), gs: cleanQuery(sp.gs, 120), dam: cleanQuery(sp.dam, 120),
     sex: (sp.sex ?? "").slice(0, 10), foal: cleanYear(sp.foal) };
 
-  const mine = await myHorsesForPrice();
-  const hits = find ? await registryHorseHits(find) : null;
+  const [mine, hits] = await Promise.all([myHorsesForPrice(), find ? registryHorseHits(find) : null]);
 
   let subject: PriceSubject | null = null;
   let needSire: string | null = null;

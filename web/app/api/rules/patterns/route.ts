@@ -19,8 +19,7 @@ export async function POST(req: Request) {
   if (form.get("action") === "delete") {
     const id = String(form.get("id") ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(id)) return back("err=save");
-    const { data } = await sb.from("saved_patterns").select("file_path").eq("id", id).maybeSingle();
-    const { error } = await sb.from("saved_patterns").delete().eq("id", id);
+    const { data, error } = await sb.from("saved_patterns").delete().eq("id", id).select("file_path").maybeSingle();
     if (error) return back("err=save");
     if (data?.file_path) await sb.storage.from("records").remove([data.file_path]);
     return back("removed=1");

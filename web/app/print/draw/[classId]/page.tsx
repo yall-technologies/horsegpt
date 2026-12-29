@@ -17,10 +17,9 @@ export default async function PrintDrawPage({ params }: { params: Promise<{ clas
   const { classId } = await params;
   const k = await classById(classId);
   if (!k) notFound();
-  const a = await eventForOffice(k.event_id);
+  const [a, list, myTz] = await Promise.all([eventForOffice(k.event_id), drawList(classId), getTz()]);
   if (!a || a === "error") notFound();
-  const list = await drawList(classId);
-  const tz = safeTz(a.event.timezone ?? (await getTz()));
+  const tz = safeTz(a.event.timezone ?? myTz);
   return (
     <main id="main" className="mx-auto grid max-w-[900px] gap-4 bg-white p-6 text-ink print:p-0">
       <div className="flex flex-wrap items-center gap-3 print:hidden">

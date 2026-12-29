@@ -7,7 +7,7 @@ import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { stampCached } from "@core/data/stamp";
 
 // Horses, care records and helper answers. Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
-//   my_care_horses(p_barn) -> horses the member owns or cares for (shares, barn team); details from animals.
+//   my_care_horse_cards(p_animals) -> horses the member owns or cares for (shares, barn team) with their details; only those asked for, or all.
 //   care_records (animal_id NOT NULL, area_code, kind, occurred_on, title, details jsonb, ...), written through
 //     care_record_add(p_animal, p_area, p_kind, p_occurred_on, p_details, p_title, ..., p_tz) -> {record_id, event_id}.
 //     kind must be a row of care_record_kinds for that area; the app's finer kind (trim, reset, float...) is kept in
@@ -33,6 +33,7 @@ export type CareRecord = {
   version?: number; createdBy?: string; nextDueOn?: string | null; expiresOn?: string | null; filePaths?: string[]; onlyMe?: boolean;
 };
 
+const HORSE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 type HorseRow = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
 const toHorse = (r: HorseRow): Horse => ({
   id: r.id, name: r.name, barnName: r.barn_name, breed: r.breed, sex: r.sex, color: r.color, foalYear: r.foal_year, registryRef: r.registry_ref,
@@ -42,22 +43,24 @@ const toHorse = (r: HorseRow): Horse => ({
 export const listHorses = cache(async (): Promise<Loaded<Horse>> => {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const care = await sb.rpc("my_care_horses", { p_barn: null });
-  const ids = loaded((care.data ?? []) as { animal_id: string }[], care.error, "listHorses my_care_horses");
-  if (!ids.rows.length) return { rows: [], failed: ids.failed };
-  const { data, error } = await sb.from("animals")
-    .select("id,name,barn_name,breed,sex,color,foal_year,registry_ref")
-    .in("id", ids.rows.map((r) => r.animal_id).slice(0, 1000)).is("hidden_at", null).limit(1000);
+  const { data, error } = await sb.rpc("my_care_horse_cards");
   const out = loaded((data ?? []) as HorseRow[], error, "listHorses");
   const rows = out.rows.map(toHorse).sort((a, b) => callName(a).localeCompare(callName(b)));
   return { rows, failed: out.failed };
 });
 
-export async function getHorse(id: string): Promise<Horse | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { rows } = await listHorses();
-  return rows.find((h) => h.id === id) ?? null;
+/** The horses with these ids that the member owns or looks after. Reads only those, however many the member has. */
+export async function getHorses(ids: string[]): Promise<Horse[]> {
+  const want = [...new Set(ids)].filter((id) => HORSE_ID.test(id));
+  if (!want.length) return [];
+  const { sb, userId } = await db();
+  if (!userId) return [];
+  const { data, error } = await sb.rpc("my_care_horse_cards", { p_animals: want });
+  return loaded((data ?? []) as HorseRow[], error, "getHorses").rows.map(toHorse);
 }
+
+/** One horse the member owns or looks after, or null. Asked once per page. */
+export const getHorse = cache(async (id: string): Promise<Horse | null> => (await getHorses([id])).find((h) => h.id === id) ?? null);
 
 /** The member's barn (their first farm page), for "Today at ...". */
 export const getMyBarn = cache(async (): Promise<{ id: string; name: string } | null> => {

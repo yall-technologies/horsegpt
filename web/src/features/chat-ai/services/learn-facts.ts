@@ -3,6 +3,7 @@ import { supabaseService } from "@core/supabase/service";
 import { extractJson, type UsageCtx, type WebHit } from "@core/ai";
 import { parseJsonObject } from "@core/ai/parse-json";
 import { livePrompt } from "@core/ai/prompts";
+import { recordFacts } from "./record-facts";
 import { cleanFacts, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "../domain/fact-terms";
 
 // HorseGPT's horse wiki (Kinnon 2026-12-16: "they need to be saved and add in so that we get smarter and smarter
@@ -32,17 +33,11 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
       parse: (t) => { const o = parseJsonObject(t); return o && Array.isArray(o.facts) ? o : null; },
     });
     const facts = cleanFacts(((output as { facts: RawFact[] }).facts ?? []), pages.map((p) => p.url));
-    let saved = 0;
-    for (const f of facts) {
-      const { error } = await sb.rpc("svc_fact_record", {
-        p_subject_kind: f.subject_kind, p_subject_ref: f.subject, p_field: f.field, p_value: f.value, p_unit: f.unit,
-        p_as_of: f.as_of, p_source_id: sourceIds.get(f.url), p_quote: f.quote, p_trust_level: trustFor(f.url),
-        p_refresh_class: f.kind, p_created_via: "research",
-      });
-      if (error) console.error("horse wiki save fact", error.message);
-      else saved++;
-    }
-    return { saved };
+    // One call for all of them; a refused fact doesn't stop the others.
+    return { saved: await recordFacts(sb, facts.map((f) => ({
+      subject_kind: f.subject_kind, subject_ref: f.subject, field: f.field, value: f.value, unit: f.unit, as_of: f.as_of,
+      source_id: sourceIds.get(f.url), quote: f.quote, trust_level: trustFor(f.url), refresh_class: f.kind,
+    })), false) };
   } catch (e) {
     console.error("horse wiki", (e as Error).message.slice(0, BARE_300));
     return { saved: 0 };
