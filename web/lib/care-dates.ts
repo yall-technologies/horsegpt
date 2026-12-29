@@ -20,16 +20,31 @@ export function timeIn(d: Date | string, tz: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(d));
 }
 
-/** A wall-clock date and time in a time zone, as a UTC ISO string. */
-export function zonedToUtc(ymd: string, hm: string | null, tz: string): string {
+const DAY_MS = 86_400_000;
+
+/** How far a time zone's clocks are ahead of UTC at a moment, in ms (Denver in winter: -7 hours). */
+function zoneOffset(at: number, tz: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+    .formatToParts(new Date(at));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute")) - at;
+}
+
+/**
+ * A wall-clock date and time in a time zone, as a UTC ISO string.
+ * On the morning the clocks change:
+ * - a time the clocks skip (2:30 AM in spring) is saved as the same time after the jump, 3:30 AM;
+ * - a time that comes twice (1:30 AM in fall) is the first one, unless `twice` asks for the second.
+ */
+export function zonedToUtc(ymd: string, hm: string | null, tz: string, twice: "first" | "second" = "first"): string {
   const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number);
   const [hh, mm] = (hm || "12:00").split(":").map(Number);
-  const guess = Date.UTC(y, m - 1, d, hh, mm);
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
-    .formatToParts(new Date(guess));
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const asIfUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"));
-  return new Date(guess - (asIfUtc - guess)).toISOString();
+  const wall = Date.UTC(y, m - 1, d, hh, mm);
+  // The same clock time by the zone's clocks a day before and a day after. They differ only around a change.
+  const before = wall - zoneOffset(wall - DAY_MS, tz), after = wall - zoneOffset(wall + DAY_MS, tz);
+  const shows = (at: number) => at + zoneOffset(at, tz) === wall;
+  const useAfter = after !== before && shows(after) && (twice === "second" || !shows(before));
+  return new Date(useAfter ? after : before).toISOString();
 }
 
 const parse = (ymd: string) => { const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
