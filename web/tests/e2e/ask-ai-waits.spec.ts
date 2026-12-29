@@ -51,6 +51,26 @@ test("a private action waits on its card, and two taps on Confirm at the same mo
   await other.close();
 });
 
+test("a day typed too loosely to read is asked for with days to tap, and the tap puts that day on the card", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = await signUpMember(page, "loose-day");
+  await page.goto("/money", { waitUntil: "networkidle" });
+  await page.getByTestId("page-helper-open").first().click();
+  const panel = page.getByTestId("page-helper");
+  await panel.getByPlaceholder("Ask, or tell me what to do").fill("I spent $45 on feed lastnght");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel).toContainText("I can't tell which day \"lastnght\" is", { timeout: 30_000 });
+  await expect(panel).not.toContainText("<<");
+  await expect(panel.getByTestId("agent-card")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Yesterday", exact: true }).click();
+  await expect(panel.getByTestId("agent-card").first()).toHaveAttribute("data-status", "pending", { timeout: 30_000 });
+  const [{ args }] = await sql<{ args: { amount: number; date: string } }>("select a.args from horsegpt.agent_actions a join auth.users u on u.id = a.user_id where u.email = $1", [email]);
+  const day = (back: number) => new Date(Date.now() - back * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  // The member's day may turn while the test runs, so either side of it is fine. Today never is, unless it just turned.
+  expect(args.amount).toBe(45);
+  expect([day(1), day(2)]).toContain(args.date);
+});
+
 test("a card whose first tap never finished says so, and offers no Confirm", async ({ page }) => {
   test.setTimeout(90_000);
   const email = await signUpMember(page, "tapped");
