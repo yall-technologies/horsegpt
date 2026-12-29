@@ -7,7 +7,7 @@ import { placeTowns } from "./place-towns";
 import { readSources } from "./read-sources";
 import { searchFinds } from "./search-finds";
 
-/** The timed job: read outside sources, place their towns, look for events on the web, then notices and waiting lists. Each part has its own Admin switch. */
+/** GET /api/cron/events, every 5 minutes (web/vercel.json): read outside sources, place their towns, look for events on the web, then notices and waiting lists. Each part has its own Admin switch. */
 export async function eventsCronGet(req: Request) {
   if (!cronAuthorized(req.headers.get("authorization"), process.env.CRON_SECRET)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   const svc = supabaseService();

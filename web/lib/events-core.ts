@@ -1,5 +1,5 @@
 // Events: the pure part (no server imports), shared by the finder, the event page, the gate pass and tests.
-import { addDays, addMonths } from "./care-dates";
+import { addDays, addMonths } from "./care-dates.ts";
 
 export const EVENT_KINDS = ["show", "rodeo", "race", "jackpot", "futurity", "clinic", "sale", "series", "other"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
