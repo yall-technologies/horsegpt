@@ -101,7 +101,7 @@ $$;
 create or replace function horsegpt.horsepages_find(p_q text)
 returns table (kind text, id uuid, name text, sort_of text, place text, ref text, thing uuid, claimed boolean)
 language sql stable security invoker set search_path = '' as $$
-  with ask as (select '%' || replace(replace(btrim(p_q), '%', ''), '_', '') || '%' as w where char_length(btrim(coalesce(p_q, ''))) >= 2),
+  with typed as (select btrim(replace(replace(coalesce(p_q, ''), '%', ''), '_', '')) as t), ask as (select '%' || t || '%' as w from typed where char_length(t) >= 2),
   found as (
     select 'page' as kind, p.id, p.name, p.kind::text as sort_of, nullif(concat_ws(', ', p.city, p.state), '') as place, p.slug as ref, 'horsegpt.profiles' as home, p.claim_status not in ('unclaimed', 'pending') as claimed
       from horsegpt.profiles p, ask where p.name ilike ask.w or p.city ilike ask.w

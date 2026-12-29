@@ -37,6 +37,7 @@ export async function PagesPage({ searchParams }: { searchParams: Promise<{ q?: 
           : <ul className="grid gap-3" aria-label="Pages I run">{mine.rows.map((p) => <MyPageCard key={p.id} p={p} />)}</ul>}
       </section>
       <p className="text-[15px] text-muted">A link opens the page only for people it&rsquo;s shared with. Change who sees a page on the page itself.</p>
+      <p className="text-[15px] text-muted">Somebody who isn&rsquo;t signed in to HorseGPT is asked to sign in first.</p>
     </div>
   );
 }

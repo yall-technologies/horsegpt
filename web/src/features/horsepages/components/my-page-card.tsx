@@ -26,7 +26,7 @@ export function MyPageCard({ p }: { p: MyPage }) {
       {!p.fixed && (
         <Fold title={p.address ? "Change the short address" : "Pick a short address"}>
           <BizForm action={saveAddress} submit="Save address" hidden={{ kind: p.kind, id: p.id }} variant="secondary">
-            <TextField label={`Address after ${shortStart(p)}`} aria-label={`Address after ${shortStart(p)} for ${p.name}`} name="address" required minLength={SHORTEST} maxLength={LONGEST} defaultValue={p.address ?? ""} placeholder="sample-farm" autoCapitalize="none" />
+            <TextField label={`Address after ${shortStart(p)}`} aria-label={`Address after ${shortStart(p)} for ${p.name}`} name="address" required minLength={SHORTEST} maxLength={LONGEST} defaultValue={p.address ?? ""} placeholder={p.kind === "horse" ? "your-horse-name" : "your-farm-name"} autoCapitalize="none" />
           </BizForm>
           <p className="text-[15px] text-muted">Letters, numbers and dashes. Links and codes with the old address keep working.</p>
           {p.old.length > 0 && <p className="text-[15px] text-muted long-text">Also opens this page: {p.old.map((o) => shortStart(p) + o).join(", ")}</p>}

@@ -58,6 +58,7 @@ await check("a horse only its owner sees is not given away by its address or fou
   same(await leads(owner, "horse", `${tag}-h`), { kind: "horse", ref: hid }, "owner");
   const found = async (uid) => (await rows(uid, "select id from horsegpt.horsepages_find($1)", [name])).map((r) => r.id).sort();
   same([await found(visitor), await found(owner)], [[open], [hid, open].sort()], "found");
+  same((await rows(owner, "select id from horsegpt.horsepages_find('%%')")).length, 0, "signs alone find nothing");
   same((await rows(visitor, "select id from horsegpt.my_horsepages()")).length, 0, "somebody else's list");
 });
 

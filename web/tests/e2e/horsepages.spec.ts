@@ -58,7 +58,11 @@ test("a horse gets an address, and members find pages by name", async () => {
   await p.getByLabel("Find anybody’s page").fill(pro.name);
   await p.getByRole("button", { name: "Find" }).click();
   await expect(p.getByRole("list", { name: "Pages found" }).getByRole("link", { name: pro.name })).toHaveAttribute("href", `/profiles/${pro.slug}`);
+  await expect(p.getByRole("list", { name: "Pages found" }).getByText("Business", { exact: true })).toBeVisible();
   await looksRight(p, "found-pages");
+  const visitor = await (await p.context().browser()!.newContext()).newPage();
+  await visitor.goto(`/h/sample-bay-${tag}`);
+  await expect(visitor, "a visitor is asked to sign in, and comes back to the page").toHaveURL(new RegExp(`/sign-in\\?next=.*sample-bay-${tag}`));
 });
 
 test("in Spanish the list, the address box and a refusal are all in Spanish", async () => {
