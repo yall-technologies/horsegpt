@@ -2,12 +2,14 @@ import { cleanDate } from "../../domain/coggins-scan";
 import type { Field } from "./shape";
 
 // Test copy only, never merged. Pure: turns printed words into a value. The code does this, never the AI.
-export const flat = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export const flat = (v: string) => v.toLowerCase().replace(/[’‘`]/g, "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 export const letters = (v: string) => flat(v).replace(/[^a-z0-9+]/g, "");
 const MONTHS: Record<string, number> = { jan: 1, ene: 1, feb: 2, mar: 3, apr: 4, abr: 4, may: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, oct: 10, nov: 11, dec: 12, dic: 12 };
 const NAME = "([a-z]{3,10})\\.?";
-const NUM = /\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})\b|\b\d{4}-\d{2}-\d{2}\b/.source;
-const NAMED = `\\b${NAME} \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}\\b|\\b\\d{1,2}(?: de)? ${NAME}(?: de)?,? \\d{4}\\b`;
+const NUM = /\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})\b|\b\d{4}[/.-]\d{1,2}[/.-]\d{1,2}\b/.source;
+// Day, month name and year in any order people write them, with blanks, dots, dashes or slashes between. A year of two numbers only when dashes or slashes hold it together.
+const TH = "(?:st|nd|rd|th)?", GAP = "(?:[ .,/-]{1,2}| de )";
+const NAMED = `\\b${NAME}${GAP}\\d{1,2}${TH}${GAP}\\d{4}\\b|\\b\\d{1,2}${TH}(?: of)?${GAP}${NAME}${GAP}\\d{4}\\b|\\b\\d{4}${GAP}${NAME}${GAP}\\d{1,2}\\b|\\b\\d{1,2}[/-][a-z]{3,9}[/-]\\d{2}\\b`;
 export const ANY_DATE = new RegExp(`${NUM}|${NAMED}`, "gi");
 const iso = (y: number, m: number, d: number) => cleanDate(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
 
@@ -16,9 +18,10 @@ export function dateOf(v: string): string | null {
   const t = v.trim().toLowerCase();
   const n = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/.exec(t);
   if (n) return Number(n[1]) > 12 ? iso(n[3]!.length === 2 ? 2000 + Number(n[3]) : Number(n[3]), Number(n[2]), Number(n[1])) : cleanDate(t);
-  const a = new RegExp(`^${NAME} (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})$`).exec(t), b = new RegExp(`^(\\d{1,2})(?: de)? ${NAME}(?: de)?,? (\\d{4})$`).exec(t);
-  if (a) { const m = MONTHS[a[1]!.slice(0, 3)]; return m ? iso(Number(a[3]), m, Number(a[2])) : null; }
-  if (b) { const m = MONTHS[b[2]!.slice(0, 3)]; return m ? iso(Number(b[3]), m, Number(b[1])) : null; }
+  const y = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/.exec(t);
+  if (y) return iso(Number(y[1]), Number(y[2]), Number(y[3]));
+  const name = /[a-z]{3,}/.exec(t.replace(/\d(?:st|nd|rd|th)\b/g, "0").replace(/\bde\b/g, ""))?.[0], nums: string[] = t.match(/\d+/g) ?? [], m = name ? MONTHS[name.slice(0, 3)] : undefined;
+  if (name) { const year = nums.find((n) => n.length === 4) ?? (/^\d{1,2}[/-][a-z]+[/-]\d{2}$/.test(t) ? nums[1] : undefined), d = nums.find((n) => n !== year || nums.indexOf(n) !== nums.indexOf(year)); return m && year && d && nums.length === 2 ? iso(year.length === 2 ? 2000 + Number(year) : Number(year), m, Number(d)) : null; }
   return cleanDate(t);
 }
 export const NUMBER = /(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?/g;

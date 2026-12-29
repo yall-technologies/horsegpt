@@ -31,6 +31,28 @@ const anyLabel = (paper: Paper, text: string) => { const t = flat(text).trim(); 
 
 /** Only a label, and not a value that happens to hold such a word, as in "Sample positive". */
 const bareLabel = (paper: Paper, text: string) => anyLabel(paper, text) && text.trim().split(/\s+/).length <= 4 && !/[\d,;]/.test(text) && !paper.fields.some((f) => f.choices && named(f, text).length);
+/** The same page with words that run on over two or more lines of one box put together again: "Date of / sample" beside "September 15 / 2026". A line that starts a label of its own is never joined on. */
+export function unwrapped(paper: Paper, page: Printed): Printed {
+  type Cell = Box & { text: string; words: NonNullable<Part["words"]>; h: number; last: Box };
+  const cells: Cell[] = []; let joined = false;
+  for (const l of page) for (const p of partsOf(l)) {
+    const b = boxOf(l, p);
+    if (!b) return page;
+    // The first word tells the height: on a paper that lies a little askew, a long line's box is much taller than its letters.
+    const w = p.words?.[0], one = w ? { ...b, y0: w.y0, y1: w.y1 } : b, h = one.y1 - one.y0, up = cells.findLast((c) => {
+      const tall = Math.min(h, c.last.y1 - c.last.y0), gap = one.y0 - c.last.y1, over = Math.min(b.x1, c.x1) - Math.max(b.x0, c.x0);
+      return gap > -tall * 0.3 && gap < tall * 0.75 && over > 0 && Math.abs(b.x0 - c.x0) < tall;
+    });
+    // Two label words above each other are one label when the value stands beside them, halfway: "Date of / sample".
+    const halfway = up && page.some((o) => partsOf(o).some((q) => q.x0 > Math.max(up.x1, b.x1) && o.box && (o.box.y0 + o.box.y1) / 2 > (up.last.y0 + up.last.y1) / 2 + h * 0.2 && (o.box.y0 + o.box.y1) / 2 < (b.y0 + b.y1) / 2 - h * 0.2));
+    if (up && !/:/.test(p.text) && (halfway || /^[a-z]/.test(p.text) || !bareLabel(paper, p.text)) && !(HAS_DATE.test(up.text) && HAS_DATE.test(p.text))) { joined = true; Object.assign(up, { text: `${up.text} ${p.text}`, words: [...up.words, ...(p.words ?? [])], x0: Math.min(up.x0, b.x0), x1: Math.max(up.x1, b.x1), y1: b.y1, last: one }); }
+    else cells.push({ ...b, text: p.text, words: [...(p.words ?? [])], h, last: one });
+  }
+  if (!joined) return page;
+  const rows: Cell[][] = [];
+  for (const c of cells.sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1)) { const row = rows.at(-1), a = row?.[0]; if (a && Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > Math.min(a.y1 - a.y0, c.y1 - c.y0) * 0.5) row!.push(c); else rows.push([c]); }
+  return rows.map((row) => { row.sort((a, b) => a.x0 - b.x0); return { text: row.map((c) => c.text).join(" "), parts: row.map(({ text, x0, x1, words }) => ({ text, x0, x1, words })), box: { x0: Math.min(...row.map((c) => c.x0)), x1: Math.max(...row.map((c) => c.x1)), y0: Math.min(...row.map((c) => c.y0)), y1: Math.max(...row.map((c) => c.y1)) }, letter: Math.min(...row.map((c) => c.h)) }; });
+}
 type Named = { line: Line; part: Part; words: string; from: { text: string; box: Box | null } | null };
 /** Every date or number (or whatever `value` finds) with the words that name it: before it, in the box beside it, or right on top of it. */
 function namedValues(paper: Paper, page: Printed, value: RegExp): Named[] {
@@ -45,7 +67,7 @@ function namedValues(paper: Paper, page: Printed, value: RegExp): Named[] {
 /** A date or a number is found first, then the words that name it. */
 const byValue = (paper: Paper, f: Field, page: Printed): Found[] => namedValues(paper, page, f.type === "date" ? ANY_DATE : NUMBER).flatMap(({ line, part, words, from }) => {
   const value = valueOf(f, words);
-  return value && from && isLabel(f, from.text) ? [{ words, value, box: join(boxOf(line, part), from.box), own: valueBox(line, part, words), label: from.box, letter: line.box ? line.box.y1 - line.box.y0 : 0 }] : [];
+  return value && from && isLabel(f, from.text) ? [{ words, value, box: join(boxOf(line, part), from.box), own: valueBox(line, part, words), label: from.box, letter: line.letter ?? (line.box ? line.box.y1 - line.box.y0 : 0) }] : [];
 });
 /** Words are found by their label, which stands at the start: beside it, or right under it. */
 function byLabel(paper: Paper, f: Field, page: Printed): Found[] {
@@ -53,22 +75,31 @@ function byLabel(paper: Paper, f: Field, page: Printed): Found[] {
   for (const [i, line] of page.entries()) for (const [at, part] of partsOf(line).entries()) {
     const m = f.label.exec(flat(part.text));
     if (!m || m.index > 0 || f.notLabel?.test(flat(part.text)) || line === title) continue;
-    const rest = part.text.slice(m[0].length).replace(/^[^\p{L}\d+]*:?\s*/u, ""), after = partsOf(line).slice(at + 1), stop = after.findIndex((p) => /:\s*$/.test(p.text) || bareLabel(paper, p.text)), beside = stop < 0 ? after : after.slice(0, stop);
+    const rest = part.text.slice(m[0].length).replace(/^[^\p{L}\d+]*:?\s*/u, ""), after = partsOf(line).slice(at + 1), stop = after.findIndex((p, n) => /:\s*$/.test(p.text) || bareLabel(paper, p.text) || (n + rest.length > 0 && (/^[^:]{3,30}:\s/.test(p.text) || Boolean(paper.otherLabels?.test(flat(p.text))) || paper.fields.some((o) => o !== f && (f.choices ? o.type === "date" && HAS_DATE.test(p.text) && isLabel(o, p.text) : o.label.exec(flat(p.text))?.index === 0))))), beside = stop < 0 ? after : after.slice(0, stop);
     let words = [rest, ...beside.map((p) => p.text)].join(" ").trim(), box = join(boxOf(line, part), ...beside.map((p) => boxOf(line, p))), own = join(rest ? valueBox(line, part, rest) : null, ...beside.map((p) => boxOf(line, p)));
-    if (!words) {
-      const under = touching(page, i, part, 1);
+    // A row of small labels with the values right under them: what stands beside a label there is the next label.
+    const under = rest ? null : touching(page, i, part, 1), heads = under && after[0] && anyLabel(paper, after[0].text) && !anyLabel(paper, under.part.text) && touching(page, i, after[0], 1);
+    if (!words || heads) {
       if (under && !bareLabel(paper, under.part.text)) { words = under.part.text; own = boxOf(under.line, under.part); box = join(box, own); }
     }
     // What is left of a label that was read badly, as in "of test Negative", is no part of a result.
     if (f.choices) words = words.replace(/^(?:(?:of|the|test|tests|is|was|de|la|prueba)\b[\s:]*)+/i, "");
-    out.push({ words, value: valueOf(f, words) ?? "", box, own, label: valueBox(line, part, part.text.slice(0, m[0].length)), letter: line.box ? line.box.y1 - line.box.y0 : 0 });
+    out.push({ words, value: valueOf(f, words) ?? "", box, own, label: valueBox(line, part, part.text.slice(0, m[0].length)), letter: line.letter ?? (line.box ? line.box.y1 - line.box.y0 : 0) });
   }
   return out;
 }
 /** Every place on this pass that is this field, by its label. */
-export const find = (paper: Paper, f: Field, page: Printed) => (f.type === "date" || f.type === "number" ? byValue(paper, f, page) : byLabel(paper, f, page));
+const findOn = (paper: Paper, f: Field, page: Printed) => (f.type === "date" || f.type === "number" ? byValue(paper, f, page) : byLabel(paper, f, page));
+/** On the lines as they stand, and with run-on lines put together. Words that go on over the next line count whole: "Negative, not" and "Negative" are half of what a box may say. */
+export function find(paper: Paper, f: Field, page: Printed): Found[] {
+  const plain = findOn(paper, f, page), whole = unwrapped(paper, page);
+  if (whole === page) return plain;
+  const more = findOn(paper, f, whole);
+  if (f.type === "date" || f.type === "number") return plain.length ? plain : more;
+  return more.length && (!plain.some((x) => x.words) || more.some((m) => plain.some((x) => x.words && m.words.length > x.words.length && letters(m.words).startsWith(letters(x.words))))) ? more : plain;
+}
 /** The label is printed, whether or not a value could be read beside it. */
-export const labelPrinted = (f: Field, page: Printed) => page.some((l) => partsOf(l).some((p) => { const t = flat(p.text); return (f.alone ?? f.label).test(t) && !f.notLabel?.test(t); }));
+export const labelPrinted = (f: Field, page: Printed, paper?: Paper) => [...page, ...(paper ? unwrapped(paper, page) : [])].some((l) => partsOf(l).some((p) => { const t = flat(p.text); return (f.alone ?? f.label).test(t) && !f.notLabel?.test(t); }));
 /** Every date on this pass, whatever it is called. */
 export const allDates = (page: Printed) => page.flatMap((l) => [...l.text.matchAll(ANY_DATE)].map((m) => m[0]));
 
@@ -105,16 +136,17 @@ export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => {
 /** The big line on top when it names a paper of its own, not a lab, a clinic or a place: clearly larger than the rest, and without a word of this paper's title. */
 export function ownName(paper: Paper, page: Printed): Line | null {
   const l = heading(page), all = page.map(tall).sort((a, b) => a - b), usual = all[Math.floor(all.length / 2)] ?? 0;
-  return l && page.length >= 5 && tall(l) >= usual * 1.2 && letters(l.text).length >= 8 && !paper.title.test(flat(l.text)) && !/\b(?:laboratory|laboratorio|lab(?=$|\s*$)|center|centre|clinic|hospital|county|university|department|state of|inc|llc|association|registry|services?)\b/.test(flat(l.text).trim()) ? l : null;
+  return l && page.length >= 5 && tall(l) >= usual * 1.2 && letters(l.text).length >= 8 && !paper.title.test(flat(l.text)) && (/\b(?:report|record|certificate|permit|form|agreement|contract|results?)\b/.test(flat(l.text)) || !/\b(?:laboratory|laboratorio|lab(?=$|\s*$)|center|centre|clinic|hospital|county|university|department|state of|inc|llc|association|registry|services?)\b/.test(flat(l.text).trim())) ? l : null;
 }
 /** The paper's name is somewhere on the page, as a title or not. */
 export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
 const LIKE_DATE = new RegExp(`${ANY_DATE.source}|${/\d+\s?[/.-]\s?\d+\s?[/.-]\s?\d+|\b\d{1,2},? (?:19|20)\d\d\b/.source}`, "gi");
 /** Dates (or bits that look like one) that no known label explains on any pass. While there are any, nothing may be called "not on the paper". */
 export function unexplained(paper: Paper, passes: Printed[]): string[] {
-  const all = passes.flatMap((page) => namedValues(paper, page, LIKE_DATE).map(({ words, from }) => ({ day: dateOf(words) ?? words, known: anyLabel(paper, from?.text ?? "") })));
+  const all = passes.map((page) => unwrapped(paper, page)).flatMap((page, at) => namedValues(paper, page, LIKE_DATE).map(({ words, from }) => ({ day: dateOf(words) ?? words, at, known: anyLabel(paper, from?.text ?? "") })));
   const known = new Set(all.filter((d) => d.known).map((d) => d.day));
-  return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d));
+  // With four passes or more, rubbish that only one of them saw doesn't count.
+  return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d) && (passes.length < 4 || new Set(all.filter((x) => x.day === d).map((x) => x.at)).size > 1));
 }
 export const otherTitle = (paper: Paper, page: Printed) => page.find((l) => paper.notPaper?.test(flat(l.text)) || (l === heading(page) && !paper.title.test(flat(l.text)) && OTHER_NAMES.test(flat(l.text)))) ?? null;
 /** Enough was read off the paper to say what is NOT on it. */

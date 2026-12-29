@@ -45,6 +45,21 @@ function empty(r: Ready, at: number, label: Box): boolean {
   return inkIn(g, { x0: label.x1 + h * 0.4, x1: Math.max(label.x1 + h * 0.4 + 4, right), y0: label.y0, y1: label.y1 }) < 0.004 && inkIn(g, { x0: label.x0, x1: Math.max(label.x1, Math.min(right, label.x0 + h * 12)), y0: label.y1 + h * 0.35, y1: Math.max(label.y1 + h * 0.35 + 1, under) }) < 0.004;
 }
 
+/** Something stands beside or right under a value that this pass could not read, such as a second choice with its tick box. */
+function unread(r: Ready, x: Found & { at: number }): boolean {
+  const g = r.clean[x.at], page = r.passes[x.at], own = x.own;
+  if (!g || !page || !own) return false;
+  const h = x.letter || own.y1 - own.y0, read = page.flatMap((l) => (l.parts ?? []).flatMap((p) => (p.words ?? []).map((w) => ({ x0: w.x0 - h * 0.25, x1: w.x1 + h * 0.25, y0: w.y0 - h * 0.25, y1: w.y1 + h * 0.25 }))));
+  const bare = (z: Box) => {
+    const x0 = Math.max(0, Math.round(z.x0)), x1 = Math.min(g.width, Math.round(z.x1)), near = read.filter((w) => w.x1 > x0 && w.x0 < x1 && w.y1 > z.y0 && w.y0 < z.y1); let ink = 0;
+    for (let y = Math.max(0, Math.round(z.y0)); y < Math.min(g.height, z.y1); y++) for (let q = x0; q < x1; q++) if ((g.data[y * g.width + q] ?? 255) < 130 && !near.some((w) => q >= w.x0 && q <= w.x1 && y >= w.y0 && y <= w.y1)) ink++;
+    return ink > h * h * 0.12;
+  };
+  const row = page.flatMap((l) => (l.parts ?? []).filter((p) => l.box && l.box.y0 < own.y1 && l.box.y1 > own.y0 && p.x0 > own.x1 + h * 0.3).map((p) => p.x0)), right = Math.min(g.width * 0.97, own.x1 + h * 14, ...row);
+  const left = x.label && x.label.x1 < own.x0 && x.label.y1 > own.y0 ? x.label.x1 : own.x0;
+  return bare({ x0: own.x1, x1: right, y0: own.y0, y1: own.y1 }) || (left < own.x0 && bare({ x0: left, x1: own.x0, y0: own.y0, y1: own.y1 }));
+}
+
 /** What the passes of the text reader say together about one field. */
 function printed(paper: Paper, f: Field, r: Ready): Print {
   const none = { words: "", value: "", need: 1 }, found = r.passes.flatMap((p, at) => find(paper, f, p).map((x) => ({ ...x, at }))), two = r.pdf ? 1 : 2;
@@ -68,11 +83,11 @@ function printed(paper: Paper, f: Field, r: Ready): Print {
     const mine = found.filter((x) => x.value === top[0]), words = mine.at(-1)!.words;
     // Good news needs a page that never says the opposite, and every pass that saw the box; or three passes against one that read rubbish there.
     const doubt = f.notWhile?.value === top[0] ? found.filter((x) => x.value !== top[0]) : [];
-    if (f.notWhile?.value === top[0] && ((doubt.length && (top[1] < 3 || [...votes.values()].reduce((a, b) => a + b, 0) - top[1] + split > 1 || doubt.some((x) => f.notWhile!.unsettles.test(flat(x.words))))) || r.passes.some((p) => alsoSays(f, p)))) return { ...none, state: "unsure", found };
+    if (f.notWhile?.value === top[0] && ((doubt.length && (top[1] < 3 || [...votes.values()].reduce((a, b) => a + b, 0) - top[1] + split > 1 || doubt.some((x) => f.notWhile!.unsettles.test(flat(x.words))))) || r.passes.some((p) => alsoSays(f, p)) || mine.some((x) => unread(r, x)))) return { ...none, state: "unsure", found };
     return { state: "value", words, value: top[0], need: top[1] >= two ? 1 : 2, found: mine };
   }
   const enough = r.passes.filter(readable).length >= two;
-  return { ...none, state: enough && !r.passes.some((p) => labelPrinted(f, p)) && (f.type !== "date" || !unexplained(paper, r.passes).length) ? "absent" : "unsure", found };
+  return { ...none, state: enough && !r.passes.some((p) => labelPrinted(f, p, paper)) && (f.type !== "date" || !unexplained(paper, r.passes).length) ? "absent" : "unsure", found };
 }
 
 /** Wrong choices that look like the right one, so picking it means having looked. */
@@ -107,7 +122,7 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
 
   // 1. One look at the whole paper. A good AI needs no more than this.
   const titles = r.passes.flatMap((p, at) => { const l = titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => otherTitle(paper, p));
-  const labels = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p))).length, named = titles.length > 0 && !other && labels > 0;
+  const labels = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p, paper))).length, named = titles.length > 0 && !other && labels > 0;
   // "No" is never taken while the paper is titled so, or carries the same labelled boxes, or couldn't be read.
   const mayBeNo = !titles.length && r.passes.some(readable) && (other || labels + (r.passes.some((p) => mentions(paper, p)) ? 1 : 0) < 2);
   const saysTitle = (t: unknown) => typeof t === "string" && paper.title.test(flat(t)) && !paper.notPaper?.test(flat(t));

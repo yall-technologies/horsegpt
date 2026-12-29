@@ -2,7 +2,7 @@
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 export type Word = Box & { text: string };
 export type Part = { text: string; x0: number; x1: number; words?: Word[] };
-export type Line = { text: string; parts?: Part[]; box?: Box };
+export type Line = { text: string; parts?: Part[]; box?: Box; /** How tall one row of letters is, when the box holds more than one. */ letter?: number };
 /** One pass of the plain text reader (no AI) over the whole paper. */
 export type Printed = Line[];
 

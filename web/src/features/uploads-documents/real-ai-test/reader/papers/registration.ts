@@ -6,7 +6,7 @@ export const registration: Paper = {
   title: /certificate of registration|registration certificate|registration papers?/,
   titleWords: /certificate|registration|papers?|official|\b(?:of|the|horse|breed|registry|association)\b/g,
   notPaper: /application for|transfer report|coggins|infectious an(?:a)?emia/,
-  otherLabels: /^(?:sire|dam|owner|breeder|markings|state|date issued|issued|height|microchip|registry)\b/,
+  otherLabels: /^(?:reg\b|sire|dam|owner|breeder|markings|state|date issued|issued|height|microchip|registry)\b/,
   fields: [
     { key: "name", type: "text", ask: "the horse's registered name", label: /^(?:registered name|name of horse|horse(?:'s)? name|horse|name)\b/, notLabel: /owner|breeder|sire|dam/ },
     { key: "number", type: "text", ask: "the registration number", label: /^(?:registration|reg\.?|certificate)\s*(?:number|no\.?|num\.?|#)/ },

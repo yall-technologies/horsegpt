@@ -31,7 +31,8 @@ function asLines(words: Word[]): Printed {
     const parts: Part[] = [];
     for (const w of r) {
       const last = parts.at(-1), word = { text: w.text, ...w.bbox };
-      if (last && w.bbox.x0 - last.x1 < (w.bbox.y1 - w.bbox.y0) * 1.3) { last.text += ` ${w.text}`; last.x1 = w.bbox.x1; last.words?.push(word); }
+      const prev = last?.words?.at(-1), tall = Math.max(w.bbox.y1 - w.bbox.y0, prev ? prev.y1 - prev.y0 : 0);
+      if (last && w.bbox.x0 - last.x1 < tall * 1.3) { last.text += ` ${w.text}`; last.x1 = w.bbox.x1; last.words?.push(word); }
       else parts.push({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1, words: [word] });
     }
     return { text: r.map((w) => w.text).join(" "), parts, box: { x0: Math.min(...r.map((w) => w.bbox.x0)), y0: Math.min(...r.map((w) => w.bbox.y0)), x1: Math.max(...r.map((w) => w.bbox.x1)), y1: Math.max(...r.map((w) => w.bbox.y1)) } };
@@ -91,7 +92,9 @@ export async function photoPasses(pics: { forReader: Buffer[] }): Promise<Printe
     const got = await Promise.race([w.recognize(p, { rotateAuto: true }, { blocks: true, text: false }).catch(() => null), new Promise<null>((ok) => { clock = setTimeout(() => ok(null), PASS_MS); })]);
     clearTimeout(clock);
     if (!got) { worker = undefined; void w.terminate(); out.push([]); continue; }
-    out.push(asLines((got.data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words))).filter((x) => x.confidence > 30 && /[\p{L}\d]/u.test(x.text))));
+    out.push(asLines((got.data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words))).filter((x) => x.confidence > 30 && /[\p{L}\d]/u.test(x.text))
+      // The text reader takes the O of October for a nought.
+      .map((x) => ({ ...x, text: x.text.replace(/(^|[^\d])0(?=ct\b|ctob)/i, "$1O") }))));
   }
   return out;
 }
