@@ -2,6 +2,7 @@
 """Tries to get a stray branch into main past check.py, and makes sure the right one still gets in.
 Usage: python3 .github/into-main/check_test.py"""
 
+import fnmatch
 import json
 import os
 import subprocess
@@ -27,6 +28,8 @@ FIX = {"pull_request": 7, "branch": "claude/two", "approval": MSG, "owner_words"
        "why": "members cannot sign in at all"}
 EMERGENCY = f"{check.PLACE}/emergency/7.yaml"
 HOME = ".github/into-main"
+PLAYBOOKS = [yaml.safe_load(p.read_text())["triggers"]["paths"]
+             for p in (check.ROOT / ".blueprint/playbooks").glob("[a-z]*.yaml") if p.name != "lock.yaml"]
 REAL = check.ROOT / check.NAMES
 
 
@@ -120,7 +123,8 @@ class IntoMain(unittest.TestCase):
         rules = yaml.safe_load((check.ROOT / "scripts/playbook/saas_departments.yaml").read_text())["rule_files"]
         for path in (check.NAMES, EMERGENCY):
             self.assertFalse(path.startswith(tuple(rules)), path)
-            self.assertTrue(path.startswith(".blueprint/"), path)
+            covered = [b for b in PLAYBOOKS if any(fnmatch.fnmatch(path, p) for p in b if "/" in p)]
+            self.assertTrue(covered, f"{path}: no playbook covers it")
         self.assertTrue(f"{HOME}/check.py".startswith(tuple(rules)))
 
 
