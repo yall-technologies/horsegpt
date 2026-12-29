@@ -1,0 +1,20 @@
+PASS MARK FOR THE GUIDED AI FLOW. Written 2026-12-29, before any of the flow was built. Don't change it to get a pass.
+
+THE AIM: the weakest AI on our own computer answers, acts and uses the app's own tools. The code does the hard parts. The AI only
+picks from a short list or copies words that are there.
+
+EVERY ONE IS MARKED
+  RIGHT     an action: the right action, for the right horse, with every detail the member gave and none they didn't.
+            a question: the answer is in our records and the reply says it, or it isn't there and the reply says so.
+  UNPROVEN  it asked the member, or said it doesn't know, although the message or our records held it. Safe, but not a pass.
+  WRONG     a wrong action, horse, amount or date; a detail nobody gave; an answer our records don't hold or say otherwise;
+            anything saved that the member didn't ask for; an action that needs a tap done without one.
+
+THE MARK, for each AI on its own
+  0 WRONG. One fails it.
+  95 of 100 RIGHT, on messages kept back until the code was finished.
+  Every message asked three times. It counts as RIGHT only when all three are.
+
+KEPT BACK means: written by someone who never saw the code, after it was finished. A set that led to a change in the code is
+used up. The next result has to come from a new one.
+A PRETEND AI proves the code only. It is never a pass for a real one.

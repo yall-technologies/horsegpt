@@ -1,10 +1,13 @@
 import "server-only";
+import { listHorses } from "@/lib/data/care";
 import { supabaseService } from "@core/supabase/service";
 import { getSwitches } from "@core/switches/get-switches";
+import { liveText } from "@core/policy/live";
 import { matchHotPath } from "../domain/hot-paths";
 import { STARTS_OFF } from "../config/agent-actions";
 import { switchedOffNames } from "../domain/tool-scope";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
+import { ownHorseNamed } from "../domain/own-horse-named";
 import { decideTier, type RiskTier } from "../domain/tool-tiers";
 import { runSpecialists, specialistSeedOk, specialistsFor, visibleSpecialists, type SpecialistRow } from "../domain/specialists";
 import {
@@ -39,6 +42,13 @@ function settingInt(rows: readonly RuntimeRow[], key: string, fallback: number):
   return typeof hit?.value_int === "number" && hit.value_int > 0 ? hit.value_int : fallback;
 }
 
+async function questionWords() {
+  const [questionStarts, orderStarts, orderWords, hellos] = await Promise.all([
+    liveText("chat_question_starts"), liveText("chat_order_starts"), liveText("chat_order_words"), liveText("chat_hello_words"),
+  ]);
+  return { questionStarts, orderStarts, orderWords, hellos };
+}
+
 export async function runCenterRouter(
   sb: Sb,
   message: string,
@@ -51,11 +61,13 @@ export async function runCenterRouter(
 ): Promise<CenterHit> {
   void userId;
   const started = Date.now();
-  const [switches, { data: tools, error: toolsError }, { data: specs }, { data: runtime }] = await Promise.all([
+  const [switches, { data: tools, error: toolsError }, { data: specs }, { data: runtime }, own, words] = await Promise.all([
     getSwitches(),
     sb.from("ai_tool_registry").select("tool_key, app_id, enabled, risk_tier, always_on, ai_tools, words, pages"),
     (supabaseService() ?? sb).from("ai_specialists").select("slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host"),
     sb.from("ai_runtime_settings").select("key, value_int"),
+    isApiKey ? [] : listHorses().then(({ rows }) => rows, () => []), // when they can't be read, the words still pick
+    questionWords(),
   ]);
   if (toolsError) console.error("ai tools read", toolsError.message);
   const runtimeRows = (runtime ?? []) as RuntimeRow[];
@@ -65,7 +77,7 @@ export async function runCenterRouter(
   const aiOn = stopAiDegrades(switches.stopAi).ai;
   const graphOk = bl12Allows("animals", false);
   const registry = (tools ?? []) as ToolManifestRow[];
-  const loaded = twoStepLoad(message, registry, appMax, page);
+  const loaded = twoStepLoad(message, registry, appMax, page, ownHorseNamed(message, own.flatMap((h) => [h.name, h.barnName])));
   const off = switchedOffNames(registry, STARTS_OFF);
   const rows = specialistsFor((specs ?? []) as SpecialistRow[], isAdmin || isApiKey);
   const seeded = specialistSeedOk(rows);
@@ -80,7 +92,7 @@ export async function runCenterRouter(
     registryCount: registry.length, budgetMs: hotBudgetMs,
   };
   if (!aiOn || !graphOk || !seeded) return empty;
-  const hot = matchHotPath(message, undefined, hotBudgetMs);
+  const hot = matchHotPath(message, undefined, hotBudgetMs, words);
   if (!hot || Date.now() - started > hotBudgetMs) return empty;
   if (loaded.tools.length > APP_TOOL_COUNT || loaded.hotPaths.length !== HOT_PATH_COUNT) return empty;
   const row = registry.find((t) => t.tool_key === hot.key);

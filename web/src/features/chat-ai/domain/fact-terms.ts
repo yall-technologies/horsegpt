@@ -33,8 +33,9 @@ export function searchTerms(text: string): string[] {
 // How well a saved fact matches the words: share of words found in its subject, field and value.
 export function scoreFact(terms: string[], f: { subject_ref: string; field: string; value: string }): number {
   if (!terms.length) return 0;
-  const hay = `${f.subject_ref} ${f.field.replace(/_/g, " ")} ${f.value}`.toLowerCase();
-  return terms.filter((t) => hay.includes(t)).length / terms.length;
+  const hay = `${f.subject_ref} ${f.field.replace(/_/g, " ")} ${f.value}`.toLowerCase().replace(/'s\b|'/g, "");
+  const words = hay.split(/[^\p{L}\d]+/u); // "gait" is not in "litigation", "reined" does begin with "rein"
+  return terms.filter((t) => words.some((w) => w.startsWith(t)) || (t.length > BARE_3 && t.endsWith("s") && words.includes(t.slice(0, -1)))).length / terms.length;
 }
 
 const OFFICIAL = /(^|\.)(prca(rodeo)?\.com|wpra\.com|nbha\.com|aqha\.com|apha\.com|nrha\.com|ncha\.com|nrcha\.com|nfrexperience\.com|prorodeo\.com|bettertogetherrodeo\.com|ahc\.org|aaep\.org|usef\.org|equibase\.com|jockeyclub\.com|kentuckyderby\.com|usda\.gov|equinediseasecc\.org)$/;

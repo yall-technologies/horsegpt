@@ -17,3 +17,19 @@ test("the chat menu offers Rename, Copy link and Delete (laptop)", async ({ page
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Cool-out plan" }).first()).toBeAttached({ timeout: 10_000 });
 });
+
+test("the chat menu stays open when a new chat's own page is slow to load (laptop)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (/\/chat\/.*_rsc/.test(input instanceof Request ? input.url : String(input))) await new Promise((go) => setTimeout(go, 1000));
+      return real(input, init);
+    };
+  });
+  await ask(page, "Keep my menu open");
+  await page.getByRole("button", { name: "Chat options" }).click();
+  const rename = page.getByRole("menu", { name: "Chat options" }).getByRole("menuitem", { name: "Rename" });
+  await expect(rename).toBeVisible();
+  await page.waitForTimeout(3000); // both reads of the new page are in by now
+  await expect(rename).toBeVisible();
+});
