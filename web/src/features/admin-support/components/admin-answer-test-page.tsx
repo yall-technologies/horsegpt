@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "../server/admin";
 import { listQuestions, listRuns } from "../server/admin-quality";
-import { Button, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, td, when } from "./bits";
 import { ReportedAnswers } from "./reported-answers";
 import { AddQuestion } from "./add-question";
@@ -22,7 +22,8 @@ export async function AnswerTest({ searchParams }: { searchParams: Promise<{ q?:
     <>
       <PageHeader title="Answer test" sub="Real horse questions run against the chat every week. A pass means the answer had what it should and cited a source when one was needed." />
       <ReportedAnswers />
-      <Section id="runs" title="Runs" sub="Newest first. Open one to see each answer.">
+      <Section id="runs" title="Runs" sub="Newest first. Open one to see each answer."
+        action={<Link href="/admin/ai#accuracy" className="inline-flex min-h-11 items-center font-semibold">Compare runs, before and after</Link>}>
         {runs.state === "error" ? <ErrorState title="Runs didn't load" body="Reload the page to try again." />
           : runs.state === "missing" ? <NotOnYet what="The answer test" />
           : runs.rows.length === 0 ? <EmptyState icon="check" title="No runs yet" body="The weekly run (scripts/answer-test.mjs) records its results here." />
@@ -33,7 +34,7 @@ export async function AnswerTest({ searchParams }: { searchParams: Promise<{ q?:
                 return (
                   <tr key={r.id}>
                     <td className={`${td} tabular-nums`}><Link href={`/admin/answer-test/${r.id}`} className="inline-flex min-h-11 items-center font-semibold">{when(r.started_at)}</Link></td>
-                    <td className={`${td} long-text`}>{r.model ?? "—"}</td>
+                    <td className={`${td} long-text`}><span data-no-translate>{r.model ?? "—"}</span>{!r.real_ai && <> <Badge tone="warn">Pretend AI</Badge></>}</td>
                     <td className={`${td} tabular-nums`}>{r.finished_at ? `${r.passed ?? 0} of ${r.total ?? 0}` : "Still running"}</td>
                     <td className={td}>{pct == null ? "—" : (
                       <span className="flex items-center gap-2">

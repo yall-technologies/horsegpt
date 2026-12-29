@@ -21,27 +21,30 @@ const BARE_10 = 10;
 const BARE_1000 = 1000;
 const BARE_20000 = 20000;
 const BARE_86_400_000 = 86_400_000;
-export type Run = { id: string; started_at: string; finished_at: string | null; model: string | null; passed: number | null; total: number | null; notes: string | null };
+export type Run = { id: string; started_at: string; finished_at: string | null; model: string | null; passed: number | null; total: number | null; notes: string | null; real_ai: boolean };
+const RUN_COLS = "id,started_at,finished_at,model,passed,total,notes,real_ai";
+/** Chat runs, newest first. Paper reader runs are on AI & Cost, beside these. */
 export async function listRuns(limit = 30) {
   const sb = await supabaseServer();
-  return loadRows<Run>(sb.from("answer_test_runs").select("id,started_at,finished_at,model,passed,total,notes").order("started_at", { ascending: false }).limit(limit));
+  return loadRows<Run>(sb.from("answer_test_runs").select(RUN_COLS).eq("kind", "chat").order("started_at", { ascending: false }).limit(limit));
 }
 
 export async function getRun(id: string) {
   const sb = await supabaseServer();
-  const r = await loadRows<Run>(sb.from("answer_test_runs").select("id,started_at,finished_at,model,passed,total,notes").eq("id", id).limit(1));
+  const r = await loadRows<Run>(sb.from("answer_test_runs").select(RUN_COLS).eq("id", id).limit(1));
   return { run: r.rows[0] ?? null, state: r.state };
 }
 
+export type Verdict = "right" | "handed_on" | "unproven" | "wrong";
 export type RunResult = {
-  question_id: number; answer: string | null; cited: boolean; passed: boolean; model: string | null; ms: number | null;
+  question_id: number; answer: string | null; cited: boolean; passed: boolean; verdict: Verdict | null; model: string | null; ms: number | null;
   sources: { label?: string; href?: string; title?: string; url?: string }[] | null;
   answer_test_questions: { question: string; topic: string; expects_source: boolean } | null;
 };
 export async function runResults(runId: string) {
   const sb = await supabaseServer();
   return loadRows<RunResult>(sb.from("answer_test_results")
-    .select("question_id,answer,cited,passed,model,ms,sources,answer_test_questions(question,topic,expects_source)")
+    .select("question_id,answer,cited,passed,verdict,model,ms,sources,answer_test_questions(question,topic,expects_source)")
     .eq("run_id", runId).order("question_id").limit(500));
 }
 

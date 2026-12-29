@@ -34,7 +34,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     title: "AI & Chats",
     items: [
       { href: "/admin/ai-chats", label: "AI Chats", keywords: "transcripts messages 503 errors inspector" },
-      { href: "/admin/ai", label: "AI & Cost", keywords: "usage tokens spend cap" },
+      { href: "/admin/ai", label: "AI & Cost", keywords: "usage tokens spend cap speed accuracy wrong answers first word targets" },
       { href: "/admin/ai-accounts", label: "AI Accounts", keywords: "pool keys providers failover" },
       { href: "/admin/specialists", label: "Specialists", keywords: "router agents prompts" },
       { href: "/admin/proactive", label: "Proactive AI", keywords: "triggers nudges" },

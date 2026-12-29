@@ -1,0 +1,9 @@
+# AI speed and accuracy in Admin. Not run live. Goes before the code of the same pull request, after Batch-1.
+bundle: 20261226_ai_monitor
+branch: claude/project-thread-c14c02
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226169960_horsegpt_ai_monitor.sql
+    does: "Lets an answer test run say how many were right, handed on, unproven and wrong, for chat and for the paper reader, with the code version and the question set. Adds seven targets to Admin settings, two admin-only speed reports and one admin-only way to save a test run. Changes no saved row."
+    undo: undo/UNDO_20261226169960_horsegpt_ai_monitor.sql
+undo_in_order: [20261226169960]
