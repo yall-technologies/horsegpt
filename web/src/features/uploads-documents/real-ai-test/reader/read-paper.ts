@@ -2,8 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { readStructured } from "@core/ai";
-import { isItThereTask, LETTERS, Mark, markTask, NONE, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
-import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInText, mentions, otherTitle, ownName, readable, titleOf, unexplained, type Found } from "./find";
+import { isItThereTask, LETTERS, Mark, markTask, meaningTask, NONE, OTHER_DATES, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
+import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, leftOver, markedInText, mentions, otherTitle, ownName, readable, titleOf, unexplained, type Found } from "./find";
 import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, signsIn, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
@@ -210,6 +210,25 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     if (again?.is_it === false && !saysTitle(again.title)) noes++;
   }
   if (kind === undefined && (mayBeNo || called) && noes >= 2) kind = false;
+
+  // The paper has one date with a label the reader doesn't know, and no date for a field it needs. The AI says what the label means, the same twice running with the answers in another order.
+  // It judges the label only: the date itself still needs both witnesses.
+  const open1 = kind === false ? [] : paper.fields.filter((f) => f.type === "date" && !f.optional && !proven[f.key] && print[f.key]!.state !== "value" && !print[f.key]!.found.length), over = open1.length === 1 ? leftOver(paper, r.passes) : null;
+  if (over) {
+    const f = open1[0]!, list = [f.ask, ...paper.fields.filter((o) => o !== f && o.type === "date").map((o) => o.ask), ...OTHER_DATES];
+    let right = 0;
+    for (let turn = 0; turn < 3 && right < 2 && time(); turn++) {
+      const k = (turn * 2 + 1) % list.length, options = [...list.slice(k), ...list.slice(0, k)], got = await ask(`what the label means, ${turn + 1}`, f.key, meaningTask(paper, over.label, options), Pick, [{ type: "text", text: `The label: "${over.label}"` }] as Content);
+      const ok = got && options[LETTERS.indexOf(got.seen.letter || "?")] === f.ask;
+      if (got) got.look.says = ok ? "same" : "other";
+      right = ok ? right + 1 : 0;
+    }
+    if (right === 2) {
+      print[f.key] = { state: "value", words: over.found.at(-1)!.words, value: over.found[0]!.value, need: 1, found: over.found };
+      // That was the only date nobody could explain, so a second date without a label and without a trace isn't there.
+      for (const o of paper.fields) if (o !== f && o.type === "date" && print[o.key]!.state === "unsure" && !print[o.key]!.found.length && !r.passes.some((p) => labelPrinted(o, p, paper))) print[o.key] = { ...print[o.key]!, state: "absent" };
+    }
+  }
 
   // 3. Each field by itself, until it is proven.
   if (kind !== false) for (const f of paper.fields) {

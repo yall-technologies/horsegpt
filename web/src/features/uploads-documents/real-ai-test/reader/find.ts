@@ -27,7 +27,7 @@ function touching(page: Printed, i: number, part: Part, way: -1 | 1): { line: Li
 }
 export const isLabel = (f: Field, text: string) => { const t = flat(text); return f.label.test(t) && !f.notLabel?.test(t); };
 /** Any label this kind of paper is known to have, asked for or not. */
-const anyLabel = (paper: Paper, text: string) => { const t = flat(text).trim(); return paper.fields.some((f) => f.label.test(t) || f.notLabel?.test(t)) || Boolean(paper.otherLabels?.test(t)); };
+const anyLabel = (paper: Paper, text: string) => { const t = flat(text).trim(); return paper.fields.some((f) => f.label.test(t) || (f.type !== "choice" && f.notLabel?.test(t))) || Boolean(paper.otherLabels?.test(t)); };
 
 /** Only a label, and not a value that happens to hold such a word, as in "Sample positive". */
 const bareLabel = (paper: Paper, text: string) => anyLabel(paper, text) && text.trim().split(/\s+/).length <= 4 && !/[\d,;]/.test(text) && !paper.fields.some((f) => f.choices && named(f, text).length);
@@ -45,7 +45,9 @@ export function unwrapped(paper: Paper, page: Printed): Printed {
     });
     // Two label words above each other are one label when the value stands beside them, halfway: "Date of / sample".
     const halfway = up && page.some((o) => partsOf(o).some((q) => q.x0 > Math.max(up.x1, b.x1) && o.box && (o.box.y0 + o.box.y1) / 2 > (up.last.y0 + up.last.y1) / 2 + h * 0.2 && (o.box.y0 + o.box.y1) / 2 < (b.y0 + b.y1) / 2 - h * 0.2));
-    if (up && !/:/.test(p.text) && (halfway || /^[a-z]/.test(p.text) || !bareLabel(paper, p.text)) && !(HAS_DATE.test(up.text) && HAS_DATE.test(p.text))) { joined = true; Object.assign(up, { text: `${up.text} ${p.text}`, words: [...up.words, ...(p.words ?? [])], x0: Math.min(up.x0, b.x0), x1: Math.max(up.x1, b.x1), y1: b.y1, last: one }); }
+    // A box with a label of its own beside it is no second line of the box above.
+    const mate = partsOf(l)[partsOf(l).indexOf(p) - 1], owned = !halfway && mate && bareLabel(paper, mate.text) && !/^[a-z]/.test(mate.text);
+    if (up && !owned && !/:/.test(p.text) && (halfway || /^[a-z]/.test(p.text) || !bareLabel(paper, p.text)) && !(HAS_DATE.test(up.text) && HAS_DATE.test(p.text))) { joined = true; Object.assign(up, { text: `${up.text} ${p.text}`, words: [...up.words, ...(p.words ?? [])], x0: Math.min(up.x0, b.x0), x1: Math.max(up.x1, b.x1), y1: b.y1, last: one }); }
     else cells.push({ ...b, text: p.text, words: [...(p.words ?? [])], h, last: one });
   }
   if (!joined) return page;
@@ -58,7 +60,9 @@ type Named = { line: Line; part: Part; words: string; from: { text: string; box:
 function namedValues(paper: Paper, page: Printed, value: RegExp): Named[] {
   return page.flatMap((line, i) => partsOf(line).flatMap((part, at, parts) => [...part.text.matchAll(value)].map((m, nth, all): Named => {
     const own = part.text.slice(nth ? all[nth - 1]!.index + all[nth - 1]![0].length : 0, m.index), beside = parts[at - 1], above = line.parts ? touching(page, i, part, -1) : page[i - 1] ? { line: page[i - 1]!, part: partsOf(page[i - 1]!)[0]! } : null;
-    const left = beside && !HAS_DATE.test(beside.text) && /[a-z]{3}/i.test(beside.text) ? { text: beside.text, box: boxOf(line, beside) } : null, top = above ? { text: above.part.text, box: boxOf(above.line, above.part) } : null;
+    // In a grid with labels on top, what stands beside a value is the next value, even when it holds a label's word, as a horse called Blood Money does.
+    const over = beside && line.parts ? touching(page, i, beside, -1) : null, grid = over && above && over.part !== above.part && anyLabel(paper, over.part.text) && anyLabel(paper, above.part.text);
+    const left = !grid && beside && !HAS_DATE.test(beside.text) && /[a-z]{3}/i.test(beside.text) ? { text: beside.text, box: boxOf(line, beside) } : null, top = above ? { text: above.part.text, box: boxOf(above.line, above.part) } : null;
     // In a form with small labels on top, what stands beside a value is another value. So a known label on top wins from unknown words beside it.
     const from = /[a-z]{3}/i.test(own) ? { text: own, box: null } : left && (!top || anyLabel(paper, left.text) || !anyLabel(paper, top.text)) ? left : top;
     return { line, part, words: m[0], from };
@@ -89,10 +93,24 @@ function byLabel(paper: Paper, f: Field, page: Printed): Found[] {
   return out;
 }
 /** Every place on this pass that is this field, by its label. */
+/** Two labels that ran into one piece, as in "Laboratory: Example Lab Test results: Negative", taken apart before the second one. */
+export const apart = (paper: Paper, page: Printed): Printed => page.map((l) => {
+  if (!l.parts?.some((p) => (p.text.match(/:/g)?.length ?? 0) > 1)) return l;
+  return { ...l, parts: l.parts.flatMap((p) => {
+    const out: Part[] = [], add = (words: NonNullable<Part["words"]>) => { if (words.length) out.push({ text: words.map((w) => w.text).join(" "), x0: words[0]!.x0, x1: words.at(-1)!.x1, words }); };
+    let from = 0; const all = p.words ?? [];
+    for (const [i, w] of all.entries()) {
+      if (!/:$/.test(w.text) || !all.slice(from, i).some((x) => /:$/.test(x.text))) continue;
+      for (let k = i; k > Math.max(from, i - 4); k--) { const label = all.slice(k, i + 1).map((x) => x.text).join(" "); if (anyLabel(paper, label)) { while (k > from + 1 && i - k < 3 && anyLabel(paper, `${all[k - 1]!.text}:`) && !/:$/.test(all[k - 1]!.text)) k--; add(all.slice(from, k)); from = k; break; } }
+    }
+    add(all.slice(from));
+    return out.length > 1 ? out : [p];
+  }) };
+});
 const findOn = (paper: Paper, f: Field, page: Printed) => (f.type === "date" || f.type === "number" ? byValue(paper, f, page) : byLabel(paper, f, page));
 /** On the lines as they stand, and with run-on lines put together. Words that go on over the next line count whole: "Negative, not" and "Negative" are half of what a box may say. */
 export function find(paper: Paper, f: Field, page: Printed): Found[] {
-  const plain = findOn(paper, f, page), whole = unwrapped(paper, page);
+  const plain = findOn(paper, f, apart(paper, page)), whole = unwrapped(paper, page);
   if (whole === page) return plain;
   const more = findOn(paper, f, whole);
   if (f.type === "date" || f.type === "number") return plain.length ? plain : more;
@@ -147,6 +165,15 @@ export function unexplained(paper: Paper, passes: Printed[]): string[] {
   const known = new Set(all.filter((d) => d.known).map((d) => d.day));
   // With four passes or more, rubbish that only one of them saw doesn't count.
   return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d) && (passes.length < 4 || new Set(all.filter((x) => x.day === d).map((x) => x.at)).size > 1));
+}
+/** The one date with a label nobody told the reader about: seen alike by two passes, with no other date left unexplained. The AI is asked what its label means. */
+export function leftOver(paper: Paper, passes: Printed[]): { label: string; found: (Found & { at: number })[] } | null {
+  const days = unexplained(paper, passes);
+  if (days.length !== 1) return null;
+  const all = passes.flatMap((page, at) => { const seen = (p: Printed) => namedValues(paper, p, ANY_DATE).filter((x) => dateOf(x.words) === days[0] && x.from && letters(x.from.text).length >= 3 && x.from.text.length <= 40), here = seen(page); return (here.length ? here : seen(unwrapped(paper, page))).map((x) => ({ ...x, at })); });
+  const label = all.at(-1)?.from?.text ?? "", same = all.filter((x) => letters(x.from!.text) === letters(label));
+  if (new Set(same.map((x) => x.at)).size < 2) return null;
+  return { label, found: same.map(({ line, part, words, from, at }) => ({ words, value: days[0]!, box: join(boxOf(line, part), from!.box), own: valueBox(line, part, words), label: from!.box, letter: line.letter ?? (line.box ? line.box.y1 - line.box.y0 : 0), at })) };
 }
 export const otherTitle = (paper: Paper, page: Printed) => page.find((l) => paper.notPaper?.test(flat(l.text)) || (l === heading(page) && !paper.title.test(flat(l.text)) && OTHER_NAMES.test(flat(l.text)))) ?? null;
 /** Enough was read off the paper to say what is NOT on it. */

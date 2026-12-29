@@ -33,9 +33,13 @@ export const pieceTask = () => `${COPY}\nThis picture is one small piece of a pa
 /** No printed label was found for this, so the AI looks for it on the whole paper. */
 export const isItThereTask = (f: Field) => `${COPY}\nIs ${f.ask} printed on this paper? If it is, copy only that. If it isn't printed, write "". An empty answer is a good answer.`;
 
-export const NONE = "none of these", LETTERS = "ABCDEF";
+export const NONE = "none of these", LETTERS = "ABCDEFGH";
 export const Pick = z.object({ letter: z.preprocess((v) => String(v ?? "").trim().charAt(0).toUpperCase(), z.string()) });
 export const pickTask = (options: string[]) => `Look at the words in this picture. Which of these is printed in it, exactly, letter for letter? Compare them one letter and number at a time. If none is, choose the last one.\n${options.map((o, i) => `${LETTERS[i]}. ${o}`).join("\n")}\nGive only its letter.`;
+
+/** What an unfamiliar label means, in the words the paper's description uses for its own dates. */
+export const OTHER_DATES = ["the day the report was written, printed, sent or received", "a birthday", "the day of a visit, a trip or an event", "none of these, or not clear"];
+export const meaningTask = (paper: Paper, label: string, options: string[]) => `On ${paper.name}, a date has this label printed beside it: "${label}". What day is that? Go by the words of the label only.\n${options.map((o, i) => `${LETTERS[i]}. ${o}`).join("\n")}\nIf two could be right, choose the one about not clear. Give only its letter.`;
 
 export const Mark = z.object({ inside: z.preprocess((v) => String(v ?? "").trim().toLowerCase(), z.string()).describe(`"marked" or "empty"`) });
 export const markTask = () => `This picture shows one small square box from a form. Look only at the inside of the box. If there is a cross, a tick or any other mark in it, write "marked". If the inside is blank, write "empty".`;

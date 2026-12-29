@@ -8,7 +8,7 @@ export const coggins: Paper = {
   title: /coggins|\beia(?=test|lab|\b)|infectious an(?:a)?emia|anemia infecciosa/,
   titleWords: /coggins|\beia(?=test|lab|\b)|equine|equina|infectious|infecciosa|an(?:a)?emia|laboratory|laboratorio|\blab\b|test(?:ing)?\b|report|reporte|informe|certificate|certificado|official|oficial|\bform\b|prueba|\b(?:de|la|for|of|vs)\b/g,
   notPaper: /veterinary inspection|health certificate|vaccinat|vacunaci|inspeccion veterinaria|certificado (?:de salud|zoosanitario)/,
-  otherLabels: /^(?:accession|case|lab|laboratory|laboratorio|horse|caballo|name|owner|vet|veterinarian|veterinario|signed|method|metodo|test type|report|issued|date|fecha|remarks|notes|breed|color|sex|age)\b/,
+  otherLabels: /^(?:accession|case|lab|laboratory|laboratorio|horse|caballo|name|owner|vet|veterinarian|veterinario|signed|method|metodo|test type|report|issued|date\W*$|fecha\W*$|remarks|notes|breed|color|sex|age)\b/,
   fields: [
     { key: "test_date", type: "date", ask: "the date the blood was drawn or the sample was taken", label: /drawn|draw\b|collect|\bbled\b|\bbleed|blood|sampl|specimen|muestra|toma|extrac/, alone: /drawn|\bdraw\b|collect|\bbled\b|\bbleed|\bsampled\b|specimen (?:date|taken|collected)|(?:date|day|fecha).*(?:specimen|sampl|blood|taken|muestra|toma|extrac)|(?:sampl\w*|blood|taken|muestra|toma|extrac\w*) (?:date|taken|on)\b/, notLabel: new RegExp(`${END.source}|report|receiv|issue|print|birth|foal|\\bdob\\b|previous|prior|\\blast\\b|informe|recib|recep|emisi|nacim|anterior|complet|finish`) },
     { key: "good_until", type: "date", ask: "the date this test expires or is valid until", label: END, optional: true },
