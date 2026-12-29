@@ -3,7 +3,8 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 311
+ceiling: 312
+growth_approval: https://claude.ai/code/project/chan_01XzXiq49e3ecnLuVyYxHkZS?thread=cmsg_01XzXiq49e3ecnLuVyYxHkZSExYgHQgAPG1kFwdniiEGjj
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -111,6 +112,7 @@ known:
     - "helper_next_question"
     - "helper_skip"
     - "horse_add_from_registry"
+    - "horsepages_publish"
     - "hours_summary"
     - "invite_downline"
     - "invite_set_note"
