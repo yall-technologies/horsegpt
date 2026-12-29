@@ -1,6 +1,7 @@
 import { eventLedger, eventReport } from "@/lib/data/producer";
 import { money } from "@/lib/producer-core";
 import { ErrorState } from "@core/ui/error-state";
+import { SettleBars, SettleReport } from "@features/producer-office/server";
 
 export async function ReportSection({ eventId }: { eventId: string }) {
   const [rep, ledger] = await Promise.all([eventReport(eventId), eventLedger(eventId)]);
@@ -9,12 +10,14 @@ export async function ReportSection({ eventId }: { eventId: string }) {
   const net = ledger.rows.reduce((a, l) => a + Number(l.amount_cents), 0);
   return (
     <div className="grid gap-4">
+      <SettleReport eventId={eventId} />
       <h2>Event report</h2>
       <dl className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {[["Entries", String(t.entries)], ["Scratched", String(t.scratched)], ["Entry fees", money(t.fees)], ["Paid out (official)", money(t.paid)], ["Office balance", money(net)]].map(([k, v]) => (
           <div key={k} className="rounded-[12px] bg-side px-3 py-2"><dt className="text-[13.5px] text-muted">{k}</dt><dd className="text-[20px] font-bold num">{v}</dd></div>
         ))}
       </dl>
+      <SettleBars rows={rep.rows} />
       {!rep.rows.length ? <p className="text-[15.5px] text-muted">No classes yet.</p> : (
         <div tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)" className="overflow-x-auto rounded-[12px] border border-line bg-card">
           <table className="w-full border-collapse text-left text-[15.5px]">
