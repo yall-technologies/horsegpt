@@ -18,7 +18,8 @@ type Action = { label: string; href: string };
 // "Do it for me": chat tools that act in HorseGPT as the signed-in member. One tool per action in
 // lib/agent/actions.ts, plus two lookups the actions need. Every result card goes on the answer as an action
 // whose href starts /ai/do/ (the chat shows it as a card with Undo, or Confirm and Cancel).
-export function agentTools(actions: Action[], conversationId: () => string | null): ToolSet {
+// `always`: every action waits for the member's tap, also the ones that save right away otherwise.
+export function agentTools(actions: Action[], conversationId: () => string | null, { always = false } = {}): ToolSet {
   const card = (id: string, label: string) => {
     if (id && !actions.some((a) => a.href === cardHref(id))) actions.push({ label: label.slice(0, 200), href: cardHref(id) });
   };
@@ -52,13 +53,13 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
   };
   for (const [key, act] of Object.entries(AGENT_ACTIONS)) {
     out[key] = tool({
-      description: `${act.describe}${act.risk === "confirm" ? " Needs the member's tap on Confirm before anything happens." : " Saves right away; the member gets an Undo button."}`,
+      description: `${act.describe}${always || act.risk === "confirm" ? " Needs the member's tap on Confirm before anything happens." : " Saves right away; the member gets an Undo button."}`,
       inputSchema: act.input as z.ZodTypeAny,
       execute: async (args: unknown) => {
-        const r = await propose(key, args, conversationId());
+        const r = await propose(key, args, conversationId(), { always });
         if (r.state === "done") { card(r.id, r.summary); return { done: r.summary, note: "Saved. Tell the member in one line; the card under the answer has Undo." }; }
         if (r.state === "waiting") { card(r.id, r.summary); return { waiting_for_member: r.summary, note: "Nothing has happened yet. Tell the member to check the card and tap Confirm." }; }
-        return { not_done: r.message };
+        return { not_done: r.message, note: "Tell the member why in plain words, and ask for anything that is missing." };
       },
     });
   }

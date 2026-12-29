@@ -1,5 +1,6 @@
 // What a waiting card will save, line by line, so the member checks every detail before the yes.
 import { longDate } from "../../../../../../lib/care-dates.ts";
+import { dayOf } from "../../agent-policy.ts";
 import type { Args } from "./types.ts";
 
 /** Codes no member reads. The card's own line names the show and the class. */
@@ -40,12 +41,14 @@ export function detailsOf(args: Args): string[] {
   });
 }
 
-/** The detail that holds the day, for each action that means today when no day was said. */
+/** The detail that holds the day, for each action that means today when no day was said.
+ *  A goal starts, and a shared card counts its days, from the yes itself, so those two are left alone. */
 const DAY_FIELD: Record<string, string> = {
-  log_care: "date", log_vitals: "date", log_ride: "date", add_expense: "date", log_stock_use: "date", add_milestone: "date", add_training_plan: "starts_on",
+  log_care: "date", log_vitals: "date", log_ride: "date", add_expense: "date", log_stock_use: "date", add_milestone: "date", add_training_plan: "starts_on", report_horse_missing: "date",
 };
-/** A card may be tapped tomorrow, so "today" is written down as the day it was said. */
+const DAYS = ["date", "to_date", "from_date", "ends_on", "starts_on", "born_on"];
+/** A card may be tapped tomorrow, so "today" and "tomorrow" are written down as the days they were when said. */
 export function pinDay(key: string, args: Args, today: string): Args {
-  const field = DAY_FIELD[key];
-  return field && !args[field] ? { ...args, [field]: today } : args;
+  const field = DAY_FIELD[key], all = field && !args[field] ? { ...args, [field]: today } : args;
+  return Object.fromEntries(Object.entries(all).map(([name, value]) => [name, DAYS.includes(name) && typeof value === "string" && value ? dayOf(value, today) ?? value : value]));
 }

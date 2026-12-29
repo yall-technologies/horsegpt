@@ -8,8 +8,8 @@ import { readOne, type Read, type State } from "./read-one.ts";
 import type { ActDeps, Turn } from "./types.ts";
 
 const DEEP = 3;
-const YES = /^\s*(?:yes|yep|yeah|yup|sure|please do|yes please|ok|okay|do it|go ahead|save it|please)(?:[,.]? (?:please|save it|do it))?[.!]*\s*$/i;
-const NO = /^\s*(?:no|nope|nah|no thanks|no thank you)[.!]*\s*$/i;
+export const YES = /^\s*(?:yes|yep|yeah|yup|sure|please do|yes please|ok|okay|do it|go ahead|save it|please)(?:[,.]? (?:please|save it|do it))?[.!]*\s*$/i;
+export const NO = /^\s*(?:no|nope|nah|no thanks|no thank you)[.!]*\s*$/i;
 
 /** The state after one reply, or null when the reply doesn't answer the question. */
 function answered(read: Read, reply: string, state: State, deps: ActDeps): State | null {

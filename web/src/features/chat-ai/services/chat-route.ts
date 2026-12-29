@@ -19,6 +19,8 @@ import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
+import { guidedChat } from "./guided/chat";
+import { guidedOn } from "./guided/is-on";
 import { horseTools } from "./horse-tools";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
@@ -172,27 +174,32 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
-  const [prefs, saved, appRecords, mine] = await Promise.all([
+  const [prefs, saved, appRecords, mine, guided] = await Promise.all([
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
     !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
+    !apiOwner ? guidedOn().catch(() => false) : Promise.resolve(false),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+  const lang = isLang(savedLang) ? savedLang : deviceLang;
+  const actionKeys = Object.keys(AGENT_ACTIONS);
+  // `actionsOff`: the message asks for nothing to be done, so the AI gets no action to run by mistake.
+  const systemFor = async (actionsOff: boolean) => (await systemPrompt(lang, actionsOff ? new Set(actionKeys) : routed?.off, guided)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...horseTools(actions),
-    ...agentTools(actions, () => conversationId),
+    // With the guided flow on, nothing is saved without the member's tap, whoever answers.
+    ...agentTools(actions, () => conversationId, { always: guided }),
   };
-  const tools: ToolSet = guardTools(routed && routed.registryCount > 0
-    ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
+  const toolsFor = (actionsOff: boolean): ToolSet => guardTools(routed && routed.registryCount > 0
+    ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name) && !(actionsOff && actionKeys.includes(name))))
     : {}, {
-    userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
+    userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(actionKeys),
     onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
   });
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
@@ -219,9 +226,28 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
   }
 
+  // The guided flow, when Admin has it on: it answers from the member's own records, or puts what they asked for on a card.
+  // An emergency, a question about an uploaded paper and Spanish go straight to the ordinary chat.
+  const tryGuided = guided && !check.first && !about && lang === "en";
+  async function prepare(signal?: AbortSignal) {
+    const got = !tryGuided ? "ordinary" as const : await guidedChat({
+      message, before: messages.slice(0, -1) as { role: "user" | "assistant"; content: string }[], conversationId, usage, signal, onPage: Boolean(parsed.data?.page),
+      allowed: new Set(routed && routed.registryCount > 0 ? actionKeys.filter((key) => !routed.off.has(key)) : []),
+    });
+    if (typeof got === "object") {
+      // Word for word: a later reply is matched against the very question that was asked.
+      const { text, actions: links } = got.reply;
+      await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: text, p_citations: [], p_actions: links, p_model: null });
+      return { reply: { role: "assistant" as const, content: text, citations: [], actions: links, model: null, modelLabel: null } };
+    }
+    return { ask: { job: "chat" as const, system: await systemFor(got === "no actions"), messages, tools: toolsFor(got === "no actions"), choice, usage } };
+  }
+
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ job: "chat", system, messages, tools, choice, usage });
+      const ready = await prepare();
+      if (ready.reply) { after(learned); return NextResponse.json({ conversationId, reply: ready.reply, backup: false }); }
+      const result = await answer(ready.ask);
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -257,8 +283,16 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         if (data === true) stop.abort();
       }, BARE_1000);
       try {
+        const ready = await prepare(stop.signal);
+        if (!ready.reply) stop.signal.throwIfAborted();
+        if (ready.reply) {
+          console.info("chat guided", `${Date.now() - t0}ms`);
+          send({ type: "text", text: ready.reply.content });
+          send({ type: "done", reply: ready.reply, backup: false });
+          return;
+        }
         let model = "";
-        for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
+        for await (const ev of streamAnswer({ ...ready.ask, signal: stop.signal })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);

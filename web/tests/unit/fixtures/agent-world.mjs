@@ -10,6 +10,7 @@ const STAND_INS = {
   "next/navigation": "export const redirect = () => { throw new Error('redirect'); }; export const notFound = redirect;",
   "next/image": "export default null;",
   "next/link": "export default null;",
+  "@core/supabase/service": "export const supabaseService = () => globalThis.__world.db;",
   "next/headers": "export const cookies = async () => ({ get: () => undefined }); export const headers = async () => new Headers();",
 };
 const DB = new URL("../../../src/core/data/db.ts", import.meta.url).href;
@@ -53,8 +54,8 @@ const CHANGES = ["insert", "update", "upsert", "delete"];
 const fits = (steps) => (row) => steps.every(([name, field, value]) => (["eq", "is"].includes(name) && field in row ? row[field] === value : true));
 
 /** Starts a clean barn. `cards` are the activity log's rows; `writes` is everything else that was changed, in order,
- *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. */
-export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
+ *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. `settings` is what Admin has set. */
+export function barn({ age = "18_plus", used = 0, onWrite = () => null, settings = {} } = {}) {
   const cards = [], writes = [], rows = [];
   const one = (steps, rows) => (step(steps, "single") || step(steps, "maybeSingle") ? rows[0] ?? null : rows);
   const card = (steps) => {
@@ -85,6 +86,7 @@ export function barn({ age = "18_plus", used = 0, onWrite = () => null } = {}) {
       if (error) return { data: null, error };
       return { data: one(steps, [{ id: NEW }]), error: null };
     }
+    if (name === "system_settings") return { data: one(steps, Object.entries(settings).map(([key, value]) => ({ key, value })).filter(fits(steps))), error: null };
     // A horse is looked up by name only to follow someone else's.
     if (step(steps, "ilike")) return { data: [{ id: COMET, name: "Comet", barn_name: null }], error: null };
     return { data: one(steps, (TABLES[name] ?? []).filter(fits(steps))), error: null };
