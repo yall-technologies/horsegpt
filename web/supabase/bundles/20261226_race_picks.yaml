@@ -2,11 +2,11 @@
 # Seven change files, run in this order before the code of this branch. No saved data is removed or changed.
 # It needs nothing from another app that is still waiting. Undoing it deletes what members saved in its new parts: points, votes, confirmations, leagues and player settings.
 bundle: 20261226_race_picks
-branch: claude/project-thread-31kl9h
+branch: claude/project-thread-csx9d2
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226156000_horsegpt_race_rules.sql
-    does: Adds 28 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
+    does: Adds 30 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
     undo: undo/UNDO_20261226156000_horsegpt_race_rules.sql
   - file: migrations/20261226156010_horsegpt_race_cards_and_shows.sql
     does: Adds post times, where a race came from and video links to races, one best pick a day, and each member's race settings. Picks really close at post time and other members' picks stay hidden until then. Changes no saved race and no saved pick.
