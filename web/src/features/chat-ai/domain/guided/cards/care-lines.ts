@@ -101,7 +101,14 @@ export function lastLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const near = wider(ctx, horse, topic);
   if (near) return `${near}${late}`;
   if (care.cut) return `I found no ${what} for ${name}${when} in the newest records, but there are too many records for me to read them all.`;
-  return `${noneOn(what, name, when)}${also(ctx, horse, topic)}${late}`;
+  return `${noneOn(what, name, when)}${outside(ctx, horse, topic)}${also(ctx, horse, topic)}${late}`;
+}
+
+/** Nothing in the days asked about: the newest one at any other time, so "none" is never the whole story. */
+function outside(ctx: Ctx, horse: Horse, topic: Topic): string {
+  if (!ctx.asked.period) return "";
+  const other = recordsFor({ ...ctx, asked: { ...ctx.asked, period: null } }, horse, topic)[0];
+  return other ? ` The newest one at any other time is ${on(other.date, ctx.today)}.` : "";
 }
 
 /** Each entry with what was used, for "what shots did they get". */
@@ -117,7 +124,7 @@ export function countLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse), when = during(ctx.asked.period);
   const near = rows.length ? null : wider(ctx, horse, topic);
   if (near) return near;
-  if (!rows.length) return `${noneOn(noun(ctx, topic), name, when)}${also(ctx, horse, topic)}`;
+  if (!rows.length) return `${noneOn(noun(ctx, topic), name, when)}${outside(ctx, horse, topic)}${also(ctx, horse, topic)}`;
   return `${name} has ${plural(rows.length, `${noun(ctx, topic)} entry`, `${noun(ctx, topic)} entries`)} on record${when}: ${listed(rows.map((r) => on(r.date, ctx.today)))}.${also(ctx, horse, topic)}`;
 }
 

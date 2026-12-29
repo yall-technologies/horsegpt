@@ -144,7 +144,7 @@ test("a horse that is not theirs, a worry and advice are not answered", () => {
 });
 
 test("what no card can answer gives no card", () => {
-  for (const message of ["when was Dusty first wormed", "which horses have not been wormed", "when was Dusty wormed last weekend", "what time is the farrier",
+  for (const message of ["when was Dusty first wormed", "which horses have not been wormed", "when was Dusty wormed the other day", "when was Dusty wormed a few weekends ago", "what time is the farrier",
     "how much did I spend on worming", "how much did I spend on hay and the vet", "did I pay the 250 bill", "how much did I spend in June and July",
     "when is he due for shots", "how much did I make this year"]) assert.deepEqual(cards(message), [], message);
 });

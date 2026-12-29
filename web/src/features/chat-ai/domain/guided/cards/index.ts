@@ -2,6 +2,7 @@
 import { describedHorses, horsesIn, type Span } from "../pieces/index.ts";
 import { nameOf, type Card, type Horse, type MyRecords } from "../records.ts";
 import { FOLLOW_OPEN, followsOn, isFollowUp, ONE_BEFORE, readAsk, withBefore, type Asked } from "./ask.ts";
+import { wantsAdvice } from "./advice.ts";
 import { calendarCards } from "./calendar.ts";
 import { careCards } from "./care.ts";
 import { joined, unread } from "./format.ts";
@@ -26,9 +27,9 @@ const ANY_HORSE = new RegExp(`\\b(?:a|an|any) (?:[\\p{L}-]+ ){0,3}?${KIND_OF_HOR
 /** A question about horses in general, not one of theirs. */
 const GENERAL = /\b(?:can|do|does|are|is|will|would|should) (?:a |an )?horses?\b(?! (?:i|we)\b)|\b(?:a|an) horse\b|(?<!\b(?:which|what|my|the|our|all|these|those|many) )\bhorses (?:can|see|sleep|eat|have|are|get|need)\b/i;
 /** "My neighbor's horse": somebody else's, so their records have nothing to do with it. */
-const THEIRS = /\b(?:neighbou?r|friend|buddy|sister|brother|trainer|boarder)(?:'s|s'|s)? (?:horse|pony|mare|gelding|stallion|colt|filly)\b/i;
+export const THEIRS = /\b(?:neighbou?r|friend|buddy|sister|brother|trainer|boarder)(?:'s|s'|s)? (?:horse|pony|mare|gelding|stallion|colt|filly)\b/i;
 /** "My neighbor wormed all theirs." */
-const THEIR_OWN = /\b(?:neighbou?rs?|friends?|buddy|sister|brother|cousin|uncle|aunt|guy|lady|boarders?)\b.*\b(?:theirs|their|his own|her own|hers)\b/i;
+export const THEIR_OWN = /\b(?:neighbou?rs?|friends?|buddy|sister|brother|cousin|uncle|aunt|guy|lady|boarders?)\b.*\b(?:theirs|their|his own|her own|hers)\b/i;
 export const WHICH = "which-horse";
 
 const BUILD: Record<Exclude<Subject, "money">, (ctx: Ctx) => Card[]> = {
@@ -80,7 +81,7 @@ export function cardsFor(raw: string, records: MyRecords, today: string, tz: str
     return [{ id: "horses-unread", words: [], asks: "Any question about my records", text: unread("horse records"), href: "/horses/manage", about: "horses" }];
   }
   const message = tidy(raw, records.horses.rows), before = tidy(rawBefore, records.horses.rows);
-  if (worried(message, emergency)) return null;
+  if (worried(message, emergency) || wantsAdvice(message)) return null;
   const now = namedIn(message, records), first = forVendor(readAsk(message, today, net?.subjects), message, records);
   const saidHorse = now.horses.length > 0 || now.which !== undefined;
   if (!saidHorse && (THEIRS.test(message) || THEIR_OWN.test(message) || (!isOwn(message) && (GENERAL.test(message) || ANY_HORSE.test(message))))) return null;

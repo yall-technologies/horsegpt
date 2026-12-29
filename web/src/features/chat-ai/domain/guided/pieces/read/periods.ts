@@ -1,5 +1,5 @@
 // Stretches of time: this month, last 30 days, since June, in 2025. Both ends included.
-import { addDays, addMonths } from "../../../../../../../lib/care-dates.ts";
+import { addDays, addMonths, weekday } from "../../../../../../../lib/care-dates.ts";
 import { fold, type Span } from "../words.ts";
 import { MONTH, monthNumber, monthOf, monthSpan, shiftMonth, WEEK, weekStart, YEAR_MONTHS, yearOf, ymd } from "./calendar.ts";
 import { datesIn } from "./dates.ts";
@@ -9,7 +9,7 @@ import { scanner } from "./scan.ts";
 export type Period = Span & { start: string; end: string; words: string };
 type Ends = { start: string; end: string } | null;
 
-const CENTURY = 2000, DECEMBER = YEAR_MONTHS, YEAR_END_DAY = 31;
+const CENTURY = 2000, MID_MONTH = 14, SATURDAY = 6, DECEMBER = YEAR_MONTHS, YEAR_END_DAY = 31;
 const wholeYear = (year: number) => ({ start: ymd(year, 1, 1)!, end: ymd(year, DECEMBER, YEAR_END_DAY)! });
 
 /** This, last or next week, month or year. */
@@ -68,6 +68,13 @@ const COUNT = `(${SMALL_NUMBER}|\\d+)`, UNIT = "(week|month|year)";
 type Rule = { pattern: RegExp; read: (m: RegExpExecArray, today: string) => Ends };
 const none = () => null;
 
+/** Saturday and Sunday. On a weekend day itself, "this" and "last" could each be either, so neither is read. */
+function weekendOf(word: string, today: string): Ends {
+  const day = weekday(today);
+  if (day === 0 || day === SATURDAY) return null;
+  const start = addDays(weekStart(today), word === "last" ? -1 : SATURDAY);
+  return { start, end: addDays(start, 1) };
+}
 const QUARTER_MONTHS = 3, QUARTERS = 4;
 /** Three months of the calendar year, `by` quarters from the one today is in. */
 function quarter(today: string, by: number): { start: string; end: string } {
@@ -110,7 +117,12 @@ const RULES: Rule[] = [
   { pattern: new RegExp(`\\b(last|past|previous|next) ${COUNT} (day|week|month|year)s?\\b`),
     read: (m, today) => rolling(m[1]!, smallNumber(m[2]!), m[3]!, today) },
   { pattern: /\b(last|past|previous|next) couple (?:of )?(day|week|month|year)s?\b/, read: (m, today) => rolling(m[1]!, 2, m[2]!, today) },
-  { pattern: /(?:\b(?:in|during|for) )?(?<![\w])'(2\d)\b(?!')/, read: (m) => wholeYear(CENTURY + Number(m[1])) },
+  { pattern: /(?:\b(?:in|during|for) )?(?<![\w])'(2\d)\b(?!')/, read: (m) => (new RegExp(`(?:${MONTH}|\\d)\\.?,? $`).test(m.input.slice(0, m.index)) ? null : wholeYear(CENTURY + Number(m[1]))) },
+  { pattern: new RegExp(`\\b(?:between|from) (?:now|today) (?:and|to|till|until|through) (?:like |about )?(?:the )?(middle|end) of (?:next )?(${MONTH})\\b`), read: (m, today) => {
+    const span = named(monthOf(m[2]!), undefined, "next", today);
+    return { start: today, end: m[1] === "end" ? span.end : addDays(span.start, MID_MONTH) };
+  } },
+  { pattern: /\b(this|the|last) weekend\b/, read: (m, today) => weekendOf(m[1]!, today) },
   { pattern: new RegExp(`\\b(?:past|(?<=the )last) ${UNIT}\\b`), read: (m, today) => rolling("past", 1, m[1]!, today) },
   { pattern: new RegExp(`\\b(this|last|next) ${UNIT}\\b`), read: (m, today) => calendar(m[1]!, m[2]!, today) },
   { pattern: new RegExp(`\\b(?:(in|during|for|of) )?(?:(last|this|next) )?(${MONTH})\\b(?!')\\.?(?!,? (?:the )?\\d{1,2}(?!\\d)|,? ?'\\d)(?:,? (?:of )?(\\d{4})(?!\\w))?`),

@@ -46,6 +46,8 @@ farm, ranch, ship, reading, readings, change, changed, expire, expires, expired,
 how's, who's, where's, that's, it's, i'm, we've, gelding, mare, stallion, filly, colt, sold, names, name, number, kind, type, expiration, valid, test, tested, tests, result, results, lol, lmao, please, pls, anyway, whats, yall, tryna, hey, so, um, actually, sorry,
 yes, yeah, exactly, roughly, quick, question, currently, right now, though, blow, blew, running, looked, looking, seen, saw, another, everybody, anybody, missed, past, away,
 left, write, wrote, written, note, notes, about, registered, breeding, mom, dad, drop, dropped, behind, gone, whole, bunch, stand, standing, lookup, remember, forgot, wondering, wanna, need to, want, check on, supposed, took, taken, take, havent, hasnt, didnt, got, havin, makin, kindly, ma'am, sir, please, real, really, even, ago, handed, anyone, someone, somebody, nobody, taking,
+supposed, kindly, confirm, advise, grateful, furnish, provide, state, exactly, precisely, specifically, overall, altogether, honestly, literally, basically, kinda, sorta, dang, darn, heck, haha, omg, dude, wait, oh, well, alright, anyhow, anyways,
+hmm, ya, gonna, today's, recorded, correct, fella, old, whichever, morning, afternoon, evening, hello, dear, sincerely, regards, amount, slacking, pulled, drawn, pull, exact, further, everybody's, anybody's, anyone's,
 together, combined, added, altogether, them, em, spent on, far`;
 
 /** Words only some subjects can answer for. */
@@ -53,7 +55,7 @@ export const SUBJECT_EXTRA: Partial<Record<Subject, string[]>> = {
   vitals: list("than, before, since the, gain, gained, loss, lose, lost, put on, drop, dropped"),
   money: list("vet, farrier, dental, feed, hay, grain, pellets, supplement, supplements, bedding, shavings, straw, board, boarding, training, trainer, lesson, lessons, entry, entries, entry fees, fees, fee, fuel, diesel, gas, hauling, haul, trailer, tack, equipment, saddle, blanket, insurance, breeding, stud, staff, payroll, wages, other, category, categories, on what, where did it go, come to, comes to, horse insurance, entry fees"),
   rides: list("make, made, fast, clock, clocked, race, show, jackpot, rodeo, class, minutes, minute, hours, hour, timed, trail, pattern, fitness, rest"),
-  goals: list("knock, knocked, knocked out, at, met, close,  finish, finished, working on, hit"),
+  goals: list("remaining, earliest, date, knock, knocked, knocked out, at, met, close,  finish, finished, working on, hit"),
   calendar: list("event, events, plan, plans, something, anything due"),
   stock: list("make, made, head, ran, rest, rested, run, runs, never, not, aint, ain't, hasn't, haven't, been, at all, unused, worked"),
 };

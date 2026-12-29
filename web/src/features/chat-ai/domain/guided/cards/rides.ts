@@ -24,8 +24,9 @@ export function rideCards(ctx: Ctx, words: readonly string[] = []): Card[] {
   if (!rides || (period ? !covers(rides, period.start, period.end) : rides.start !== FIRST_DAY)) return [];
   const [, kind, usual] = ASKED_KIND.find(([re]) => re.test(ctx.message)) ?? [null, undefined, "rides and sessions"];
   const ids = new Set(ctx.horses.map((h) => h.id)), plain = words.length ? `${usual} that mention "${words.join('" or "')}"` : usual;
-  const all = counted(ctx, rides.rows, kind).filter((l) => !words.length || words.some((w) => found(`${l.what ?? ""} ${l.notes ?? ""}`, w)));
-  const rows = (ctx.named ? all.filter((l) => l.animal_id && ids.has(l.animal_id)) : all).sort((a, b) => b.on_date.localeCompare(a.on_date));
+  const every = (of: Ctx) => counted(of, rides.rows, kind).filter((l) => !words.length || words.some((w) => found(`${l.what ?? ""} ${l.notes ?? ""}`, w)));
+  const theirs = (list: TrainingLog[]) => (ctx.named ? list.filter((l) => l.animal_id && ids.has(l.animal_id)) : list).sort((a, b) => b.on_date.localeCompare(a.on_date));
+  const all = every(ctx), rows = theirs(all);
   const forWhom = ctx.named ? ` with ${about(ctx)}` : "", when = during(period);
   const card = (id: string, words: string[], asks: string, text: string): Card => ({
     id: `rides-${id}`, words: ["ride", "rode", "ridden", "lesson", "session", "workout", ...words], asks, about: about(ctx), href: "/ride",
@@ -34,7 +35,8 @@ export function rideCards(ctx: Ctx, words: readonly string[] = []): Card[] {
   const name = (l: TrainingLog) => ctx.records.horses.rows.filter((h) => h.id === l.animal_id).map((h) => ` on ${label(ctx, h)}`)[0] ?? "";
   const loose = ctx.named ? all.filter((l) => !l.animal_id).length : 0;
   const extra = loose ? ` ${plural(loose, "logged entry", "logged entries")} in that time ${loose === 1 ? "has" : "have"} no horse marked.` : "";
-  const nothing = rides.cut ? "Your ride log is too long for me to read all of it, so I can't say." : `No ${plain}${forWhom}${when} are in your ride log.${extra}`;
+  const other = period && rides.start === FIRST_DAY ? theirs(every({ ...ctx, asked: { ...ctx.asked, period: null } }))[0] : undefined;
+  const nothing = rides.cut ? "Your ride log is too long for me to read all of it, so I can't say." : `No ${plain}${forWhom}${when} are in your ride log.${other ? ` The newest one at any other time is ${on(other.on_date, ctx.today)}.` : ""}${extra}`;
   const minutes = rows.reduce((sum, l) => sum + (l.minutes ?? 0), 0), untimed = rows.filter((l) => l.minutes == null).length;
   const hours = Math.floor(minutes / HOUR), over = minutes % HOUR;
   const long = hours ? ` (${plural(hours, "hour")}${over ? ` ${plural(over, "minute")}` : ""})` : "";

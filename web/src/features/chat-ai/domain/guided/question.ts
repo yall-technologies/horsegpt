@@ -1,15 +1,17 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
 import { pick, rank, tokens, type GuidedWords, type Say, type Span } from "./pieces/index.ts";
-import { followsOn, readAsk } from "./cards/ask.ts";
-import { cardsFor, namedIn, noMentionCard, WHICH } from "./cards/index.ts";
+import { followsOn, isFollowUp, readAsk } from "./cards/ask.ts";
+import { cardsFor, namedIn, noMentionCard, THEIR_OWN, THEIRS, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
 import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
 import { fitting, isEmpty, partWords, together } from "./cards/part.ts";
 import { sameWord } from "./cards/same-word.ts";
 import { partsFor, THEMES, type Theme } from "./cards/subjects.ts";
+import { splitStory, withoutLead } from "./cards/story.ts";
 import { tidy } from "./cards/tidy.ts";
 import { unknownWords } from "./cards/unknown.ts";
 import type { Subject } from "./cards/words.ts";
+import { worried } from "./cards/worry.ts";
 import type { Card, MyRecords } from "./records.ts";
 
 export type GuidedContext = {
@@ -42,8 +44,12 @@ const through = (card: Card) => (card.id.startsWith("search") ? answer(card) : a
 
 /** `before` is the member's message before this one, or "". Without `more`, `first` is taken to hold every part.
  *  `agreed`: the subject the member said yes to when we asked. */
-export async function answerOwn(say: Say, raw: string, before: string, first: MyRecords, context: GuidedContext, more?: LoadMore, agreed?: Theme): Promise<Answer> {
+export async function answerOwn(say: Say, whole: string, chat: string, first: MyRecords, context: GuidedContext, more?: LoadMore, agreed?: Theme): Promise<Answer> {
   let records = first;
+  const { ask, story } = splitStory(whole), raw = withoutLead(ask, context.today, namedIn(ask, first).spans);
+  if (story && (worried(story, context.emergency ?? []) || THEIRS.test(story) || THEIR_OWN.test(story))) return "not mine";
+  // The question leans on the story when it says "it" or "that one"; otherwise it stands by itself.
+  const before = story && isFollowUp(raw) && (namedIn(story, first).horses.length > 0 || readAsk(story, context.today).subjects.length > 0) ? story : chat;
   const message = tidy(raw, first.horses.rows);
   const limits = { most: context.most, reply: context.reply };
   const found = namedIn(message, records), asked = readAsk(message, context.today);

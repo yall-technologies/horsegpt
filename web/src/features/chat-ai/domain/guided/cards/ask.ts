@@ -36,11 +36,11 @@ export const ONE_BEFORE = /\b(?:the )?(week|month|year) before(?: that)?\b(?! la
 /** "ok and november?": in a follow-up a month by itself is that month. */
 const BARE_MONTH = /\b(?<!(?:in|during|for|of|last|this|next|since) )(january|february|march|april|may|june|july|august|september|october|november|december)\b(?!\s*\d)/i;
 /** Asks about what is ahead, so a stretch already past does not carry over to it. */
-const AHEAD = /\b(?:due|next|coming up|upcoming)\b/i;
+const AHEAD = /\b(?:due|next|coming up|upcoming|supposed to)\b/i;
 /** No card reads run times or placings, and a ride entry with minutes is not an answer to them. */
 const COMPARES = /\b(?:more|less|fewer|higher|lower|compared?|up or down)\b.*\b(?:than|to|with)\b|\bmore or less\b|\bcompared?\b/i;
 const RUN_TIME = /\bwhat time\b|\bwhat (?:was|were)\b[^?.]*(?<!\b(?:last|first|next|this|that|each|every|any) )\btimes?\b(?! (?:of|to))|\b(?:how fast|clocked?|placed|placings?|what place)\b/i;
-const QUESTION = /\?|\b(?:who|what|when|where|which|how)(?:'?s|'?re)?\b|^\s*(?:is|are|was|were|did|do|does|has|have|had|any|total|show|list|tell me)\b/i;
+const QUESTION = /\?|\bhow (?:much|many|often|long)\b|^\s*(?:(?:ok|okay|so|and|well|hey|now)[\s,]+)*(?:who|what|when|where|which|how|is|are|was|were|did|do|does|has|have|had|any|total|show|list|tell me)\b/i;
 const TELLS = /\b(?:i|we|he|she|they)\b/i;
 const PAST_IT = /\b(?:ever|before|again|first|last time|since)\b/i;
 const FOLLOW_POINT = /\b(?:it|its|that|he|she|they|him|her|hers|his|their|them|that one|those)\b/i;
@@ -95,7 +95,7 @@ export function readAsk(raw: string, today: string, about: readonly Subject[] = 
   const loose = !plan && !ONE_BEFORE.test(message) && [...message.matchAll(STRETCH)].some((m) => !spans.some((s) => s.from <= m.index && m.index < s.to));
   const wanted = topics.length > 0 && !spending && days.some((d) => NEEDED_BY.test(message.slice(0, d.from)));
   const unreadable = loose || wanted || LOST_SHOE.test(message) || (!plan && unreadPeriods(message, today).length > 0) || (runTime && !notStored) || (found.length > 1 && !two) || days.some((d) => !d.sure)
-    || (!plan && unreadDates(message, today, lean).length > 0 || badDates(message, today, lean).length > 0);
+    || (!plan && unreadDates(message, today, lean).some((u) => !periods.some((p) => p.from <= u.from && p.to >= u.to)) || badDates(message, today, lean).length > 0);
   let moneyKind: ExpenseKind | null = null;
   // Runs can be the ride log's or the cattle's.
   if (subjects.includes("rides") && /\b(?:runs?|ran)\b/i.test(message)) subjects = [...subjects, "stock"];

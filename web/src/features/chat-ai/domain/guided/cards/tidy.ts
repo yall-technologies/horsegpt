@@ -5,6 +5,12 @@ import type { Horse } from "../records.ts";
 import { VOCABULARY } from "./words.ts";
 
 const SLANG: [RegExp, string][] = [
+  [/\bnxt\b/gi, "next"], [/\b(?:tmrw|tmr|tmw|tomorow|tommorow)\b/gi, "tomorrow"], [/\byr\b/gi, "year"], [/\b(this|last|the) hole year\b/gi, "$1 whole year"], [/\bwt\b/gi, "weight"], [/\bchg\b/gi, "change"], [/^\s*n (?=\w)/i, "and "],
+  [/(^|\s)\$(?=\s|$)/g, "$1spent"], [/\brun (me|us)\b/gi, "cost $1"], [/\bslipped (?:past|by|through)(?: (?:its|their|the) (?:due )?dates?)?/gi, "is past due"],
+  [/\bcoming do\b/gi, "coming due"], [/\b(due|do) (?=in the next\b)/gi, "due "], [/\bwhose\b/gi, "who's"], [/\b(?:ferrier|farier|ferrior|farrior)\b/gi, "farrier"], [/\b(spent|spend|paid|pay)( on)? the fairy\b/gi, "$1$2 the farrier"],
+  [/\bpreg(?:nancy)? (shots?|vaccines?)\b/gi, "rhino $1"], [/\b(?:immuni[sz]ations?|inoculations?)\b/gi, "vaccinations"], [/\bimmuni[sz]ed\b/gi, "vaccinated"],
+  [/\b(?:expenditures?|outlays?|disbursements?)\b/gi, "expenses"], [/\bdisbursed\b/gi, "paid"], [/\b(?:aggregate|sum)\b/gi, "total"], [/\bobjectives?\b/gi, "goals"], [/\bdoctoring\b/gi, "vet"], [/\blapses?\b/gi, "expires"],
+  [/\bi need (?:it|them|this|that) (?:for|to|by)\b.*$/gis, ""],
   [/\b(com|go|look|runn|do|feed|rid|putt)in\b'?/gi, "$1ing"],
   [/\b(gain|los|drop|spend|feel|gett|mak|hav|need|runn|train|rop|pay|work|weigh)in\b'?/gi, "$1ing"],
   [/\b(who|what|when|how)'?s(?=(?:due|next|behind|overdue|the|got|left|last)\b)/gi, "$1's "],
