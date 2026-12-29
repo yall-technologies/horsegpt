@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@core/ui/logo";
 import { PublicPage } from "@features/app-shell";
@@ -6,9 +5,8 @@ import { HelpCenter } from "@features/admin-support";
 import { HELP_ARTICLES, HELP_GROUPS, matchArticles } from "@core/help";
 
 // Public help center. The articles live in core/help, where the AI chat reads them too.
-export async function HelpPage({ searchParams }: { searchParams?: Promise<{ q?: string }> }) {
-  const q = (await searchParams)?.q?.trim() ?? "";
-  const articles = q ? matchArticles(q, HELP_ARTICLES, HELP_ARTICLES.length) : HELP_ARTICLES;
+export function HelpPage() {
+  const articles = matchArticles("help", HELP_ARTICLES, HELP_ARTICLES.length);
   return (
     <PublicPage className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
       <Logo />
