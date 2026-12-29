@@ -46,7 +46,10 @@ test("a page that isn't there keeps the menu, and nothing lies over anything", a
   await page.goto("/businesses/no-such-sample-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(page.getByRole("region", { name: "Cookies" })).toHaveCount(0);
+  // The cookie notice stays, as on every page that isn't there, and sits under the words instead of over them.
+  const words = await page.getByRole("heading", { name: "Page not found" }).boundingBox();
+  const notice = await page.getByRole("region", { name: "Cookies" }).boundingBox();
+  expect(notice!.y).toBeGreaterThanOrEqual(words!.y + words!.height);
   await expect(page.getByText(/Yall/)).toHaveCount(0);
   await fits(page);
   await checkA11y(page, "member page not found");
