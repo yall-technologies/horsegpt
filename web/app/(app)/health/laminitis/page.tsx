@@ -6,6 +6,7 @@ import { GrazingHelper } from "@/components/health/grazing-helper";
 import { LaminitisChecker } from "@/components/health/laminitis-checker";
 import { Sheet } from "@/components/care/sheet";
 import { Badge } from "@core/ui/badge";
+import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
@@ -17,23 +18,24 @@ import { need } from "@core/data/need";
 import { HorseOptions } from "@/components/horses/horse-options";
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 
+const RELOAD = "It may be a weak signal. Reload the page to try again.";
 const TONE = { none: "neutral", low: "neutral", watch: "warn", high: "warn", now: "danger" } as const;
 
 export default async function LaminitisPage({ searchParams }: { searchParams: Promise<{ horse?: string }> }) {
   const sp = await searchParams;
   const tz = await getTz();
   const today = todayIn(tz);
-  const horses = (await listHorses()).rows;
+  const herd = await listHorses(), horses = herd.rows;
   const horse = horses.find((h) => h.id === sp.horse) ?? horses[0] ?? null;
   const [checks, logs] = horse ? await Promise.all([listLaminitisChecks(horse.id), listFootLogs(horse.id)]) : [{ rows: [], state: "ok" as const }, { rows: [], state: "ok" as const }];
   const lastTest = checks.rows.map((c) => c.endocrineTestedOn).filter((d): d is string => !!d).sort().pop() ?? null;
   // Only a blood test date quiets this. A saved check never does: an empty one proves nothing, and any tick is a reason to ask.
-  const reminder = horse ? testReminder(lastTest, today, true) : null;
+  const reminder = horse && checks.state === "ok" ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
   const leftOut = logsNew[0] ? feetLeftOut(logsNew[0].feet) : [];
   return (
-    <CallVetProvider feet={flags.some((f) => f.level === "call")}>
+    <CallVetProvider feet={flags.some((f) => f.level === "call")} feetRead={!herd.failed && logs.state === "ok"}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
@@ -48,7 +50,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
           <h2 id="lam-feet" className="flex-1 text-[22px]">Daily pulse and hoof heat{horse ? `: ${callName(horse)}` : ""}</h2>
           {horse && <Sheet label="Log today's feet" title={`Pulse and hoof heat for ${callName(horse)}`} variant="primary"><FootLogForm horseId={horse.id} today={today} /></Sheet>}
         </div>
-        {!horse ? <p className="text-muted">Add a horse on <Link href="/care">your horse&apos;s health page</Link> to keep a daily log.</p>
+        {herd.failed || logs.state !== "ok" ? <ErrorState title="Your saved foot checks didn't load." body={RELOAD} />
+          : !horse ? <p className="text-muted">Add a horse on <Link href="/care">your horse&apos;s health page</Link> to keep a daily log.</p>
           : logs.rows.length === 0 ? <p className="text-muted">No foot checks saved yet. Check each foot&apos;s pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.</p>
           : (
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -80,7 +83,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
 
       <section className="mt-10" aria-labelledby="lam-hist">
         <h2 id="lam-hist" className="mb-2 text-[22px]">Saved checks{horse ? `: ${callName(horse)}` : ""}</h2>
-        {checks.rows.length === 0 ? <p className="text-muted">No checks saved yet. Save one above and it shows here, so you can compare over time.</p> : (
+        {herd.failed || checks.state !== "ok" ? <ErrorState title="Your saved checks didn't load." body={RELOAD} /> : checks.rows.length === 0 ? <p className="text-muted">No checks saved yet. Save one above and it shows here, so you can compare over time.</p> : (
           <ul className="grid gap-2">
             {checks.rows.slice(0, 12).map((c, i, all) => {
               const prev = all[i + 1];

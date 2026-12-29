@@ -1,5 +1,6 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
 import { DIRECTORY_SETTINGS } from "./settings-directory";
+import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { SOCIAL_SETTINGS } from "./settings-social";
@@ -9,6 +10,7 @@ const S = "system_settings" as const;
 
 export const SETTINGS = {
   ...DIRECTORY_SETTINGS,
+  ...HORSE_HEALTH_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...SOCIAL_SETTINGS,
@@ -113,6 +115,7 @@ export const SETTINGS = {
   daysheet_today_horizon_days: { table: S, kind: "integer", owner: "today-reminders", min: 7, max: 90 },
   daysheet_reminder_pick_limit: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
   daysheet_due_list_cap: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
+  daysheet_coggins_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 24 },
   ai_monthly_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   ai_default_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   paper_line_sure_percent: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 100 },

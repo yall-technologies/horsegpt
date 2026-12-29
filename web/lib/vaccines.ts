@@ -1,6 +1,8 @@
 // AAEP core and risk-based vaccines with their intervals, and Coggins expiry. Pure functions, unit-tested in
 // tests/unit/vaccines.test.mjs. The vet decides what your horse needs: this only keeps the dates.
 import { addMonths, daysBetween } from "./care-dates.ts";
+import { plainNegative } from "./coggins-plain.ts";
+import { cleanResult } from "./coggins-words.ts";
 
 export type Source = { id: string; label: string; url: string; supports: string; checked: string };
 export const SOURCES: Source[] = [
@@ -32,7 +34,7 @@ export const VACCINES: Vaccine[] = [
   { key: "eva", name: "Equine viral arteritis (EVA)", core: false, boosterMonths: 12, series: "Only when risk is high. Test stallions first. Breeding stallions get a yearly booster at least 3 to 4 weeks before breeding." },
   { key: "anthrax", name: "Anthrax", core: false, boosterMonths: 12, series: "2 doses 3 to 4 weeks apart, then yearly. Only where anthrax is a risk." },
 ];
-export const vaccineByKey = (k: string) => VACCINES.find((v) => v.key === k) ?? null;
+export const vaccineByKey = (k: string, list: Vaccine[] = VACCINES) => list.find((v) => v.key === k) ?? null;
 export const CORE = VACCINES.filter((v) => v.core);
 export const RISK_BASED = VACCINES.filter((v) => !v.core);
 
@@ -71,11 +73,29 @@ export const COGGINS_MONTHS = 12;
 export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but rules vary by state and by show or barn: some ask for a newer test (often within 6 months). Check the state you are going to.";
 
 /** The day a Coggins stops counting (a year after the test). */
-export const cogginsExpiry = (testedOn: string) => addMonths(testedOn, COGGINS_MONTHS);
+export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addMonths(testedOn, months);
 
-export type CogginsStatus = { expiresOn: string; days: number; state: "expired" | "soon" | "ok" };
-export function cogginsStatus(testedOn: string, today: string, soonDays = 45): CogginsStatus {
-  const expiresOn = cogginsExpiry(testedOn);
+/** A lab may write "non-reactive" for negative and "reactive" for positive. */
+const plain = (result: unknown) => String(result ?? "").replace(/\b(non[\s-]?|un)reactive\b/gi, "negative").replace(/\breactive\b/gi, "positive");
+
+/** A result that says the horse has the disease. It never counts as a good paper, however new it is. "Positivo" and "Positiva" count too. */
+export const isPositive = (result: unknown) => cleanResult(String(result ?? "")) === "positive" || (/\bpos(itive)?\b/i.test(plain(result)) && !/\b(not|non)[ -]?pos/i.test(plain(result)));
+
+/** Words that only say a test isn't back yet. The database's badge has the same list: change both together. */
+const STILL_OUT = /\b(wait(ing)?|pending|await(ing)?|still|yet|on|for|from|at|to|in|by|the|a|is|are|it|come|back|sent|drawn|blood|state|vet|labs?|laboratory|results?|tests?|coggins|eia|agid|elisa)\b/gi;
+/** A test the lab still has. The answer before it stands until this one comes back, but only when this one says nothing else: "Positive, confirmation pending", "+, pending" and "Suspect, pending" are never passed over for an older negative. */
+export const isWaiting = (result: unknown) => {
+  const said = String(result ?? "");
+  return /\b(wait(ing)?|pending)\b/i.test(said) && !/[^\s.,;:()/-]/.test(said.replace(STILL_OUT, ""));
+};
+
+/** Only a plain negative makes a good paper: the one list in coggins-plain.ts, the same as the database's. Blank, suspect, possible, hoped-for, retest and rejected ones don't. */
+export const isNegative = (result: unknown) => plainNegative(result) && !isPositive(result);
+export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative. Check the paper." : "No result written down. Check the paper.");
+
+export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };
+export function cogginsStatus(testedOn: string, today: string, soonDays = 45, o: { result?: unknown; months?: number; expiresOn?: string | null } = {}): CogginsStatus {
+  const expiresOn = o.expiresOn ?? cogginsExpiry(testedOn, o.months);
   const days = daysBetween(today, expiresOn);
-  return { expiresOn, days, state: days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
+  return { expiresOn, days, state: isPositive(o.result) ? "positive" : isWaiting(o.result) ? "waiting" : days < 0 ? "expired" : !isNegative(o.result) ? "unclear" : days <= soonDays ? "soon" : "ok" };
 }

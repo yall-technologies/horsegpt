@@ -1,5 +1,33 @@
 // Horse health: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export {};
+export { ChangesPage } from "./components/changes-page";
+export { InjuriesPage } from "./components/injuries-page";
+export { RecordFinder } from "./components/record-finder";
+export { RecordLinks } from "./components/record-links";
+export { RecordList } from "./components/record-list";
+export { ShotTable } from "./components/shot-table";
+export { healthListRows, healthLists } from "./data/lists";
+export { healthNumbers, type HealthNumbers } from "./data/numbers";
+export { shotRules } from "./data/shot-rules";
+export { healthSwitches } from "./data/switches";
+export { viewerOf } from "./data/viewer";
+export { LinksCard } from "./components/links-card";
+export { noteThroughLink } from "./services/note-through-link";
+export { linksStillOut } from "./services/links-still-out";
+export { openLink } from "./services/open-link";
+export { GatePage } from "./components/gate-page";
+export { PapersPage } from "./components/papers-page";
+export { tripPapers } from "./components/trip-papers";
+export { HorsePlans } from "./components/horse-plans";
+export { MedicinePage } from "./components/medicine-page";
+export { ShotsPage } from "./components/shots-page";
+export { AsksPage } from "./components/asks-page";
+export { HealthHome } from "./components/health-home";
+export { OpenHealth } from "./components/open-health";
+export { PapersBadge } from "./components/papers-badge";
+export { WatchSheet } from "./components/watch-sheet";
+export { alertsClose } from "./services/alerts-close";
+export { countySpot } from "./services/county-spot";
+export { ListsPage } from "./components/lists-page";
+export { papersFor } from "./data/papers";
