@@ -3,7 +3,7 @@
 # One bundle, because the live step refuses unless every waiting file is on its list. Not run live. Waits for the owner's go by name.
 # Goes before the code of the same pull request.
 bundle: 20261226_coggins_and_safety
-branch: claude/project-thread-m7o1kw
+branch: claude/project-thread-7u8qjd
 after_live_entry: "20261225139920"
 apply_in_order:
   - file: migrations/20261225139930_horsegpt_coggins_plain_negative.sql
