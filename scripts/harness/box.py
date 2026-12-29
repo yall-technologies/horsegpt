@@ -43,7 +43,7 @@ def mac_rules(work: Path, scratch: Path, home: Path) -> str:
         "(deny network*)",  # then only this computer itself, for a test database. Never "local" in the way out:
         '(allow network-outbound (remote ip "localhost:*"))',  # there it lets the whole internet through (seen on a Mac)
         '(allow network-bind network-inbound (local ip "localhost:*"))',
-        "(deny lsopen)", "(deny appleevent-send)", "(deny job-creation)",  # no other program does it for the task
+        "(deny lsopen)", "(deny appleevent-send)", "(deny job-creation)",  # no other program acts for it
         # the keychain, where sign-ins are kept
         '(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc"))',
         f"(deny file-read* {under([str(home), '/Volumes'])})", f"(allow file-read-metadata {under([str(home)])})",
