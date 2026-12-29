@@ -1,11 +1,8 @@
 // Days said in words: today, last Tuesday, 3 days ago, a week from today.
 import { addDays, addMonths, daysBetween, weekday } from "../../../../../../../lib/care-dates.ts";
-import { dayIndex, MONTH, monthOf, shiftMonth, WEEK, weekStart, YEAR_MONTHS, yearOf, ymd, type Lean } from "./calendar.ts";
+import { dayIndex, MONTH, monthOf, shiftMonth, WEEK, weekStart, YEAR_MONTHS, yearOf, ymd, type Found, type Lean, type Rule } from "./calendar.ts";
 import { HOLIDAY_RULES } from "./holidays.ts";
 import { smallNumber, SMALL_NUMBER } from "./number-words.ts";
-
-export type Found = { day: string; sure: boolean } | null;
-export type Rule = { pattern: RegExp; read: (m: RegExpExecArray, today: string, lean: Lean) => Found };
 
 const FULL = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday)";
 const SHORTS = "(mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)";

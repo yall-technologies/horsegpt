@@ -41,3 +41,7 @@ export function monthSpan(year: number, month: number): { start: string; end: st
   return { start: ymd(year, month, 1)!, end: addDays(ymd(next.year, next.month, 1)!, -1) };
 }
 export const weekStart = (date: string) => addDays(date, -weekday(date));
+
+/** A day read from words, and the way one kind of wording is read. */
+export type Found = { day: string; sure: boolean } | null;
+export type Rule = { pattern: RegExp; read: (m: RegExpExecArray, today: string, lean: Lean) => Found };

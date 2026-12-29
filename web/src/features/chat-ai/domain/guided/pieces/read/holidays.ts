@@ -1,7 +1,6 @@
 // The holidays people count from, and the day after or before one.
 import { addDays, weekday } from "../../../../../../../lib/care-dates.ts";
-import { WEEK, ymd, yearOf, type Lean } from "./calendar.ts";
-import type { Rule } from "./date-words.ts";
+import { WEEK, ymd, yearOf, type Lean, type Rule } from "./calendar.ts";
 
 const JAN = 1, MAY = 5, JULY = 7, SEPT = 9, OCT = 10, NOV = 11, DEC = 12;
 const MONDAY = 1, THURSDAY = 4, FOURTH = 4;
