@@ -4,6 +4,8 @@ import { emailConfigured, sendNoticeEmail } from "@core/email/send";
 import { timedJob } from "@core/jobs/timed-job";
 import { raceTick } from "@features/racing-fan/server";
 import { tellFollowers } from "@features/results-standings/server";
+import { remindDirectory } from "@features/directory-services/server";
+import { sendLaterRound } from "./send-later-round";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { reminderKey } from "../domain/reminder-key";
 import { sendNotices } from "./send-notices";
@@ -53,5 +55,7 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
     if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
   const notices = await sendNotices(svc, rules.cronBatch, stopAt);
-  return { ...counts, notices, results: await followersTold(), races: await racesTold() };
+  const directory = await remindDirectory(svc);
+  const later = await sendLaterRound(svc);
+  return { ...counts, notices, directory, later, results: await followersTold(), races: await racesTold() };
 });

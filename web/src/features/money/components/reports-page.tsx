@@ -3,11 +3,15 @@ import Link from "next/link";
 import { Field, TextInput } from "@/components/care/fields";
 import { PrintButton } from "@/components/riding/print-button";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
+import { listExpenses } from "@/lib/data/money";
 import { incomeByHorse } from "@/lib/data/money-extra";
+import { totals as expenseTotals } from "@/lib/expense-csv";
+import { compareMonths, horseByMonth, horseProfit, roiPercent } from "@/lib/money-plus";
 import { getTz } from "@core/config/tz";
 import { Button } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
+import { YMD } from "../config/money-limits";
 import { pickBook } from "../data/books";
 import { horseNames } from "../data/horses";
 import { bookTotals } from "../data/totals";
@@ -27,9 +31,12 @@ export async function ReportsPage({ searchParams }: { searchParams: Promise<Para
   const [{ book, books }, tz] = await Promise.all([pickBook(sp.book), getTz()]);
   const range = rangeOf(sp, todayIn(tz));
   const mine = book.canChange && !book.barnId;
-  const [totals, names, winnings] = await Promise.all([bookTotals(book, range.from, range.to), horseNames(book), mine ? incomeByHorse(range.from, range.to) : null]);
+  const [totals, names, winnings, expenses] = await Promise.all([bookTotals(book, range.from, range.to), horseNames(book), mine ? incomeByHorse(range.from, range.to) : null, mine ? listExpenses(range.from, range.to) : null]);
   const horse = (id: string) => (id ? names.get(id) ?? "A horse" : "Not tied to a horse");
-  const won = [...(winnings?.map ?? [])].filter(([, v]) => v.winnings > 0);
+  const won = [...(winnings?.map ?? [])].filter(([, v]) => v.winnings != null && v.winnings > 0);
+  const months = compareMonths(expenses?.rows ?? [], range.to.slice(0, YMD.month));
+  const byHorseMonth = horseByMonth(expenses?.rows ?? [], [months.ym]);
+  const spent = expenseTotals(expenses?.rows ?? []);
   const path = `/money/reports?range=${range.key}${range.key === "own" ? `&from=${range.from}&to=${range.to}` : ""}`;
   return (
     <MoneyFrame title="Reports" section="reports" path={path} book={book} books={books} action={<span className="no-print"><PrintButton /></span>}>
@@ -65,8 +72,14 @@ export async function ReportsPage({ searchParams }: { searchParams: Promise<Para
           <section aria-labelledby="r-won">
             <h2 id="r-won" className="mb-1 text-[19px]">Winnings from results you hold</h2>
             <p className="mb-2 text-muted">These are not added to money in, so prize money isn&apos;t counted twice.</p>
-            <ul className="grid gap-1">{won.map(([id, v]) => <li key={id} className="flex flex-wrap justify-between gap-x-3 border-b border-line py-1.5"><span className="long-text">{horse(id)}</span><span className="num">{dollars(v.winnings)}</span></li>)}</ul>
-            <p className="mt-1 font-semibold">Total winnings: <span className="num">{dollars(won.reduce((n, [, v]) => n + (v.winnings), 0))}</span></p>
+            <ul className="grid gap-1">{won.map(([id, v]) => {
+              const spent = byHorseMonth.get(id)?.get(months.ym) ?? 0;
+              const profit = horseProfit(spent, v);
+              const roi = roiPercent(profit.net, spent);
+              return <li key={id} className="flex flex-wrap justify-between gap-x-3 border-b border-line py-1.5"><span className="long-text">{horse(id)}</span><span className="num">{dollars(v.winnings ?? 0)}{roi == null ? "" : ` · ${roi}%`}</span></li>;
+            })}</ul>
+            <p className="mt-1 font-semibold">Total winnings: <span className="num">{dollars(won.reduce((n, [, v]) => n + (v.winnings ?? 0), 0))}</span></p>
+            <p className="text-muted">This month {dollars(months.thisMonth.all)}, last month {dollars(months.lastMonth.all)}. Costs on file: {dollars(spent.all)}.</p>
           </section>
         )}
       </PrintArea>

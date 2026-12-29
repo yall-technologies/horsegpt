@@ -137,3 +137,24 @@ export function equalSplit(cents: number, ids: string[]): { id: string; cents: n
   let extra = cents - base * ids.length;
   return ids.map((id) => ({ id, cents: base + (extra-- > 0 ? 1 : 0) }));
 }
+
+// ---------------------------------------------------------------- report
+export type ReportExpense = { date: string; kind: string; cents: number; splits: { animalId: string; cents: number }[]; animalId: string | null };
+export type Totals = { key: string; cents: number }[];
+
+/** Totals by horse (a split counts each horse's part; null = not tied to a horse), by category, and by month (YYYY-MM). */
+export function totals(rows: ReportExpense[]) {
+  const horse = new Map<string, number>(), kind = new Map<string, number>(), month = new Map<string, number>();
+  const add = (m: Map<string, number>, k: string, c: number) => m.set(k, (m.get(k) ?? 0) + c);
+  let all = 0;
+  for (const e of rows) {
+    all += e.cents;
+    add(kind, e.kind, e.cents);
+    add(month, e.date.slice(0, 7), e.cents);
+    if (e.splits.length) for (const s of e.splits) add(horse, s.animalId, s.cents);
+    else add(horse, e.animalId ?? "", e.cents);
+  }
+  const list = (m: Map<string, number>, byKey = false): Totals => [...m].map(([key, cents]) => ({ key, cents }))
+    .sort((a, b) => (byKey ? a.key.localeCompare(b.key) : b.cents - a.cents));
+  return { all, byHorse: list(horse), byKind: list(kind), byMonth: list(month, true) };
+}

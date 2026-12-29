@@ -13,7 +13,8 @@ export async function startChat(_: FormResult, form: FormData): Promise<FormResu
   if (!isUuid(to)) return { error: "Pick who to message first." };
   if (!body) return { error: "Write a message first." };
   if ((await getMe())?.userId === to) return { error: "That's you. Pick someone else." };
-  const chat = await ask<string>("dm_open", { p_user: to });
+  const opened = await ask<string>("dm_open", { p_user: to });
+  const chat = opened.ok || opened.code !== "missing" ? opened : await ask<string>("barnline_open_thread", { p_other: to });
   if (!chat.ok) return { error: chat.error };
   const sent = await ask("msg_send", { p_chat: chat.data, p_body: body });
   if (!sent.ok) return { error: sent.error };

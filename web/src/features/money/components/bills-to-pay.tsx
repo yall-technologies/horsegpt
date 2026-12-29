@@ -2,10 +2,13 @@ import { Sheet } from "@/components/care/sheet";
 import { addDays, longDate } from "@/lib/care-dates";
 import { ErrorState } from "@core/ui/error-state";
 import { NotSwitchedOn } from "@/components/riding/dialog";
+import { equalSplit } from "@/lib/expense-csv";
+import { monthRows, parseRecurring } from "@/lib/money-plus";
 import { liveNumbers } from "@core/policy/live";
 import { dropBillAction } from "../actions/drop-bill";
 import { reopenBillAction } from "../actions/reopen-bill";
 import { saveBillAction } from "../actions/save-bill";
+import { YMD } from "../config/money-limits";
 import { listBills, type Bill } from "../data/bills";
 import { bookCategories } from "../data/book-categories";
 import { horseChoices, horseNames } from "../data/horses";
@@ -28,6 +31,10 @@ export async function BillsToPay({ book, today }: { book: Book; today: string })
   const soonBy = addDays(today, n.money_bill_ahead_days);
   const label = new Map(categories.rows.map((c) => [c.id, c.label]));
   const words = (b: Bill) => ({ category: b.categoryId ? label.get(b.categoryId) ?? null : null, horses: b.horses.map((h) => names.get(h)).filter(Boolean).join(", ") });
+  const repeating = parseRecurring(JSON.stringify(open.rows.filter((b) => b.repeats !== "none").map((b) => ({
+    id: b.id, label: b.payee, kind: "other", cents: b.amountCents, vendor: b.payee, day: b.dueDay, horses: b.horses,
+  }))));
+  const stillDue = monthRows(repeating, today.slice(0, YMD.month), done.rows.map((b) => b.notes ?? ""), equalSplit);
   const groups = [
     { key: "late", title: "Late", rows: open.rows.filter((b) => b.dueOn < today) },
     { key: "soon", title: "Due soon", rows: open.rows.filter((b) => b.dueOn >= today && b.dueOn <= soonBy) },
@@ -43,6 +50,7 @@ export async function BillsToPay({ book, today }: { book: Book; today: string })
           </Sheet>
         )}
       </div>
+      {stillDue.length > 0 && <p className="text-muted">{stillDue.length === 1 ? "1 repeating bill is still due this month." : `${stillDue.length} repeating bills are still due this month.`}</p>}
       {open.state === "missing" ? <NotSwitchedOn what="Bills to pay" />
         : open.state === "error" || done.state === "error" ? <ErrorState title="The bills to pay didn't load." body="It may be a weak signal. Reload the page to try again." />
           : groups.length === 0 ? <p className="text-muted">No bills waiting to be paid.</p>

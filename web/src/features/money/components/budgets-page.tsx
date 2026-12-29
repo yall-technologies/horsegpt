@@ -2,6 +2,7 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { addDays, monthTitle, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { budgetRows, parseBudgets } from "@/lib/money-plus";
 import { liveNumbers } from "@core/policy/live";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { ErrorState } from "@core/ui/error-state";
@@ -40,6 +41,8 @@ export async function BudgetsPage({ searchParams }: { searchParams: Promise<{ bo
     ...b, spentCents: spent((b.period === "month" ? month : wholeYear).rows, b.animalId, b.categoryId),
     category: b.categoryId ? label.get(b.categoryId) ?? "Other" : null, horse: b.animalId ? names.get(b.animalId) ?? "A horse" : null,
   }));
+  const monthBudgets = parseBudgets(JSON.stringify(Object.fromEntries(rows.filter((b) => b.period === "month").map((b) => [b.categoryId ?? b.id, b.amountCents]))));
+  const overBudget = budgetRows(new Map(rows.filter((b) => b.period === "month").map((b) => [b.categoryId ?? b.id, b.spentCents])), monthBudgets).filter((r) => r.state === "over");
   // A total that didn't load would read as nothing spent, so the budgets are not shown at all then.
   const failed = budgets.state === "error" || month.state === "error" || wholeYear.state === "error";
   return (
@@ -51,6 +54,7 @@ export async function BudgetsPage({ searchParams }: { searchParams: Promise<{ bo
           {book.canChange && budgets.state === "ok" && <AddBudget categories={categories.rows} horses={horses} barnId={book.barnId} />}
         </div>
         <p className="text-muted">{monthTitle(today)}</p>
+        {overBudget.length > 0 && <p role="status">{overBudget.length === 1 ? "1 budget is over this month." : `${overBudget.length} budgets are over this month.`}</p>}
         {budgets.state === "missing" ? <NotSwitchedOn what="Budgets" />
           : failed ? <ErrorState title="Your budgets didn't load." body="It may be a weak signal. Reload the page to try again." />
             : rows.length === 0 ? <p className="text-muted">No budgets yet. A budget shows how much of it you have used.</p>

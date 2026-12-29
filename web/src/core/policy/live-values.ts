@@ -5,15 +5,7 @@ const ADDRESS_ROOM = 4000; // the database's web server refuses an address over 
 
 /** The setting names in groups that each fit in one web address, however many settings there are. */
 export function namesInGroups(names: readonly string[]): string[][] {
-  const groups: string[][] = [];
-  let room = 0;
-  for (const name of names) {
-    const size = encodeURIComponent(`${name},`).length;
-    if (!groups.length || size > room) { groups.push([]); room = ADDRESS_ROOM; }
-    groups.at(-1)!.push(name);
-    room -= size;
-  }
-  return groups;
+  return readGroups(names, ADDRESS_ROOM);
 }
 
 /** The rows as they are in the database. A setting Admin cleared is empty text; a missing row stays missing. */

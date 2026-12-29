@@ -1,27 +1,42 @@
 import "server-only";
+import { getMyBarn } from "./care";
 import { db } from "@core/data/db";
 import { myResultsByHorse } from "./results";
 import { supabaseServer } from "@core/supabase/server";
 import { BUCKET } from "@features/uploads-documents/server";
+import { moneyReport } from "./money";
 
 // Money extras that read other areas. No new tables.
 //   Winnings: results the member holds for the horse (lib/data/results.ts myResultsByHorse: their own runs and shared results on their horses).
-//     A horse with no dated rows in the range is left out. Never zero, never guessed. Winnings are never added to money in.
+//     A horse with no rows gets null = "no winnings on file". Never zero, never guessed.
+//   Board and lease income: paid client_invoices lines by horse, through the money_report backend function (rows whose kind starts "income_").
 //   Receipts: the private "records" bucket, <user id>/receipts/<expense id>-<name> (the same bucket and folder rule care record files use).
 
-const CENTS_PER_DOLLAR = 100;
+export type HorseIncome = { board: number; other: number; winnings: number | null; winningsRuns: number };
 
-/** Winnings in cents by horse for a date range. Keys are horse ids. */
-export async function incomeByHorse(from: string, to: string): Promise<{ map: Map<string, { winnings: number }>; failed: boolean }> {
-  const map = new Map<string, { winnings: number }>();
-  const res = await myResultsByHorse();
-  if (!res.ok) return { map, failed: !res.missing };
-  for (const g of res.data) {
-    if (!g.recordId) continue;
-    const inRange = g.rows.filter((x) => x.date && x.date >= from && x.date <= to);
-    if (inRange.length) map.set(g.recordId, { winnings: Math.round(inRange.reduce((n, x) => n + (x.money ?? 0), 0) * CENTS_PER_DOLLAR) });
+/** Income by horse for a date range. Keys are horse ids; "" is income not tied to a horse. */
+export async function incomeByHorse(from: string, to: string): Promise<{ map: Map<string, HorseIncome>; failed: boolean }> {
+  const map = new Map<string, HorseIncome>();
+  const get = (k: string) => { let v = map.get(k); if (!v) { v = { board: 0, other: 0, winnings: null, winningsRuns: 0 }; map.set(k, v); } return v; };
+  let failed = false;
+  const [rep, res] = await Promise.all([moneyReport(from, to), myResultsByHorse()]);
+  if (rep.state === "error") failed = true;
+  for (const r of rep.rows) {
+    if (!r.income) continue;
+    const h = get(r.animalId ?? "");
+    if (r.kind === "income_board") h.board += r.income; else h.other += r.income;
   }
-  return { map, failed: false };
+  if (res.ok) {
+    for (const g of res.data) {
+      if (!g.recordId) continue;
+      const inRange = g.rows.filter((x) => x.date && x.date >= from && x.date <= to);
+      if (!inRange.length) continue;
+      const h = get(g.recordId);
+      h.winnings = Math.round(inRange.reduce((n, x) => n + (x.money ?? 0), 0) * 100);
+      h.winningsRuns = inRange.length;
+    }
+  } else if (!res.missing) failed = true;
+  return { map, failed };
 }
 
 export async function removeReceipt(path: string): Promise<void> {
@@ -29,3 +44,5 @@ export async function removeReceipt(path: string): Promise<void> {
   if (!userId || !path.startsWith(`${userId}/receipts/`)) return;
   await (await supabaseServer()).storage.from(BUCKET).remove([path]);
 }
+
+export { getMyBarn };

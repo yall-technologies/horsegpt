@@ -12,7 +12,7 @@ import { listCategories } from "../data/categories";
 import { ReceiptAnswer, checkReceipt, type ReceiptFields } from "../domain/receipt";
 import { MAX_AMOUNT_CENTS, WORDS } from "../config/money-limits";
 
-const JOB = "receipt";
+const JOB = "papers";
 const DAY_MS = 86_400_000;
 const MAX_PHOTO_BYTES = 15_000_000;
 const TYPES: Readonly<Record<string, string>> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif" };
@@ -25,7 +25,7 @@ async function readToday(userId: string): Promise<number | null> {
   const sb = supabaseService();
   if (!sb) return null;
   const { count, error } = await sb.from("ai_usage").select("id", { count: "exact", head: true })
-    .eq("user_id", userId).eq("job", `${JOB}:vision`).eq("outcome", "ok").gte("created_at", new Date(Date.now() - DAY_MS).toISOString());
+    .eq("user_id", userId).eq("job", "read:vision").eq("outcome", "ok").gte("created_at", new Date(Date.now() - DAY_MS).toISOString());
   return error ? null : count ?? 0;
 }
 
@@ -37,7 +37,7 @@ export async function receiptRead(userId: string, path: string, today: string, o
   const [{ money_receipt_reads_day: most }, used] = await Promise.all([liveNumbers(["money_receipt_reads_day"] as const), readToday(userId)]);
   if (used === null) return { message: "The AI is busy right now. You can type it in." };
   if (used >= most) return { message: "You've had today's receipts read. Type this one in, or try tomorrow." };
-  const stop = await aiReaderStop();
+  const stop = await aiReaderStop("papers");
   if (stop) return { message: `${stop} You can type it in.` };
 
   const { sb } = await db();

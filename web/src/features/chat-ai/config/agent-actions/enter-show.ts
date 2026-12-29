@@ -4,7 +4,6 @@ import { callName } from "@/lib/data/care";
 import { enterClass, changeEntry, getEventPage } from "@/lib/data/events";
 import { str, opt, horseFor, isErr, money } from "./kit";
 import { define } from "./types";
-import { entryCents } from "../../domain/entry-price";
 
 const BARE_120 = 120;
 export const enterShowAction = define({
@@ -19,7 +18,7 @@ export const enterShowAction = define({
     if (c.status !== "open") return { error: `Entries aren't open for ${c.name} right now. Pick a class that is open, or check with the show office.` };
     const h = await horseFor(a.horse);
     if (isErr(h)) return h;
-    const fee = entryCents(c);
+    const fee = c.entry_fee_cents + c.office_fee_cents;
     return `Enter ${h ? callName(h) : a.horse} in ${c.name} at ${page.event.name} (${page.event.starts_on})${fee ? `, ${money(fee)} entry` : ""}`;
   },
   run: async (a) => {

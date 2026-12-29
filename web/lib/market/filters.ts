@@ -156,6 +156,15 @@ function matchKeys(f: Filters, point?: Point | null): Record<string, string | nu
   return out;
 }
 
+// Arguments for horsegpt.market_search. Prices are whole dollars in the address and cents in the database.
+export function searchArgs(f: Filters, limit = PAGE_SIZE) {
+  return {
+    p_kind: f.kind, p_q: f.q || null, p_breed: f.breed || null, p_sex: f.sex || null, p_discipline: f.discipline || null,
+    p_state: f.state || null, p_min_cents: f.minPrice == null ? null : f.minPrice * 100, p_max_cents: f.maxPrice == null ? null : f.maxPrice * 100,
+    p_min_age: f.minAge, p_max_age: f.maxAge, p_sort: f.sort === "near" ? "new" : f.sort, p_limit: limit, p_offset: (f.page - 1) * limit,
+  };
+}
+
 // Arguments for horsegpt.market_find. Prices are whole dollars here and in the database function.
 export function findArgs(f: Filters, limit = PAGE_SIZE, point?: Point | null) {
   return {

@@ -3,7 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { findPlace } from "@/lib/weather";
 import { getPageState } from "@/lib/data/page-people";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
-import { filtersFromAlert, findArgs, pointFromAlert, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
+import { filtersFromAlert, findArgs, pointFromAlert, searchArgs, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Marketplace reads and writes (Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA, section B). Reads return { rows, state }:
@@ -81,7 +81,9 @@ export async function signPaths(paths: string[]): Promise<Map<string, string>> {
 
 export async function searchListings(f: Filters, limit?: number, point?: Point | null): Promise<Loaded<Card>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Card>(sb.rpc("market_find", findArgs(f, limit, point)));
+  const found = await loadRows<Card>(sb.rpc("market_find", findArgs(f, limit, point)));
+  // The older search stays available when the newer browse read is not on this database yet.
+  const r = found.state === "missing" ? await loadRows<Card>(sb.rpc("market_search", searchArgs(f, limit))) : found;
   const rows = r.rows.map(fixCard);
   const urls = await signPaths(rows.map((c) => c.photo_path ?? ""));
   return { ...r, rows: rows.map((c) => ({ ...c, photo_url: c.photo_path ? urls.get(c.photo_path) ?? null : null })) };

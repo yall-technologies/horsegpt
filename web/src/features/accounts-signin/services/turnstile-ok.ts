@@ -1,4 +1,5 @@
 import "server-only";
+import { liveSwitch } from "@core/policy/live";
 import { supabaseService } from "@core/supabase/service";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -10,8 +11,11 @@ export async function turnstileOk(token: string): Promise<boolean> {
   if (!secret || !site) return true;
   const sb = supabaseService();
   if (!sb) return true;
-  const { data } = await sb.from("system_settings").select("value").eq("key", "turnstile_on").maybeSingle();
-  if (data?.value !== true) return true;
+  try {
+    if (!(await liveSwitch("turnstile_on"))) return true;
+  } catch {
+    return true;
+  }
   if (!token) return false;
   const body = new URLSearchParams({ secret, response: token });
   const res = await fetch(VERIFY_URL, { method: "POST", body });

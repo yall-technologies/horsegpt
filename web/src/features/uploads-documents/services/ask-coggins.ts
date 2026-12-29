@@ -7,7 +7,7 @@ import type { CogginsContent } from "./coggins-content";
 /** Reads one paper with the Coggins form. */
 export async function askCoggins(content: CogginsContent, userId?: string): Promise<CogginsReading> {
   const { output } = await readStructured({
-    system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, ...(userId ? { usage: { userId } } : {}),
+    job: "papers", system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, ...(userId ? { usage: { userId } } : {}),
     messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
   });
   return output;

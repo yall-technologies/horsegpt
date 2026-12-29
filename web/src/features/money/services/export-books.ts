@@ -1,8 +1,12 @@
 import "server-only";
 import { isYmd, todayIn } from "@/lib/care-dates";
+import { listHorses } from "@/lib/data/care";
+import { forExport, listExpenses } from "@/lib/data/money";
 import { csvLine, exportExpensesCsv, LAYOUTS, money, raw } from "@/lib/expense-csv";
+import { scheduleFCsv, scheduleFSummary } from "@/lib/schedule-f";
 import { getTz } from "@core/config/tz";
 import { liveText } from "@core/policy/live";
+import { YMD } from "../config/money-limits";
 import { allLines } from "../data/all-lines";
 import { pickBook } from "../data/books";
 import { horseNames } from "../data/horses";
@@ -35,12 +39,20 @@ export async function exportBooks(req: Request): Promise<Response> {
       L.push(csvLine([label, "", `Business total from ${from} to ${to}`, `All of it: ${money(sumOf(totals.rows, way))}`, raw(money(business))]));
     }
     L.push(csvLine(["", "", note, "", ""]));
+    if (book.key === "me" && !totals.rows.some((r) => r.direction === "in")) {
+      const expenses = await listExpenses(from, to);
+      if (expenses.state === "ok") return file(scheduleFCsv(from.slice(0, YMD.year), scheduleFSummary(expenses.rows)), "horse-schedule-f");
+    }
     return file(L.join("\r\n") + "\r\n", "horse-schedule-f-summary");
   }
 
   const layout = LAYOUTS.find((l) => l.key === asked)?.key ?? "full";
   const [lines, names] = await Promise.all([allLines(book, from, to), horseNames(book)]);
   if (!lines) return failed();
+  if (book.key === "me" && layout === "full" && lines.every((l) => l.direction !== "in")) {
+    const [list, horses] = await Promise.all([listExpenses(from, to), listHorses()]);
+    if (list.state === "ok") return file(exportExpensesCsv(forExport(list.rows, horses.rows).reverse(), layout), `horse-money-${layout}`);
+  }
   return file(exportExpensesCsv(lines.map((l) => ({
     id: l.id, date: l.day, kind: l.category, cents: l.cents, vendor: l.who, notes: l.notes, in: l.direction === "in",
     horses: l.parts.map((p) => ({ name: names.get(p.animalId) ?? "Horse", cents: p.cents })).sort((a, b) => a.name.localeCompare(b.name)),

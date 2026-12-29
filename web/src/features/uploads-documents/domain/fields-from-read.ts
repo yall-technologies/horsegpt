@@ -4,7 +4,7 @@ import { isoDate } from "./iso-date.ts";
 
 // Turns what the model read from one file into the lines the reading queue stores (horsegpt.extraction_complete).
 export type ReadField = {
-  grp: "document" | "horse" | "pedigree" | "people" | "results" | "money";
+  grp: "document" | "horse" | "pedigree" | "people" | "results" | "money" | "care" | "dates";
   field: string; label: string; value: string | null; value_json?: object; unknown?: boolean;
   confidence?: number | null; region?: string; quote?: string;
 };
