@@ -31,3 +31,4 @@ export { alertsClose } from "./services/alerts-close";
 export { countySpot } from "./services/county-spot";
 export { ListsPage } from "./components/lists-page";
 export { papersFor } from "./data/papers";
+export { withEndDate } from "./domain/papers";

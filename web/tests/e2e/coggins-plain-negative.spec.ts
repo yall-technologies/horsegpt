@@ -133,7 +133,7 @@ test("a result typed in the care form counts only when it is plainly negative", 
   await page.goto(`/travel/trips/${trip}`);
   await expect(page.getByText("No negative result", { exact: true })).toBeVisible();
 
-  for (const [id, words] of [[open, "No negative result saved"], [plain, "On file, no end date"]] as const) { // the care form saves no end date
+  for (const [id, words] of [[open, "No negative result saved"], [plain, "Current"]] as const) { // the care form saves no end date, so a Coggins counts for a year, as on the health pages
     await page.goto(`/horses/a-${id}/passport`);
     await expect(page.getByTestId("paper-states").getByRole("listitem").filter({ hasText: "Coggins" })).toContainText(words);
   }

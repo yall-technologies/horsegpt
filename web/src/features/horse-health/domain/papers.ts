@@ -25,6 +25,13 @@ export function newestPapers(papers: HealthPaper[]): Map<string, PapersOnFile> {
 export const cogginsUntil = (p: HealthPaper, n: PaperNumbers, stateMonths?: number | null) =>
   earliest(cogginsLastDay(p.date, p.expiresOn, n.daysheet_coggins_months), stateMonths ? addMonths(p.date, stateMonths) : null) ?? p.date;
 
+/** The last day a health certificate counts: its own date or Admin's number of days, or a stricter state's days, whichever comes first. */
+const certificateUntil = (p: HealthPaper, n: PaperNumbers, stateDays?: number | null) => earliest(p.expiresOn, addDays(p.date, stateDays ?? n.health_certificate_days)) ?? p.date;
+
+/** A Coggins or certificate with the end date the health pages go by, filled in when the paper has none written. */
+export const withEndDate = (p: HealthPaper | undefined, n: PaperNumbers): HealthPaper | undefined =>
+  p && { ...p, expiresOn: p.kind === "coggins" ? cogginsUntil(p, n) : p.kind === "health_certificate" ? certificateUntil(p, n) : p.expiresOn };
+
 function dated(until: string, on: string, lastDays: number, good: string): Pick<PaperLine, "state" | "words"> {
   const left = daysBetween(on, until);
   if (left < 0) return { state: "expired", words: `Ran out ${longDate(until)}.` };
@@ -42,7 +49,7 @@ function cogginsLine(p: HealthPaper | undefined, trip: Trip, n: PaperNumbers, mo
 function certificateLine(p: HealthPaper | undefined, trip: Trip, n: PaperNumbers, days: number | null): PaperLine {
   const line = { key: "certificate", label: "Health certificate" };
   if (!p) return { ...line, state: "missing", words: "None on file. Your vet writes one shortly before the trip." };
-  return { ...line, ...dated(earliest(p.expiresOn, addDays(p.date, days ?? n.health_certificate_days)) ?? p.date, trip.on, n.health_paper_last_days, `Written ${longDate(p.date)}. Good`) };
+  return { ...line, ...dated(certificateUntil(p, n, days), trip.on, n.health_paper_last_days, `Written ${longDate(p.date)}. Good`) };
 }
 
 const least = (all: (number | null)[]) => { const real = all.filter((x): x is number => x != null); return real.length ? Math.min(...real) : null; };
