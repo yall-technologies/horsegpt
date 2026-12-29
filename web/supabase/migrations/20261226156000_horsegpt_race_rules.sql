@@ -50,6 +50,15 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('race_morning_line', false, false, 'Shows the program''s morning line beside a horse. Off: members see what share of members picked it instead. Never a price and never a bet.')
 on conflict (key) do nothing;
 
+-- Is Race picks on? Admin's app_racing_fan switch. Only a row that says off turns it off, the same rule the screens go by.
+-- Every function here that reads past the row rules asks this itself; 20261226156060 puts it on the tables and on the older fan games.
+create or replace function horsegpt.race_on()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from horsegpt.feature_flags f where f.key = 'app_racing_fan' and not f.enabled);
+$$;
+revoke all on function horsegpt.race_on() from public, anon, authenticated;
+grant execute on function horsegpt.race_on() to authenticated, service_role;
+
 -- What a first place is worth. fantasy_points runs with the member's own rights, as it always has, and asks here for the setting.
 create or replace function horsegpt.fantasy_first()
 returns integer language sql stable security definer set search_path = '' as $$

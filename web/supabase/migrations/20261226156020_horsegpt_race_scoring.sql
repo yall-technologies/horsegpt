@@ -109,7 +109,7 @@ create or replace function horsegpt.race_tell(p_user uuid, p_kind text, p_card u
 returns void language plpgsql security definer set search_path = '' as $$
 declare c record; pl record; v_name text; v_title text; v_body text; v_id uuid;
 begin
-  if not horsegpt.flag_on('race_notices') then return; end if;
+  if not horsegpt.race_on() or not horsegpt.flag_on('race_notices') then return; end if;
   select rc.* into c from horsegpt.race_cards rc where rc.id = p_card;
   if not found then return; end if;
   select * into pl from horsegpt.race_players rp where rp.user_id = p_user;
@@ -138,6 +138,7 @@ create or replace function horsegpt.race_results_save(p_card uuid, p_finish json
 returns void language plpgsql security definer set search_path = '' as $$
 declare c record; k text; v int; n int := 0;
 begin
+  if not horsegpt.race_on() then raise exception 'HG_OFF: Race picks is switched off right now' using errcode = '55000'; end if;
   select * into c from horsegpt.race_cards rc where rc.id = p_card for update;
   if not found or not horsegpt.is_member() or not (c.created_by is not distinct from (select auth.uid()) or horsegpt.is_admin()) then
     raise exception 'HG_NOT_YOURS: only the member who added this race can enter results' using errcode = '42501';
@@ -168,6 +169,7 @@ create or replace function horsegpt.race_confirm(p_card uuid, p_agrees boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c record;
 begin
+  if not horsegpt.race_on() then raise exception 'HG_OFF: Race picks is switched off right now' using errcode = '55000'; end if;
   select * into c from horsegpt.race_cards rc where rc.id = p_card for update;
   if not found or not horsegpt.is_member() or c.status <> 'official' or c.source <> 'typed' then
     raise exception 'HG_NOTHING_TO_CONFIRM: this race has no typed results' using errcode = '22023';
@@ -183,7 +185,7 @@ create or replace function horsegpt.race_confirm_counts(p_card uuid)
 returns table (agree integer, disagree integer, needed integer, mine boolean) language sql stable security definer set search_path = '' as $$
   select count(*) filter (where f.agrees)::int, count(*) filter (where not f.agrees)::int, horsegpt.setting_int('race_confirms_needed', 1),
          bool_or(f.agrees) filter (where f.user_id = (select auth.uid()))
-    from horsegpt.race_confirms f where f.card_id = p_card and horsegpt.is_member();
+    from horsegpt.race_confirms f where f.card_id = p_card and horsegpt.is_member() and horsegpt.race_on();
 $$;
 
 -- Bring a show's race up to date from its entries and results. Safe to run any number of times.
@@ -329,6 +331,7 @@ create or replace function horsegpt.race_open_class(p_class uuid, p_round intege
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare k record; v_id uuid; v_track text; v_no int; v_start timestamptz; v_try int := 1;
 begin
+  if not horsegpt.race_on() then raise exception 'HG_OFF: Race picks is switched off right now' using errcode = '55000'; end if;
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.flag_on('race_shows') then raise exception 'HG_OFF: picks on shows are off right now' using errcode = '55000'; end if;
   select c.*, ev.name ev_name, ev.starts_on, ev.status ev_status into k from horsegpt.classes c join horsegpt.events ev on ev.id = c.event_id where c.id = p_class;
@@ -374,7 +377,7 @@ language sql stable security definer set search_path = '' as $$
          (select c.id from horsegpt.race_cards c where c.class_id = k.id order by c.go_round limit 1)
     from horsegpt.events ev join horsegpt.classes k on k.event_id = ev.id
     cross join lateral (select count(*)::int n from horsegpt.entries e where e.class_id = k.id and e.status not in ('scratched', 'cancelled') and btrim(coalesce(e.horse_name, '')) <> '') n
-   where horsegpt.flag_on('race_shows') and (p_event is null or ev.id = p_event) and ev.status in ('published', 'live') and not k.team_event
+   where horsegpt.race_on() and horsegpt.flag_on('race_shows') and (p_event is null or ev.id = p_event) and ev.status in ('published', 'live') and not k.team_event
      and ev.starts_on between current_date - 7 and current_date + horsegpt.setting_int('race_show_days', 45)
      and k.status not in ('results_in', 'final') and n.n >= 2 and horsegpt.race_class_ok(k.id)
      and horsegpt.race_closes_at(horsegpt.race_show_start(k.id), ev.starts_on) > now()
@@ -389,7 +392,7 @@ language sql stable security definer set search_path = '' as $$
   with me as (select (select auth.uid()) id),
   rows_in as (
     select s.*, s.race_date >= p_to as today from horsegpt.race_scores s join horsegpt.race_cards c on c.id = s.card_id
-     where horsegpt.is_member() and s.race_date between p_from and p_to and not s.held
+     where horsegpt.is_member() and horsegpt.race_on() and s.race_date between p_from and p_to and not s.held
        and (p_card is null or s.card_id = p_card)
        and (p_track is null or lower(btrim(c.track)) = lower(btrim(p_track)))
        and (p_discipline is null or lower(c.discipline) = lower(p_discipline))
@@ -414,6 +417,7 @@ create or replace function horsegpt.race_vote(p_card uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_day date;
 begin
+  if not horsegpt.race_on() then raise exception 'HG_OFF: Race picks is switched off right now' using errcode = '55000'; end if;
   if not horsegpt.is_member() or not horsegpt.flag_on('race_votes') then raise exception 'HG_OFF: voting is off right now' using errcode = '42501'; end if;
   select c.race_date into v_day from horsegpt.race_cards c where c.id = p_card and c.status = 'official' and (c.class_id is null or horsegpt.race_class_ok(c.class_id));
   if v_day is null then raise exception 'HG_NOT_RUN: vote once the results are in' using errcode = '22023'; end if;
@@ -423,7 +427,7 @@ end $$;
 create or replace function horsegpt.race_vote_counts(p_from date, p_to date)
 returns table (card_id uuid, race_date date, votes integer, mine boolean) language sql stable security definer set search_path = '' as $$
   select v.card_id, v.race_date, count(*)::int, bool_or(v.user_id = (select auth.uid())) from horsegpt.race_votes v join horsegpt.race_cards c on c.id = v.card_id
-   where horsegpt.is_member() and horsegpt.flag_on('race_votes') and v.race_date between p_from and p_to and (c.class_id is null or horsegpt.race_class_ok(c.class_id))
+   where horsegpt.is_member() and horsegpt.race_on() and horsegpt.flag_on('race_votes') and v.race_date between p_from and p_to and (c.class_id is null or horsegpt.race_class_ok(c.class_id))
    group by v.card_id, v.race_date;
 $$;
 
@@ -459,7 +463,7 @@ returns table (place integer, name text, is_me boolean, runs integer, points int
             from horsegpt.fan_scores f join horsegpt.results r on r.id = f.result_id
            where r.event_id = p_event and r.score is not null and r.status in ('official', 'corrected') and horsegpt.result_visible(r.id) group by f.user_id)
   select (rank() over (order by p.pts desc))::int, horsegpt.safe_name(p.u), p.u = (select auth.uid()), p.n, p.pts from per p
-   where horsegpt.can_view_event(p_event) and horsegpt.race_player_open(p.u) order by p.pts desc, p.n limit horsegpt.setting_int('race_board_shown', 100);
+   where horsegpt.race_on() and horsegpt.can_view_event(p_event) and horsegpt.race_player_open(p.u) order by p.pts desc, p.n limit horsegpt.setting_int('race_board_shown', 100);
 $$;
 
 -- For the timed job only: catch up with shows, and tell members their race is close (its switch starts off).
@@ -467,6 +471,7 @@ create or replace function horsegpt.svc_race_tick(p_limit integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_card uuid; v_user uuid; v_shows int := 0; v_told int := 0; v_most int := least(coalesce(p_limit, 200), horsegpt.setting_int('race_tell_batch', 200));
 begin
+  if not horsegpt.race_on() then return jsonb_build_object('shows', 0, 'told', 0); end if;
   for v_card in select c.id from horsegpt.race_cards c where c.source = 'show' and c.status <> 'official' and c.race_date between current_date - 30 and current_date + 1 order by c.updated_at limit v_most loop
     perform horsegpt.race_show_sync(v_card); v_shows := v_shows + 1;
   end loop;

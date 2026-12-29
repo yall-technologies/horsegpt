@@ -2,6 +2,8 @@
 // The pages of race picks.
 import "server-only";
 
+export { RaceGate } from "./components/race-gate";
+export { raceOn, OFF_NOTE } from "./data/race-on";
 export { RacesHome } from "./components/races-home";
 export { ShowsPage } from "./components/shows-page";
 export { LeadersPage } from "./components/leaders-page";

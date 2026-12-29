@@ -292,7 +292,7 @@ create trigger race_picks_leave before delete on horsegpt.race_picks for each ro
 -- One horse's share of the winner picks, shown once the race is closed. Before that only how many members picked.
 create or replace function horsegpt.race_pick_shares(p_card uuid)
 returns table (entry_id uuid, picks integer, total integer) language sql stable security definer set search_path = '' as $$
-  with ok as (select c.id from horsegpt.race_cards c where c.id = p_card and horsegpt.is_member() and (c.class_id is null or horsegpt.race_class_ok(c.class_id))),
+  with ok as (select c.id from horsegpt.race_cards c where c.id = p_card and horsegpt.is_member() and horsegpt.race_on() and (c.class_id is null or horsegpt.race_class_ok(c.class_id))),
   t as (select count(*)::int n from horsegpt.race_picks p join ok on ok.id = p.card_id),
   w as (select p.win_entry e, count(*)::int n from horsegpt.race_picks p join ok on ok.id = p.card_id where p.win_entry is not null group by p.win_entry)
   select null::uuid, null::int, t.n from t

@@ -6,7 +6,7 @@ import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
 
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
-const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start"];
+const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "job_watch"];
 // Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
 const NOT_SHOWN = ["msg_removed"];
 const APPS = [["20261225100000", "20261225139999"], ["20261226156000", "20261226156600"]];

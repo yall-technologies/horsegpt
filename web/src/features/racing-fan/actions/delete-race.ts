@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { GONE, idIn, sorry } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 export async function deleteRace(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const id = idIn(f, "card");
   if (!id) return GONE;
   const { sb } = await db();

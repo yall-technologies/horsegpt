@@ -9,9 +9,11 @@ import { CSV_MAX, DISTANCE_MAX, LINK_MAX, PROBLEMS_SHOWN, RACE_NO_MAX, TRACK_MAX
 import { DISCIPLINES, isSurface } from "../domain/race";
 import { parseRaceCsv } from "../domain/race-csv";
 import { SIGN_IN, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 /** Add a race with its horses, typed, pasted or read from a file, then go to it. */
 export async function addRace(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const [track, day, time, surface, discipline] = [text(f, "track", TRACK_MAX), text(f, "date"), text(f, "time"), text(f, "surface"), text(f, "discipline")];
   const raceNo = Number(text(f, "raceNo"));
   if (track.length < TRACK_MIN) return { ok: false, message: "Type the track, for example 'Sample Downs'." };

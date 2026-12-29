@@ -38,7 +38,7 @@ export const SWITCHES = {
   app_marketplace: { table: F, kind: B, owner: "marketplace", whenOff: "Marketplace is hidden" },
   app_money: { table: F, kind: B, owner: "money", whenOff: "Money is hidden" },
   app_learn: { table: F, kind: B, owner: "learn", whenOff: "Learn is hidden" },
-  app_racing_fan: { table: F, kind: B, owner: "racing-fan", whenOff: "Race picks are hidden" },
+  app_racing_fan: { table: F, kind: B, owner: "racing-fan", whenOff: "Every Race picks and Fan games page shows a short switched-off note, nothing can be saved or read, and no race notices go out; picks, points, leagues and My data are kept" },
   app_tools: { table: F, kind: B, owner: "tools", whenOff: "Tools are hidden" },
   app_travel_hauling: { table: F, kind: B, owner: "travel-hauling", whenOff: "Travel is hidden" },
   app_cattle_stock: { table: F, kind: B, owner: "cattle-stock", whenOff: "Cattle is hidden" },

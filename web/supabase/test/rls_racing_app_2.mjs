@@ -89,7 +89,7 @@ await check("download my data: every table of this app is in it, with my own gam
   const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.racing_my_data()'::regprocedure`), dir = new URL("../migrations/", import.meta.url);
   const tables = readdirSync(dir).filter((f) => /_horsegpt_race_/.test(f)).flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\.(\w+)/g)].map((m) => m[1]));
   assert(tables.length >= 6, `only ${tables.length} tables looked at`);
-  same([...tables, "race_cards", "race_entries", "race_picks", "fan_scores"].filter((t) => !new RegExp(`\\b${t}\\b`).test(prosrc)), [], "not in the download");
+  same([...tables, "race_cards", "race_entries", "race_picks", "fan_scores", "fantasy_picks"].filter((t) => !new RegExp(`\\b${t}\\b`).test(prosrc)), [], "not in the download");
   const A = await member(), B = await member(), X = await member(), c = await race(A);
   await as_(A); const l = await one(`select * from horsegpt.race_league_start('Sample Pairs', 'league', 'x', true, 'points', ${DAY}, ${DAY} + 7, 1)`);
   await asOwner(); await joinActive((await one(`select group_id from horsegpt.race_leagues where id = $1`, [l.id])).group_id, B);

@@ -3,8 +3,10 @@ import { revalidatePath } from "next/cache";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { GONE, SIGN_IN, idIn, sorry } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 export async function takeBackPick(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const card = idIn(f, "card");
   if (!card) return GONE;
   const { sb, userId } = await db();

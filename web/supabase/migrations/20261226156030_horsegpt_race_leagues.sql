@@ -38,6 +38,7 @@ returns table (id uuid, slug text) language plpgsql security definer set search_
 #variable_conflict use_column
 declare v_group uuid; v_slug text; v_id uuid; v_m record;
 begin
+  if not horsegpt.race_on() then raise exception 'HG_OFF: Race picks is switched off right now' using errcode = '55000'; end if;
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if p_kind is null or p_kind not in ('league', 'club', 'watch') then raise exception 'HG_BAD_KIND: pick what to start' using errcode = '22023'; end if;
   if not horsegpt.flag_on(case when p_kind = 'league' then 'race_leagues' else 'race_clubs' end) then raise exception 'HG_OFF: this is off right now' using errcode = '55000'; end if;
@@ -129,7 +130,7 @@ create trigger race_scores_gone before delete on horsegpt.race_scores for each r
 create or replace function horsegpt.race_league_days(p_league uuid)
 returns table (seat uuid, name text, handle text, is_me boolean, gone boolean, spans jsonb, race_date date, points integer, winners integer, safe boolean)
 language sql stable security definer set search_path = '' as $$
-  with l as (select x.* from horsegpt.race_leagues x where x.id = p_league and x.kind = 'league' and horsegpt.group_visible(x.group_id)),
+  with l as (select x.* from horsegpt.race_leagues x where x.id = p_league and x.kind = 'league' and horsegpt.race_on() and horsegpt.group_visible(x.group_id)),
   m as (select s.user_id u, (array_agg(s.id order by s.joined_on, s.id))[1] seat, min(s.joined_on) j, not bool_or(s.left_on is null) or not horsegpt.account_active(s.user_id) gone,
                jsonb_agg(jsonb_build_object('from', s.joined_on, 'to', s.left_on) order by s.joined_on, s.id) spans
           from horsegpt.race_league_seats s join l on l.id = s.league_id group by s.user_id),
@@ -155,7 +156,7 @@ language sql stable security definer set search_path = '' as $$
   select l.id, g.id, g.slug, g.name, g.about, l.kind, l.game, l.starts_on, l.ends_on, l.track, l.discipline, l.fan_kind, l.fan_name,
          (select count(*)::int from horsegpt.group_members m where m.group_id = g.id and m.status = 'active'), horsegpt.in_group(g.id), g.join_rule, l.tz
     from horsegpt.race_leagues l join horsegpt.groups g on g.id = l.group_id
-   where horsegpt.group_visible(g.id) and (horsegpt.in_group(g.id) = p_mine) and (p_mine or (g.visibility = 'members' and (l.ends_on is null or l.ends_on >= horsegpt.race_today(l.tz))))
+   where horsegpt.race_on() and horsegpt.group_visible(g.id) and (horsegpt.in_group(g.id) = p_mine) and (p_mine or (g.visibility = 'members' and (l.ends_on is null or l.ends_on >= horsegpt.race_today(l.tz))))
      and horsegpt.flag_on(case when l.kind = 'league' then 'race_leagues' else 'race_clubs' end)
    order by l.starts_on desc nulls last, g.name limit 200;
 $$;

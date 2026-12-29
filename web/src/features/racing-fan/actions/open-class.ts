@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { idIn, sorry } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 /** Open picks on a class at a show and go to it. If somebody already did, it's the same race. */
 export async function openClass(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const cls = idIn(f, "class");
   if (!cls) return { ok: false, message: "That class isn't here any more." };
   const { sb } = await db();

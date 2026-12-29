@@ -7,9 +7,11 @@ import type { ActionResult } from "@/components/community/action-form";
 import { LINK_MAX } from "../config/limits";
 import { oneRace } from "../data/races";
 import { GONE, SIGN_IN, idIn, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 /** Post time and video links of a race I added. */
 export async function changeRace(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const id = idIn(f, "card");
   const { race } = id ? await oneRace(id) : { race: null };
   if (!race) return GONE;

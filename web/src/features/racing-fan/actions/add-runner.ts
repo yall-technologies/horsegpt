@@ -5,8 +5,10 @@ import type { ActionResult } from "@/components/community/action-form";
 import { HORSE_MAX, PERSON_MAX } from "../config/limits";
 import { cleanOdds } from "../domain/race-csv";
 import { GONE, idIn, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 export async function addRunner(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const card = idIn(f, "card"), programNo = text(f, "programNo").toUpperCase(), horse = text(f, "horse", HORSE_MAX), ml = text(f, "ml");
   if (!card) return GONE;
   if (!/^[0-9]{1,2}[A-Z]?$/.test(programNo)) return { ok: false, message: "Program number is like 1, 2 or 1A." };

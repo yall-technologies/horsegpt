@@ -4,8 +4,10 @@ import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { NOTE_MAX } from "../config/limits";
 import { GONE, SIGN_IN, idIn, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 export async function savePick(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const card = idIn(f, "card");
   if (!card) return GONE;
   const p = { win_entry: idIn(f, "win"), place_entry: idIn(f, "place"), show_entry: idIn(f, "show"), exacta_first: idIn(f, "ex1"), exacta_second: idIn(f, "ex2") };

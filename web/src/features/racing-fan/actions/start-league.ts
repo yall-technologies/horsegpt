@@ -8,9 +8,11 @@ import type { ActionResult } from "@/components/community/action-form";
 import { ABOUT_MAX, HORSE_MAX, LIVES_MAX, NAME_MAX, TRACK_MAX, TYPE_MAX } from "../config/limits";
 import { GAMES } from "../domain/league";
 import { idIn, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 /** Start a league, a fan club or a watch party. It's a group underneath, so invites, chat and reports are the group's own. */
 export async function startLeague(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const [kind, name, game, from, to] = [text(f, "kind"), text(f, "name", NAME_MAX), text(f, "game"), text(f, "from"), text(f, "to")];
   const lives = Number(text(f, "lives") || 1), fan = text(f, "fan_name", HORSE_MAX), fanKind = text(f, "fan_kind");
   if (name.length < 2) return { ok: false, message: "Give it a name." };

@@ -7,6 +7,7 @@ import { AI_DAYS, AI_FORM, AI_RACES, HORSE_MAX, PERCENT, TRACK_MAX, TRACK_MIN } 
 import { lockMinutes } from "../data/numbers";
 import { myScores, mySettings } from "../data/me";
 import { myPastPicks } from "../data/past-picks";
+import { raceOn } from "../data/race-on";
 import { formOf, listRaces, oneRace, racesByIds, runnersOf } from "../data/races";
 import { runnerNames } from "../data/runner-names";
 import { totalsOf } from "../domain/game";
@@ -15,6 +16,7 @@ import { PHASES, phaseOf, raceFacts, raceName, runnerLabel, type Race } from "..
 
 type Cite = (label: string, href: string) => number;
 const NOT_LOADED = { error: "Race picks didn't load. Say so, and don't guess." };
+const SWITCHED_OFF = { error: "Race picks is switched off right now. Say so. What the member saved is kept." };
 const NEVER = "Picks are for fun and points. Never give odds, a chance of winning or betting advice.";
 const HIDDEN = "This member keeps results hidden until they ask. Say results are in, and offer to tell them.";
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -31,6 +33,7 @@ export function racePickTools(cite: Cite): ToolSet {
       description: `Races and show classes members can pick in on HorseGPT, by day and track. Use for 'what races can I pick today' or 'any races at <track>'. ${NEVER}`,
       inputSchema: z.object({ from: DATE.optional(), to: DATE.optional(), track: z.string().min(TRACK_MIN).max(TRACK_MAX).optional() }),
       execute: async ({ from, to, track }) => {
+        if (!(await raceOn())) return SWITCHED_OFF;
         const [tz, lock] = await Promise.all([getTz(), lockMinutes()]);
         const first = from ?? todayIn(tz), last = to ?? (from ? from : addDays(first, AI_DAYS));
         const got = await listRaces({ from: first, to: last, track });
@@ -42,6 +45,7 @@ export function racePickTools(cite: Cite): ToolSet {
       description: `One race: every horse in it, who rides and trains it, and its past results on HorseGPT. Take the id from race_list. Use for 'tell me about this race' or 'how have these horses been running'. ${NEVER}`,
       inputSchema: z.object({ id: z.string().uuid(), horse: z.string().max(HORSE_MAX).optional(), show_results: SHOW }),
       execute: async ({ id, horse, show_results }) => {
+        if (!(await raceOn())) return SWITCHED_OFF;
         const { race } = await oneRace(id);
         if (!race) return { error: "No race by that id. Use race_list first." };
         const [tz, lock, field, form, settings] = await Promise.all([getTz(), lockMinutes(), runnersOf(id), formOf(id), mySettings()]);
@@ -63,6 +67,7 @@ export function racePickTools(cite: Cite): ToolSet {
       description: `The member's own race picks: points, winners and what they picked lately. Use for 'how are my race picks doing' or 'did my horse win'. ${NEVER}`,
       inputSchema: z.object({ show_results: SHOW }),
       execute: async ({ show_results }) => {
+        if (!(await raceOn())) return SWITCHED_OFF;
         const [scores, settings] = await Promise.all([myScores(), mySettings()]);
         if (scores.state !== "ok") return NOT_LOADED;
         const source = cite("My game, race picks", "/race-picks/me");

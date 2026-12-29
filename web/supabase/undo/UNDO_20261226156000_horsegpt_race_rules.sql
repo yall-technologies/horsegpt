@@ -10,6 +10,7 @@ AS $function$
 $function$
 
 ;
+drop function if exists horsegpt.race_on();
 drop function if exists horsegpt.fantasy_first();
 drop function if exists horsegpt.no_bet_links(text);
 delete from horsegpt.setting_definitions where key in (select key from horsegpt.system_settings where category = 'Race picks');

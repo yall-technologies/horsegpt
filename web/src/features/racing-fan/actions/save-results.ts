@@ -5,9 +5,11 @@ import type { ActionResult } from "@/components/community/action-form";
 import { RUNNERS_MAX } from "../config/limits";
 import { runnersOf } from "../data/races";
 import { GONE, idIn, sorry, text } from "../data/said";
+import { OFF, raceOn } from "../data/race-on";
 
 /** The finish as typed: 1 is the winner, and two horses may share a place. */
 export async function saveResults(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!(await raceOn())) return OFF;
   const card = idIn(f, "card");
   if (!card) return GONE;
   const finish: Record<string, number> = {};
