@@ -14,6 +14,7 @@ const { placesIn } = await import("@core/ai/pool/job-places");
 const { drainReadQueue } = await import("@features/uploads-documents/services/read-queue");
 const { giveBack } = await import("@core/policy/give-back");
 const { backInLine } = await import("@features/uploads-documents/services/back-in-line");
+const { batchOf } = await import("@features/uploads-documents/domain/uploads-data-shared");
 const { parseAiAccount } = await import("@features/admin-support/domain/parse-ai-account");
 const { readFlyer } = await import("@features/uploads-documents/services/read-flyer");
 
@@ -166,6 +167,26 @@ for (const [what, sample, files] of [["Coggins", COGGINS, "paper_file_coggins"],
   });
 }
 
+test("a paper whose last read ran out of time ends with a notice that offers one more try or a new photo, whether an AI is there or not", async () => {
+  const TITLES = { coggins: "Your Coggins paper couldn't be filed", event_flyer: "Your event flyer couldn't be filed", null: "Your paper couldn't be read" };
+  for (const how of [{}, { own: true }, { own: true, ownThere: true, ownAnswers: "dropped", jobs: [paper(1)] }]) {
+    for (const file_as of ["coggins", "event_flyer", null]) {
+      setWorld({ ...how, jobs: [...(how.jobs ?? [])], untold: [{ job_id: "late-1", file_as, timed_out: true }] });
+      await drainReadQueue();
+      const [[name, said], ...more] = filed();
+      assert.deepEqual([name, said.p_job, said.p_title, more], ["paper_send_back", "late-1", TITLES[file_as], []]);
+      assert.match(said.p_why, /took too long.*tried once more.*photo/);
+      assert.ok(said.p_why.length <= 300, "the database keeps 300 letters");
+    }
+  }
+});
+
+test("a paper to be filed says it is being read while it is, and offers one more try only once every try is used up", () => {
+  const long = new Date(Date.now() - 3 * 3_600_000).toISOString();
+  const page = (status, file_as = "coggins") => batchOf("b", [{ id: "u", file_name: "a.jpg", mime_type: "image/jpeg", kind: "coggins", status, animal_id: "h", created_at: long, batch_id: "b" }], [{ id: "u", note: null, review: null, member_status: null, file_as }]);
+  assert.deepEqual(["reading", "queued", "failed", "needs_retake"].map((s) => [page(s).status, page(s).tries_over]), [["reading", false], ["waiting", false], ["failed", true], ["failed", false]]);
+});
+
 test("a Coggins with no date on it is sent back, with nothing filed", async () => {
   setWorld({ own: true, say: COGGINS.say.replace("2026-11-02", ""), file: PHOTO, upload: COGGINS.upload, jobs: [COGGINS.job] });
   await drainReadQueue();
@@ -211,7 +232,7 @@ test("a paper that isn't a Coggins, or isn't a flyer, is read as what it is in t
     setWorld({ own: true, say, file: PHOTO, upload: sample.upload, jobs: [sample.job] });
     assert.deepEqual(await drainReadQueue(), { read: 1, failed: 0, waiting: 0 });
     assert.deepEqual([filed().map(([name]) => name), kept()], [["paper_other_kind"], ["extraction_complete job-1"]]);
-    assert.equal(world.rpc.at(-2)[1].p_result.kind, "show_record");
+    assert.equal(world.rpc.find(([name]) => name === "extraction_complete")[1].p_result.kind, "show_record");
   }
 });
 

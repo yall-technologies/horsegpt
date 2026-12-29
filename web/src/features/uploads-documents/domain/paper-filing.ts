@@ -11,8 +11,9 @@ import { normName } from "./norm-name.ts";
 /** Nothing could be filed: why, in words the member reads. */
 export type SentBack = { back: string };
 export type CogginsFiling = { testedOn: string; goodUntil: string; details: Record<string, string>; title: string; body: string };
-export const SENT_BACK_TITLE = { coggins: "Your Coggins paper couldn't be filed", event_flyer: "Your event flyer couldn't be filed" } as const;
+export const SENT_BACK_TITLE = { coggins: "Your Coggins paper couldn't be filed", event_flyer: "Your event flyer couldn't be filed", other: "Your paper couldn't be read" } as const;
 export const NOT_READ = "It couldn't be read. Take a clear, straight-on photo of the whole paper and add it again.";
+export const TOOK_TOO_LONG = "It took too long to read, so we stopped. The paper is kept. Have it tried once more, or take a clear, straight-on photo of the whole paper and add that instead.";
 export const WONT_OPEN = "The file won't open. Take a clear, straight-on photo of the whole paper and add that instead.";
 export const NO_DATE = "The test date couldn't be read. Take a clear, straight-on photo of the whole paper and scan it again.";
 /** It turned out to be another kind of paper: it is read as what it is, and the member checks the lines. */

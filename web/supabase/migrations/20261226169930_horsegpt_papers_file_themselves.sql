@@ -3,7 +3,8 @@
 -- Now: the file is marked with what it is to become. When an AI is back, the reader makes the Coggins record or the draft event and tells the member.
 -- A date the paper doesn't show is never filled in: the file is sent back with the reason. A result that isn't proven is left off the record.
 -- A paper that turns out to be something else is read as any other paper, and its lines wait for the member to check.
--- Adds two columns and five functions that only the server may call. Changes no saved row. Takes nothing away. Needs no new setting.
+-- A paper whose last read ran out of time, or failed any other way, ends with a notice too, once, and the member can have it tried once more.
+-- Adds two columns and six functions that only the server may call. Changes no saved row. Takes nothing away. Needs no new setting.
 -- NOT APPLIED: waits for the owner's go by name. Undo: supabase/undo/UNDO_20261226169930_horsegpt_papers_file_themselves.sql
 
 alter table horsegpt.uploads
@@ -109,7 +110,10 @@ returns boolean language plpgsql volatile security definer set search_path = '' 
 declare v_up horsegpt.uploads%rowtype; v_status text;
 begin
   select j.status into v_status from horsegpt.extraction_jobs j where j.id = p_job for update;
-  select u.* into v_up from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id where j.id = p_job and u.file_as is not null;
+  -- Told once for each turn. A paper that turned out to be another kind has lost its mark, and is told about too.
+  if exists (select 1 from horsegpt.upload_log g where g.job_id = p_job and g.step = 'sent_back') then return false; end if;
+  select u.* into v_up from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id
+   where j.id = p_job and (u.file_as is not null or (v_status = 'failed' and exists (select 1 from horsegpt.upload_log g where g.job_id = p_job and g.step = 'other_kind')));
   if not found or v_status not in ('running', 'failed') then return false; end if;
   if v_status = 'running' then
     perform horsegpt.extraction_complete(p_job, p_read || jsonb_build_object('kind', v_up.file_as, 'retake_tip', p_why));
@@ -117,9 +121,22 @@ begin
     update horsegpt.uploads set retake_tip = left(p_why, 300) where id = v_up.id and status = 'failed';
     if not found then return false; end if; -- handed over again in the meantime
   end if;
+  perform horsegpt.records_log(v_up.id, p_job, 'sent_back', null, v_up.file_as, null);
   perform horsegpt.notify(v_up.owner_id, 'reminders', 'paper_not_filed', p_title, p_why, '/uploads/' || coalesce(v_up.batch_id, v_up.id), null, 'upload', v_up.id);
   return true;
 end $$;
+
+-- Papers whose last try is over and whose member hasn't been told: the read ran out of time, or its reader stopped before it could say so.
+create or replace function horsegpt.papers_untold()
+returns table (job_id uuid, file_as text, timed_out boolean) language sql stable security definer set search_path = '' as $$
+  select j.id, u.file_as, coalesce(j.error = 'timed out', false)
+    from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id
+   where j.status = 'failed' and j.finished_at > now() - interval '7 days' and u.status = 'failed'
+     and (u.file_as is not null or exists (select 1 from horsegpt.upload_log g where g.job_id = j.id and g.step = 'other_kind'))
+     and not exists (select 1 from horsegpt.upload_log g where g.job_id = j.id and g.step = 'sent_back')
+     and not exists (select 1 from horsegpt.extraction_jobs newer where newer.upload_id = j.upload_id and newer.created_at > j.created_at)
+   order by j.finished_at limit 50;
+$$;
 
 -- It isn't a Coggins, or isn't a flyer, after all: the mark comes off, so the same turn reads it as any other paper, and the member is told.
 create or replace function horsegpt.paper_other_kind(p_job uuid, p_title text, p_body text)
@@ -143,5 +160,7 @@ revoke all on function horsegpt.paper_file_event(uuid, jsonb, jsonb, jsonb, json
 grant execute on function horsegpt.paper_file_event(uuid, jsonb, jsonb, jsonb, jsonb, text, text) to service_role;
 revoke all on function horsegpt.paper_send_back(uuid, text, jsonb, text) from public, anon, authenticated;
 grant execute on function horsegpt.paper_send_back(uuid, text, jsonb, text) to service_role;
+revoke all on function horsegpt.papers_untold() from public, anon, authenticated;
+grant execute on function horsegpt.papers_untold() to service_role;
 revoke all on function horsegpt.paper_other_kind(uuid, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.paper_other_kind(uuid, text, text) to service_role;

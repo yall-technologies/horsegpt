@@ -45,6 +45,8 @@ export type UploadRow = {
   proposal: Proposal | null; extractions: Extraction[] | null; decisions: Decisions | null; record_id: string | null; created_at: string; lines_waiting?: boolean;
   /** Set while the reader still has to file it by itself (a Coggins or a flyer), and why it sent the paper back. */
   file_as?: FileAs | null; retake_tip?: string | null;
+  /** Every try to read it is used up, so the member may have it tried once more. */
+  tries_over?: boolean;
 };
 
 
@@ -70,14 +72,15 @@ export function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = [])
   // even while the backend's own reader still has the files queued.
   // A paper the reader still has to file isn't saved yet, though it is already in a horse's files.
   const toFile = reviews.find((r) => r.file_as) ?? null;
+  // One being read is really being read: its reader is stopped after a while, and then it says failed.
   const status: UploadRow["status"] = nothing ? "cancelled" : (animal && !toFile) || st.every((s) => s === "saved") ? "saved"
     : mine || st.includes("needs_review") ? "needs_review"
-    : st.some((s) => s === "queued" || s === "reading") && !stale(rows) ? "reading"
+    : (toFile && st.includes("reading")) || st.some((s) => s === "queued" || s === "reading") && !stale(rows) ? "reading"
     : st.includes("queued") ? "waiting"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
     id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,
-    decisions: mine?.review?.decisions ?? null, record_id: animal, file_as: toFile?.file_as ?? null, retake_tip: toFile?.retake_tip ?? null,
+    decisions: mine?.review?.decisions ?? null, record_id: animal, file_as: toFile?.file_as ?? null, retake_tip: toFile?.retake_tip ?? null, tries_over: st.includes("failed"),
     created_at: rows.map((r) => r.created_at).sort()[0] ?? "",
     files: rows.map((r) => ({ name: r.file_name ?? "File", kind: kindOf(r.mime_type, r.file_name ?? ""), size: 0, path: null, type: r.mime_type, sha256: "" })),
   };

@@ -272,8 +272,10 @@ const handler = (req, res) => {
     }
     const visionKind = req.url === "/v1/chat/completions" && /\[HorseGPT vision task: (\w+)\]/.exec(JSON.stringify(body.messages ?? []))?.[1];
     if (visionKind && VISION[visionKind]) {
+      // A paper whose printed words say it is a vet bill is read as no Coggins, so that road can be tested too.
+      const said = visionKind === "coggins" && /SAMPLE VET BILL/.test(JSON.stringify(body.messages)) ? { ...VISION.coggins, is_coggins: false } : VISION[visionKind];
       return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
-        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(VISION[visionKind]) } }] }), 300);
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(said) } }] }), 300);
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {
       const read = fileReadFor(body.messages);

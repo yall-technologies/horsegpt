@@ -15,7 +15,7 @@ const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(rea
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */
 export function setWorld(how = {}) {
-  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, upload: {}, failsAs: true, jobs: [], asked: [], sent: [], stored: [], rpc: [], ...how });
+  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, upload: {}, failsAs: true, untold: [], jobs: [], asked: [], sent: [], stored: [], rpc: [], ...how });
   world.settings = { ...started, ai_own_hosts: "1.1.1.1", ai_own_models: "ours, second", ...how.settings };
   skew += 10 * 60_000; // past every short memory the app keeps of its settings
 }
@@ -57,7 +57,11 @@ function database(url, init) {
     if (name === "upload_read_again") return json(world.inLine);
     if (name === "ai_reader_use") return json("ok");
     if (name === "extraction_claim_next") return json(world.jobs.splice(0, 1));
-    if (name === "extraction_fail") return json(world.failsAs);
+    if (name === "extraction_fail") {
+      if (world.failsAs === "failed" && world.upload.file_as) world.untold.push({ job_id: body.p_job, file_as: world.upload.file_as, timed_out: false });
+      return json(world.failsAs);
+    }
+    if (name === "papers_untold") return json(world.untold);
     if (name === "ai_search_accounts") return json([]);
     return json(name === "svc_ai_month_cost" ? 0 : true);
   }

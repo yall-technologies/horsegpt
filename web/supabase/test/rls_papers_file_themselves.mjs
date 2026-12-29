@@ -50,6 +50,7 @@ await check("only the server may mark a paper, file it or send it back; a member
     await refused(() => db.query(FILE_EVENT, [job, EVENT, "[]", "[]", READ]), /permission denied/);
     await refused(() => db.query("select horsegpt.paper_send_back($1, 'x', '{}', 'x')", [job]), /permission denied/);
     await refused(() => db.query("select horsegpt.paper_other_kind($1, 'x', 'x')", [job]), /permission denied/);
+    await refused(() => db.query("select * from horsegpt.papers_untold()"), /permission denied/);
     await refused(() => db.query("update horsegpt.uploads set file_as = 'coggins' where id = $1", [up]), /permission denied/);
   }
 });
@@ -158,6 +159,60 @@ await check("a paper that can't be filed is sent back with the reason, once read
   assert((await back(b.job)) === true, "not told after the last try");
   await asOwner();
   assert((await one("select retake_tip from horsegpt.uploads where id = $1", [b.up])) === "Sample reason", "no reason kept");
+});
+
+const untold = async () => { await as("service_role", null); return (await db.query("select * from horsegpt.papers_untold()")).rows; };
+/** The reader took it and never came back. The next look at the line ends its turn. */
+const runOut = async (job, tries) => {
+  await asOwner();
+  await db.query(`update horsegpt.extraction_jobs set started_at = now() - interval '20 minutes', attempts = ${tries} where id = $1`, [job]);
+  await claim();
+};
+await check("a read that runs out of time on its last try is told about once, and one more try files the paper", async () => {
+  const { uid, animal, up, job } = await taken();
+  await runOut(job, "max_attempts");
+  const [late, ...more] = await untold();
+  assert(late?.job_id === job && late.file_as === "coggins" && late.timed_out === true && !more.length, JSON.stringify([late, more]));
+  const back = () => one("select horsegpt.paper_send_back($1, 'Sample reason', $2, 'Sample title')", [job, READ]);
+  assert((await back()) === true && (await back()) === false, "not told once");
+  assert((await untold()).length === 0, "told again on the next look");
+  await asOwner();
+  assert((await one("select count(*)::int from horsegpt.notifications where user_id = $1", [uid])) === 1 && (await told(uid)).link.startsWith("/uploads/"), "not one notice");
+  await as("service_role", null);
+  assert((await one("select horsegpt.upload_read_again($1, array[$2]::uuid[])", [await stranger(), up])) === 0, "another member put it back in line");
+  await as("service_role", null);
+  assert((await one("select horsegpt.upload_read_again($1, array[$2]::uuid[])", [uid, up])) === 1, "not back in line");
+  assert((await untold()).length === 0, "told while it is in line");
+  const again = await claim();
+  assert(again.upload_id === up && again.attempt === 1, "no fresh turn");
+  await fileCoggins(again.job_id);
+  await asOwner();
+  assert((await records(animal)) === 1, "not filed");
+});
+
+await check("a read that runs out of time with tries left goes back in line, and nobody is told", async () => {
+  const { up, job } = await taken("event_flyer");
+  await runOut(job, "1");
+  await asOwner();
+  assert((await one("select status from horsegpt.extraction_jobs where id = $1", [job])) !== "failed" && (await untold()).length === 0, "ended early");
+  await asOwner();
+  assert((await one("select file_as from horsegpt.uploads where id = $1", [up])) === "event_flyer", "lost its mark");
+});
+
+await check("a paper of another kind that runs out of time is told about too; a file the member never handed over as one is not", async () => {
+  const { uid, job } = await taken();
+  await db.query("select horsegpt.paper_other_kind($1, 'Sample title', 'Sample body')", [job]);
+  await runOut(job, "max_attempts");
+  const [late] = await untold();
+  assert(late?.job_id === job && late.file_as === null, JSON.stringify(late));
+  assert((await one("select horsegpt.paper_send_back($1, 'Sample reason', $2, 'Sample last')", [job, READ])) === true && (await untold()).length === 0, "not told");
+  await asOwner();
+  assert((await one("select count(*)::int from horsegpt.notifications where user_id = $1 and title = 'Sample last'", [uid])) === 1, "no notice");
+  await clearQueue();
+  const other = await stranger();
+  await addUpload(other);
+  await runOut((await claim()).job_id, "max_attempts");
+  assert((await untold()).length === 0, "an ordinary upload was picked up");
 });
 
 await check("a paper of another kind loses its mark, keeps its turn, and its lines wait for the member, who is told", async () => {

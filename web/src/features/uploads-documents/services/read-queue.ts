@@ -9,7 +9,7 @@ import { jobFile, type Job, type NotDone, type Service } from "./job-file";
 import { kindOf } from "./kind-of";
 import { NO_AI } from "./no-ai";
 import { readIfAi } from "./read-if-ai";
-import { sendBack } from "./send-back";
+import { tellUntold } from "./tell-untold";
 
 /** Files read moments ago, by their storage path, so the queue never pays the model twice for the same page. */
 export type KnownReads = ReadonlyMap<string, FileRead>;
@@ -40,6 +40,7 @@ async function readJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Pr
   return r.read ? { read: r.read, model: r.model, ms: r.ms } : { error: r.error ?? "not read", retry: true, aiDown: r.aiDown, noAi: r.noAi };
 }
 
+type Drained = { read: number; failed: number; waiting: number; aiDown?: true };
 type Finished = "read" | "failed" | "ai_down" | "waiting";
 
 async function finishJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Promise<Finished> {
@@ -50,13 +51,12 @@ async function finishJob(sb: Service, job: Job, known: KnownReads, ready: Ask): 
   const out: Outcome = paper ? (paper.out as NotDone) : await readJob(sb, job, known, ready).catch(failed);
   const noAi = "error" in out && out.noAi === true;
   const aiDown = "error" in out && out.aiDown === true;
-  const { data, error } = "read" in out
+  const { error } = "read" in out
     ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms) })
     : noAi ? await sb.rpc("extraction_wait", { p_job: job.job_id })
     : aiDown ? await sb.rpc("extraction_put_back", { p_job: job.job_id })
     : await sb.rpc("extraction_fail", { p_job: job.job_id, p_error: out.error, p_retry: out.retry });
   if (error) console.error("[uploads] reading queue:", error.message);
-  if (paper?.as && data === "failed") await sendBack(sb, job, paper.as); // that was the last try
   if (noAi) return "waiting";
   if (aiDown) return "ai_down";
   return "read" in out && !error ? "read" : "failed";
@@ -68,12 +68,18 @@ async function finishJob(sb: Service, job: Job, known: KnownReads, ready: Ask): 
  * When Admin allows no AI, or none can be reached, files wait the same way for as long as it takes; a file that needs no AI is still filed.
  * The database hands each file to one reader only, retries failures, and frees a file whose reader died.
  */
-export async function drainReadQueue(known: KnownReads = new Map(), stopAt = Infinity): Promise<{ read: number; failed: number; waiting: number; aiDown?: true }> {
-  const done = { read: 0, failed: 0, waiting: 0 };
+export async function drainReadQueue(known: KnownReads = new Map(), stopAt = Infinity): Promise<Drained> {
   const sb = supabaseService();
-  if (!sb) return done;
+  if (!sb) return { read: 0, failed: 0, waiting: 0 };
   if ((await monthlyCap()).paused) throw new AiBlocked("AI is paused until the monthly cap resets.");
   const { upload_reader_batch: batch } = await liveNumbers(["upload_reader_batch"]);
+  const done = await drain(sb, known, stopAt, batch);
+  await tellUntold(sb); // after the files, because taking one also ends those that ran out of time
+  return done;
+}
+
+async function drain(sb: Service, known: KnownReads, stopAt: number, batch: number): Promise<Drained> {
+  const done = { read: 0, failed: 0, waiting: 0 };
   // Asked before a file is taken, so a setting that is missing stops the run and no file loses a try.
   let open = await aiReady("vision", "papers");
   const ready = async () => open;

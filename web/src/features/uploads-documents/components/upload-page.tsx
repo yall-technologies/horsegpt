@@ -29,7 +29,7 @@ export async function UploadPage({ params }: { params: Promise<{ id: string }> }
   if (!r.data.proposal) {
     const st = r.data.status;
     if (st === "waiting") return <WaitingNote className="mt-4" action={{ label: "See your uploads", href: "/uploads" }} />;
-    if (st === "failed" && r.data.file_as) return <SentBackNote as={r.data.file_as} why={r.data.retake_tip} horseId={r.data.record_id} />;
+    if (st === "failed" && r.data.file_as) return <SentBackNote as={r.data.file_as} why={r.data.retake_tip} horseId={r.data.record_id} againId={r.data.tries_over ? id : null} />;
     const canReadAgain = st === "failed" || st === "needs_review";
     const title = st === "failed" ? "I couldn't read these files" : st === "needs_review" ? "Read and waiting for you" : st === "cancelled" ? "Nothing saved" : "Still reading";
     if (files.length) return (

@@ -9,7 +9,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 // A real 4x4 PNG, so the phone-side shrink (createImageBitmap + canvas) runs as it does for a camera photo.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP4z8AARAwMDAwMAD/sA/1Aq2GRAAAAAElFTkSuQmCC", "base64");
-// A PDF with no words (what a scanned paper looks like to the server).
+// A PDF with no page in it, so there is nothing to open.
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 // A real one-page PDF with printed words, like a lab or GlobalVetLink Coggins (offsets computed so pdf.js opens it).
 function textPdf(lines: string[]) {
@@ -96,17 +96,39 @@ test.describe("Coggins scan", () => {
     expect(files[0]).toEqual({ n: 1, mime: "application/pdf" });
   });
 
-  test("PDF with no words (scanned): kept in the horse's files, the member types the dates", async ({ page }) => {
+  test("scanned PDF: its page is read as a picture, and the member types nothing", async ({ page }) => {
+    const { scanned } = await import("../fixtures/papers.mjs");
     const { horseId } = await memberWithHorse(page, "cogginspdf", "TEST Coggins Pdf");
     await page.goto(`/health/coggins?horse=${horseId}`);
-    await pickCoggins(page, { name: "coggins.pdf", mimeType: "application/pdf", buffer: PDF });
-    await expect(page.getByRole("status").filter({ hasText: "scanned picture" })).toBeVisible({ timeout: 30_000 });
+    await pickCoggins(page, { name: "coggins.pdf", mimeType: "application/pdf", buffer: await scanned(1) });
+    await expect(page.getByRole("status").filter({ hasText: "Check what the AI read" })).toBeVisible({ timeout: 30_000 });
     const form = page.getByRole("form", { name: "Check the Coggins and save" });
-    await form.getByLabel("Test date (blood drawn)").fill("2026-10-01");
+    await expect(form.getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
     await form.getByRole("button", { name: "Save Coggins" }).click();
-    await expect(form.getByRole("status")).toContainText("good until 2027-10-01", { timeout: 20_000 });
+    await expect(form.getByRole("status")).toContainText("good until 2027-11-02", { timeout: 20_000 });
+  });
+
+  test("a PDF that won't open: it is kept, the member is asked for a new photo, and no form opens", async ({ page }) => {
+    const { horseId } = await memberWithHorse(page, "cogginsempty", "TEST Coggins Empty");
+    await page.goto(`/health/coggins?horse=${horseId}`);
+    await pickCoggins(page, { name: "coggins.pdf", mimeType: "application/pdf", buffer: PDF });
+    await expect(page.getByRole("status").filter({ hasText: "won't open. Take a clear, straight-on photo" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Take a new photo" })).toBeVisible();
+    await expect(page.getByRole("form", { name: "Check the Coggins and save" })).toHaveCount(0);
+    await checkA11y(page, "a Coggins that won't open");
     const files = await sql<{ n: number }>(`select count(*)::int as n from horsegpt.uploads where animal_id = $1 and kind_hint = 'coggins'`, [horseId]);
     expect(files[0].n).toBe(1);
+  });
+
+  test("a paper that isn't a Coggins: no Coggins is saved, and it is read as what it is", async ({ page }) => {
+    const { horseId } = await memberWithHorse(page, "cogginsbill", "TEST Coggins Bill");
+    await page.goto(`/health/coggins?horse=${horseId}`);
+    await pickCoggins(page, { name: "bill.pdf", mimeType: "application/pdf", buffer: textPdf(["SAMPLE VET BILL", "Farm call and exam for TEST HORSE", "Total due: 120.00 dollars, thank you for your business"]) });
+    await expect(page.getByRole("status").filter({ hasText: "This doesn't look like a Coggins test, so no Coggins was saved" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("form", { name: "Check the Coggins and save" })).toHaveCount(0);
+    const now = () => sql<{ hint: string; as: string | null; status: string; records: number }>(
+      `select kind_hint hint, file_as "as", status, (select count(*)::int from horsegpt.care_records c where c.animal_id = u.animal_id) records from horsegpt.uploads u where animal_id = $1`, [horseId]);
+    await expect.poll(async () => (await now())[0], { timeout: 30_000 }).toEqual({ hint: "other", as: null, status: "needs_review", records: 0 });
   });
 
   test("Type it instead: an expired date is refused, a good one saves", async ({ page }) => {

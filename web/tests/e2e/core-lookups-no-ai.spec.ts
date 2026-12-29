@@ -154,6 +154,44 @@ test("a flyer handed over with every AI off waits, and becomes a draft event whe
   expect(made).toEqual([{ status: "draft", starts_on: "2027-04-17", classes: 3 }]);
 });
 
+// The reader took the paper for its last try and never came back, as when a read runs out of time.
+const runOut = (email: string) => sql(`with j as (update horsegpt.extraction_jobs j set status = 'running', attempts = max_attempts, started_at = now() - interval '20 minutes' from auth.users a
+  where a.id = j.owner_id and a.email = $1 and j.status = 'queued' returning j.upload_id) update horsegpt.uploads u set status = 'reading' from j where u.id = j.upload_id`, [email]);
+
+for (const [what, title, photo] of [["coggins", "Your Coggins paper couldn't be filed", "Take a new photo"], ["event_flyer", "Your event flyer couldn't be filed", "Add a new photo"]] as const) {
+  test(`a ${what} whose last read ran out of time: the member is told, and one more try files it`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = await signUpMember(page, "late");
+    const [{ id }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, sex) select id, 'TEST HORSE', 'gelding' from auth.users where email = $1 returning id", [email]);
+    await anAi(false);
+    if (what === "coggins") {
+      await page.goto(`/health/coggins?horse=${id}`);
+      const input = page.getByTestId("coggins-file");
+      await expect(async () => { await input.setInputFiles(PHOTO); await expect(input).toHaveValue(""); }).toPass({ timeout: 10_000 });
+    } else {
+      await page.goto("/events/import");
+      await page.getByLabel("Flyer photo or PDF").setInputFiles(PHOTO);
+      await page.getByRole("button", { name: "Read the flyer" }).click();
+    }
+    await expect(page.getByRole("status").filter({ hasText: "is saved. We'll read it" })).toBeVisible({ timeout: 30_000 });
+    await runOut(email);
+    await page.goto("/uploads"); // opening the list looks at the line, as the timed job does
+    const notices = () => sql<{ title: string }>("select n.title from horsegpt.notifications n join auth.users a on a.id = n.user_id where a.email = $1 and n.title = $2", [email, title]);
+    await expect.poll(async () => (await notices()).length, { timeout: 30_000 }).toBe(1);
+    await page.goto("/notifications");
+    await page.getByRole("link", { name: new RegExp(title) }).first().click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText("It took too long to read, so we stopped.")).toBeVisible();
+    await expect(page.getByRole("link", { name: photo })).toBeVisible();
+    await checkA11y(page, "a paper that ran out of time");
+    await anAi(true);
+    await page.getByRole("button", { name: "Try once more" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "It's in line to be read again" })).toBeVisible();
+    await expect.poll(async () => (await inLine(email))[0], { timeout: 30_000 }).toEqual({ file_as: null, upload: "saved", status: "done", attempts: 1 });
+    expect((await notices()).length, "told more than once").toBe(1);
+  });
+}
+
 test("the pretend AI does count, so a count that stays the same means something", async ({ page }) => {
   await signUpMember(page, "counts");
   const before = await askedAi();
