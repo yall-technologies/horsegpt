@@ -1,0 +1,53 @@
+# Finished parts that go live together. Each file below says what it does.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Goes before the code of the same pull request.
+# Undoing a part takes away what members saved in their new parts since.
+bundle: 20261226_batch_1
+branch: claude/project-thread-pfbbzt
+after_live_entry: "20261226155000"
+apply_in_order:
+  - file: migrations/20261226155500_horsegpt_ai_choice.sql
+    does: "Adds one switch that starts off (cloud AI), a setting for each kind of AI job, the names of the built-in cloud models and the list of our own computers and their models as settings, where each AI account runs, one admin function, one function that puts a paper back in line without using a try, one that puts a failed paper back in line, and one that gives back a question or AI use no AI was there for. A paper waiting for an AI no longer counts as late work. Changes no saved row."
+    undo: undo/UNDO_20261226155500_horsegpt_ai_choice.sql
+  - file: migrations/20261226155800_horsegpt_teen_links.sql
+    does: "Adds six functions and seven triggers. A page, event, course, lesson or listing of a member aged 13 to 17 gets a random link in place of its name, also when it moves to them or their age is corrected to under 18, and its older named short addresses stop working. Does the same once for what such members already have; the count on live is in the go-live notes."
+    undo: undo/UNDO_20261226155800_horsegpt_teen_links.sql
+  - file: migrations/20261226157000_horsegpt_race_rules.sql
+    does: "Adds 30 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row."
+    undo: undo/UNDO_20261226157000_horsegpt_race_rules.sql
+  - file: migrations/20261226157010_horsegpt_race_cards_and_shows.sql
+    does: "Adds post times, where a race came from and video links to races, one best pick a day, and each member's race settings. Picks really close at post time and other members' picks stay hidden until then. Changes no saved race and no saved pick."
+    undo: undo/UNDO_20261226157010_horsegpt_race_cards_and_shows.sql
+  - file: migrations/20261226157020_horsegpt_race_scoring.sql
+    does: "Adds saved points, confirming of typed results, votes, and races made from a real show's classes, scored by the show's own results."
+    undo: undo/UNDO_20261226157020_horsegpt_race_scoring.sql
+  - file: migrations/20261226157030_horsegpt_race_leagues.sql
+    does: "Adds leagues, fan clubs and watch parties. Each is a group, so the group rules decide who is in."
+    undo: undo/UNDO_20261226157030_horsegpt_race_leagues.sql
+  - file: migrations/20261226157040_horsegpt_race_ai_lookups.sql
+    does: "Adds one row that lets the AI read races and a member's own picks. It starts off."
+    undo: undo/UNDO_20261226157040_horsegpt_race_ai_lookups.sql
+  - file: migrations/20261226157050_horsegpt_race_download.sql
+    does: "Puts a member's own race picks, points, votes, races and leagues in their download of their data. Changes no saved row."
+    undo: undo/UNDO_20261226157050_horsegpt_race_download.sql
+  - file: migrations/20261226157060_horsegpt_race_switch.sql
+    does: "Makes the app_racing_fan switch in Admin really close Race picks and Fan games in the database. The switch stays on. Changes no saved row."
+    undo: undo/UNDO_20261226157060_horsegpt_race_switch.sql
+  - file: migrations/20261226160000_horsegpt_health_rules.sql
+    does: "Adds the Horse Health numbers and switches to Admin, three record kinds (surgery, lab result, equine passport) and the starting \"who can see this\" choice for health groups. Changes no saved record."
+    undo: undo/UNDO_20261226160000_horsegpt_health_rules.sql
+  - file: migrations/20261226160100_horsegpt_health_tables.sql
+    does: "Adds the lists Admin can edit, the history of changed records, share links with who opened them, notes back, asks and exposure watches, each with its own access rules. Adds a few empty columns to records, medicine plans, outbreak alerts and horse shares."
+    undo: undo/UNDO_20261226160100_horsegpt_health_tables.sql
+  - file: migrations/20261226160200_horsegpt_health_reading.sql
+    does: "Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge. A horse share can carry an end date for its health records. Event check-in and every page stop counting a Coggins at its saved end date or Admin's months after the test, whichever comes first."
+    undo: undo/UNDO_20261226160200_horsegpt_health_reading.sql
+  - file: migrations/20261226160300_horsegpt_health_writing.sql
+    does: "Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date. A link follows the owner's choice for each group, and a file goes on a record only from somebody who may open it."
+    undo: undo/UNDO_20261226160300_horsegpt_health_writing.sql
+  - file: migrations/20261226169900_horsegpt_health_joined.sql
+    does: "Joins My Horses. Health history, links, asks and watches go along when two copies of a horse are put together, and the papers on a horse card leave out a record the owner keeps, and show a Coggins only when the newest one is a plain negative. \"Download my data\" gets what Horse Health keeps. After an undo, records an owner keeps private go back."
+    undo: undo/UNDO_20261226169900_horsegpt_health_joined.sql
+  - file: migrations/20261226169910_horsegpt_horse_list_follows_audience.sql
+    does: "The shared list of records keeps up when an owner changes who may see a horse, as it does for pages, and the horses that are behind are gone over once. Changes no member's record."
+    undo: undo/UNDO_20261226169910_horsegpt_horse_list_follows_audience.sql
+undo_in_order: [20261226169910, 20261226169900, 20261226160300, 20261226160200, 20261226160100, 20261226160000, 20261226157060, 20261226157050, 20261226157040, 20261226157030, 20261226157020, 20261226157010, 20261226157000, 20261226155800, 20261226155500]

@@ -1,8 +1,10 @@
 // What the background reader files from one read: record type, field names, retake tip (domain/fields-from-read.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { readResult, recordKind } from "../../src/features/uploads-documents/domain/fields-from-read.ts";
 
+const MIGRATIONS = new URL("../../supabase/migrations/", import.meta.url);
 const fact = (value) => ({ value, confidence: value ? 0.9 : null, region: "top", quote: value ?? "" });
 const read = (over = {}) => ({
   document_kind: "registration_paper", document_title: "Certificate of Registration", report_date: "12/07/15", readable: true, retake_tip: null,
@@ -28,6 +30,19 @@ test("a page that can't be read asks for a retake and files nothing", () => {
   assert.equal(r.fields.length, 0);
   assert.match(r.retake_tip, /clearer photo/);
   assert.equal(readResult(read({ readable: false, retake_tip: "Hold it flat." }), null, 0).retake_tip, "Hold it flat.");
+});
+
+test("a paper the backup key read is saved under a model name the queue accepts", () => {
+  const rule = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(new URL(f, MIGRATIONS), "utf8"))
+    .map((s) => /extraction_jobs_model_check"? CHECK \(.*?~ '([^']+)'/.exec(s)?.[1]).find(Boolean);
+  assert.ok(rule, "the queue's own rule was found");
+  assert.doesNotMatch("ollama/gemma4:31b (backup key)", new RegExp(rule));
+  for (const label of ["ollama/gemma4:31b (backup key)", "ollama/gemma4:31b"]) {
+    const { model } = readResult(read(), label, 5);
+    assert.equal(model, "ollama/gemma4:31b");
+    assert.match(model, new RegExp(rule));
+  }
+  assert.equal(readResult(read(), null, 0).model, null);
 });
 
 test("health papers are told apart by their title", () => {

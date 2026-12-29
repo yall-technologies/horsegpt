@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
 import { supabaseServer, getMe, type Me } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { answer, streamAnswer, NoModelAvailable, presetLabels } from "@core/ai";
+import { answer, streamAnswer, NoModelAvailable, noAiNow, presetLabels } from "@core/ai";
+import { giveBack } from "@core/policy/give-back";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
@@ -55,7 +56,7 @@ const bodyFor = (maxChars: number) => z.object({
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
+const BUSY = "HorseGPT's AI isn't available right now. Your question is saved in this chat, and the rest of HorseGPT still works.";
 const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const FAILED = "Something went wrong answering. Send it again.";
 const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
@@ -200,6 +201,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const intent = parseIntent(message);
   const intentBtn = intent ? intentAction(intent) : null;
   if (intentBtn) actions.push(intentBtn);
+  // A question no AI was there to answer doesn't count against the member's limits.
+  const uncount = async (e: unknown) => { if (!apiOwner && noAiNow(e)) await giveBack(me.userId, "question"); };
   const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
@@ -218,13 +221,14 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage });
+      const result = await answer({ job: "chat", system, messages, tools, choice, usage });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
+      await uncount(e);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
       return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
     }
@@ -254,7 +258,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+        for await (const ev of streamAnswer({ job: "chat", system, messages, tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
@@ -277,6 +281,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           console.info("chat stopped", `${Date.now() - t0}ms`);
         } else {
           console.error("chat failed", (e as Error).message);
+          await uncount(e);
           if (intentBtn && e instanceof NoModelAvailable) {
             send({ type: "text", text: HERE });
             send({ type: "done", reply: await save(HERE, null) });

@@ -4,6 +4,8 @@ import "server-only";
 
 export { pickRoute, type ModelChoice, type Route } from "./model-route";
 export { NoModelAvailable } from "./models";
+export { AI_NOT_NOW } from "./plain-off";
+export { aiReady, isOwnHost, isOwnModel, noAiNow, type AiJob } from "./pool";
 export { presetLabels, listAccountModels, orderPool, checkPlatformKeys, type PresetLabels, type ModelList } from "./pool";
 export { makeProvider, ProviderRefused, capabilitiesSchema, fitsContext, type Capabilities, type LLMProviderPort, type ProviderConfig, type ProviderKind, type BillingSource } from "./port";
 export { monthlyCap, type CapState } from "./month-cost";
@@ -52,6 +54,7 @@ export {
 export { BACKUP_BADGE, nextProvider } from "./failover";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
+export { answerRoute } from "./live-dials";
 export { streamAnswer, type AnswerEvent } from "./stream-answer";
 export { readStructured } from "./read-structured";
 export { extractJson } from "./extract-json";

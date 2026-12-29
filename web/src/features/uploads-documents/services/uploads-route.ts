@@ -11,7 +11,8 @@ import { saveReview } from "./save-review";
 import { sha256Of } from "./sha256-of";
 import { storeFile } from "./store-file";
 import { matchContext } from "./match-context";
-import { readUploadedFile } from "./read-uploaded-file";
+import { readIfAi } from "./read-if-ai";
+import { backInLine } from "./back-in-line";
 import { unreadableRead } from "./unreadable-read";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
@@ -21,6 +22,8 @@ import { BYTES_PER_MIB } from "@core/config/units";
 
 
 const MAX_FILES = 6;
+const CONFLICT = 409; // added before, so nothing new is in line
+const ACCEPTED = 202; // kept, and read later: no AI is allowed or reachable right now
 const MAX_BYTES = FILE.routeUploadMiB * BYTES_PER_MIB; // papers and photos sent through this route
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MAX_FILES);
 
@@ -76,16 +79,24 @@ export async function uploadsPost(req: Request) {
   const seenBefore = created.data.filter((r) => r.duplicate).map((r) => ({ name: r.name, uploadId: r.uploadId, at: r.firstAddedAt }));
 
   // 2. Read each file.
-  const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readUploadedFile(s.file, s.bytes) })));
+  const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readIfAi(s.file, s.bytes) })));
+  // A file added before keeps its first upload: one that failed then goes back in line now.
+  const noAi = reads.flatMap((x, i) => (!x.r.read && x.r.noAi ? [created.data[i]!.uploadId] : []));
+  const inLine = noAi.length ? await backInLine(me.userId, noAi) : 0;
+  const waits = inLine > 0 && inLine >= new Set(noAi).size;
   await readQueueLater(reads.map((x) => ({ path: x.s.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.s.file.name);
   if (unread.length) console.error("[uploads] not read:", reads.filter((x) => !x.r.read).map((x) => `${x.s.file.name}: ${x.r.error}`).join(" | "));
+  if (noAi.length === reads.length) {
+    return inLine > 0 ? NextResponse.json({ uploadId, waiting: true, seenBefore }, { status: ACCEPTED })
+      : NextResponse.json({ uploadId, error: "You added this before, so it's already in your Uploads. Open it there.", unread, seenBefore }, { status: CONFLICT });
+  }
   if (unread.length === reads.length) {
     return NextResponse.json({ uploadId, error: `I saved ${unread.length === 1 ? "the file" : "the files"} but couldn't read ${unread.length === 1 ? "it" : "them"} just now. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
 
   // Every file kept is in the review, in the order added; one the reader couldn't open shows as "couldn't read" with a tip.
-  const extractions: Extraction[] = reads.map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read ?? unreadableRead(s.file.name) }));
+  const extractions: Extraction[] = reads.map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read ?? unreadableRead(s.file.name, waits && r.noAi) }));
 
   // 3. Match and build the review.
   const ctx = await matchContext(extractions);

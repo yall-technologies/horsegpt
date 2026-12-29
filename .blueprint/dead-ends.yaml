@@ -3,8 +3,8 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 312
-growth_approval: https://claude.ai/code/project/chan_01XzXiq49e3ecnLuVyYxHkZS?thread=cmsg_01XzXiq49e3ecnLuVyYxHkZSExYgHQgAPG1kFwdniiEGjj
+ceiling: 307
+growth_approval: https://claude.ai/code/project/chan_01XzXiq49e3ecnLuVyYxHkZS?thread=cmsg_01XzXiq49e3ecnLuVyYxHkZSRmbfPoesUyfXh5yW6aCZKn
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -16,10 +16,8 @@ known:
     - "breeding-stallions"
     - "cattle-stock"
     - "directory-services"
-    - "horse-health"
     - "learn"
     - "producer-office"
-    - "racing-fan"
     - "riding-training"
     - "test-tooling"
     - "tools"
@@ -117,7 +115,6 @@ known:
     - "invite_downline"
     - "invite_set_note"
     - "known_facts_visible_ids"
-    - "leaderboard"
     - "make_unclaimed_page"
     - "member_handle_of"
     - "memory_clear"
@@ -146,6 +143,7 @@ known:
     - "public_event_page"
     - "public_horse_results"
     - "public_settings"
+    - "race_leaderboard_rows"
     - "record_share_resolve"
     - "registry_link_lookup"
     - "research_job_set"
@@ -206,7 +204,6 @@ known:
     - "web/app/(app)/barn/actions.ts:savePlaceAction"
     - "web/app/(app)/barn/actions.ts:saveStockAction"
     - "web/app/(app)/barn/actions.ts:saveTackAction"
-    - "web/app/(app)/health/actions.ts:startPlanAction"
     - "web/app/(app)/sales/actions.ts:deleteNoteAction"
     - "web/components/barn/kit.tsx:useDo"
     - "web/components/entities/bits.tsx:UnclaimedBadge"
@@ -219,11 +216,9 @@ known:
     - "web/lib/auction.ts:quickBids"
     - "web/lib/auction.ts:timeLeft"
     - "web/lib/barn-hours.ts:plannedHours"
-    - "web/lib/barn-hours.ts:weekOf"
     - "web/lib/barn-map.ts:dowOf"
     - "web/lib/barn-shared.ts:STARTER_ITEMS"
     - "web/lib/barn-shared.ts:TACK_LABEL"
-    - "web/lib/barn-shared.ts:leftWords"
     - "web/lib/body-measure.ts:DIVISOR_KG_CM"
     - "web/lib/breeding/color.ts:isBaseColor"
     - "web/lib/breeding/dates.ts:averageCycle"

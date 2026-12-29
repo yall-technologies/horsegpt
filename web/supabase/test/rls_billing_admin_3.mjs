@@ -100,7 +100,7 @@ await check("admin RPCs refuse regular members", async () => {
     if ((await one(`select count(*)::int n from horsegpt.${t}`)).n !== 0) throw new Error(`member reads ${t}`);
   }
   const visible = await db.query(`select key from horsegpt.system_settings order by key`);
-  if (visible.rows.length !== 16 || visible.rows.some((r) => !String(r.key).startsWith("daysheet_"))) throw new Error("member reads non-DaySheet settings");
+  if (visible.rows.length !== 17 || visible.rows.some((r) => !String(r.key).startsWith("daysheet_"))) throw new Error("member reads non-DaySheet settings");
   await mustFail(`select horsegpt.admin_set_setting('daysheet_due_week_days', '3')`, [], /Only|Not allowed/);
 });
 await check("Owner and Helper roles: plans editor and money switches are Owner-only; money switch needs a second confirm", async () => {
@@ -229,7 +229,7 @@ await check("settings: Helpers change the banner, not Owner-only settings; value
   if (s.rows.find((r) => r.key === "brand").value.colors.primary !== "#b8860b") throw new Error("brand not published");
   if (s.rows.find((r) => r.key === "site_banner").value !== "Maintenance tonight at 10") throw new Error("banner");
   const shown = await db.query(`select key from horsegpt.system_settings order by key`);
-  if (shown.rows.length !== 16 || shown.rows.some((r) => !String(r.key).startsWith("daysheet_"))) throw new Error("member reads settings table");
+  if (shown.rows.length !== 17 || shown.rows.some((r) => !String(r.key).startsWith("daysheet_"))) throw new Error("member reads settings table");
   if ((await one(`select count(*)::int n from horsegpt.system_settings where key = 'grace_days'`)).n !== 0) throw new Error("member reads grace_days");
 });
 await check("impersonation: consent note required, 30 minutes at most, member can see it, audited; never on admins", async () => {

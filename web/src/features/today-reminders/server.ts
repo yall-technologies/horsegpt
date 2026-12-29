@@ -13,6 +13,7 @@ export { listCalendar } from "./services/list-calendar";
 export { getCalendarItem } from "./services/get-calendar-item";
 export { areaSummaries } from "./services/area-summaries";
 export { calendarRangeCached } from "./services/calendar-range-cached";
+export { daysOf } from "./services/calendar-days";
 export { addCalendarItem } from "./services/add-calendar-item";
 export { closeCalendarItem } from "./services/close-calendar-item";
 export { moveCalendarItem } from "./services/move-calendar-item";

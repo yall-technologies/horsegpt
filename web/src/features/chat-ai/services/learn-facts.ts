@@ -28,7 +28,7 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
     pages.map((h, i) => `[${i + 1}] ${h.title}\nLink: ${h.url}\n${h.date ? `Date: ${h.date}\n` : ""}${h.text.slice(0, BARE_1800)}`).join("\n\n");
   try {
     const { output } = await extractJson({
-      system: await extractSystem(), prompt, usage,
+      job: "facts", system: await extractSystem(), prompt, usage,
       parse: (t) => { const o = parseJsonObject(t); return o && Array.isArray(o.facts) ? o : null; },
     });
     const facts = cleanFacts(((output as { facts: RawFact[] }).facts ?? []), pages.map((p) => p.url));

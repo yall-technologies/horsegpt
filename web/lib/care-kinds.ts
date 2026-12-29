@@ -1,7 +1,9 @@
 import type { AreaSlug } from "./areas";
+import type { CareField } from "./care-fields";
 
 // What kinds of care record exist, which area each belongs to, and which tab of a horse's health page shows it.
-// Shared by the add-record form, the health tabs and the helper.
+// Shared by the add-record form, the health tabs and the helper. CARE_KINDS is the list a new database starts with; the live
+// list, with any kind Admin added, comes from the health lists (healthLists in @features/horse-health/server).
 
 export type CareTab = "vet" | "vaccines" | "deworming" | "farrier" | "dental" | "feed" | "files";
 
@@ -19,9 +21,9 @@ export const isCareTab = (s: string | undefined): s is CareTab => CARE_TABS.some
 export type CareKind = {
   key: string; label: string; area: AreaSlug; tab: CareTab | null;
   /** Suggested months until the next one is due (the member can change it on the form). */
-  nextMonths?: number; nextWeeks?: number;
+  nextMonths?: number; nextWeeks?: number; nextDays?: number;
   /** Which extra boxes the add form shows. */
-  fields?: ("product" | "lot" | "givenBy" | "dose" | "findings" | "amount" | "until" | "result")[];
+  fields?: CareField[];
 };
 
 export const CARE_KINDS: CareKind[] = [
@@ -52,13 +54,13 @@ export const CARE_KINDS: CareKind[] = [
 ];
 
 const BY_KEY = new Map(CARE_KINDS.map((k) => [k.key, k]));
-export const kindOf = (key: string | null | undefined) => (key ? BY_KEY.get(key) ?? null : null);
-export const kindLabel = (key: string) => kindOf(key)?.label ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const kindsForTab = (tab: CareTab) => CARE_KINDS.filter((k) => k.tab === tab);
+export const kindOf = (key: string | null | undefined, kinds?: CareKind[]) => (key ? (kinds ? kinds.find((k) => k.key === key) : BY_KEY.get(key)) ?? null : null);
+export const kindLabel = (key: string, kinds?: CareKind[]) => kindOf(key, kinds)?.label ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const kindsForTab = (tab: CareTab, kinds: CareKind[] = CARE_KINDS) => kinds.filter((k) => k.tab === tab);
 
 /** Kinds that the add-record form on an area page offers. Areas without their own kinds log a general note. */
-export function kindsForArea(area: AreaSlug): CareKind[] {
-  const own = CARE_KINDS.filter((k) => k.area === area && k.key !== "note");
+export function kindsForArea(area: AreaSlug, kinds: CareKind[] = CARE_KINDS): CareKind[] {
+  const own = kinds.filter((k) => k.area === area && k.key !== "note");
   return own.length ? own : [{ key: "note", label: "Note", area, tab: null, fields: ["findings"] }];
 }
 

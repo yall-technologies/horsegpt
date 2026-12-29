@@ -6,16 +6,18 @@ import { assert, member, one } from "./harness/profiles_social-helpers.mjs";
 
 const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() x`)).x; };
 // Kept once for everybody, not for a member.
-const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start"];
+const NOT_A_MEMBERS = ["result_questions", "standing_days", "email_start", "health_lists", "job_watch"];
 // Left out on purpose: copies of deleted messages, kept for a linked parent and for reports.
 const NOT_SHOWN = ["msg_removed"];
+const APPS = [["20261225100000", "20261225139999"], ["20261226157000", "20261226157999"], ["20261226160000", "20261226169999"]];
 
-await check("every table the four apps added is in the download", async () => {
+await check("every table the four apps Racing and Horse Health added is in the download", async () => {
   await asOwner();
-  const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure`);
+  const { prosrc } = await one(`select string_agg(prosrc, ' ') prosrc from pg_proc where oid in ('horsegpt.my_data_export()'::regprocedure, 'horsegpt.racing_my_data()'::regprocedure)`);
   const dir = new URL("../migrations/", import.meta.url);
-  const tables = readdirSync(dir).filter((f) => f >= "20261225100000" && f < "20261225139999")
-    .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table if not exists horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
+  const tables = readdirSync(dir).filter((f) => APPS.some(([from, to]) => f >= from && f < to))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table (?:if not exists )?horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
+  for (const t of ["race_scores", "race_confirms", "race_votes", "race_players", "race_leagues"]) assert(tables.includes(t), `${t} was never looked at`);
   assert(tables.length > 35, `only ${tables.length} tables looked at`);
   const left = tables.filter((t) => ![...NOT_A_MEMBERS, ...NOT_SHOWN].includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
   assert(left.length === 0, `not in the download: ${left.join(", ")}`);
