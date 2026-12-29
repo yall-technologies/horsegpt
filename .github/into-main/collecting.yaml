@@ -7,5 +7,5 @@
 # It gets through even when this file is broken or missing. It also covers whatever is pushed to that pull request later.
 # This stops accidents, not someone determined: a typed approval is not proof, and a made-up message id passes.
 # The reviewer opens the message. The owner's last way through is to take this check off "Lock main" in GitHub's settings.
-collecting: {branch: claude/project-thread-7u8qjd, why: "the thread that held the one before it ran out of room"}
+collecting: {branch: claude/project-thread-jxedve, why: "a trial of the handover on GitHub, undone in a later commit"}
 warn_above_open_pull_requests: 10
