@@ -13,7 +13,7 @@ export async function keepFinds(hits: WebHit[], by: "chat" | "job", usage?: Usag
   const pages = eventPages(hits, today);
   if (!svc || !pages.length) return 0;
   const { output } = await extractJson({
-    system: await livePrompt("events.extract_finds", { today, kinds: EVENT_KINDS.join(", ") }), prompt: pagesPrompt(pages), usage,
+    job: "search", system: await livePrompt("events.extract_finds", { today, kinds: EVENT_KINDS.join(", ") }), prompt: pagesPrompt(pages), usage,
     parse: (t) => { const o = parseJsonObject(t); return o && Array.isArray(o.events) ? o : null; },
   });
   const rows = findRows((output as { events: unknown }).events, pages);
