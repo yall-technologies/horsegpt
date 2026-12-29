@@ -1,6 +1,7 @@
 // Cards about the ride log (the rides the member logged) and the ride goals.
 import { KIND_LABEL } from "../../../../../../lib/ride-core.ts";
 import { longDate, ymdIn } from "../../../../../../lib/care-dates.ts";
+import { horsesIn } from "../pieces/index.ts";
 import { covers, FIRST_DAY, type Card, type TrainingLog } from "../records.ts";
 import { askedFor, during, listed, on, plural, unread, within } from "./format.ts";
 import { about, label, type Ctx } from "./scope.ts";
@@ -58,8 +59,10 @@ export function goalCards(ctx: Ctx, words: readonly string[] = []): Card[] {
   const named = words.filter((w) => goals.rows.some((g) => found(g.title, w)));
   const mine = goals.rows.filter((g) => !named.length || named.some((w) => found(g.title, w))).filter((g) => !ctx.named || (g.animal_id && ids.has(g.animal_id)));
   const forWhom = `${named.length ? ` with the word "${named.join('" or "')}"` : ""}${ctx.named ? ` for ${about(ctx)}` : ""}`;
+  // "Condition Biscuit" is about Biscuit, so another horse's rides are no part of it.
+  const theirs = new Set(named.length ? mine.flatMap((g) => horsesIn(g.title, ctx.records.horses.rows).found.map((f) => f.horse.id)) : []);
   const rides = ctx.records.rides, logged = named.length && rides && !rides.failed && !rides.cut
-    ? rides.rows.filter((l) => l.on_date <= ctx.today && named.some((w) => found(`${l.what ?? ""} ${l.notes ?? ""}`, w))) : [];
+    ? rides.rows.filter((l) => l.on_date <= ctx.today && (!theirs.size || theirs.has(l.animal_id ?? "")) && named.some((w) => found(`${l.what ?? ""} ${l.notes ?? ""}`, w))) : [];
   const days = logged.map((l) => `${on(l.on_date, ctx.today)}${ctx.records.horses.rows.filter((h) => h.id === l.animal_id).map((h) => `, ${label(ctx, h)}`)[0] ?? ""}`);
   const progress = days.length ? ` Your ride log has ${plural(days.length, "entry", "entries")} that say so too: ${listed(days)}.` : "";
   const card = (id: string, words: string[], asks: string, rows: string[], some: string, none: string): Card => ({
@@ -71,7 +74,7 @@ export function goalCards(ctx: Ctx, words: readonly string[] = []): Card[] {
   const out = [card("met", ["met", "done", "reached", "finished", "hit", "knocked out", "knocked", "accomplished", "made"], `Which of my goals are met${askedFor(period)}?`,
     met.map((g) => `"${g.title}", marked met ${on(ymdIn(g.done_at!, ctx.tz), ctx.today)}`), `Goals marked met${during(period)}`, `No goal is marked met${during(period)}`)];
   if (!period) out.push(card("open", ["open", "working on", "what are"], "Which goals am I still working on?",
-    mine.filter((g) => !g.done_at).map((g) => `"${g.title}"${g.ends_on ? ` (${g.ends_on < ctx.today ? "was due" : "by"} ${longDate(g.ends_on)})` : ""}`), "Open goals", "No goal is open"));
+    mine.filter((g) => !g.done_at).map((g) => `"${g.title}"${g.target ? `, target: ${g.target}` : ""}${g.ends_on ? ` (${g.ends_on < ctx.today ? "was due" : "by"} ${longDate(g.ends_on)})` : ""}`), "Open goals", "No goal is open"));
   // "Where are we at on the cutting goal" is about the open one unless it says met.
   return MET.test(ctx.message) || period ? out : out.reverse();
 }

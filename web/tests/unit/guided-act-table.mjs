@@ -21,7 +21,7 @@ export const TABLE = [
   ["add a paint mare named Sugar Creek Lady, goes by Sugar", "add_horse", { name: "Sugar Creek Lady", barn_name: "Sugar", breed: "Paint", sex: "mare" }],
   ["add a heifer tag 40, she weighs 450", "add_stock", { tag: "40", kind: "cattle", sex: "heifer", weight_lb: 450 }],
   ["put a note on Maple's record that she is off her feed", "log_care", { horse: "Maple", kind: "note", findings: "she is off her feed" }],
-  ["add $45 for hay", "add_expense", { amount: 45, kind: "feed" }],
+  ["add $45 for hay", "add_expense", { amount: 45, kind: "feed", notes: "hay" }],
   ["I paid the farrier $180 yesterday, log it", "add_expense", { amount: 180, kind: "farrier", date: "2026-12-28" }],
   ["add an expense: $60 fuel at Tractor Supply", "add_expense", { amount: 60, kind: "fuel", vendor: "Tractor Supply" }],
   ["add expense 80 farrier", "add_expense", { amount: 80, kind: "farrier" }],

@@ -38,7 +38,7 @@ const SAVED = [
   ["rode the black gelding 30 min", one("log_ride", { kind: "ride", horse: "Jet", minutes: 30 })],
   ["rode jet an hour on the trail yesterday", one("log_ride", { kind: "trail", horse: "Jet", date: "2026-12-28", minutes: 60 })],
   ["nickels weight 1020", one("log_vitals", { horse: "Nickel", weight_lb: 1020 })],
-  ["paid 85 for shavings", spent({ amount: 85, kind: "bedding" })],
+  ["paid 85 for shavings", spent({ amount: 85, kind: "bedding", notes: "shavings" })],
   ["paid the farrier 90", spent({ amount: 90, kind: "farrier" })],
   ["#7 ran twice today", { propose: used("7", 2) }],
   // several head at once

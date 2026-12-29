@@ -44,6 +44,9 @@ function placeIn(draft: Draft): string | undefined {
 // How much of it was bought. It goes in the notes.
 const QUANTITY = /\b\d+ (?:bales?|bags?|sacks?|buckets?|gallons?|tons?|rolls?|blocks?)\b/;
 
+/** Narrower than the kind it is saved as. Kept in the notes, so "how much did I spend on hay" finds it later. */
+const NARROW = /\b(?:hay|grain|alfalfa|oats|beet pulp|pellets|shavings|sawdust|diesel|saddle|bridle)\b/;
+
 const BOUGHT = /\b(?:paid|spent|bought|(?:wrote|cut) (?:[a-z]+ )?a check)\b/;
 const CUBES = /\b(?:cattle|range|alfalfa) cubes\b/;
 
@@ -79,7 +82,7 @@ function fill(draft: Draft): Args {
   const horse = horseName(draft, false);
   const date = dayIn(draft, "past", { question: "What day did you pay?" });
   const vendor = vendorIn(draft) ?? placeIn(draft);
-  const bought = [draft.claim(QUANTITY)?.text, draft.find(CUBES)[0]?.text].filter(Boolean).join(" ") || undefined;
+  const bought = [draft.claim(QUANTITY)?.text, draft.find(CUBES)[0]?.text ?? draft.find(NARROW)[0]?.text].filter(Boolean).join(" ") || undefined;
   const amount = amountIn(draft);
   draft.claimAll(/\$|\b(?:paid|spent|expense|bill|receipt|bought|cost|charged|put down|down(?= (?:for|on)\b)|log|record|(?:wrote|cut) (?:[a-z]+ )?a check)\b/);
   const kind = oneOf(draft, KINDS, "kind", WHAT) ?? draft.ask("kind", WHAT);

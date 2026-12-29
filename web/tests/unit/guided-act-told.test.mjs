@@ -37,7 +37,7 @@ const WORKS = {
   "a new horse not on the list": [["we bought a new mare called Sugar, sorrel paint", "add_horse", { name: "Sugar", breed: "Paint", sex: "mare", color: "Sorrel" }],
     ["picked up another new gelding, goes by Hank, foaled 2015, no papers", "add_horse", { name: "Hank", barn_name: "Hank", sex: "gelding", foal_year: 2015 }]],
   "a day without a year": [["put a lesson on the calendar march 9", "add_calendar_item", { title: "lesson", date: "2027-03-09" }], ["move the vet visit to the 20th", "move_calendar_item", { item: "vet", to_date: "2027-01-20" }]],
-  "money without a dollar sign": [["wrote a check to Dell for shavings today 60", "add_expense", { amount: 60, kind: "bedding", date: today, vendor: "Dell" }], ["bought hay yesterday 240", "add_expense", { amount: 240, kind: "feed", date: yesterday }]],
+  "money without a dollar sign": [["wrote a check to Dell for shavings today 60", "add_expense", { amount: 60, kind: "bedding", date: today, vendor: "Dell", notes: "shavings" }], ["bought hay yesterday 240", "add_expense", { amount: 240, kind: "feed", date: yesterday, notes: "hay" }]],
   "every week on a day": [["remind me every week on mondays to clean stalls starting jan 4", "add_reminder", { title: "clean stalls", date: "2027-01-04", repeat: "weekly" }],
     ["put lesson on the calendar every friday starting this friday", "add_calendar_item", { title: "lesson", date: "2027-01-01", repeat: "weekly" }]],
   "a goal reached, told either way round": [["dusty stood tied quietly all day, mark that goal off", "mark_goal_met", { goal: "dusty stands tied quietly" }], ["mark that goal off please, dusty stood tied like a rock", "mark_goal_met", { goal: "dusty stands tied quietly" }]],

@@ -19,7 +19,7 @@ test("a reply fills the one thing asked for", async () => {
   assert.deepEqual(await talk(["log Dusty's shoes", "reset"]), done("log_care", { horse: "Dusty", kind: "reset" }));
   assert.deepEqual(await talk(["log a coggins", "Biscuit"]), done("log_care", { horse: "Biscuit", kind: "coggins" }));
   assert.deepEqual(await talk(["remind me to feed", "Friday"]), done("add_reminder", { title: "feed", date: "2027-01-01" }));
-  assert.deepEqual(await talk(["add an expense for hay", "$45"]), done("add_expense", { amount: 45, kind: "feed" }));
+  assert.deepEqual(await talk(["add an expense for hay", "$45"]), done("add_expense", { amount: 45, kind: "feed", notes: "hay" }));
   assert.deepEqual(await talk(["add $45", "bedding"]), done("add_expense", { amount: 45, kind: "bedding" }));
   assert.deepEqual(await talk(["remind me Friday at 9 to feed", "9am"]), done("add_reminder", { title: "feed", date: "2027-01-01", time: "09:00" }));
 });
