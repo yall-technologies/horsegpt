@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STORE } from "../../src/features/catalog.ts";
 import { parseDismiss, parseSetReminder, parseMarkDone, parseSnooze, parseOwnReminder } from "../../src/features/today-reminders/domain/reminder-parse.ts";
+import { byDayThenTime } from "../../src/features/today-reminders/domain/when.ts";
 import { splitTodayItems } from "../../src/features/today-reminders/domain/today-split.ts";
 import { parseCalendarView, parseCalendarDay, parseHorseFilter, calendarRange, calendarStep, calendarQuery } from "../../src/features/today-reminders/domain/calendar-params.ts";
 import { reminderLeadMinutes, mergeDaysheetRules } from "../../src/features/today-reminders/config/daysheet-defaults.ts";
@@ -52,7 +53,7 @@ test("reminder lead times follow defaults and overrides", () => {
   assert.deepEqual(reminderLeadMinutes("hour", rules), [30]);
 });
 
-test("reminder actions reject bad ids and accept a complete own reminder", () => {
+test("reminder actions reject bad ids and accept complete ones", () => {
   assert.equal(parseDismiss("nope").ok, false);
   assert.equal(parseSetReminder({ event: "not-a-uuid", when: "day", channel: "app" }).ok, false);
   assert.equal(parseSetReminder({ event: "11111111-1111-1111-1111-111111111111", when: "later", channel: "app" }).ok, false);
@@ -109,4 +110,11 @@ test("calendar query parsing falls back and keeps filters in the href", () => {
   assert.equal(calendarStep("month", "2026-12-16", -1), "2026-11-01");
   assert.match(calendarQuery("list", "2026-12-16", ["h1"], ["farrier"], { add: "1" }), /view=list/);
   assert.match(calendarQuery("list", "2026-12-16", ["h1"], ["farrier"], { add: "1" }), /horse=h1/);
+});
+
+test("a day's list runs in the member's order: all-day first, then morning before late night, though UTC has already turned the page", () => {
+  const item = (id, startsAt, allDay = false, on = "2026-12-28") => ({ id, on, allDay, startsAt });
+  const late = item("11:43 PM", "2026-12-29T05:43:07+00:00"), early = item("7:00 AM", "2026-12-28T13:00:00+00:00");
+  const day = item("all day", "2026-12-28T18:00:00+00:00", true), before = item("day before", "2026-12-28T04:00:00+00:00", false, "2026-12-27");
+  assert.deepEqual([late, early, day, before].sort(byDayThenTime).map((i) => i.id), ["day before", "all day", "7:00 AM", "11:43 PM"]);
 });

@@ -1,0 +1,35 @@
+# Lines Today needs in shared lists. This app does not edit those files.
+- file: web/src/core/policy/settings.ts
+  exact_lines: |
+    daysheet_all_day_alert_hour: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 23 },
+    daysheet_default_alert_min: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 10_080 },
+    daysheet_default_alert_day_min: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 43_200 },
+    daysheet_alerts_max: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 20 },
+    daysheet_repeat_alert_min: { table: S, kind: "integer", owner: "today-reminders", min: 15, max: 1440 },
+    daysheet_repeat_alert_times: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 20 },
+    daysheet_snooze_minutes: { table: S, kind: "text", owner: "today-reminders", maxLength: 60 },
+    daysheet_snooze_days: { table: S, kind: "text", owner: "today-reminders", maxLength: 60 },
+    daysheet_quiet_start_on: { table: S, kind: "text", owner: "today-reminders", maxLength: 3 },
+    daysheet_quiet_from_hour: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 23 },
+    daysheet_quiet_to_hour: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 23 },
+    daysheet_morning_start_on: { table: S, kind: "text", owner: "today-reminders", maxLength: 3 },
+    daysheet_morning_hour: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 23 },
+    daysheet_dental_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 36 },
+    daysheet_deworm_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 24 },
+    daysheet_vaccine_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 36 },
+    daysheet_ai_summary_on: { table: S, kind: "text", owner: "today-reminders", maxLength: 3 },
+    daysheet_ai_summary_per_day: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 20 },
+    daysheet_ai_summary_lines: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 8 },
+    daysheet_ai_summary_items: { table: S, kind: "integer", owner: "today-reminders", min: 5, max: 60 },
+    daysheet_ai_summary_min_items: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 20 },
+    daysheet_ai_summary_rest_minutes: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 1440 },
+    daysheet_reminder_types: { table: S, kind: "text", owner: "today-reminders", maxLength: 2000 },
+  why: Admin settings for alerts, quiet hours, the morning summary, due months and reminder types. The rows are inserted by Today's migrations; the shared settings list is not edited here.
+- file: web/supabase/migrations/20261220180700_horsegpt_day1_settings_seed.sql
+  exact_lines: |
+    ('app_today_reminders', false, false, 'DaySheet switch.'),
+  why: Today stays closed until Admin turns app_today_reminders on. The seed already on main sets it true, and that file is not edited here.
+- file: web/src/core/policy/switches.ts
+  exact_lines: |
+    app_today_reminders: { table: F, kind: B, owner: "today-reminders", whenOff: "Today, Calendar and Reminders show a short switched-off note; dates and reminders are kept" },
+  why: The switch already exists. This wording matches the closed screens. The shared switch list is not edited here.

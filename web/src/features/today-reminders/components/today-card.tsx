@@ -4,9 +4,11 @@ import { Badge, ButtonLink, Icon } from "@core/ui";
 import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "../data/round-overview";
 import { MissedAlert } from "@/components/barn/rounds-summary";
+import { todayOn } from "../data/today-on";
 
 // Today: the day's rounds, feeding and low stock, linked to the barn care screens. Fails alone; says nothing if not switched on.
 export async function BarnToday({ today }: { today: string }) {
+  if (!(await todayOn())) return null;
   const [ov, board, low] = await Promise.all([roundOverview(today), feedBoard(today), lowStock()]);
   const prog = { state: ov.state, rows: ov.today };
   if (prog.state === "missing" && board.state === "missing") return null;

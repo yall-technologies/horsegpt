@@ -1,7 +1,7 @@
 // One "Due soon" list: what the calendar says is due, plus dates worked out from the last record when nothing is booked
 // (farrier, dental, Coggins, deworming, vaccines). Also how a due date rolls forward when it is marked done.
 // Pure functions, unit-tested in tests/unit/due-rules.test.mjs.
-import { addDays, addMonths, daysBetween } from "./care-dates.ts";
+import { addDays, addMonths, daysBetween, shortDate } from "./care-dates.ts";
 import { cogginsExpiry } from "./vaccines.ts";
 import { DAYSHEET_DEFAULTS, type DaysheetRules } from "./daysheet-defaults.ts";
 
@@ -20,24 +20,27 @@ export const CATEGORY_WORDS: Record<Category, string> = {
 };
 
 const DAYS_IN_WEEK = 7;
-const DENTAL_MONTHS = 12;
-const COGGINS_MONTHS = 12;
-const DEWORM_MONTHS = 6;
-const VACCINE_MONTHS = 12;
 const SNOOZE_MIN_DAYS = 1;
 
 export type IntervalRule = { weeks?: number; months?: number; softWeeks?: number; words: string };
 
+const YEAR_MONTHS = 12;
+/** The source's own words when the gap is the usual year, plain words when Admin changed it. */
+const monthWords = (months: number, yearly: string) => (months === YEAR_MONTHS ? yearly : `Every ${months} month${months === 1 ? "" : "s"}`);
+
 /** Plain rule for each repeating care item: how long after the last one the next is due. */
 export function intervalsOf(rules: DaysheetRules = DAYSHEET_DEFAULTS): Partial<Record<Category, IntervalRule>> {
   return {
-    farrier: { weeks: rules.farrierWeeks, softWeeks: rules.farrierSoftWeeks, words: "Every 6 to 8 weeks (University of Minnesota Extension)" },
-    dental: { months: DENTAL_MONTHS, words: "Once a year (AAEP)" },
-    coggins: { months: COGGINS_MONTHS, words: "A year after the test: states and shows vary" },
-    deworm: { months: DEWORM_MONTHS, words: "About every 6 months, or by fecal egg count" },
-    vaccine: { months: VACCINE_MONTHS, words: "Yearly, some every 6 months (AAEP)" },
+    farrier: { weeks: rules.farrierWeeks, softWeeks: rules.farrierSoftWeeks, words: `Every ${rules.farrierSoftWeeks} to ${rules.farrierWeeks} weeks (University of Minnesota Extension)` },
+    dental: { months: rules.dentalMonths, words: monthWords(rules.dentalMonths, "Once a year (AAEP)") },
+    coggins: { months: rules.cogginsMonths, words: monthWords(rules.cogginsMonths, "A year after the test: states and shows vary") },
+    deworm: { months: rules.dewormMonths, words: `About every ${rules.dewormMonths} months, or by fecal egg count` },
+    vaccine: { months: rules.vaccineMonths, words: monthWords(rules.vaccineMonths, "Yearly, some every 6 months (AAEP)") },
   };
 }
+
+/** A rule's words in the middle of a sentence: only the first letter goes small, so names like AAEP keep their capitals. */
+export const midSentence = (words = "") => words.charAt(0).toLowerCase() + words.slice(1);
 
 export const INTERVALS: Partial<Record<Category, IntervalRule>> = intervalsOf();
 
@@ -74,7 +77,7 @@ export function rollNext(category: Category, doneOn: string, customDays?: number
 export type LastRecord = { horseId: string; horseName: string; category: Category; kind: string; on: string; nextDueOn: string | null; expiresOn: string | null; title: string };
 
 export type DueItem = {
-  key: string; horseId: string | null; horseName: string | null; category: Category; title: string; dueOn: string; bucket: Bucket;
+  key: string; horseId: string | null; horseName: string | null; /** Only this member sees it. */ personal?: boolean; category: Category; title: string; dueOn: string; bucket: Bucket;
   /** From the calendar (can be marked done, snoozed) or worked out from the last record (can only be logged). */
   source: "calendar" | "worked-out"; eventId: string | null; occursAt: string | null; why: string | null; days: number;
 };
@@ -98,7 +101,7 @@ export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<st
     const soon = r.category === "farrier" && !r.nextDueOn ? addDays(r.on, (rule.softWeeks ?? rules.farrierSoftWeeks) * DAYS_IN_WEEK) : dueOn;
     const flagOn = today >= soon && today < dueOn ? today : dueOn;
     out.push({ key: `w:${k}`, horseId: r.horseId, horseName: r.horseName, category: r.category, title: `${CATEGORY_WORDS[r.category]} due`, dueOn: flagOn,
-      bucket: bucketOf(flagOn, today, rules.dueWeekDays), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${r.on}. ${rule.words}.`, days: daysBetween(today, flagOn) });
+      bucket: bucketOf(flagOn, today, rules.dueWeekDays), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${shortDate(r.on, today)}. ${rule.words}.`, days: daysBetween(today, flagOn) });
   }
   return out;
 }
@@ -111,7 +114,7 @@ export function fromCalendar(items: CalendarLike[], names: Map<string, string>, 
   for (const o of items) {
     if (!o.next) continue;
     const category = categoryOf(o);
-    out.push({ key: `c:${o.id}:${o.on}`, horseId: o.animalId, horseName: o.animalId ? names.get(o.animalId) ?? "A horse" : null, category, title: o.title, dueOn: o.on,
+    out.push({ key: `c:${o.id}:${o.occursAt}`, horseId: o.animalId, horseName: o.animalId ? names.get(o.animalId) ?? "A horse" : null, ...(o.kind === "personal" ? { personal: true } : {}), category, title: o.title, dueOn: o.on,
       bucket: bucketOf(o.on, today, rules.dueWeekDays), source: "calendar", eventId: o.id, occursAt: o.occursAt, why: null, days: daysBetween(today, o.on) });
   }
   return out;
