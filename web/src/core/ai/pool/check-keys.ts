@@ -1,6 +1,7 @@
 import "server-only";
 import { generateText } from "ai";
 import { makeProvider } from "../port";
+import { fallbackModels } from "./fallback-models";
 import { platformPicks, type FallbackRoute } from "./platform-default";
 import { keyVerdict, type KeyCheck } from "./key-check";
 
@@ -11,7 +12,8 @@ const ASK_MS = 20_000;
 // Asks each platform model one tiny question on the main key and on the backup key, all at once.
 // Staff test sites only (see app/api/health/keys). Uses the same picks as chat, so it checks what chat would call.
 export async function checkPlatformKeys(env = process.env): Promise<KeyCheck[]> {
-  const picks = ROUTES.flatMap((route) => platformPicks(route, env, KEYS_PER_MODEL));
+  const models = await fallbackModels();
+  const picks = ROUTES.flatMap((route) => platformPicks(route, env, models, KEYS_PER_MODEL));
   return Promise.all(picks.map(async (pick): Promise<KeyCheck> => {
     const seat = { key: pick.apiKey === env.OLLAMA_API_KEY ? "main" as const : "backup" as const, model: pick.model };
     try {

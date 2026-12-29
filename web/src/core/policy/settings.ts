@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { ANSWER_CHECK_SETTINGS } from "./settings-answer-checks";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SAFETY_SETTINGS } from "./settings-safety";
 import { SOCIAL_SETTINGS } from "./settings-social";
@@ -7,6 +8,7 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...ANSWER_CHECK_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SAFETY_SETTINGS,
   ...SOCIAL_SETTINGS,
@@ -35,6 +37,30 @@ export const SETTINGS = {
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
   chat_lookup_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 10, max: 80 },
+  chat_first_word_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 60 },
+  // The checks on an answer (change file 20261226091200), read by core/ai/live-check-rules.ts.
+  chat_answer_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 30, max: 110 },
+  chat_small_talk_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_small_talk_letters: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 200 },
+  chat_not_matched_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_not_checked_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_general: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_unfinished: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_ai_paused: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_month_paused: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_busy: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_failed: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_empty: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_ready: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_button: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  upload_line_ai_paused: { table: S, kind: "text", owner: "uploads-documents", maxLength: 400 },
+  chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_question_starts: { table: S, kind: "text", owner: "chat-ai", maxLength: 3000 },
+  chat_order_starts: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_order_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_hello_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 500 },
+  chat_own_lookups: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_button_lookups: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },
@@ -43,6 +69,14 @@ export const SETTINGS = {
   web_search_max_results: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 50 },
   // Waits stay under the hosting time limit, so the upper bound is 25 s, not 60.
   web_search_page_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
+  web_search_shared_words: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 5 },
+  knowledge_least_percent: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 90 },
+  knowledge_same_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
+  knowledge_each_book: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 8 },
+  knowledge_part_letters: { table: S, kind: "integer", owner: "admin-support", min: 400, max: 6000 },
+  knowledge_book_megabytes: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 60 },
+  knowledge_book_pages: { table: S, kind: "integer", owner: "admin-support", min: 10, max: 5000 },
+  knowledge_book_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 50 },
   web_search_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
   web_fresh_news_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_standings_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
@@ -79,6 +113,9 @@ export const SETTINGS = {
   auction_tie_check: { table: S, kind: "text", owner: "marketplace", maxLength: 4 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
   post_tags_max: { table: S, kind: "integer", owner: "corral", min: 0, max: 200 },
+  coggins_pdf_pages: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 50 },
+  coggins_pdf_letters: { table: S, kind: "integer", owner: "uploads-documents", min: 1000, max: 200_000 },
+  coggins_pdf_enough: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 5_000 },
   uploads_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 10_000 },
   chat_project_people_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   fantasy_picks_max: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 100 },

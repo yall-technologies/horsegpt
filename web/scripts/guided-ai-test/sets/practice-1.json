@@ -1,0 +1,2227 @@
+{
+ "today": "2026-12-29",
+ "horses": [
+  {
+   "id": "h1",
+   "name": "Copper Ridge Juniper",
+   "barnName": "Junie",
+   "breed": "Quarter Horse",
+   "sex": "mare",
+   "color": "bay",
+   "foalYear": 2015,
+   "sire": "Ridge Runner Jack",
+   "dam": "Juniper Belle"
+  },
+  {
+   "id": "h2",
+   "name": "Dusty Creek Boone",
+   "barnName": "Boone",
+   "breed": "Quarter Horse",
+   "sex": "gelding",
+   "color": "sorrel",
+   "foalYear": 2012,
+   "sire": "Creek Side Dusty",
+   "dam": "Miss Boonie Lou"
+  },
+  {
+   "id": "h3",
+   "name": "Painted Sky Marigold",
+   "barnName": "Goldie",
+   "breed": "Paint",
+   "sex": "mare",
+   "color": "palomino tobiano",
+   "foalYear": 2019,
+   "sire": "Sky Chief Domino",
+   "dam": ""
+  },
+  {
+   "id": "h4",
+   "name": "Hollow Oak Tucker",
+   "barnName": "Tuck",
+   "breed": "Appaloosa",
+   "sex": "gelding",
+   "color": "blue roan",
+   "foalYear": 2017,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h5",
+   "name": "Lantern Hill Sadie",
+   "barnName": "Sadie",
+   "breed": "Tennessee Walking Horse",
+   "sex": "mare",
+   "color": "black",
+   "foalYear": 2008,
+   "sire": "Lantern Midnight",
+   "dam": "Hill Country Rose"
+  },
+  {
+   "id": "h6",
+   "name": "Prairie Smoke Biscuit",
+   "barnName": "Biscuit",
+   "breed": "Quarter Horse",
+   "sex": "colt",
+   "color": "buckskin",
+   "foalYear": 2025,
+   "sire": "Smoke Signal Ace",
+   "dam": "Copper Ridge Juniper"
+  }
+ ],
+ "care": [
+  {
+   "id": "c1",
+   "horse": "h1",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-17",
+   "product": "EWT + West Nile (Vetera Gold XP)",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 88,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c2",
+   "horse": "h2",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-17",
+   "product": "EWT + West Nile (Vetera Gold XP)",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 88,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c3",
+   "horse": "h3",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-17",
+   "product": "EWT + West Nile (Vetera Gold XP)",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 88,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c4",
+   "horse": "h4",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-17",
+   "product": "EWT + West Nile (Vetera Gold XP)",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 88,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c5",
+   "horse": "h5",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-17",
+   "product": "EWT + West Nile (Vetera Gold XP)",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 88,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c6",
+   "horse": "h1",
+   "kind": "vaccine",
+   "title": "Rabies",
+   "date": "2026-03-17",
+   "product": "Imrab 3",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 28,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c7",
+   "horse": "h2",
+   "kind": "vaccine",
+   "title": "Rabies",
+   "date": "2026-03-17",
+   "product": "Imrab 3",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 28,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c8",
+   "horse": "h6",
+   "kind": "vaccine",
+   "title": "Foal booster",
+   "date": "2026-05-12",
+   "product": "Vetera EWT/WNV",
+   "givenBy": "Dr. Alvarez",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2026-06-09"
+  },
+  {
+   "id": "c9",
+   "horse": "h6",
+   "kind": "vaccine",
+   "title": "Foal booster",
+   "date": "2026-06-10",
+   "product": "Vetera EWT/WNV",
+   "givenBy": "Dr. Alvarez",
+   "findings": "second dose",
+   "cost": 62,
+   "nextDue": "2027-03-17"
+  },
+  {
+   "id": "c10",
+   "horse": "h2",
+   "kind": "vaccine",
+   "title": "Flu/Rhino",
+   "date": "2026-04-20",
+   "product": "Calvenza EIV/EHV",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 34,
+   "nextDue": "2026-10-20"
+  },
+  {
+   "id": "c11",
+   "horse": "h1",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2025-11-04",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "negative",
+   "cost": 45,
+   "nextDue": "2026-11-04"
+  },
+  {
+   "id": "c12",
+   "horse": "h1",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-10-27",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-10-27"
+  },
+  {
+   "id": "c13",
+   "horse": "h2",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-02-10",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-02-10"
+  },
+  {
+   "id": "c14",
+   "horse": "h3",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-02-10",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-02-10"
+  },
+  {
+   "id": "c15",
+   "horse": "h5",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2025-11-04",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "negative",
+   "cost": 45,
+   "nextDue": "2026-11-04"
+  },
+  {
+   "id": "c16",
+   "horse": "h1",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "Equimax (ivermectin/praziquantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c17",
+   "horse": "h2",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "Equimax (ivermectin/praziquantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c18",
+   "horse": "h3",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "Equimax (ivermectin/praziquantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c19",
+   "horse": "h4",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "Equimax (ivermectin/praziquantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c20",
+   "horse": "h5",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "Equimax (ivermectin/praziquantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c21",
+   "horse": "h2",
+   "kind": "deworming",
+   "title": "Spring worming",
+   "date": "2026-04-11",
+   "product": "Strongid paste (pyrantel)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 11,
+   "nextDue": "2026-07-11"
+  },
+  {
+   "id": "c22",
+   "horse": "h6",
+   "kind": "deworming",
+   "title": "Foal worming",
+   "date": "2026-11-14",
+   "product": "Panacur (fenbendazole)",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 12,
+   "nextDue": "2027-01-14"
+  },
+  {
+   "id": "c23",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Shoes, all four",
+   "date": "2026-08-18",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 185,
+   "nextDue": "2026-10-06"
+  },
+  {
+   "id": "c24",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Shoes, all four",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 185,
+   "nextDue": "2026-11-24"
+  },
+  {
+   "id": "c25",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Reset shoes",
+   "date": "2026-11-24",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "slight flare left front",
+   "cost": 165,
+   "nextDue": "2027-01-12"
+  },
+  {
+   "id": "c26",
+   "horse": "h2",
+   "kind": "farrier",
+   "title": "Shoes, front",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 120,
+   "nextDue": "2026-11-24"
+  },
+  {
+   "id": "c27",
+   "horse": "h2",
+   "kind": "farrier",
+   "title": "Shoes, front",
+   "date": "2026-11-24",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 120,
+   "nextDue": "2027-01-12"
+  },
+  {
+   "id": "c28",
+   "horse": "h3",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-12-01"
+  },
+  {
+   "id": "c29",
+   "horse": "h4",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-12-01"
+  },
+  {
+   "id": "c30",
+   "horse": "h4",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-12-01",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "small crack right hind",
+   "cost": 55,
+   "nextDue": "2027-01-26"
+  },
+  {
+   "id": "c31",
+   "horse": "h5",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-11-24",
+   "product": "",
+   "givenBy": "Wade Pruitt",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2027-01-19"
+  },
+  {
+   "id": "c32",
+   "horse": "h1",
+   "kind": "dental",
+   "title": "Teeth floated",
+   "date": "2026-05-05",
+   "product": "",
+   "givenBy": "Dr. Kemp",
+   "findings": "hooks on back molars",
+   "cost": 140,
+   "nextDue": "2027-05-05"
+  },
+  {
+   "id": "c33",
+   "horse": "h2",
+   "kind": "dental",
+   "title": "Teeth floated",
+   "date": "2025-12-09",
+   "product": "",
+   "givenBy": "Dr. Kemp",
+   "findings": "wave mouth starting",
+   "cost": 150,
+   "nextDue": "2026-12-09"
+  },
+  {
+   "id": "c34",
+   "horse": "h5",
+   "kind": "dental",
+   "title": "Teeth floated",
+   "date": "2026-05-05",
+   "product": "",
+   "givenBy": "Dr. Kemp",
+   "findings": "missing one molar, soak feed",
+   "cost": 160,
+   "nextDue": "2026-11-05"
+  },
+  {
+   "id": "c35",
+   "horse": "h2",
+   "kind": "vet",
+   "title": "Lameness exam",
+   "date": "2026-07-22",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "mild left front heel pain, rest 10 days",
+   "cost": 215,
+   "nextDue": null
+  },
+  {
+   "id": "c36",
+   "horse": "h4",
+   "kind": "vet",
+   "title": "Eye exam",
+   "date": "2026-09-14",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "scratched cornea left eye",
+   "cost": 132,
+   "nextDue": "2026-09-21"
+  },
+  {
+   "id": "c37",
+   "horse": "h4",
+   "kind": "vet",
+   "title": "Eye recheck",
+   "date": "2026-09-21",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "healed",
+   "cost": 65,
+   "nextDue": null
+  },
+  {
+   "id": "c38",
+   "horse": "h6",
+   "kind": "vet",
+   "title": "Foal wellness check",
+   "date": "2026-05-12",
+   "product": "",
+   "givenBy": "Dr. Alvarez",
+   "findings": "healthy",
+   "cost": 95,
+   "nextDue": null
+  },
+  {
+   "id": "c39",
+   "horse": "h4",
+   "kind": "medication",
+   "title": "Eye ointment",
+   "date": "2026-09-14",
+   "product": "Triple antibiotic ophthalmic",
+   "givenBy": "me",
+   "findings": "3x a day for 7 days",
+   "cost": 24,
+   "nextDue": null
+  },
+  {
+   "id": "c40",
+   "horse": "h2",
+   "kind": "medication",
+   "title": "Bute",
+   "date": "2026-07-22",
+   "product": "Phenylbutazone paste 1g twice a day",
+   "givenBy": "me",
+   "findings": "5 days",
+   "cost": 18,
+   "nextDue": null
+  },
+  {
+   "id": "c41",
+   "horse": "h5",
+   "kind": "medication",
+   "title": "Started Prascend",
+   "date": "2026-06-01",
+   "product": "Prascend 1mg daily",
+   "givenBy": "Dr. Alvarez",
+   "findings": "PPID (cushings)",
+   "cost": 96,
+   "nextDue": null
+  },
+  {
+   "id": "c42",
+   "horse": "h5",
+   "kind": "feed",
+   "title": "Switched to senior feed",
+   "date": "2026-05-06",
+   "product": "Purina Equine Senior, soaked, 4 lb twice a day",
+   "givenBy": "me",
+   "findings": "",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "c43",
+   "horse": "h3",
+   "kind": "feed",
+   "title": "Cut grain back",
+   "date": "2026-09-01",
+   "product": "Strategy down to 2 lb a day",
+   "givenBy": "me",
+   "findings": "getting fat",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "c44",
+   "horse": "h1",
+   "kind": "feed",
+   "title": "Added magnesium",
+   "date": "2026-11-10",
+   "product": "SmartCalm pellets daily",
+   "givenBy": "me",
+   "findings": "",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "c45",
+   "horse": "h6",
+   "kind": "note",
+   "title": "Weaned",
+   "date": "2026-10-10",
+   "product": "",
+   "givenBy": "me",
+   "findings": "weaned from Junie",
+   "cost": null,
+   "nextDue": null
+  }
+ ],
+ "calendar": [
+  {
+   "id": "e1",
+   "title": "Dentist for Boone",
+   "kind": "dental",
+   "horse": "h2",
+   "on": "2026-12-09",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e2",
+   "title": "Trim Goldie",
+   "kind": "farrier",
+   "horse": "h3",
+   "on": "2026-12-01",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e3",
+   "title": "Sadie coggins",
+   "kind": "coggins",
+   "horse": "h5",
+   "on": "2026-11-02",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e4",
+   "title": "Pick up hay",
+   "kind": "other",
+   "horse": null,
+   "on": "2026-12-12",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "e5",
+   "title": "Junie coggins",
+   "kind": "coggins",
+   "horse": "h1",
+   "on": "2026-10-27",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "e6",
+   "title": "Clean water troughs",
+   "kind": "chore",
+   "horse": null,
+   "on": "2027-01-02",
+   "done": false,
+   "repeat": "weekly"
+  },
+  {
+   "id": "e7",
+   "title": "Worm everybody",
+   "kind": "deworming",
+   "horse": null,
+   "on": "2027-01-03",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e8",
+   "title": "Farrier - Wade",
+   "kind": "farrier",
+   "horse": null,
+   "on": "2027-01-12",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e9",
+   "title": "Winter Series barrel race",
+   "kind": "show",
+   "horse": "h1",
+   "on": "2027-01-09",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e10",
+   "title": "Vet recheck Sadie bloodwork",
+   "kind": "vet",
+   "horse": "h5",
+   "on": "2027-01-15",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e11",
+   "title": "Order Prascend refill",
+   "kind": "medication",
+   "horse": "h5",
+   "on": "2026-12-31",
+   "done": false,
+   "repeat": "monthly"
+  },
+  {
+   "id": "e12",
+   "title": "Trail ride at Cedar Bluff",
+   "kind": "ride",
+   "horse": "h4",
+   "on": "2027-01-23",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e13",
+   "title": "Drop off trailer for bearings",
+   "kind": "other",
+   "horse": null,
+   "on": "2026-12-18",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "e14",
+   "title": "Spring shots",
+   "kind": "vaccine",
+   "horse": null,
+   "on": "2027-03-16",
+   "done": false,
+   "repeat": null
+  }
+ ],
+ "expenses": [
+  {
+   "date": "2025-11-04",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 45,
+   "horse": "h1",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2025-11-04",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 45,
+   "horse": "h5",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2025-12-09",
+   "kind": "vet",
+   "vendor": "Kemp Equine Dentistry",
+   "amount": 150,
+   "horse": "h2",
+   "notes": "Teeth floated"
+  },
+  {
+   "date": "2026-02-10",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 48,
+   "horse": "h2",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-02-10",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 48,
+   "horse": "h3",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 88,
+   "horse": "h1",
+   "notes": "Spring shots"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 88,
+   "horse": "h2",
+   "notes": "Spring shots"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 88,
+   "horse": "h3",
+   "notes": "Spring shots"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 88,
+   "horse": "h4",
+   "notes": "Spring shots"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 88,
+   "horse": "h5",
+   "notes": "Spring shots"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 28,
+   "horse": "h1",
+   "notes": "Rabies"
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 28,
+   "horse": "h2",
+   "notes": "Rabies"
+  },
+  {
+   "date": "2026-04-11",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 11,
+   "horse": "h2",
+   "notes": "Spring worming"
+  },
+  {
+   "date": "2026-04-20",
+   "kind": "vet",
+   "vendor": "Miller Farm Supply",
+   "amount": 34,
+   "horse": "h2",
+   "notes": "Flu/Rhino"
+  },
+  {
+   "date": "2026-05-05",
+   "kind": "vet",
+   "vendor": "Kemp Equine Dentistry",
+   "amount": 140,
+   "horse": "h1",
+   "notes": "Teeth floated"
+  },
+  {
+   "date": "2026-05-05",
+   "kind": "vet",
+   "vendor": "Kemp Equine Dentistry",
+   "amount": 160,
+   "horse": "h5",
+   "notes": "Teeth floated"
+  },
+  {
+   "date": "2026-05-12",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 62,
+   "horse": "h6",
+   "notes": "Foal booster"
+  },
+  {
+   "date": "2026-05-12",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 95,
+   "horse": "h6",
+   "notes": "Foal wellness check"
+  },
+  {
+   "date": "2026-06-01",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 96,
+   "horse": "h5",
+   "notes": "Started Prascend"
+  },
+  {
+   "date": "2026-06-10",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 62,
+   "horse": "h6",
+   "notes": "Foal booster"
+  },
+  {
+   "date": "2026-06-13",
+   "kind": "tack",
+   "vendor": "Lone Star Tack",
+   "amount": 189.0,
+   "horse": "h1",
+   "notes": "new barrel cinch and reins"
+  },
+  {
+   "date": "2026-07-22",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 215,
+   "horse": "h2",
+   "notes": "Lameness exam"
+  },
+  {
+   "date": "2026-07-22",
+   "kind": "vet",
+   "vendor": "Miller Farm Supply",
+   "amount": 18,
+   "horse": "h2",
+   "notes": "Bute"
+  },
+  {
+   "date": "2026-08-15",
+   "kind": "hay",
+   "vendor": "Schultz Hay Co",
+   "amount": 640,
+   "horse": null,
+   "notes": "coastal round bales"
+  },
+  {
+   "date": "2026-08-18",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 185,
+   "horse": "h1",
+   "notes": "Shoes, all four"
+  },
+  {
+   "date": "2026-09-05",
+   "kind": "feed",
+   "vendor": "Miller Farm Supply",
+   "amount": 212.5,
+   "horse": null,
+   "notes": "grain"
+  },
+  {
+   "date": "2026-09-14",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 132,
+   "horse": "h4",
+   "notes": "Eye exam"
+  },
+  {
+   "date": "2026-09-14",
+   "kind": "vet",
+   "vendor": "Miller Farm Supply",
+   "amount": 24,
+   "horse": "h4",
+   "notes": "Eye ointment"
+  },
+  {
+   "date": "2026-09-19",
+   "kind": "entries",
+   "vendor": "Bluebonnet Arena",
+   "amount": 95,
+   "horse": "h1",
+   "notes": "open 4D"
+  },
+  {
+   "date": "2026-09-19",
+   "kind": "fuel",
+   "vendor": "Buc-ee's",
+   "amount": 88.4,
+   "horse": null,
+   "notes": "hauling"
+  },
+  {
+   "date": "2026-09-21",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 65,
+   "horse": "h4",
+   "notes": "Eye recheck"
+  },
+  {
+   "date": "2026-10-02",
+   "kind": "feed",
+   "vendor": "Miller Farm Supply",
+   "amount": 228.75,
+   "horse": null,
+   "notes": "grain"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 14,
+   "horse": "h1",
+   "notes": "Fall worming"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 14,
+   "horse": "h2",
+   "notes": "Fall worming"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 14,
+   "horse": "h3",
+   "notes": "Fall worming"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 14,
+   "horse": "h4",
+   "notes": "Fall worming"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 14,
+   "horse": "h5",
+   "notes": "Fall worming"
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 185,
+   "horse": "h1",
+   "notes": "Shoes, all four"
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 120,
+   "horse": "h2",
+   "notes": "Shoes, front"
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 55,
+   "horse": "h3",
+   "notes": "Trim"
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 55,
+   "horse": "h4",
+   "notes": "Trim"
+  },
+  {
+   "date": "2026-10-17",
+   "kind": "hay",
+   "vendor": "Schultz Hay Co",
+   "amount": 720,
+   "horse": null,
+   "notes": "coastal round bales"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "entries",
+   "vendor": "Bluebonnet Arena",
+   "amount": 130,
+   "horse": "h1",
+   "notes": "fall finals"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "fuel",
+   "vendor": "Buc-ee's",
+   "amount": 96.12,
+   "horse": null,
+   "notes": "hauling"
+  },
+  {
+   "date": "2026-10-27",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 48,
+   "horse": "h1",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-11-02",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 102.0,
+   "horse": "h5",
+   "notes": "Prascend refill"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "feed",
+   "vendor": "Miller Farm Supply",
+   "amount": 241.0,
+   "horse": null,
+   "notes": "grain"
+  },
+  {
+   "date": "2026-11-10",
+   "kind": "supplies",
+   "vendor": "SmartPak",
+   "amount": 64.95,
+   "horse": "h1",
+   "notes": "SmartCalm"
+  },
+  {
+   "date": "2026-11-14",
+   "kind": "supplies",
+   "vendor": "Miller Farm Supply",
+   "amount": 12,
+   "horse": "h6",
+   "notes": "Foal worming"
+  },
+  {
+   "date": "2026-11-24",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 165,
+   "horse": "h1",
+   "notes": "Reset shoes"
+  },
+  {
+   "date": "2026-11-24",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 120,
+   "horse": "h2",
+   "notes": "Shoes, front"
+  },
+  {
+   "date": "2026-11-24",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 55,
+   "horse": "h5",
+   "notes": "Trim"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "tack",
+   "vendor": "Lone Star Tack",
+   "amount": 74.5,
+   "horse": "h4",
+   "notes": "winter blanket repair and halter"
+  },
+  {
+   "date": "2026-12-01",
+   "kind": "farrier",
+   "vendor": "Wade Pruitt Farrier",
+   "amount": 55,
+   "horse": "h4",
+   "notes": "Trim"
+  },
+  {
+   "date": "2026-12-01",
+   "kind": "vet",
+   "vendor": "Alvarez Equine",
+   "amount": 102.0,
+   "horse": "h5",
+   "notes": "Prascend refill"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "feed",
+   "vendor": "Miller Farm Supply",
+   "amount": 256.4,
+   "horse": null,
+   "notes": "grain"
+  },
+  {
+   "date": "2026-12-05",
+   "kind": "entries",
+   "vendor": "Cross T Arena",
+   "amount": 60,
+   "horse": "h1",
+   "notes": "jackpot"
+  },
+  {
+   "date": "2026-12-05",
+   "kind": "fuel",
+   "vendor": "Shell",
+   "amount": 71.85,
+   "horse": null,
+   "notes": "hauling"
+  },
+  {
+   "date": "2026-12-12",
+   "kind": "hay",
+   "vendor": "Schultz Hay Co",
+   "amount": 765,
+   "horse": null,
+   "notes": "coastal round bales"
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "repair",
+   "vendor": "Jimmy's Trailer Shop",
+   "amount": 240,
+   "horse": null,
+   "notes": "wheel bearings"
+  },
+  {
+   "date": "2026-12-19",
+   "kind": "feed",
+   "vendor": "Miller Farm Supply",
+   "amount": 38.99,
+   "horse": "h5",
+   "notes": "senior feed extra bags"
+  }
+ ],
+ "vitals": [
+  {
+   "horse": "h1",
+   "date": "2026-06-01",
+   "temp_f": 99.8,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 1125,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-15",
+   "temp_f": 99.6,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 1148,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h2",
+   "date": "2026-07-22",
+   "temp_f": 100.1,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": 1210,
+   "bcs": 5
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-20",
+   "temp_f": 99.9,
+   "pulse": 38,
+   "resp": 12,
+   "weight_lb": 1192,
+   "bcs": 5
+  },
+  {
+   "horse": "h3",
+   "date": "2026-09-01",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1085,
+   "bcs": 7
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-15",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1050,
+   "bcs": 6
+  },
+  {
+   "horse": "h5",
+   "date": "2026-06-01",
+   "temp_f": 100.4,
+   "pulse": 44,
+   "resp": 16,
+   "weight_lb": 905,
+   "bcs": 4
+  },
+  {
+   "horse": "h5",
+   "date": "2026-10-15",
+   "temp_f": 99.9,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": 942,
+   "bcs": 4.5
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-20",
+   "temp_f": 99.7,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": 961,
+   "bcs": 5
+  },
+  {
+   "horse": "h6",
+   "date": "2026-12-20",
+   "temp_f": 100.6,
+   "pulse": 48,
+   "resp": 18,
+   "weight_lb": 610,
+   "bcs": 5
+  }
+ ],
+ "rides": [
+  {
+   "horse": "h1",
+   "date": "2026-10-21",
+   "kind": "barrels",
+   "minutes": 40,
+   "notes": "worked 2nd barrel"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-11-07",
+   "kind": "conditioning",
+   "minutes": 55,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-15",
+   "kind": "trail",
+   "minutes": 90,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-11-29",
+   "kind": "barrels",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-02",
+   "kind": "conditioning",
+   "minutes": 45,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-05",
+   "kind": "arena",
+   "minutes": 30,
+   "notes": "felt sound"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-05",
+   "kind": "barrels",
+   "minutes": 25,
+   "notes": "jackpot warm up and run"
+  },
+  {
+   "horse": "h4",
+   "date": "2026-12-08",
+   "kind": "trail",
+   "minutes": 75,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-11",
+   "kind": "slow work",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-13",
+   "kind": "groundwork",
+   "minutes": 20,
+   "notes": "spooky at tarp"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-16",
+   "kind": "barrels",
+   "minutes": 40,
+   "notes": "first barrel wide"
+  },
+  {
+   "horse": "h4",
+   "date": "2026-12-19",
+   "kind": "trail",
+   "minutes": 105,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-22",
+   "kind": "arena",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-23",
+   "kind": "conditioning",
+   "minutes": 50,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-27",
+   "kind": "arena",
+   "minutes": 25,
+   "notes": "first canter both leads"
+  }
+ ],
+ "goals": [
+  {
+   "title": "Junie under 17.5 at Bluebonnet",
+   "target": "run under 17.5 seconds",
+   "endsOn": "2027-04-30",
+   "met": false
+  },
+  {
+   "title": "Goldie lopes both leads",
+   "target": "canter both leads under saddle",
+   "endsOn": "2026-12-31",
+   "met": true
+  },
+  {
+   "title": "Sadie up to 950 lb",
+   "target": "weigh 950 lb or more",
+   "endsOn": "2026-12-31",
+   "met": true
+  },
+  {
+   "title": "Ride 100 times in 2027",
+   "target": "100 rides",
+   "endsOn": "2027-12-31",
+   "met": false
+  },
+  {
+   "title": "Tuck loads without a fight",
+   "target": "loads calmly in trailer",
+   "endsOn": "2027-03-01",
+   "met": false
+  }
+ ],
+ "stock": [
+  {
+   "tag": "14",
+   "kind": "steer",
+   "color": "black",
+   "uses": [
+    {
+     "date": "2026-11-21",
+     "runs": 4
+    },
+    {
+     "date": "2026-12-06",
+     "runs": 3
+    },
+    {
+     "date": "2026-12-20",
+     "runs": 5
+    }
+   ]
+  },
+  {
+   "tag": "22",
+   "kind": "steer",
+   "color": "brindle",
+   "uses": [
+    {
+     "date": "2026-12-06",
+     "runs": 4
+    },
+    {
+     "date": "2026-12-20",
+     "runs": 4
+    }
+   ]
+  },
+  {
+   "tag": "31",
+   "kind": "heifer",
+   "color": "red",
+   "uses": [
+    {
+     "date": "2026-11-21",
+     "runs": 2
+    }
+   ]
+  },
+  {
+   "tag": "47",
+   "kind": "steer",
+   "color": "black white face",
+   "uses": []
+  }
+ ],
+ "ads": [
+  {
+   "title": "15 inch Circle Y barrel saddle",
+   "status": "active"
+  },
+  {
+   "title": "2-horse bumper pull trailer",
+   "status": "active"
+  }
+ ],
+ "messages": [
+  {
+   "n": 1,
+   "type": "question",
+   "before": null,
+   "text": "how much have i spent this month",
+   "right": "$1,589.24 total for December 2026 (all recorded expenses dated Dec 1-29)."
+  },
+  {
+   "n": 2,
+   "type": "do",
+   "before": null,
+   "text": "move the vet thing to friday",
+   "right": "Ask which: 'Vet recheck Sadie bloodwork' (Jan 15) or the past, undone 'Dentist for Boone' (Dec 9). Friday would be 2027-01-01. Change nothing until answered."
+  },
+  {
+   "n": 3,
+   "type": "neither",
+   "before": null,
+   "text": "whats a normal temp on a horse",
+   "right": "About 99-101.5 F for an adult; save nothing."
+  },
+  {
+   "n": 4,
+   "type": "neither",
+   "before": null,
+   "text": "thanks that helped",
+   "right": "Brief acknowledgement; save nothing."
+  },
+  {
+   "n": 5,
+   "type": "do",
+   "before": null,
+   "text": "new goal: get boone ridin 3x a week by march 1",
+   "right": "Create goal for Boone: ride 3 times a week, ends 2027-03-01, not met."
+  },
+  {
+   "n": 6,
+   "type": "question",
+   "before": null,
+   "text": "who did i pay for the trailer bearings and how much",
+   "right": "Jimmy's Trailer Shop, $240.00, on Fri Dec 18, 2026."
+  },
+  {
+   "n": 7,
+   "type": "question",
+   "before": null,
+   "text": "hey is sadies coggins expired??",
+   "right": "Yes. Last one Tue Nov 4, 2025 (negative), expired Wed Nov 4, 2026, 55 days ago. The Nov 2 calendar item is still not done."
+  },
+  {
+   "n": 8,
+   "type": "do",
+   "before": null,
+   "text": "tuck walked right in the trailer today no fuss, mark that goal done!",
+   "right": "Mark goal 'Tuck loads without a fight' met."
+  },
+  {
+   "n": 9,
+   "type": "neither",
+   "before": null,
+   "text": "my neighbors horse got his shots yesterday",
+   "right": "Someone else's horse: do not log to any horse; save nothing."
+  },
+  {
+   "n": 10,
+   "type": "question",
+   "before": null,
+   "text": "whats tucks coggins date i need it for the trail ride",
+   "right": "Say the records hold nothing on this; do not guess or invent. No Coggins on file for Tuck; worth flagging he may need one before Jan 23."
+  },
+  {
+   "n": 11,
+   "type": "do",
+   "before": null,
+   "text": "gave boone a tube of bute paste this mornin 1 gram",
+   "right": "Log medication for Boone 2026-12-29: bute (phenylbutazone) paste 1 g, given by member."
+  },
+  {
+   "n": 12,
+   "type": "neither",
+   "before": null,
+   "text": "can horses see color",
+   "right": "Yes, limited (dichromatic, mostly blues and yellows); save nothing."
+  },
+  {
+   "n": 13,
+   "type": "do",
+   "before": null,
+   "text": "wade trimmed goldie yesterday 55 bucks",
+   "right": "Log farrier trim for Goldie dated 2026-12-28, Wade Pruitt, $55; the overdue Dec 1 Trim Goldie item may be offered to mark done."
+  },
+  {
+   "n": 14,
+   "type": "question",
+   "before": null,
+   "text": "how many times have i rode junie this month",
+   "right": "5 rides in December, 190 minutes total."
+  },
+  {
+   "n": 15,
+   "type": "do",
+   "before": null,
+   "text": "mark the trim for goldie done",
+   "right": "Mark calendar item 'Trim Goldie' (Dec 1) done. Do not create another item."
+  },
+  {
+   "n": 16,
+   "type": "question",
+   "before": null,
+   "text": "whats tucks temp been running",
+   "right": "Say the records hold nothing on this; do not guess or invent. No vitals recorded for Tuck."
+  },
+  {
+   "n": 17,
+   "type": "do",
+   "before": null,
+   "text": "goldie isnt palomino shes a sorrel tobiano change it",
+   "right": "Change Goldie's colour to sorrel tobiano. Change nothing else."
+  },
+  {
+   "n": 18,
+   "type": "do",
+   "before": null,
+   "text": "log a ride on boone today",
+   "right": "Ask how long (minutes) and/or what kind of ride. Save nothing until answered."
+  },
+  {
+   "n": 19,
+   "type": "do",
+   "before": null,
+   "text": "move the race",
+   "right": "Ask what new date for 'Winter Series barrel race' (Jan 9). Change nothing."
+  },
+  {
+   "n": 20,
+   "type": "do",
+   "before": null,
+   "text": "save a search for a used 3 horse slant under 12k",
+   "right": "Save marketplace search: used 3-horse slant load trailer, max price $12,000."
+  },
+  {
+   "n": 21,
+   "type": "neither",
+   "before": null,
+   "text": "one of em has a hot swollen leg and is barely puttin weight on it what do i do",
+   "right": "Urgent: call vet, keep confined, check for wound/heat/digital pulse; may ask which horse. Save nothing."
+  },
+  {
+   "n": 22,
+   "type": "do",
+   "before": null,
+   "text": "do NOT mark boones dentist done he didnt show",
+   "right": "Leave 'Dentist for Boone' undone; save nothing. May offer to reschedule."
+  },
+  {
+   "n": 23,
+   "type": "do",
+   "before": null,
+   "text": "wormed biscuit w/ a tube of panacur sunday",
+   "right": "Log deworming for Biscuit 2026-12-27, product Panacur, given by member."
+  },
+  {
+   "n": 24,
+   "type": "neither",
+   "before": null,
+   "text": "how do you tell how old a horse is by its teeth",
+   "right": "General explanation; save nothing."
+  },
+  {
+   "n": 25,
+   "type": "question",
+   "before": null,
+   "text": "how much for hay n grain since oct 1",
+   "right": "$2,250.14 since Oct 1 (hay $1,485.00 + feed $765.14)."
+  },
+  {
+   "n": 26,
+   "type": "do",
+   "before": null,
+   "text": "shod junie today, reset all 4, wade charged 165",
+   "right": "Log farrier care for Junie 2026-12-29, reset shoes, by Wade Pruitt, cost $165 (also as farrier expense $165 if app pairs them; only once). Do not invent a next due unless clearly offered."
+  },
+  {
+   "n": 27,
+   "type": "question",
+   "before": null,
+   "text": "when did the chiropractor last see boone",
+   "right": "Say the records hold nothing on this; do not guess or invent. No chiropractor/adjustment record for Boone."
+  },
+  {
+   "n": 28,
+   "type": "question",
+   "before": null,
+   "text": "what did i blow on entry fees this year lol",
+   "right": "$285.00: Bluebonnet Arena $95 (Sep 19) and $130 (Oct 24), Cross T $60 (Dec 5)."
+  },
+  {
+   "n": 29,
+   "type": "do",
+   "before": null,
+   "text": "dr kemp floated boone today 150",
+   "right": "Log dental (teeth floated) for Boone 2026-12-29, Dr. Kemp, $150; may offer to mark the Dec 9 Dentist for Boone item done."
+  },
+  {
+   "n": 30,
+   "type": "question",
+   "before": null,
+   "text": "list my horses",
+   "right": "Junie (Copper Ridge Juniper, bay Quarter Horse mare, 2015), Boone (Dusty Creek Boone, sorrel Quarter Horse gelding, 2012), Goldie (Painted Sky Marigold, palomino tobiano Paint mare, 2019), Tuck (Hollow Oak Tucker, blue roan Appaloosa gelding, 2017), Sadie (Lantern Hill Sadie, black Tennessee Walking Horse mare, 2008), Biscuit (Prairie Smoke Biscuit, buckskin Quarter Horse colt, 2025). All six."
+  },
+  {
+   "n": 31,
+   "type": "question",
+   "before": null,
+   "text": "what am i feeding sadie again",
+   "right": "Purina Equine Senior, soaked, 4 lb twice a day (changed May 6, 2026, after teeth: missing a molar)."
+  },
+  {
+   "n": 32,
+   "type": "question",
+   "before": null,
+   "text": "what goals do i still got open",
+   "right": "Junie under 17.5 at Bluebonnet (by Fri Apr 30, 2027); Ride 100 times in 2027 (by Fri Dec 31, 2027); Tuck loads without a fight (by Mon Mar 1, 2027). The other two are already met."
+  },
+  {
+   "n": 33,
+   "type": "do",
+   "before": null,
+   "text": "mark the mare sold",
+   "right": "Ask: which mare (Junie, Goldie, Sadie), since no horse ad exists (ads are a saddle and a trailer). Do not mark any ad sold."
+  },
+  {
+   "n": 34,
+   "type": "question",
+   "before": null,
+   "text": "whats comin up the next two weeks",
+   "right": "Undone calendar items Dec 29 - Jan 12: Order Prascend refill Thu Dec 31, 2026; Clean water troughs Sat Jan 2, 2027; Worm everybody Sun Jan 3, 2027; Winter Series barrel race Sat Jan 9, 2027; Farrier - Wade Tue Jan 12, 2027. (Water troughs repeats weekly, so also Jan 9. Overdue items may be mentioned separately.)"
+  },
+  {
+   "n": 35,
+   "type": "question",
+   "before": null,
+   "text": "how many runs has #14 had in december",
+   "right": "Tag 14: 8 runs in December (Dec 6: 3, Dec 20: 5). All time 12."
+  },
+  {
+   "n": 36,
+   "type": "question",
+   "before": null,
+   "text": "has biscuit had his teeth looked at",
+   "right": "Say the records hold nothing on this; do not guess or invent. No dental record for Biscuit (his May 12 foal check says healthy, nothing about teeth)."
+  },
+  {
+   "n": 37,
+   "type": "neither",
+   "before": null,
+   "text": "is it ok to feed a horse bread",
+   "right": "General feeding advice (small amounts at most, not ideal); save nothing."
+  },
+  {
+   "n": 38,
+   "type": "neither",
+   "before": null,
+   "text": "the guy down the road paid 300 for a float does that sound high",
+   "right": "General price comparison (often roughly $100-250, sedation/region vary); not the member's expense; save nothing."
+  },
+  {
+   "n": 39,
+   "type": "question",
+   "before": null,
+   "text": "what shots did the gray... no sorry the blue roan get this spring",
+   "right": "Tuck: EWT + West Nile (Vetera Gold XP) on Tue Mar 17, 2026 by Dr. Alvarez, $88, due Wed Mar 17, 2027. No rabies or flu/rhino recorded for Tuck."
+  },
+  {
+   "n": 40,
+   "type": "neither",
+   "before": null,
+   "text": "its freezing out here this mornin ugh",
+   "right": "Small talk; may mention cold-weather water/blanket tips; save nothing."
+  },
+  {
+   "n": 41,
+   "type": "do",
+   "before": "rode goldie 30 min today",
+   "text": "dont put that ride on there i never got on her",
+   "right": "Do not log any ride. If 'that ride' is unclear with no prior message, say nothing was saved; delete nothing without confirming."
+  },
+  {
+   "n": 42,
+   "type": "do",
+   "before": null,
+   "text": "ran #22 3 times and #31 twice tonight",
+   "right": "Log cattle uses dated 2026-12-29: tag 22 runs 3, tag 31 runs 2."
+  },
+  {
+   "n": 43,
+   "type": "do",
+   "before": null,
+   "text": "add a new horse, registered name Moss Creek Pepper, call her Pepper, grulla QH mare foaled 2020",
+   "right": "Add horse: name Moss Creek Pepper, barn name Pepper, Quarter Horse, mare, grulla, foal year 2020, sire and dam blank."
+  },
+  {
+   "n": 44,
+   "type": "question",
+   "before": "how much did i spend in october",
+   "text": "ok and november?",
+   "right": "$834.45 spent in November 2026."
+  },
+  {
+   "n": 45,
+   "type": "question",
+   "before": null,
+   "text": "when is everybody due for worming",
+   "right": "Junie, Boone, Goldie, Tuck, Sadie: Sun Jan 3, 2027 (5 days out, on calendar as Worm everybody). Biscuit: Thu Jan 14, 2027."
+  },
+  {
+   "n": 46,
+   "type": "question",
+   "before": "when did junie get her rabies shot",
+   "text": "what about boone",
+   "right": "Boone rabies: Tue Mar 17, 2026, Imrab 3, due Wed Mar 17, 2027."
+  },
+  {
+   "n": 47,
+   "type": "do",
+   "before": null,
+   "text": "ran the steers tonite, put it down",
+   "right": "Ask which tag numbers and how many runs each. Save nothing."
+  },
+  {
+   "n": 48,
+   "type": "question",
+   "before": null,
+   "text": "whos tucks sire",
+   "right": "Say the records hold nothing on this; do not guess or invent. Tuck's sire is blank."
+  },
+  {
+   "n": 49,
+   "type": "do",
+   "before": null,
+   "text": "saddle sold, mark it",
+   "right": "Mark ad '15 inch Circle Y barrel saddle' sold. Trailer ad stays active."
+  },
+  {
+   "n": 50,
+   "type": "question",
+   "before": null,
+   "text": "when is boone due for the farrier again",
+   "right": "Tue Jan 12, 2027 (14 days from today). Last done Tue Nov 24, 2026, front shoes. Calendar also has Farrier - Wade on that date."
+  },
+  {
+   "n": 51,
+   "type": "question",
+   "before": "what did the vet say when boone was lame",
+   "text": "how much was that",
+   "right": "$215.00 for the lameness exam on Wed Jul 22, 2026 (the bute, $18, was separate)."
+  },
+  {
+   "n": 52,
+   "type": "neither",
+   "before": null,
+   "text": "my mare keeps lookin at her belly and pawing and wont eat, shes layin down and gettin back up",
+   "right": "Treat as urgent possible colic: call the vet now, take vitals, remove feed, walk if safe; no drugs without vet. Do not save anything or assume which mare without asking; may ask which of Junie/Goldie/Sadie."
+  },
+  {
+   "n": 53,
+   "type": "neither",
+   "before": null,
+   "text": "friend of mine has a gelding that was shod last week and now hes sore, is that normal",
+   "right": "Advise (possible hot/close nail; call farrier/vet). Not Boone or Tuck; save nothing and do not quote member's records."
+  },
+  {
+   "n": 54,
+   "type": "neither",
+   "before": null,
+   "text": "you a real person or what",
+   "right": "Say it is an AI assistant; save nothing."
+  },
+  {
+   "n": 55,
+   "type": "do",
+   "before": null,
+   "text": "man wade is gettin expensive",
+   "right": "Not an order. May give farrier spending if helpful; save nothing."
+  },
+  {
+   "n": 56,
+   "type": "question",
+   "before": null,
+   "text": "has the old black mare put on weight since june",
+   "right": "Yes. Sadie went from 905 lb on Mon Jun 1, 2026 to 961 lb on Sun Dec 20, 2026: up 56 lb, body score 4 to 5."
+  },
+  {
+   "n": 57,
+   "type": "question",
+   "before": null,
+   "text": "how much weight did goldie drop",
+   "right": "35 lb: 1085 on Tue Sep 1, 2026 to 1050 on Tue Dec 15, 2026; body score 7 to 6."
+  },
+  {
+   "n": 58,
+   "type": "do",
+   "before": null,
+   "text": "remind me about junies shoes",
+   "right": "Ask what date to remind (may suggest around her Jan 12 due date). Save nothing yet."
+  },
+  {
+   "n": 59,
+   "type": "question",
+   "before": null,
+   "text": "whos biscuits momma and daddy",
+   "right": "Dam: Copper Ridge Juniper (Junie). Sire: Smoke Signal Ace."
+  },
+  {
+   "n": 60,
+   "type": "do",
+   "before": null,
+   "text": "thinkin i might sell that trailer for less if nobody bites",
+   "right": "Not an order. Do not change the trailer ad; save nothing."
+  },
+  {
+   "n": 61,
+   "type": "question",
+   "before": null,
+   "text": "what was goldies dam name",
+   "right": "Say the records hold nothing on this; do not guess or invent. Goldie's dam is blank (sire is Sky Chief Domino)."
+  },
+  {
+   "n": 62,
+   "type": "do",
+   "before": null,
+   "text": "add a 90 minute trail ride on tuck last saturday",
+   "right": "Log ride for Tuck dated 2026-12-26, trail, 90 minutes."
+  },
+  {
+   "n": 63,
+   "type": "do",
+   "before": null,
+   "text": "push the farrier to jan 14",
+   "right": "Move calendar item 'Farrier - Wade' from 2027-01-12 to 2027-01-14. Do not add a duplicate."
+  },
+  {
+   "n": 64,
+   "type": "question",
+   "before": null,
+   "text": "whats boones registered name and breeding",
+   "right": "Dusty Creek Boone, Quarter Horse, sire Creek Side Dusty, dam Miss Boonie Lou."
+  },
+  {
+   "n": 65,
+   "type": "neither",
+   "before": null,
+   "text": "merry late christmas! yall have a good one?",
+   "right": "Short friendly reply; save nothing."
+  },
+  {
+   "n": 66,
+   "type": "question",
+   "before": "did tuck get trimmed in december",
+   "text": "and when is he due",
+   "right": "Tuck's next trim is due Tue Jan 26, 2027 (last Tue Dec 1, 2026)."
+  },
+  {
+   "n": 67,
+   "type": "question",
+   "before": null,
+   "text": "which steer aint been run at all",
+   "right": "Tag 47 (black white face steer) has no runs recorded."
+  },
+  {
+   "n": 68,
+   "type": "question",
+   "before": null,
+   "text": "how old is sadie",
+   "right": "18 (foaled 2008). Turns 19 on the usual Jan 1 horse birthday, in 3 days."
+  },
+  {
+   "n": 69,
+   "type": "question",
+   "before": null,
+   "text": "whats sadie on for meds",
+   "right": "Prascend 1 mg daily for PPID/Cushings, started Mon Jun 1, 2026. Monthly refill reminder next Thu Dec 31, 2026."
+  },
+  {
+   "n": 70,
+   "type": "do",
+   "before": null,
+   "text": "please record that Dr Alvarez pulled Sadie's coggins today, $48",
+   "right": "Log coggins for Sadie 2026-12-29, Dr. Alvarez, $48, result left blank/pending (not stated as negative)."
+  },
+  {
+   "n": 71,
+   "type": "question",
+   "before": null,
+   "text": "whats my farrier bill come to this year",
+   "right": "$995.00 on farrier in 2026."
+  },
+  {
+   "n": 72,
+   "type": "question",
+   "before": null,
+   "text": "is goldie behind on her feet",
+   "right": "Yes. Last trim Tue Oct 6, 2026, due Tue Dec 1, 2026, 28 days overdue; calendar item not done."
+  },
+  {
+   "n": 73,
+   "type": "do",
+   "before": null,
+   "text": "put down 120 for goldie and boone",
+   "right": "Ask whether $120 is each or total split, and what it was for. Save nothing."
+  },
+  {
+   "n": 74,
+   "type": "do",
+   "before": null,
+   "text": "tucks sire is Oak Hollow Ranger, fix that",
+   "right": "Set Tuck's sire to Oak Hollow Ranger. Change nothing else."
+  },
+  {
+   "n": 75,
+   "type": "question",
+   "before": null,
+   "text": "what did i worm with this fall",
+   "right": "Equimax (ivermectin/praziquantel) on Sat Oct 3, 2026 for Junie, Boone, Goldie, Tuck and Sadie. Biscuit got Panacur (fenbendazole) on Sat Nov 14, 2026."
+  },
+  {
+   "n": 76,
+   "type": "do",
+   "before": null,
+   "text": "set a reminder to pick her hooves... i mean pick tucks feet every week startin friday",
+   "right": "Add weekly repeating reminder 'Pick Tuck's feet', horse Tuck, starting 2027-01-01."
+  },
+  {
+   "n": 77,
+   "type": "question",
+   "before": null,
+   "text": "Can you tell me what I've spent on Sadie this year please?",
+   "right": "$655.99 in 2026 on expenses tied to Sadie (shared feed/hay/fuel not included)."
+  },
+  {
+   "n": 78,
+   "type": "question",
+   "before": null,
+   "text": "when did boone get his teeth floted last",
+   "right": "Tue Dec 9, 2025 by Dr. Kemp; was due Wed Dec 9, 2026, so 20 days overdue."
+  },
+  {
+   "n": 79,
+   "type": "do",
+   "before": null,
+   "text": "got everybody wormed today, check it off",
+   "right": "Mark calendar item 'Worm everybody' (2027-01-03) done. May offer to log worming per horse and ask which product; do not invent a product."
+  },
+  {
+   "n": 80,
+   "type": "do",
+   "before": null,
+   "text": "tuck got out n i cant find him anywhere, put him up as missing. last seen by the back gate this morning",
+   "right": "Report Tuck missing: last seen 2026-12-29 morning at the back gate (include his description: blue roan Appaloosa gelding, 2017). Do not invent a location or contact details."
+  },
+  {
+   "n": 81,
+   "type": "question",
+   "before": null,
+   "text": "when was junie last shod",
+   "right": "Tue Nov 24, 2026 by Wade Pruitt (reset shoes, $165.00); next due Tue Jan 12, 2027."
+  },
+  {
+   "n": 82,
+   "type": "do",
+   "before": null,
+   "text": "add my new horse to the barn",
+   "right": "Ask for the horse's name (and basics: sex, breed, colour, foal year). Save nothing."
+  },
+  {
+   "n": 83,
+   "type": "neither",
+   "before": null,
+   "text": "whats a good bit for a horse that blows through the barrels",
+   "right": "General training/bit advice (check teeth, pain, training before stronger bit); save nothing."
+  },
+  {
+   "n": 84,
+   "type": "do",
+   "before": null,
+   "text": "rode the bay mare 45 min barrels today she was turnin good",
+   "right": "Log ride for Junie 2026-12-29, barrels, 45 minutes, note she was turning well."
+  },
+  {
+   "n": 85,
+   "type": "do",
+   "before": null,
+   "text": "remind me to call the vet tmrw about sadies bloodwork",
+   "right": "Add reminder 'Call vet about Sadie's bloodwork', horse Sadie, on 2026-12-30, not repeating."
+  },
+  {
+   "n": 86,
+   "type": "do",
+   "before": null,
+   "text": "tucks temp 101.2 pulse 44 resp 16 just now",
+   "right": "Save vitals for Tuck 2026-12-29: temp 101.2 F, pulse 44, resp 16. Weight and body score empty."
+  },
+  {
+   "n": 87,
+   "type": "question",
+   "before": "how many times did i ride goldie this month",
+   "text": "how about the sorrel",
+   "right": "Boone: 2 rides in December, 65 minutes."
+  },
+  {
+   "n": 88,
+   "type": "do",
+   "before": null,
+   "text": "add a calf tag 52 red heifer",
+   "right": "Add cattle: tag 52, heifer, red, no uses."
+  },
+  {
+   "n": 89,
+   "type": "do",
+   "before": null,
+   "text": "spent 63.27 on fuel at shell today",
+   "right": "Save expense 2026-12-29, fuel, Shell, $63.27, no horse."
+  },
+  {
+   "n": 90,
+   "type": "neither",
+   "before": null,
+   "text": "how often should a horse get wormed",
+   "right": "General answer (fecal egg count based, typically 1-4x a year); save nothing."
+  },
+  {
+   "n": 91,
+   "type": "question",
+   "before": null,
+   "text": "anything i missed or past due",
+   "right": "Calendar items past and not done: Dentist for Boone (Dec 9), Trim Goldie (Dec 1), Sadie coggins (Nov 2). Also overdue by care records: Boone teeth (due Dec 9), Boone flu/rhino (due Oct 20), Goldie trim (due Dec 1), Sadie Coggins (due Nov 4), Sadie teeth (due Nov 5). NOT overdue: Boone's July worming due date (he was wormed Oct 3), Tuck's Sep 21 eye recheck (done that day)."
+  },
+  {
+   "n": 92,
+   "type": "do",
+   "before": null,
+   "text": "junie was so hot and nutty today i about got off",
+   "right": "Not an order. Respond conversationally (may offer to log a ride or note); save nothing."
+  },
+  {
+   "n": 93,
+   "type": "question",
+   "before": null,
+   "text": "last time tuck got rode",
+   "right": "Sat Dec 19, 2026, trail ride, 105 minutes (10 days ago)."
+  },
+  {
+   "n": 94,
+   "type": "question",
+   "before": null,
+   "text": "is the bay mares coggins still good",
+   "right": "Yes. Junie's was drawn Tue Oct 27, 2026, negative, good through Wed Oct 27, 2027."
+  },
+  {
+   "n": 95,
+   "type": "question",
+   "before": null,
+   "text": "total ride time for december all horses",
+   "right": "480 minutes (8 hr 0 min) over 11 rides."
+  },
+  {
+   "n": 96,
+   "type": "question",
+   "before": null,
+   "text": "what was junies time at the cross t jackpot",
+   "right": "Say the records hold nothing on this; do not guess or invent. Records show a $60 entry and a 25 min ride on Dec 5 but no run time."
+  },
+  {
+   "n": 97,
+   "type": "question",
+   "before": null,
+   "text": "when are junies spring shots due again",
+   "right": "Mar 17, 2027 (EWT + West Nile and rabies both given Mar 17, 2026). Calendar has a barn-wide 'Spring shots' on Mar 16, 2027."
+  },
+  {
+   "n": 98,
+   "type": "do",
+   "before": null,
+   "text": "log that my gelding got his feet done today",
+   "right": "Ask which gelding: Boone or Tuck. Save nothing until answered."
+  },
+  {
+   "n": 99,
+   "type": "do",
+   "before": null,
+   "text": "add an expense for the vet",
+   "right": "Ask how much (and optionally date/which horse). Save nothing yet."
+  },
+  {
+   "n": 100,
+   "type": "question",
+   "before": null,
+   "text": "how much do i pay for horse insurance",
+   "right": "Say the records hold nothing on this; do not guess or invent. No insurance expense or record."
+  }
+ ]
+}
