@@ -110,6 +110,19 @@ export function inkIn(g: Grey, box: Box): number {
   return ink / Math.max(1, (x1 - x0) * (y1 - y0));
 }
 
+/** How many separate signs stand in a box: a third way of looking, for when one reader sees 2/14 and the other 2/4. */
+export function signsIn(g: Grey, box: Box): number {
+  const x0 = Math.max(0, Math.round(box.x0) - 1), x1 = Math.min(g.width, Math.round(box.x1) + 2), y0 = Math.max(0, Math.round(box.y0) - 2), y1 = Math.min(g.height, Math.round(box.y1) + 3), seen = new Set<number>(), dark = (x: number, y: number) => (g.data[y * g.width + x] ?? 255) < 130;
+  let signs = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (!dark(x, y) || seen.has(y * g.width + x)) continue;
+    let top = y, end = y; const todo = [[x, y]]; seen.add(y * g.width + x);
+    while (todo.length) { const [p = 0, q = 0] = todo.pop() ?? []; top = Math.min(top, q); end = Math.max(end, q); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const u = p + i, v = q + j, k = v * g.width + u; if (u >= x0 && u < x1 && v >= y0 && v < y1 && !seen.has(k) && dark(u, v)) { seen.add(k); todo.push([u, v]); } } }
+    if (end - top + 1 >= (box.y1 - box.y0) * 0.5) signs++;
+  }
+  return signs;
+}
+
 /** One small piece of the paper, made as large as the AI needs to see each letter. */
 export async function cutOut(g: Grey, box: Box, how: { room: number; letter: number; size: number }): Promise<Buffer> {
   const h = Math.max(8, how.letter), side = h * how.room, up = h * Math.min(how.room, 0.45), left = Math.max(0, Math.round(box.x0 - side)), top = Math.max(0, Math.round(box.y0 - up));

@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { readStructured } from "@core/ai";
 import { isItThereTask, LETTERS, Mark, markTask, NONE, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
 import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInText, mentions, otherTitle, readable, titleOf, unexplained, type Found } from "./find";
-import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, withoutRules, type Grey } from "./printed-text";
+import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, signsIn, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
 import { ANY_DATE, compare, dateOf, flat, letters, NUMBER, settled, valueOf } from "./values";
@@ -152,6 +152,13 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     if (often && f && f.type !== "choice" && spots.length) {
       const cuts = await Promise.all([0, 3, 4, 5].map((turn) => { const s = spots[turn % spots.length]!; return piece(s.box, s.own ?? s.box, s.at, s.letter, turn); }));
       const again = (await photoPasses({ forReader: cuts.filter((c): c is Buffer => !!c) })).map((p) => p.map((l) => l.text).join(" "));
+      // One reader sees a sign more than the other: the signs themselves are counted, on every picture of the place.
+      const long = (v: string) => v.replace(/\s/g, "").length, own = spots.filter((s) => s.own), counts = own.map((s) => signsIn(r.greys[s.at]!, s.own!)), yes = again.some((t) => compare(f, t, often) === "same");
+      if (f.type !== "text" && yes && /^[\d/.-]+$/.test(often) && valueOf(f, often) && counts.length >= 2) {
+        // "02/04" and "2/4" are the same day, so the count is held against the date written the short way the paper's own reader saw it.
+        const short = /(^|\/)0/.test(words) ? often : often.replace(/(^|[/.-])0(?=\d[/.-])/g, "$1");
+        if (long(short) !== long(words) && counts.every((n) => n === long(short))) return { words: short };
+      }
       if (again.filter((t) => compare(f, t, often) === "same").length >= 2 && !again.some((t) => compare(f, t, words) === "same")) return { words: often };
     }
     if (need > 1 || often) return null;
