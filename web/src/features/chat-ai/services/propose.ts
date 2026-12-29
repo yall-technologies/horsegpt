@@ -12,8 +12,8 @@ export type Proposed =
   | { state: "refused" | "failed"; message: string };
 
 
-/** The chat's AI asks to do something. Private undoable things run now; the rest wait for the member's tap. */
-export async function propose(key: string, raw: unknown, conversationId: string | null): Promise<Proposed> {
+/** The chat's AI asks to do something. Private undoable things run now; the rest wait for the member's tap. `always`: everything waits. */
+export async function propose(key: string, raw: unknown, conversationId: string | null, { always = false } = {}): Promise<Proposed> {
   if (!isAgentKey(key)) return { state: "refused", message: "HorseGPT's AI can't do that one yet. Open the page for it instead." };
   const act = AGENT_ACTIONS[key] as AnyAgentAction;
   const parsed = act.input.safeParse(raw);
@@ -28,7 +28,7 @@ export async function propose(key: string, raw: unknown, conversationId: string 
   if (typeof preview !== "string") return { state: "failed", message: preview.error };
   const { sb } = await db();
 
-  if (d.run === "ask") {
+  if (always || d.run === "ask") {
     const { data, error } = await sb.from("agent_actions").insert({
       action: key, risk: "confirm", status: "pending", summary: preview.slice(0, BARE_300), args: parsed.data, conversation_id: conversationId,
     }).select("id").single();

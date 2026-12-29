@@ -1,0 +1,10 @@
+# The guided flow for small AIs: one switch (off), three limits, four word lists, one AI instruction and one line members see, in Admin.
+# Not run live. Waits for the owner's go by name. Goes on before the web version that reads them.
+bundle: 20261229_guided_flow
+branch: claude/project-thread-gstrps
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261229040000_horsegpt_guided_flow.sql
+    does: Ten Admin settings for the guided flow. The switch starts off, so members see no change. Changes no saved row.
+    undo: undo/UNDO_20261229040000_horsegpt_guided_flow.sql
+undo_in_order: [20261229040000]
