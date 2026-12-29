@@ -1,10 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { db } from "@core/data/db";
-import { getTz } from "@core/config/tz";
-import { zonedToUtc } from "@/lib/care-dates";
 import type { ActionResult } from "@/components/community/action-form";
 import { LINK_MAX } from "../config/limits";
+import { newPostTime } from "../domain/post-time";
 import { oneRace } from "../data/races";
 import { GONE, SIGN_IN, idIn, sorry, text } from "../data/said";
 import { OFF, raceOn } from "../data/race-on";
@@ -19,7 +18,7 @@ export async function changeRace(_: ActionResult, f: FormData): Promise<ActionRe
   if (!userId) return SIGN_IN;
   const time = text(f, "time");
   if (time && !/^\d{2}:\d{2}$/.test(time)) return { ok: false, message: "Pick the post time, or leave it empty." };
-  const change = { stream_url: text(f, "stream", LINK_MAX) || null, replay_url: text(f, "replay", LINK_MAX) || null, ...(f.has("time") ? { starts_at: time ? zonedToUtc(race.race_date, time, await getTz()) : null } : {}) };
+  const change = { stream_url: text(f, "stream", LINK_MAX) || null, replay_url: text(f, "replay", LINK_MAX) || null, ...(f.has("time") ? newPostTime(race, time) : {}) };
   const { data, error } = await sb.from("race_cards").update(change).eq("id", race.id).select("id");
   if (error) return sorry("change race", error);
   if (!data?.length) return { ok: false, message: "That isn't yours to change." };

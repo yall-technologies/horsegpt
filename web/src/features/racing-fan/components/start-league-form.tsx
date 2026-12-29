@@ -6,12 +6,12 @@ import { ABOUT_MAX, HORSE_MAX, NAME_MAX, TRACK_MAX } from "../config/limits";
 import { KINDS, type Kind, type LeagueStart, type ReadyDates } from "../domain/league-words";
 import { LeagueGameFields } from "./league-game-fields";
 
-export function StartLeagueForm({ kind, start, ready }: { kind: Kind; start: LeagueStart; ready: ReadyDates[] }) {
+export function StartLeagueForm({ kind, start, ready, best }: { kind: Kind; start: LeagueStart; ready: ReadyDates[]; best: boolean }) {
   return (
     <ActionForm action={startLeague} submit={`Start the ${KINDS[kind].toLowerCase()}`} hidden={{ kind, ...(start.last ? { last: start.last } : {}) }}>
       <Field label="Name" htmlFor="name"><TextInput id="name" name="name" maxLength={NAME_MAX} required defaultValue={start.name} /></Field>
       <Field label="About (you can skip this)" htmlFor="about"><TextArea id="about" name="about" maxLength={ABOUT_MAX} defaultValue={start.about} /></Field>
-      {kind === "league" && <LeagueGameFields start={start} ready={ready} />}
+      {kind === "league" && <LeagueGameFields start={start} ready={ready} best={best} />}
       {kind === "watch" && <Field label="Day you will watch" htmlFor="from"><TextInput id="from" name="from" type="date" required defaultValue={start.from} /></Field>}
       {kind !== "club" && (
         <Field label="Track or show (you can skip this)" htmlFor="track"><TextInput id="track" name="track" maxLength={TRACK_MAX} defaultValue={start.track} placeholder="Sample Downs" /></Field>

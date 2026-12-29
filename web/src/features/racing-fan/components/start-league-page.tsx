@@ -24,11 +24,11 @@ export async function StartLeaguePage({ searchParams }: { searchParams: Promise<
   const frame = (c: React.ReactNode) => <RaceFrame title={`Start a ${KINDS[kind].toLowerCase()}`} tab="leagues">{c}</RaceFrame>;
   if (!(await readLiveFlag(kind === "league" ? "race_leagues" : "race_clubs")))
     return frame(<EmptyState icon="ribbon" title="This is switched off right now" body="You can still join in with your picks." action={{ label: "See the races", href: "/race-picks" }} />);
-  const [last, today] = await Promise.all([q.last && kind === "league" ? fromLast(q.last) : ({} as LeagueStart), getTz().then(todayIn)]);
+  const [best, last, today] = await Promise.all([readLiveFlag("race_best_pick"), q.last && kind === "league" ? fromLast(q.last) : ({} as LeagueStart), getTz().then(todayIn)]);
   const start: LeagueStart = { ...last, from: day(q.from) ?? day(q.date) ?? last.from, to: day(q.to) ?? last.to, track: q.track ?? last.track };
   return frame(
     <div className="rounded-[16px] border border-line bg-card p-4 md:p-5">
-      <StartLeagueForm key={kind} kind={kind} start={start} ready={kind === "league" ? presets(today) : []} />
+      <StartLeagueForm key={kind} kind={kind} start={start} ready={kind === "league" ? presets(today) : []} best={best} />
     </div>,
   );
 }

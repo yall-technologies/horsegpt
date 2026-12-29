@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { oneRace } from "../data/races";
-import { closesAt, phaseOf, runnerLabel } from "../domain/race";
+import { closesAt, coversResults, phaseOf, runnerLabel } from "../domain/race";
 import { BackToRaces } from "./back-to-races";
 import { ConfirmResults } from "./confirm-results";
 import { Countdown } from "./countdown";
@@ -39,8 +39,8 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
   const phase = phaseOf(race, lock, d.now), open = phase === "open", official = phase === "official";
   const userId = d.me?.userId ?? "";
   // Whoever typed the results has already seen them.
-  const hidden = official && d.settings.hide_results && race.results_by !== userId && ask.show !== "1";
   const rows = d.runners.rows;
+  const hidden = coversResults(d.settings.hide_results && race.results_by !== userId && ask.show !== "1", race, rows, d.form.rows);
   const names = new Map(rows.map((e) => [e.id, runnerLabel(race, e)]));
   const finish = official && !hidden ? Object.fromEntries(rows.flatMap((e) => (e.finish_pos ? [[e.id, e.finish_pos]] : []))) : null;
   const mine = d.picks.rows.find((p) => p.is_me) ?? null;
@@ -51,7 +51,7 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
     <div className="mx-auto grid max-w-[1000px] gap-6 [&>*]:min-w-0">
       <div>
         <BackToRaces />
-        <RaceHeading race={race} phase={phase} horses={rows.length} tz={d.tz} />
+        <RaceHeading race={race} phase={phase} horses={d.runners.state === "ok" ? rows.length : null} tz={d.tz} />
         <NoBets />
         {ask.added && <p role="status" className="mt-3 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Race saved. Post your pick below.</p>}
       </div>
@@ -63,7 +63,7 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
       </div>
       <Field race={race} runners={d.runners} form={d.form.rows} shares={d.shares.rows} closed={!open} line={d.lineOn} hidden={hidden} canRun={canRun} />
       <div className="grid gap-3">
-        <PickSection cardId={race.id} open={open} mine={mine} best={d.best} times={d.bestOn ? (d.numbers?.race_best_times ?? null) : null} names={names} finish={finish} points={myPoints}
+        <PickSection cardId={race.id} open={open} loaded={d.picks.state === "ok"} horsesLoaded={d.runners.state === "ok"} mine={mine} best={d.best} times={d.bestOn ? (d.numbers?.race_best_times ?? null) : null} names={names} finish={finish} points={myPoints}
           options={rows.filter((e) => !e.scratched).map((e) => ({ id: e.id, label: names.get(e.id) ?? e.horse_name }))} />
         {d.numbers && <PointsLine n={d.numbers} />}
       </div>
@@ -71,7 +71,7 @@ export async function RacePage({ params, searchParams }: { params: Promise<{ car
       {official && !hidden && <RacePoints board={d.board} />}
       {official && d.votesOn && <VoteRace cardId={race.id} />}
       <RaceLinks race={race} />
-      {canRun && <RunRace race={race} runners={rows} open={open} hidden={hidden} line={d.lineOn} tz={d.tz} />}
+      {canRun && <RunRace race={race} runners={rows} open={open} hidden={official && hidden} line={d.lineOn} tz={d.tz} />}
     </div>
   );
 }

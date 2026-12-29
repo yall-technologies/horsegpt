@@ -18,7 +18,8 @@ export const PROBLEMS_SHOWN = 3;
 /** Rows one page reads. */
 export const RACES_READ = 200;
 export const FIELD_READ = 3000;
-export const SCORES_READ = 5000;
+/** One page of a list that is read to its end. Well under the most rows the database gives in one answer. */
+export const PAGE_READ = 500;
 export const PAST_READ = 100;
 /** Days a list looks back. */
 export const LIST_DAYS = 60;

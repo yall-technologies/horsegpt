@@ -16,7 +16,7 @@ import { RaceFrame } from "./race-frame";
 
 export async function LeaguePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string }> }) {
   const [{ id }, { show }] = await Promise.all([params, searchParams]);
-  const { state, league: l, role } = await oneLeague(id);
+  const { state, league: l, role, invited } = await oneLeague(id);
   if (state === "none") notFound();
   if (!l) return (
     <RaceFrame title="League" tab="leagues">
@@ -33,7 +33,7 @@ export async function LeaguePage({ params, searchParams }: { params: Promise<{ i
     <RaceFrame title={l.name} tab="leagues" sub={[KINDS[l.kind], datesWords(l)].filter(Boolean).join(" · ")}>
       {l.starts_on && <p><Badge tone={LEAGUE_PHASES[phase].tone}>{LEAGUE_PHASES[phase].label}</Badge></p>}
       {l.about && <p className="long-text">{l.about}</p>}
-      {!role && <LeagueJoin league={l} />}
+      {!role && <LeagueJoin league={l} invited={invited} />}
       <LeagueLinks league={l} role={role} over={phase === "over"} />
       {l.kind === "league" && <><LeagueRules league={l} /><LeagueTable league={l} today={today} show={show === "1"} /></>}
       {l.kind === "club" && l.fan_kind && l.fan_name && <ClubRaces kind={l.fan_kind} name={l.fan_name} />}

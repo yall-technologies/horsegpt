@@ -10,8 +10,9 @@ export async function removeRunner(_: ActionResult, f: FormData): Promise<Action
   const id = idIn(f, "entry"), card = idIn(f, "card");
   if (!id || !card) return GONE;
   const { sb } = await db();
-  const { error } = await sb.from("race_entries").delete().eq("id", id);
+  const { data, error } = await sb.from("race_entries").delete().eq("id", id).select("id");
   if (error) return sorry("remove horse", error);
   revalidatePath(`/race-picks/${card}`);
+  if (!data?.length) return { ok: false, message: "Nothing was taken out. This race is closed, or the horse was already gone." };
   return { ok: true, message: "Taken out." };
 }

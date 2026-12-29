@@ -3,7 +3,7 @@ import { ErrorState } from "@core/ui/error-state";
 import type { Loaded } from "@core/data/safe";
 import { FIELD_SHOWN, PERCENT } from "../config/limits";
 import type { FormLine, Share } from "../data/races";
-import type { Race, Runner } from "../domain/race";
+import { mayBeThisRace, type Race, type Runner } from "../domain/race";
 import { RunnerCard } from "./runner-card";
 
 type Props = { race: Race; runners: Loaded<Runner>; form: FormLine[]; shares: Share[]; closed: boolean; line: boolean; hidden: boolean; canRun: boolean };
@@ -12,7 +12,7 @@ type Props = { race: Race; runners: Loaded<Runner>; form: FormLine[]; shares: Sh
 export function Field({ race, runners, form, shares, closed, line, hidden, canRun }: Props) {
   const past = new Map<string, FormLine[]>();
   // With results hidden, a show's own result for this race must not turn up under "past results".
-  for (const f of form) if (!hidden || (f.event_date !== null && f.event_date < race.race_date)) past.set(f.entry_id, [...(past.get(f.entry_id) ?? []), f]);
+  for (const f of form) if (!hidden || !mayBeThisRace(race, f)) past.set(f.entry_id, [...(past.get(f.entry_id) ?? []), f]);
   const members = shares.find((s) => s.entry_id === null)?.total;
   const winShares = new Map(shares.flatMap((s) => (s.entry_id && s.total ? [[s.entry_id, Math.round(((s.picks ?? 0) / s.total) * PERCENT)] as const] : [])));
   const card = (e: Runner) => <RunnerCard key={e.id} race={race} runner={e} past={past.get(e.id) ?? []} line={line}

@@ -5,7 +5,7 @@ import { raceName, type Race } from "../domain/race";
 /** Share it, ask about it, put it in a calendar, or see the rest of the day. */
 export function RaceLinks({ race }: { race: Race }) {
   const said = `${raceName(race)}, ${longDate(race.race_date)}`;
-  const share = new URLSearchParams({ text: `${said}. Make your pick on HorseGPT for fun and points: /race-picks/${race.id}` });
+  const share = new URLSearchParams({ text: `${said}. Make your pick on HorseGPT for fun and points: https://horsegpt.com/race-picks/${race.id}` });
   const ask = new URLSearchParams({ q: `Tell me about ${said} in race picks and the horses in it.` });
   const day = new URLSearchParams({ track: race.track, date: race.race_date });
   return (

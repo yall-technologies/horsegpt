@@ -6,8 +6,9 @@ import { getTz } from "@core/config/tz";
 import { isYmd, zonedToUtc } from "@/lib/care-dates";
 import type { ActionResult } from "@/components/community/action-form";
 import { CSV_MAX, DISTANCE_MAX, LINK_MAX, PROBLEMS_SHOWN, RACE_NO_MAX, TRACK_MAX, TRACK_MIN, TYPE_MAX } from "../config/limits";
-import { DISCIPLINES, isSurface } from "../domain/race";
+import { DISCIPLINES, isSurface, phaseOf } from "../domain/race";
 import { parseRaceCsv } from "../domain/race-csv";
+import { lockMinutes } from "../data/numbers";
 import { SIGN_IN, sorry, text } from "../data/said";
 import { OFF, raceOn } from "../data/race-on";
 
@@ -27,10 +28,12 @@ export async function addRace(_: ActionResult, f: FormData): Promise<ActionResul
   if (hard.length) return { ok: false, message: `Fix these first: ${hard.slice(0, PROBLEMS_SHOWN).join(" ")}` };
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const tz = await getTz();
+  const [tz, lock] = await Promise.all([getTz(), lockMinutes()]);
+  const startsAt = time ? zonedToUtc(day, time, tz) : null;
+  if (phaseOf({ status: "open", race_date: day, starts_at: startsAt }, lock, Date.now()) !== "open") return { ok: false, message: "That race already ran, so nobody could pick in it. Add a race before its post time." };
   const { data, error } = await sb.from("race_cards").insert({
     track, race_date: day, race_no: raceNo, surface, created_by: userId, distance: text(f, "distance", DISTANCE_MAX) || null, race_type: text(f, "raceType", TYPE_MAX) || null,
-    discipline: DISCIPLINES.some(([k]) => k === discipline) ? discipline : "racing", starts_at: time ? zonedToUtc(day, time, tz) : null, tz, stream_url: text(f, "stream", LINK_MAX) || null,
+    discipline: DISCIPLINES.some(([k]) => k === discipline) ? discipline : "racing", starts_at: startsAt, tz, stream_url: text(f, "stream", LINK_MAX) || null,
   }).select("id").single();
   if (error) return sorry("add race", error);
   const id = (data as { id: string }).id;

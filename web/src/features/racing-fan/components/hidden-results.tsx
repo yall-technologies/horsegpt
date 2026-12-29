@@ -2,7 +2,7 @@ import { ButtonLink } from "@core/ui/button";
 import { raceNumbers } from "../data/numbers";
 import { MyStreaks } from "./my-streaks";
 
-/** For a member who hides results: a way to show them, and only the streak that gives nothing away. */
+/** For a member who hides results, or whose settings didn't load: a way to show them, and only the streak that gives nothing away. */
 export async function HiddenResults({ days, today, href }: { days: string[]; today: string; href: string }) {
   const rules = await raceNumbers(["race_saver_days", "race_savers_max"]);
   return (

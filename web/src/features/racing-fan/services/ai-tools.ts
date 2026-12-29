@@ -12,7 +12,7 @@ import { formOf, listRaces, oneRace, racesByIds, runnersOf } from "../data/races
 import { runnerNames } from "../data/runner-names";
 import { totalsOf } from "../domain/game";
 import { hitsOf } from "../domain/hits";
-import { PHASES, phaseOf, raceFacts, raceName, runnerLabel, type Race } from "../domain/race";
+import { PHASES, coversResults, mayBeThisRace, phaseOf, raceFacts, raceName, runnerLabel, type Race } from "../domain/race";
 
 type Cite = (label: string, href: string) => number;
 const NOT_LOADED = { error: "Race picks didn't load. Say so, and don't guess." };
@@ -50,14 +50,14 @@ export function racePickTools(cite: Cite): ToolSet {
         if (!race) return { error: "No race by that id. Use race_list first." };
         const [tz, lock, field, form, settings] = await Promise.all([getTz(), lockMinutes(), runnersOf(id), formOf(id), mySettings()]);
         if (field.state !== "ok") return NOT_LOADED;
-        const official = race.status === "official", hidden = official && settings.hide_results && !show_results;
+        const official = race.status === "official", hidden = coversResults(settings.hide_results && !show_results, race, field.rows, form.rows);
         const want = horse?.trim().toLowerCase();
         const rows = field.rows.filter((e) => !want || e.horse_name.toLowerCase().includes(want));
         return {
-          ...told(race, lock, tz), horses_in_race: field.rows.length, results: official ? (hidden ? HIDDEN : "official") : "not in yet",
+          ...told(race, lock, tz), horses_in_race: field.rows.length, results: hidden ? HIDDEN : official ? "official" : "not in yet",
           horses: rows.slice(0, AI_RACES).map((e) => ({
             horse: runnerLabel(race, e), jockey: e.jockey, trainer: e.trainer, scratched: e.scratched, finish: hidden ? null : e.finish_pos,
-            past: form.rows.filter((f) => f.entry_id === e.id && (!hidden || (f.event_date !== null && f.event_date < race.race_date))).slice(0, AI_FORM)
+            past: form.rows.filter((f) => f.entry_id === e.id && (!hidden || !mayBeThisRace(race, f))).slice(0, AI_FORM)
               .map((f) => ({ event: f.event_name, class_name: f.class_name, date: f.event_date, place: f.place, time: f.time_text })),
           })),
         };

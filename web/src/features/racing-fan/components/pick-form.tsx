@@ -17,8 +17,8 @@ const BOXES = [
 // The site-wide Spanish list reads these two as a location and a button, so the racing meaning is set here.
 const ES_LABEL: Record<string, string> = { place: "Primero o segundo", show: "Entre los tres" };
 
-/** My pick for one race. Saving again changes it. `times` is what the best pick of the day counts for, null when that's off. */
-export function PickForm({ cardId, options, mine, best, times }: { cardId: string; options: PickOption[]; mine: PickRow | null; best: boolean; times: number | null }) {
+/** My pick for one race. Saving again changes it. `times` is what the best pick of the day counts for, null when that's off; `best` is null when it didn't load. */
+export function PickForm({ cardId, options, mine, best, times }: { cardId: string; options: PickOption[]; mine: PickRow | null; best: boolean | null; times: number | null }) {
   const { result, pending, formProps } = useKeptForm(savePick);
   const [find, setFind] = useState("");
   const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(BOXES.map(([name, , , key]) => [name, mine?.[key] ?? ""])));
@@ -44,8 +44,10 @@ export function PickForm({ cardId, options, mine, best, times }: { cardId: strin
       <Field label="Why (optional)" htmlFor={`${id}-note`} hint={`A short note others can read. ${NOTE_MAX} letters.`}>
         <TextInput key={mine?.note ?? ""} id={`${id}-note`} name="note" maxLength={NOTE_MAX} defaultValue={mine?.note ?? ""} aria-describedby={`${id}-note-hint`} autoComplete="off" />
       </Field>
-      {times !== null && (
+      {times !== null && best === null && <p className="hint">Your best pick of the day didn&rsquo;t load. Saving here leaves it as it is.</p>}
+      {times !== null && best !== null && (
         <div>
+          <input type="hidden" name="best_shown" value="1" />
           <label className="flex min-h-12 items-center gap-3 font-semibold">
             <input key={String(best)} type="checkbox" name="best" value="1" defaultChecked={best} className="h-6 w-6 shrink-0 accent-teal" aria-describedby={`${id}-best-hint`} />
             Best pick of the day

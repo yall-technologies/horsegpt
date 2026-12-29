@@ -22,7 +22,7 @@ export async function FanPage({ searchParams }: { searchParams: Promise<{ event?
       <div className="mx-auto grid max-w-[760px] gap-1">
         <PageHeader title="Fan games" sub="Pick a fantasy stable for a show, or score runs along with the judges. Points only: no money, no prizes." />
         <div className="mb-3 grid gap-1"><NoBets /><Link href="/race-picks" className={LINK}>Race picks</Link></div>
-        {sp.event && <p role="alert" className="error-box mb-3">That event isn&rsquo;t here. Pick one below.</p>}
+        {sp.event && events.state === "ok" && <p role="alert" className="error-box mb-3">That event isn&rsquo;t here. Pick one below.</p>}
         <FanEvents events={events} />
       </div>
     );

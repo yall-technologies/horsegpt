@@ -11,7 +11,7 @@ export function LeagueLinks({ league: l, role, over }: { league: OneLeague; role
       {runs && over && l.kind === "league" && <ButtonLink href={`/race-picks/leagues/new?kind=league&last=${l.id}`} variant="primary">Start the next season</ButtonLink>}
       <ButtonLink href={`/groups/${l.slug}`}>Open the group</ButtonLink>
       {role && <ButtonLink href={`/groups/${l.slug}/chat`}>Group chat</ButtonLink>}
-      {role && <ButtonLink href={`/groups/${l.slug}?show=members`}>Invite people</ButtonLink>}
+      {runs && <ButtonLink href={`/groups/${l.slug}?show=members`}>Invite people</ButtonLink>}
     </div>
   );
 }

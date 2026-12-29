@@ -11,8 +11,9 @@ export async function takeBackPick(_: ActionResult, f: FormData): Promise<Action
   if (!card) return GONE;
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const { error } = await sb.from("race_picks").delete().eq("card_id", card).eq("user_id", userId);
+  const { data, error } = await sb.from("race_picks").delete().eq("card_id", card).eq("user_id", userId).select("id");
   if (error) return sorry("take back", error);
   revalidatePath("/race-picks", "layout");
+  if (!data?.length) return { ok: false, message: "Nothing was taken back. Picks are closed for this race, or your pick was already gone." };
   return { ok: true, message: "Your pick is taken back." };
 }

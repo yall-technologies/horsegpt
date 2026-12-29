@@ -7,16 +7,16 @@ import { GAMES, type LeagueGame } from "../domain/league";
 import { DISCIPLINES } from "../domain/race";
 import type { LeagueStart, ReadyDates } from "../domain/league-words";
 
-/** The parts only a league has: how it is played, its days, and which races count. */
-export function LeagueGameFields({ start, ready }: { start: LeagueStart; ready: ReadyDates[] }) {
-  const [game, setGame] = useState<LeagueGame>(start.game ?? "points");
+/** The parts only a league has: how it is played, its days, and which races count. Last one standing goes by best picks, so it's offered only while those are on. */
+export function LeagueGameFields({ start, ready, best }: { start: LeagueStart; ready: ReadyDates[]; best: boolean }) {
+  const [game, setGame] = useState<LeagueGame>(start.game && (best || start.game !== "last_standing") ? start.game : "points");
   const [days, setDays] = useState({ from: start.from ?? "", to: start.to ?? "" });
   const known = DISCIPLINES.some(([k]) => k === start.discipline);
   return (
     <>
       <Field label="How it is played" htmlFor="game" hint={GAMES[game].how}>
         <Select id="game" name="game" value={game} onChange={(e) => setGame(e.target.value as LeagueGame)} aria-describedby="game-hint">
-          {Object.entries(GAMES).map(([k, g]) => <option key={k} value={k}>{g.name}</option>)}
+          {Object.entries(GAMES).filter(([k]) => best || k !== "last_standing").map(([k, g]) => <option key={k} value={k}>{g.name}</option>)}
         </Select>
       </Field>
       <div role="group" aria-label="Ready-made dates" className="flex flex-wrap gap-2">

@@ -24,7 +24,7 @@ export function AddRaceForm({ today }: { today: string }) {
   );
   return (
     <form {...formProps} className="grid gap-5">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid items-start gap-4 md:grid-cols-3">
         {field("track", "Track", { required: true, maxLength: TRACK_MAX, placeholder: "Sample Downs" }, undefined, "md:col-span-2")}
         {field("raceNo", "Race number", { type: "number", min: 1, max: RACE_NO_MAX, required: true, defaultValue: 1, inputMode: "numeric" })}
         {field("date", "Date", { type: "date", required: true, defaultValue: today })}

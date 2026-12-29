@@ -44,10 +44,11 @@ export async function runnersOf(cardId: string): Promise<Loaded<Runner>> {
 export const picksOf = async (cardId: string) => loadRows<PickRow>((await db()).sb.rpc("race_card_picks", { p_card: cardId }));
 export const formOf = async (cardId: string) => loadRows<FormLine>((await db()).sb.rpc("race_entry_form", { p_card: cardId }));
 export const sharesOf = async (cardId: string) => loadRows<Share>((await db()).sb.rpc("race_pick_shares", { p_card: cardId }));
-export async function myBest(cardId: string): Promise<boolean> {
+/** Is my pick here my best of the day? Null when that can't be read. */
+export async function myBest(cardId: string): Promise<boolean | null> {
   const { sb, userId } = await db();
   const r = await loadRows<{ best: boolean }>(sb.from("race_picks").select("best").eq("card_id", cardId).eq("user_id", userId ?? "").limit(1));
-  return r.rows[0]?.best ?? false;
+  return r.state === "ok" ? r.rows[0]?.best ?? false : null;
 }
 /** Which of these races I already picked in. */
 export async function pickedIn(ids: string[]): Promise<Set<string>> {

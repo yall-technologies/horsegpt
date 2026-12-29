@@ -11,9 +11,10 @@ export type PickLineProps = { pick: PickRow; names: Map<string, string>; finish:
 export function PickLine({ pick: p, names, finish, name, handle, points }: PickLineProps) {
   const horse = (id: string | null) => (id ? names.get(id) ?? null : null);
   const hits = finish ? hitsOf({ win: p.win_entry, place: p.place_entry, show: p.show_entry, exactaFirst: p.exacta_first, exactaSecond: p.exacta_second }, finish) : null;
+  const gone = "A horse no longer listed";
   const parts: [string, string | null, boolean | undefined][] = [
     ["Win", horse(p.win_entry), hits?.win], ["Place", horse(p.place_entry), hits?.place], ["Show", horse(p.show_entry), hits?.show],
-    ["Exacta", p.exacta_first ? `${horse(p.exacta_first)} then ${horse(p.exacta_second)}` : null, hits?.exacta],
+    ["Exacta", p.exacta_first ? `${horse(p.exacta_first) ?? gone} then ${horse(p.exacta_second) ?? gone}` : null, hits?.exacta],
   ];
   const who = name ?? p.who ?? "Member";
   return (
