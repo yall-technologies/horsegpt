@@ -3,7 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: cursor/batch3-barn-f6ce
-roadmap_item: S-5-09-02
+roadmap_item: S-4-03-02
 steps:
   MA-1:
     status: done
@@ -16,7 +16,7 @@ steps:
     evidence:
     - kind: catalog_row
       ref: Barn manager Day 1 pieces. catalog.ts id barn-manager, storeName Barn manager, path /barn. Live order currently
-        allows S-3-01-01 and S-5-09-02
+        names Barn story S-4-03-02, Move code into the mini-app
   MA-3:
     status: done
     evidence:
@@ -672,7 +672,7 @@ saas_checks:
     why: looked at the registry state and the files this pull request already carries
   SAAS-101:
     status: fail
-    why: SAAS-101 waits for a green process proof job on this proof commit
+    why: Local roadmap order says S-4-03-02 is not next in lane rebuild.
   SAAS-102:
     status: looked
     proof: .blueprint/proof/mini-app/cursor-batch3-barn-f6ce-looks.txt

@@ -3,7 +3,7 @@ playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
 subject:
   kind: pr
   ref: cursor/batch3-barn-f6ce
-roadmap_item: S-5-09-02
+roadmap_item: S-4-03-02
 steps:
   ST-1:
     status: done
