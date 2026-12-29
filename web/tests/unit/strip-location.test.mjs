@@ -141,10 +141,12 @@ test("every place that sends a file to storage takes the location out first", ()
     "src/features/horse-health/domain/photo-upload.ts", "src/features/uploads-documents/components/uploads/upload-session.tsx", "src/features/uploads-documents/services/store-file.ts"]);
   // These three save the size and fingerprint too: they must be those of the file that was sent, not of the one that was picked.
   for (const f of missed.slice(0, 3)) assert.match(readFileSync(new URL(f, web), "utf8"), /upload\(path, clean,[^]*size: clean\.size, sha256: await sha256\(clean\)/, f);
-  // Ride videos go up with a progress bar, by hand instead of through the storage helper.
-  const byHand = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
-    .filter((f) => /\.tsx?$/.test(f) && /\.send\(|\/storage\/v1\//.test(readFileSync(new URL(f, web), "utf8")) && /XMLHttpRequest/.test(readFileSync(new URL(f, web), "utf8")));
-  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "components/video/media.ts"]);
-  for (const f of byHand) assert.match(readFileSync(new URL(f, web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/, f);
+  // Ride videos go up with a progress bar. One place sends them by hand, and everyone who calls it hands over the cleaned video.
+  const all = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
+    .filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(new URL(f, web), "utf8")]);
+  assert.deepEqual(all.filter(([, code]) => /XMLHttpRequest/.test(code)).map(([f]) => f), ["src/core/storage/supabase-files.ts"]);
+  const videos = all.filter(([f, code]) => !f.startsWith("src/core/storage/") && /\.uploadWithProgress\(/.test(code));
+  assert.deepEqual(videos.map(([f]) => f).sort(), ["components/coaching/video-upload.ts", "components/video/media.ts"]);
+  for (const [f, code] of videos) assert.doesNotMatch(code, /\.uploadWithProgress\((?!path, await withoutLocation\(file\),)/, f);
   for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes|clean) = (?:await withoutLocation|stripExifGps)\(/, f);
 });

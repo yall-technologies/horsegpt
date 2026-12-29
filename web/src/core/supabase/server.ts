@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@core/config/env";
+import { withFiles } from "@core/storage/with-files";
 import { authCookieOptions, requestHost } from "./cookie-options";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
@@ -40,7 +41,7 @@ async function clientAndToken() {
       },
     },
   });
-  return { sb, token };
+  return { sb: withFiles(sb), token };
 }
 
 export type Me = {

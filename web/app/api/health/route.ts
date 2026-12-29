@@ -13,7 +13,7 @@ export async function GET() {
     : { data: null };
   const warnPct = typeof warnRow.data?.value === "number" ? warnRow.data.value : null;
   const warn = warnPct !== null && cap.cap > 0 && (cap.spent / cap.cap) * PERCENT >= warnPct;
-  const storage = sb ? !(await sb.storage.listBuckets()).error : false;
+  const storage = sb ? await sb.storage.working().catch(() => false) : false;
   const { count: dlq } = sb
     ? await sb.from("webhook_events").select("id", { count: "exact", head: true }).in("status", ["failed", "dead"])
     : { count: 0 };
