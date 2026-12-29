@@ -24,8 +24,8 @@ table("weekdays", [
   ["next Friday", "2027-01-01?"], ["next Tuesday", "2027-01-05"], ["next Sunday", "2027-01-03?", SAT], ["next Saturday", "2027-01-09", SAT], ["next Monday", "2027-01-04?", SUN],
   ["this past Tuesday", "2026-12-22"], ["this coming Tuesday", "2027-01-05"], ["last week on Friday", "2026-12-25"], ["Friday of last week", "2026-12-25"],
   ["next week Monday", "2027-01-04"], ["last week Sunday", "2026-12-20?"],
-  ["last fri", "2026-12-25?"], ["Good Friday", ""], ["every Tuesday", ""], ["on Tuesdays", ""], ["every other Friday", ""], ["the first Tuesday in May", ""],
-  ["last Tuesday of the month", ""], ["Tuesday before last", ""], ["two Tuesdays ago", ""], ["Friday week", ""], ["a week ago Friday", ""], ["a week from Friday", ""],
+  ["last fri", "2026-12-25?"], ["Good Friday", ""], ["every Tuesday", ""], ["on Tuesdays", ""], ["every other Friday", ""], ["the first Tuesday in May", "2026-05-05"],
+  ["last Tuesday of the month", ""], ["Tuesday before last", ""], ["two Tuesdays ago", ""], ["Friday week", ""], ["a week ago Friday", "2026-12-18"], ["a week from Friday", ""],
   ["the day after last Friday", ""], ["he sat in the sun and got wed", ""], ["around Monday", "2026-12-28?"], ["before Friday", "2026-12-25?"],
   ["Monday or Wednesday", "2026-12-28? 2026-12-23?"], ["not Monday", "2026-12-28?"],
 ]);

@@ -1,5 +1,6 @@
 // Days written with a number: 2026-11-03, 11/3, Nov 3, 3 November, the 5th.
 import { daysBetween } from "../../../../../../../lib/care-dates.ts";
+import { ORDINAL, ordinalDay } from "./ordinals.ts";
 import { MONTH, monthOf, nearest, shiftMonth, YEAR_MONTHS, yearOf, ymd, type Lean } from "./calendar.ts";
 
 export type Numbered = { day: string; sure: boolean } | "bad" | null;
@@ -41,7 +42,17 @@ function onDate(day: number, which: string | undefined, today: string, lean: Lea
   return "bad";
 }
 
+/** "The first" and "the second" are more often a place in a list than a day. */
+const SAID_ALONE = 10;
+
 export const NUMBER_RULES: NumberRule[] = [
+  { pattern: new RegExp(`\\b(?:the )?(${ORDINAL})(?: day)? of (${MONTH})\\b(?!')(?:,? (\\d{4})(?!\\w))?`), read: (m, today, lean) => onDay(monthOf(m[2]!), ordinalDay(m[1]!), m[3], today, lean) },
+  { pattern: new RegExp(`(?<![\\w])(${MONTH})\\b,? (?:the )?(${ORDINAL})\\b(?:,? (\\d{4})(?!\\w))?`), read: (m, today, lean) => onDay(monthOf(m[1]!), ordinalDay(m[2]!), m[3], today, lean) },
+  { pattern: new RegExp(`\\bthe (${ORDINAL})(?: of (this|last|next) month| (instant))?(?![\\w'-])`),
+    read: (m, today, lean, said) => {
+      const day = ordinalDay(m[1]!), which = m[3] ? "this" : m[2];
+      return which || (day >= SAID_ALONE && NEXT_WORD.test(said.slice(m.index + m[0].length))) ? onDate(day, which, today, lean) : null;
+    } },
   { pattern: /(?<![\w/.-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d/-]|\.\d)/,
     read: (m) => { const date = ymd(Number(m[1]), Number(m[2]), Number(m[3])); return date ? { day: date, sure: true } : "bad"; } },
   { pattern: /(?<![\w/.$-])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\w/]|\.\d)/,

@@ -97,6 +97,10 @@ const RULES: Rule[] = [
   // "The next week" is the days from today, not the next one on the calendar page.
   { pattern: /\b(?:(?:the|this) (?:next|coming)|the upcoming) (week|month|year)\b(?! (?:before|after)\b)/, read: (m, today) => rolling("next", 1, m[1]!, today) },
   { pattern: /\bthe week ahead\b/, read: (_, today) => rolling("next", 1, "week", today) },
+  { pattern: new RegExp(`\\b(?:between|from) (?:now|today) (?:and|to|till|until|through) (?:like |about )?(?:the )?(middle|end) of (?:next )?(${MONTH})\\b`), read: (m, today) => {
+    const span = named(monthOf(m[2]!), undefined, "next", today);
+    return { start: today, end: m[1] === "end" ? span.end : addDays(span.start, MID_MONTH) };
+  } },
   // Parts and ranges this reader does not work out. Taken so that no piece of them is read alone.
   { pattern: new RegExp(`\\b(?:end|start|beginning|middle|half|rest|first|last|same)(?: (?:week|weekend|day))? of (?:the )?(?:(?:this|last|next) )?(?:week|month|year|${MONTH})\\b(?: \\d{4})?`), read: none },
   { pattern: /\b(?:week|month|year) before last\b|\bthis time last (?:week|month|year)\b/, read: none },
@@ -118,10 +122,6 @@ const RULES: Rule[] = [
     read: (m, today) => rolling(m[1]!, smallNumber(m[2]!), m[3]!, today) },
   { pattern: /\b(last|past|previous|next) couple (?:of )?(day|week|month|year)s?\b/, read: (m, today) => rolling(m[1]!, 2, m[2]!, today) },
   { pattern: /(?:\b(?:in|during|for) )?(?<![\w])'(2\d)\b(?!')/, read: (m) => (new RegExp(`(?:${MONTH}|\\d)\\.?,? $`).test(m.input.slice(0, m.index)) ? null : wholeYear(CENTURY + Number(m[1]))) },
-  { pattern: new RegExp(`\\b(?:between|from) (?:now|today) (?:and|to|till|until|through) (?:like |about )?(?:the )?(middle|end) of (?:next )?(${MONTH})\\b`), read: (m, today) => {
-    const span = named(monthOf(m[2]!), undefined, "next", today);
-    return { start: today, end: m[1] === "end" ? span.end : addDays(span.start, MID_MONTH) };
-  } },
   { pattern: /\b(this|the|last) weekend\b/, read: (m, today) => weekendOf(m[1]!, today) },
   { pattern: new RegExp(`\\b(?:past|(?<=the )last) ${UNIT}\\b`), read: (m, today) => rolling("past", 1, m[1]!, today) },
   { pattern: new RegExp(`\\b(this|last|next) ${UNIT}\\b`), read: (m, today) => calendar(m[1]!, m[2]!, today) },

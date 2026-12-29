@@ -73,3 +73,24 @@ test("nothing in the days asked about: the newest one at any other time is said 
   const cards = cardsFor("was Dusty wormed this month", { horses: part([horse]), care: part(care), calendar: { ...part([]), start: "2025-12-29", end: "2027-12-29" } }, TODAY, "America/Chicago");
   assert.match(cards.find((c) => c.id === "worm-last").text, /^No worming is on record for Dusty from Dec 1, 2026 to Dec 31, 2026\. The newest one at any other time is Aug 2, 2026/);
 });
+test("a day of the month said in words is that day, never the whole month", () => {
+  assert.deepEqual(days("on the fifteenth of January", "future"), ["2027-01-15"]);
+  assert.deepEqual(days("paid on the twenty-third instant"), ["2026-12-23"]);
+  assert.deepEqual(days("paid on the twentieth"), ["2026-12-20"]);
+  assert.deepEqual(days("October third"), ["2026-10-03"]);
+  assert.deepEqual(days("the second time she came first"), []);
+  const { period } = readAsk("did i ride on the fifteenth of October", TODAY);
+  assert.deepEqual([period.start, period.end], ["2026-10-15", "2026-10-15"]);
+});
+test("the second Friday in a month, and a week ago Tuesday", () => {
+  assert.deepEqual(days("the second friday in january", "future"), ["2027-01-08"]);
+  assert.deepEqual(days("the last friday of november"), ["2026-11-27"]);
+  assert.deepEqual(days("first monday of next month", "future"), ["2027-01-04"]);
+  assert.deepEqual(days("a week ago tuesday"), ["2026-12-22"]);
+  assert.deepEqual(days("three weeks ago friday"), ["2026-12-04"]);
+  assert.deepEqual(days("3 weeks ago on friday"), [], "that can be two different Fridays");
+});
+test("from now to the middle of a month", () => {
+  assert.deepEqual(spans("what is on between now and like the middle of january"), [[TODAY, "2027-01-15"]]);
+  assert.deepEqual(spans("what is on from now to the end of january"), [[TODAY, "2027-01-31"]]);
+});
