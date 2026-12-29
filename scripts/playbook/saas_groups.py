@@ -15,6 +15,8 @@ LIST, KIT, SETUP = "saas_departments.yaml", "saas_kit.yaml", "saas_setup.yaml"
 FOLDER = "scripts/playbook"
 YES, NO, UNDECIDED = True, False, "undecided"  # yaml reads yes and no as true and false
 STEPS = "STEPS"
+SCREENS = "web/app/"  # where changed_screens.py looks for screens; it can read no other place
+WORDS = ("means", "proof", "names", "partly")  # what the sorting says about a check, and so what it asks for
 
 
 def left_out(kit: dict, setup: dict) -> dict[str, str]:
@@ -46,6 +48,10 @@ def sorting_problems(registry: dict, kit: dict, setup: dict) -> list[str]:
             if cid not in ids or cid in seen:
                 out.append(f"{KIT}: {cid} in {g} is {'sorted twice' if cid in seen else 'not a check'}")
             seen.add(cid)
+    folders = setup.get("app_folders") or [""]
+    if setup.get("pictures") is not False and not all(str(f).split("/")[0] == "web" for f in folders):
+        out.append(f"{SETUP}: pictures can only be yes when the whole app is in web/; no picture of a screen anywhere "
+                   "else would be asked for, so answer no")
     out += [f"{SETUP}: {g} is not a question in {KIT}" for g in answers if g not in groups]
     shared = {c["id"] for c in registry["checks"] if c["dept"] != STEPS} - set(kit.get("own") or [])
     out += [f"{KIT}: means doesn't say what {cid} asks for" for cid in sorted(shared - set(kit.get("means") or {}))]
@@ -58,13 +64,26 @@ def read_at(ref: str, name: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def reworded(old: tuple[dict, dict, dict], new: tuple[dict, dict, dict]) -> dict[str, str]:
+    """Words that say what a check asks for, changed or taken away. New words for a check that had none are free."""
+    out = {g: "asks a different question" for g, was in (old[1].get("groups") or {}).items()
+           if was["ask"] != ((new[1].get("groups") or {}).get(g) or was)["ask"]}
+    names = [{"name": {c["id"]: c["name"] for c in side[0]["checks"]}, **{w: side[1].get(w) or {} for w in WORDS}}
+             for side in (old, new)]
+    for kind, before in names[0].items():
+        for cid in (c for c, text in before.items() if names[1][kind].get(c) != text):
+            out[cid] = f"{out[cid]}, {kind}" if cid in out else f"is described differently than before: {kind}"
+    return out
+
+
 def setup_cuts(old: tuple[dict, dict, dict], new: tuple[dict, dict, dict]) -> dict[str, str]:
     """Whatever this change stops asking, however it does it. Each is (list, kit, setup)."""
     if not old[0].get("checks") or not new[0].get("checks"):
         return {}
     before, now = ({c["id"] for c in asked(*side)["checks"]} for side in (old, new))
     gone, was, will = left_out(new[1], new[2]), old[2], new[2]
-    out = {cid: f"is no longer asked ({gone.get(cid, 'taken off the list')})" for cid in sorted(before - now)}
+    out = reworded(old, new)
+    out |= {cid: f"is no longer asked ({gone.get(cid, 'taken off the list')})" for cid in sorted(before - now)}
     if was.get("pictures", True) and will.get("pictures") is False:
         out["pictures"] = "changed screens would no longer need pictures"
     if more := set(will.get("certificates_held") or []) - set(was.get("certificates_held") or []):
@@ -80,7 +99,17 @@ def branch_problems(base: str) -> tuple[list[str], dict[str, str]]:
     mine = (load_yaml(here / LIST), *load(here))
     if not mine[1] and not read_at(base, KIT):
         return [], {}  # a branch from before the sorting came to main
-    return sorting_problems(*mine), setup_cuts(tuple(read_at(base, n) for n in (LIST, KIT, SETUP)), mine)
+    wrong = sorting_problems(*mine)
+    if mine[2].get("pictures") is not False and not any((ROOT / SCREENS).rglob("page.*")):
+        wrong.append(f"{SETUP}: pictures is yes, and there are no screens in {SCREENS} to take any of; answer no")
+    return wrong, setup_cuts(tuple(read_at(base, n) for n in (LIST, KIT, SETUP)), mine)
+
+
+def partly(registry: dict, kit: dict) -> list[str]:
+    """Checks the gate answers only for the files it can read: what else needs a look, until the state is proven."""
+    more = kit.get("partly") or {}
+    return [f"{c['id']} {c['name']}: {more[c['id']]}" for c in registry["checks"]
+            if c["id"] in more and c.get("state") != "proven"]
 
 
 def undecided(kit: dict, setup: dict) -> list[str]:

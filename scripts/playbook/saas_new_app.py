@@ -89,6 +89,7 @@ def app_kit(kit: dict, had: dict, words: list) -> str:
     """The sorting without this app's own checks. Groups and words the new app added itself stay."""
     out = {"groups": {**{g: v for g, v in (had.get("groups") or {}).items()}, **kit["groups"]},
            "own": had.get("own") or [], "means": {**(had.get("means") or {}), **kit["means"]},
+           "partly": {**(had.get("partly") or {}), **kit["partly"]},
            "proof": {**(had.get("proof") or {}), **kit["proof"]}}
     note = "# How this app's list is sorted, and what each check means. Made by saas_new_app.py; see saas_groups.py.\n"
     return note + reword(yaml.safe_dump(out, sort_keys=False, allow_unicode=True, width=120), words)
@@ -105,7 +106,7 @@ def form(kit: dict, setup: dict | None = None) -> str:
              f"site: {json.dumps(said['site'])}  # its address, like example.com",
              f"app_folders: {json.dumps(said['app_folders'])}  # where the app's own code and words are",
              f"pictures: {word[bool(said.get('pictures'))]}  "
-             "# yes once phone and laptop click tests take pictures of changed screens",
+             "# yes only for an app wholly in web/, once phone and laptop click tests take pictures of its screens",
              f"certificates_held: {json.dumps(said.get('certificates_held') or [])}  "
              "# only with the outside auditor's paper in hand",
              "answers:"]
@@ -166,7 +167,9 @@ def install(target: Path, setup: dict) -> str:
     extra = {i for g in kit["groups"].values() for i in g["checks"]}
     asked_now = len(ids - extra) + sum(len(kit["groups"][g]["checks"]) for g in on)
     return (f"{setup['project']}: {asked_now} checks to answer, {len(ids - extra)} for every app and the rest for "
-            f"{', '.join(on) or 'nothing more'}. On GitHub, make main require the jobs gate and gitleaks."
+            f"{', '.join(on) or 'nothing more'}. Put these files on main first, in a commit of their own and not in a "
+            "pull request: main's copy is the judge, so until it is there the gate is red for want of a file. "
+            "Then, on GitHub, make main require the jobs gate and gitleaks."
             + ("" if "web/" in setup["app_folders"] else " The code rules in the list read only web/src and web/app."))
 
 

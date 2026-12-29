@@ -58,6 +58,19 @@ class Asked(unittest.TestCase):
         self.assertIn("needs yes, no or undecided", sg.sorting_problems(LIST, KIT, answered(None))[0])
         self.assertIn("is not a question", sg.sorting_problems(LIST, KIT, answered(True, "NOPE"))[0])
 
+    def test_pictures_only_where_screens_can_be_found(self) -> None:
+        for folders, fine in ((["web/"], True), (["web/app/", "web/src/"], True), (["app/"], False), ([], False),
+                              (["web/", "mobile/"], False), (["website/"], False)):
+            said = " ".join(sg.sorting_problems(LIST, KIT, {**SETUP, "pictures": True, "app_folders": folders}))
+            self.assertEqual("pictures can only be yes" not in said, fine, folders)
+            off = sg.sorting_problems(LIST, KIT, {**SETUP, "pictures": False, "app_folders": folders})
+            self.assertEqual(off, [], folders)
+
+    def test_half_proven_checks_are_named_until_they_are_proven(self) -> None:
+        self.assertEqual({line.split(" ")[0] for line in sg.partly(LIST, KIT)}, {"SAAS-223", "SAAS-228"} & ids(LIST))
+        done = {"checks": [{**c, "state": "proven"} for c in LIST["checks"]]}
+        self.assertEqual(sg.partly(done, KIT), [])
+
     def test_a_check_sorted_twice_or_made_up(self) -> None:
         for bad, why in ((GROUPED[-1], "sorted twice"), ("SAAS-999", "not a check")):
             kit = copy.deepcopy(KIT)
@@ -98,7 +111,28 @@ class Loosened(unittest.TestCase):
     def test_taking_the_files_away_asks_everything(self) -> None:
         old = {**self.old, "answers": dict.fromkeys(KIT["groups"], False)}
         self.assertEqual(ids(sg.asked(LIST, {}, {})), ids(LIST))
-        self.assertEqual(set(sg.setup_cuts((LIST, KIT, old), (LIST, {}, {}))), {"app_folders"})
+        self.assertEqual(set(sg.setup_cuts((LIST, KIT, old), (LIST, {}, {}))),
+                         {"app_folders", *(cid for kind in sg.WORDS for cid in KIT.get(kind) or {})})
+
+    def test_asking_for_less_in_the_words(self) -> None:
+        cid = next(iter(KIT["proof"]))
+        for kind in (w for w in sg.WORDS if KIT.get(w)):  # a new app's names are in its list already
+            some = next(iter(KIT[kind]))
+            less = {k: v for k, v in KIT[kind].items() if k != some}
+            for words in ({**KIT[kind], some: "A quick look."}, less):
+                cuts = self.cuts({**KIT, kind: words})
+                self.assertEqual((set(cuts), kind in cuts[some]), ({some}, True), kind)
+        both = self.cuts({**KIT, "means": {**KIT["means"], cid: "x"}, "proof": {**KIT["proof"], cid: "x"}})
+        self.assertIn("means, proof", both[cid])
+
+    def test_another_name_or_question(self) -> None:
+        first, *rest = LIST["checks"]
+        self.assertEqual(set(self.cuts(registry={**LIST, "checks": [{**first, "name": "Tidy"}, *rest]})), {first["id"]})
+        asks = {**KIT["groups"], FIRST: {**KIT["groups"][FIRST], "ask": "Only on Sundays?"}}
+        self.assertEqual(set(self.cuts({**KIT, "groups": asks})), {FIRST})
+
+    def test_words_for_a_new_check_are_free(self) -> None:
+        self.assertEqual(self.cuts({**KIT, "means": {**KIT["means"], "NEW-001": "Something"}}), {})
 
 
 class InTheGate(Harness):
@@ -113,10 +147,12 @@ class InTheGate(Harness):
         for name in (sg.LIST, sg.KIT, sg.SETUP):
             self.commit(f"{sg.FOLDER}/{name}", (ROOT / sg.FOLDER / name).read_text())
         self.commit(f"{sg.FOLDER}/{sg.SETUP}", self.setup_text(True))
+        self.commit("web/app/page.tsx", "export default function Page() {}")
         self.git("checkout", "-qb", "later")
 
     def setup_text(self, answer) -> str:
-        return sc.yaml.safe_dump({**SETUP, "answers": dict.fromkeys(KIT["groups"], answer)})
+        return sc.yaml.safe_dump({**SETUP, "pictures": True, "app_folders": ["web/"],
+                                  "answers": dict.fromkeys(KIT["groups"], answer)})
 
     def test_the_branch_is_compared_with_main(self) -> None:
         self.assertEqual(sg.branch_problems("main"), ([], {}))
@@ -125,6 +161,10 @@ class InTheGate(Harness):
         self.assertEqual((wrong, set(cuts)), ([], set(GROUPED)))
         self.assertEqual(len(sc.unsigned(cuts, set())), len(GROUPED))
         self.assertEqual(sc.unsigned(cuts, set(GROUPED)), [])
+
+    def test_pictures_on_and_no_screen_anywhere(self) -> None:
+        self.git("rm", "-q", "web/app/page.tsx")
+        self.assertIn("there are no screens in web/app/", sg.branch_problems("main")[0][0])
 
     def test_a_check_that_is_not_asked_needs_no_answer(self) -> None:
         self.git("checkout", "-q", "work")

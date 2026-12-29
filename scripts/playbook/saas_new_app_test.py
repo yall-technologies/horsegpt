@@ -1,6 +1,7 @@
 """Sets up a made-up app from nothing and works in it: can it start, does its gate refuse and accept rightly, and can it
 be brought up to date without losing its own answers? Only run here, where the shared list lives."""
 
+import os
 import re
 import subprocess
 import sys
@@ -16,7 +17,8 @@ from saas_groups import FOLDER, KIT, LIST, SETUP, STEPS, asked, load, sorting_pr
 from saas_test_base import INSPECTOR, ME, MSG, OTHER, look
 
 ON = ("PAY", "AI")
-FORM = {"project": "Lawn Board", "repo": "sample-co/lawn-board", "site": "lawnboard.example", "app_folders": ["web/"]}
+FORM = {"project": "Lawn Board", "repo": "sample-co/lawn-board", "site": "lawnboard.example", "app_folders": ["web/"],
+        "pictures": False}
 LOOKS, RECORD = ".blueprint/proof/work/later-looks.txt", ".blueprint/proof/work/later.yaml"
 JOB = "https://github.com/sample-co/lawn-board/actions/runs/7/job/7"
 JUDGE = """
@@ -115,6 +117,7 @@ class NewApp(unittest.TestCase):
         done = self.judge(code)
         self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout[-3000:])
         self.assertIn("PICTURES ARE OFF", done.stdout)
+        self.assertIn("PARTLY THERE, whatever this record says: SAAS-223", done.stdout)
 
     def test_a_new_check_can_not_be_passed_over(self) -> None:
         self.git("checkout", "-qb", "later")
@@ -131,6 +134,26 @@ class NewApp(unittest.TestCase):
         done = self.judge(code)
         self.assertEqual(done.returncode, 1)
         self.assertIn("SAAS-230: is no longer asked (AI); the inspector's verdict must sign", done.stdout)
+
+    def test_a_bad_sorting_turns_its_gate_red(self) -> None:
+        self.git("checkout", "-qb", "later")
+        text = (self.app / FOLDER / SETUP).read_text()
+        code = self.commit(f"{FOLDER}/{SETUP}", text.replace("  AI: yes", "  AI: later"))
+        done = self.judge(code)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("(AI) needs yes, no or undecided", done.stdout)
+
+    def test_its_gate_really_runs_the_judge(self) -> None:
+        """The step itself, run as GitHub would, on a change with no record."""
+        self.git("remote", "add", "origin", str(self.app))
+        self.git("checkout", "-qb", "later")
+        self.commit("web/app/page.txt", "Mow on Monday")
+        step = next(s for s in load_yaml(self.app / na.GATE)["jobs"]["gate"]["steps"] if s.get("id") == "answers")
+        env = {**os.environ, "RUNNER_TEMP": str(self.app.parent), "BASE": "main", "HEAD": "later"}
+        env.pop("PLAYBOOK_ROOT", None)
+        run = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=self.app, capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn("expected one new record", run.stdout)
 
     def test_a_false_claim_turns_its_gate_red(self) -> None:
         self.assertEqual(self.run_here(f"{FOLDER}/saas_claims.py").returncode, 0)
@@ -163,6 +186,23 @@ class NewApp(unittest.TestCase):
         self.assertEqual(same(), [])
 
 
+class BothGates(unittest.TestCase):
+    """The commands that must be in our own gate file and in the one a new app gets, and may not fail quietly."""
+
+    def test_the_judge_the_claims_and_their_tests_are_run(self) -> None:
+        for path in (na.GATE, load(ROOT / FOLDER)[0]["gate"]):
+            job = load_yaml(ROOT / path)["jobs"]["gate"]
+            steps = {line.strip(): s for s in job["steps"] for line in s.get("run", "").split("\n")}
+            judge = 'PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE" --branch "$HEAD"'
+            for wanted in (judge, "python3 scripts/playbook/saas_claims.py"):
+                self.assertIn(wanted, steps, path)
+                self.assertIn(steps[wanted].get("if"), (None, "${{ success() || steps.answers.outcome == 'failure' }}"))
+                self.assertNotIn("continue-on-error", {**job, **steps[wanted]}, path)
+            runs = " ".join(steps)
+            for test in ("saas_groups_test.py", "saas_claims_test.py"):
+                self.assertIn(f"python3 scripts/playbook/{test}", runs, path)
+
+
 class Form(unittest.TestCase):
     def test_an_empty_or_wrong_form_is_refused(self) -> None:
         registry, (kit, _) = load_yaml(ROOT / FOLDER / LIST), load(ROOT / FOLDER)
@@ -170,7 +210,8 @@ class Form(unittest.TestCase):
         self.assertEqual(len(empty), 3 + len(kit["groups"]))
         good = {**FORM, "answers": dict.fromkeys(kit["groups"], "undecided")}
         self.assertEqual(na.setup_problems(good, registry, kit), [])
-        for bad in ({"repo": "nope"}, {"site": "https://x.example"}, {"app_folders": []}, {"app_folders": ["web"]}):
+        for bad in ({"repo": "nope"}, {"site": "https://x.example"}, {"app_folders": []}, {"app_folders": ["web"]},
+                    {"pictures": True, "app_folders": ["app/"]}):
             self.assertEqual(len(na.setup_problems({**good, **bad}, registry, kit)), 1, bad)
 
     def test_the_kit_names_only_files_that_exist(self) -> None:

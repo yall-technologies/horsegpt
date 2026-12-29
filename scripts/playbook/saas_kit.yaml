@@ -4,6 +4,8 @@
 # own: the checks that only make sense for this app. They are never copied to a new one.
 # means, names: what a check asks for, in words that fit any app. names is only for checks whose own name doesn't.
 # proof: for the checks that are about a company as well as its code, what counts as proof, and what doesn't.
+# partly: for a check the gate can only half prove, the rest that needs a look. The gate prints it every time until the
+#   check's state is proven. Changing any of these words needs the inspector's signature, as they say what is asked for.
 # files, gate: what saas_new_app.py copies into a new app, and the file that becomes its .github/workflows/gate.yml.
 # saas_groups.py reads this file, and saas_new_app.py sets up a new project from it.
 files:
@@ -366,6 +368,9 @@ means:
   SAAS-240: "The outside auditor is picked, and the systems and dates covered are written down."
   SAAS-241: "Once a year somebody who didn't do the work checks it against the standard, and the owner reads the result."
   SAAS-242: "A practice run finds what is missing before the real auditor comes."
+partly:
+  SAAS-223: "the gate reads the app's files; ads, emails, slides, store pages and words inside pictures need a look"
+  SAAS-228: "the gate reads the app's files; the live payment page needs a look, to see whose page the box is on"
 proof:  # a paper that holds private details stays out of a public repository: the look names its place in the tracker
   SAAS-217: "The rules with a date and the owner's yes from the last 12 months. A template nobody filled in isn't proof."
   SAAS-218: "The list, with an owner and a date on every line, none of them past due, changed in the last 12 months."

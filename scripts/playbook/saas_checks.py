@@ -26,7 +26,7 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
-from saas_groups import asked, branch_problems, load, undecided
+from saas_groups import asked, branch_problems, load, partly, undecided
 from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
@@ -208,7 +208,7 @@ def main() -> int:
     if a.list:
         for c in checks:
             print(f"{c['id']}  {c.get('state', 'step'):<10} {c['enforced']:<5} {c['name']}  [{c.get('by') or '-'}]")
-            for word in (k for k in ("means", "proof") if c["id"] in sorting[0].get(k, {})):
+            for word in (k for k in ("means", "proof", "partly") if c["id"] in sorting[0].get(k, {})):
                 print(f"          {word}: {sorting[0][word][c['id']]}")
         print(dict(Counter(c["enforced"] for c in checks)))
         return 0
@@ -231,6 +231,8 @@ def main() -> int:
     if not registry["pictures"]:
         print("PICTURES ARE OFF for this app: a changed screen is covered only by the look in STEP-12")
     print(f"WHOLE APP: {whole['proven']} of {sum(whole.values())} checks proven working end to end")
+    for line in partly(registry, sorting[0]):
+        print(f"PARTLY THERE, whatever this record says: {line}")
     who = [people.get(k) or "UNKNOWN" for k in ("built_by", "reviewed_by")]
     print(f"built by {who[0]}, reviewed by {who[1]}. "
           "GitHub can't prove these are different: every session uses one account. Looked is not Verified.")
