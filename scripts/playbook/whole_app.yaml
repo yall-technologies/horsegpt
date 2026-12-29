@@ -1,0 +1,47 @@
+# Checks about the whole app that can be proven once and kept, and what makes a kept proof stale. Read by saas_reuse.py.
+# A kept proof is one file: .blueprint/proof/whole-app/<check>/<branch-slug>.yaml. This list judges it, from main's copy,
+# so a proof can't choose its own limits. Any edit here must be signed for by name by the inspector.
+#
+# A proof goes stale when ANY file changes after it was made, except files in the areas named under cannot_touch.
+# A file that no area names makes every proof stale: a new folder is never quietly left out.
+# switches: live settings it rests on, and accounts: outside services. GitHub can't see either change, so such a proof
+# lives at most the days given in limits. days is the longest it lives in any case.
+limits: { days: 365, switches: 14, accounts: 30 }
+
+areas:  # a file may be in several; it is only harmless when every one of them is
+  notes: [".blueprint/**", README.yaml, AGENTS.yaml, project.json]
+  helpers: [".claude/**", ".cursor/**", ".githooks/**"]
+  workflows: [".github/**"]
+  tools: ["scripts/*", "scripts/playbook/**", "scripts/deadends/**", "scripts/starter/**", "scripts/hooks/**",
+          "scripts/builder/**", "scripts/blueprint/**", "scripts/refactor/**"]
+  tests: ["web/tests/**", "web/supabase/test/**"]
+  loaders: ["scripts/loads/**"]
+  results-database: ["web/supabase/yalls-backend/**", "web/supabase/registry/**"]
+  app: ["web/**"]  # everything the site runs, its database included; tests and the results database are in here too
+
+checks:
+  SAAS-040: { days: 30, accounts: [the results database and the machines that hold its backups],
+              cannot_touch: [notes, helpers, tests, app, loaders],
+              because: "a restore is tried from the backup file; no screen, test or loader takes part in it" }
+  SAAS-099: { days: 30, cannot_touch: [notes, helpers, workflows, tools, loaders, results-database],
+              because: "two pages for one job can only come from a file under web" }
+  SAAS-106: { days: 30, accounts: [the tracker], cannot_touch: &all [notes, helpers, workflows, tools, tests, loaders,
+              results-database, app], because: "it is about rows on the tracker, and no file here is one" }
+  SAAS-141: { days: 14, accounts: [the tracker and Drive], cannot_touch: *all,
+              because: "it is about the tracker and Drive being matched weekly, and no file here is either" }
+  SAAS-144: { days: 30, accounts: [the paid services themselves], cannot_touch: *all,
+              because: "it is about a list of paid services, and no file here is that list" }
+  SAAS-199: { days: 90, cannot_touch: [notes, helpers, tests, loaders, results-database, app],
+              because: "where a check runs is written in the workflow files, and what it runs in the tools" }
+  SAAS-009: &live { days: 14, accounts: [hosting and database size], switches: [any], cannot_touch: &idle [notes,
+              helpers], because: "neither is read by the site or by anything that runs beside it" }
+  SAAS-038: *live
+  SAAS-056: *live
+  SAAS-089: *live
+  SAAS-107: *live
+  SAAS-108: { days: 30, accounts: [the plan rows on the tracker], cannot_touch: *idle,
+              because: "neither adds, moves or removes a screen" }
+  SAAS-115: *live
+  SAAS-182: *live
+  SAAS-188: *live
+  SAAS-209: *live

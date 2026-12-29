@@ -41,15 +41,18 @@ def read_look(cid: str, proof: str, files: set[str], places: set[str] | None = N
               may_be_open: bool = False) -> tuple[str, str | None]:
     """What was seen for one check, and why it doesn't count. files may hold the look; places may be looked at."""
     line, why = said_once(cid, proof, files)
-    if why:
-        return "", why
+    return ("", why) if why else judge_line(cid, line, proof, places or files, may_be_open)
+
+
+def judge_line(cid: str, line: str, proof: str, places: set[str], may_be_open: bool) -> tuple[str, str | None]:
+    """The same, for a line already read."""
     m = LINE.fullmatch(line)
     if not m:
         return "", f"{proof} must say '{cid}: holds | where: <place> | saw: <what>'"
     result, where, saw, no_worse = m[1].lower(), m[2], m[3], (m[4] or "").strip()
     if result != HOLDS and not (result == OPEN and may_be_open):
         return "", f"the look says {result}: {saw}"
-    if where not in (places or files) and not PLACE.fullmatch(where):
+    if where not in places and not PLACE.fullmatch(where):
         return "", f"'{where}' is not a page address, a file here or a tracker tab"
     if len(saw) < MIN_SAW:
         return "", f"{proof} doesn't say what was seen for {cid}"

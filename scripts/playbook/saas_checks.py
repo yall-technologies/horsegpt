@@ -4,12 +4,14 @@
 2. Does this pull request touch it? The PR's own new record, .blueprint/proof/<playbook>/<branch-slug>.yaml, says:
   saas_checks:
     SAAS-132: { status: tested, proof: https://github.com/yall-technologies/horsegpt/actions/runs/123/job/456 }
+    SAAS-040: { status: reused, proof: .blueprint/proof/whole-app/SAAS-040/<the branch that proved it>.yaml }
     SAAS-055: { status: untouched, why: "no sale, price or checkout changes in this pull request" }
   saas_people: { built_by: session_..., reviewed_by: session_... }
   saas_commit: the commit the answers were made on; code changed after it makes them all stale
 tested needs a green GitHub job of the kind that covers the check, run on this branch's current code. looked is for
 checks no job covers: a proof file added here must say, on that check's own line, what was seen. untouched is refused
-when the changed files are ones the check covers. fail blocks. No answer is called a pass, and looked is not Verified.
+when the changed files are ones the check covers. reused is a kept proof of the whole app (saas_reuse.py): refused once
+anything it covers changed, or its days ran out. fail blocks. No answer is called a pass, and looked is not Verified.
 This repository is public: never write how a protection can be got past. Put that in the tracker and name its row.
 Usage: python3 scripts/playbook/saas_checks.py [--base origin/main] [--branch NAME] [--list]"""
 
@@ -29,6 +31,7 @@ from proof_check import PROOF_ONLY, git, names
 from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
+from saas_reuse import RULES_NAME, added_problems, kept_ids, kept_problem, reuse_problem, rule_problems, rules
 from saas_screens import download, screen_problems
 from saas_signoff import merge_problems, signed, signoff_problems
 
@@ -38,7 +41,7 @@ THIS_JOB = "gate"
 PLAN_JOB = "plan"  # the database pipeline: it runs no checks itself, so it asks GitHub for the gate's
 AFTER = "after"
 STEPS = "STEPS"
-STATUSES = ("tested", "looked", "untouched", "fail")
+STATUSES = ("tested", "looked", "reused", "untouched", "fail")
 STATES = ("proven", "unfinished")
 MIN_WHY = 20
 
@@ -81,6 +84,17 @@ def proof_problem(check: dict, kind: dict, proof, mixed: bool, on_branch, get=fe
     return f"also needs {', '.join(sorted(missing))}" if missing else None
 
 
+def rule_book(registry: dict) -> dict:
+    """Main's rules for kept proofs. A book with a mistake in it lets nothing be reused."""
+    return {} if rule_problems(rules(), {c["id"]: c for c in registry["checks"]}, BY_JOB) else rules()
+
+
+def proven(registry: dict, base: str, book: dict) -> set[str]:
+    """Proven across the app today: by a kept proof, or for a check GitHub tests, by the registry's state."""
+    typed = {c["id"] for c in registry["checks"] if c["enforced"] in BY_JOB and c.get("state") == "proven"}
+    return typed | {cid for cid in kept_ids(base) if kept_problem(cid, base, base, book)[1] is None}
+
+
 def state_problems(registry: dict, files: set[str]) -> list[str]:
     """Whole-app states: proven only with a proof file, and unfinished ones block unless Kinnon allows them."""
     out = []
@@ -90,6 +104,8 @@ def state_problems(registry: dict, files: set[str]) -> list[str]:
         state = c.get("state")
         if state not in STATES:
             out.append(f"{c['id']} {c['name']}: state must be one of {', '.join(STATES)}")
+        elif state == "proven" and c["enforced"] not in BY_JOB:
+            out.append(f"{c['id']} {c['name']}: its proof is kept in .blueprint/proof/whole-app/, not typed here")
         elif state == "proven" and (bad := read_look(c["id"], str(c.get("proof") or ""), files)[1]):
             out.append(f"{c['id']} {c['name']}: proven {bad}")
         elif state != "proven" and not registry.get("allow_unfinished"):
@@ -133,12 +149,16 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
         return f"FAIL {why}"
     if status == "tested":
         return proof_problem(check, kind, got.get("proof"), ctx["mixed"], ctx["on_branch"], ctx["get"])
+    if status == "reused":
+        if check["enforced"] in BY_JOB:
+            return "a GitHub job covers this, and its test runs on every change"
+        return reuse_problem(check["id"], str(got.get("proof") or "").strip(), ctx["base"], ctx["book"])
     if len(why) < MIN_WHY:
         return f"{status} needs a real reason"
     if status == "looked":
         if check["enforced"] in BY_JOB:
             return "a GitHub job covers this, so looking is not enough"
-        may_be_open = check["dept"] != STEPS and check.get("state") != "proven"
+        may_be_open = check["dept"] != STEPS and check["id"] not in ctx["proven"]
         return read_look(check["id"], str(got.get("proof") or "").strip(), ctx["added"], ctx["files"], may_be_open)[1]
     covers = tuple(check.get("covers") or (kind.get("covers") if check["enforced"] in BY_JOB
                                            else check["dept"] != STEPS and ctx["registry"]["look_covers"]) or ())
@@ -166,7 +186,10 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
     if stale := on_branch(str(record.get("saas_commit") or "")):
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
     out += screen_problems(record, changed, base, on_branch, cache(get), grab)
-    ctx = {"registry": registry, "changed": changed, "mixed": bool(rules),
+    book = rule_book(registry)
+    out += added_problems(added_files(base), base, book, ok)
+    ctx = {"registry": registry, "base": base, "book": book, "proven": proven(registry, base, book),
+           "changed": changed, "mixed": bool(rules),
            "added": added_files(base), "files": tracked(),
            "on_branch": on_branch, "get": cache(get)}  # many checks share one job: ask GitHub once
     reasons: dict[str, set[str]] = defaultdict(set)
@@ -213,13 +236,21 @@ def main() -> int:
     probs += merge_problems(a.branch, sorted(names(f"{a.base}...HEAD") or ()), a.base)
     if ours != (before := yaml.safe_load(old) if old else {}):
         probs += unsigned(registry_cuts(before, ours), signed(record, a.base))
+    if git("diff", "--quiet", f"{a.base}...HEAD", "--", RULES_NAME).returncode:
+        probs += unsigned({RULES_NAME: "what makes a kept proof stale was changed"}, signed(record, a.base))
+    mine = load_yaml(ROOT / RULES_NAME) if (ROOT / RULES_NAME).exists() else {}
+    probs += rule_problems(mine, {c["id"]: c for c in here}, BY_JOB)
     for p in probs:
         print(p)
     owed = [f"{c['id']} {c['name']}" for c in checks if c["enforced"] == AFTER]
     print("still owed after the merge: " + "; ".join(owed))
     tally = Counter(v.get("status") for v in answers.values() if isinstance(v, dict))
-    whole = Counter(c["state"] for c in checks if c["dept"] != STEPS)
-    print(f"WHOLE APP: {whole['proven']} of {sum(whole.values())} checks proven working end to end")
+    book, whole = rule_book(registry), [c for c in checks if c["dept"] != STEPS]
+    good = sorted(proven(registry, a.base, book))
+    print(f"WHOLE APP: {len(good)} of {len(whole)} checks proven working end to end {', '.join(good)}")
+    for cid in sorted(kept_ids(a.base)):
+        path, bad = kept_problem(cid, a.base, "HEAD", book)
+        print(f"kept proof of {cid}: {'look again, ' + bad if bad else 'good to reuse, ' + path}")
     who = [people.get(k) or "UNKNOWN" for k in ("built_by", "reviewed_by")]
     print(f"built by {who[0]}, reviewed by {who[1]}. "
           "GitHub can't prove these are different: every session uses one account. Looked is not Verified.")

@@ -22,7 +22,8 @@ def pg_env(url: str) -> dict[str, str]:
 
 
 def records() -> list[dict]:
-    return [load_yaml(p) | {"_file": str(p.relative_to(ROOT))} for p in sorted(PROOF.rglob("*.yaml"))]
+    return [load_yaml(p) | {"_file": str(p.relative_to(ROOT))} for p in sorted(PROOF.rglob("*.yaml"))
+            if p.relative_to(PROOF).parts[0] != "whole-app"]  # kept proofs belong to no playbook
 
 
 def main() -> int:
