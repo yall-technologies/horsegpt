@@ -31,8 +31,9 @@ test("three questions deep", async () => {
 });
 
 test("yes and no to saving a plain statement", async () => {
-  const statement = "Dusty got his shots today";
-  assert.deepEqual(await talk([statement, "yes"]), done("log_care", { horse: "Dusty", kind: "vaccine", date: "2026-12-29" }));
+  // Somebody else did the riding, so it may only be chat.
+  const statement = "my friend rode Dusty today";
+  assert.deepEqual((await talk([statement, "yes"])).propose.key, "log_ride");
   assert.deepEqual(await talk([statement, "no"]), { say: "Okay, I won't save it." });
   assert.equal(await talk([statement, "what a good boy"]), "not an order");
 });

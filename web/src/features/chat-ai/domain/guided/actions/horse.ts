@@ -1,5 +1,5 @@
 // Which horse the message means. Never guessed: none, two or an unclear name becomes a question.
-import { horsesIn, leftOver, taken, type NamedHorse } from "../../../../../core/ai/guided/index.ts";
+import { horsesIn, describedHorses, leftOver, taken, type NamedHorse, type HorsesFound, type Span } from "../../../../../core/ai/guided/index.ts";
 import { matchHorse } from "../../agent-policy.ts";
 import type { Draft } from "./draft.ts";
 import { FILLERS } from "./fillers.ts";
@@ -21,10 +21,15 @@ export function sayName(draft: Draft, horse: NamedHorse): string {
   return draft.ask("horse", `I can't tell ${label(horse)} apart from another of your horses by name. Please save this from the horse's page.`);
 }
 
-const mentions = (draft: Draft) => {
-  const all = horsesIn(draft.message, draft.horses, APP_WORDS);
-  return { found: all.found.filter((f) => !taken(f, draft.used)), unclear: all.unclear.filter((u) => !taken(u, draft.used)) };
-};
+/** Horses said by name, and by what they look like ("the bay mare"). */
+export function everyHorse(message: string, horses: readonly NamedHorse[], used: readonly Span[] = []): HorsesFound<NamedHorse> {
+  const named = horsesIn(message, horses, APP_WORDS);
+  const looks = describedHorses(message, horses, [...used, ...named.found, ...named.unclear]);
+  const open = <T extends Span>(all: T[]) => all.filter((f) => !taken(f, used)).sort((a, b) => a.from - b.from);
+  return { found: open([...named.found, ...looks.found]), unclear: open([...named.unclear, ...looks.unclear]) };
+}
+
+const mentions = (draft: Draft) => everyHorse(draft.message, draft.horses, draft.used);
 
 /** The horse from the reply to "which horse?": it must name one horse and nothing else. */
 function answered(draft: Draft): NamedHorse | null {
@@ -43,7 +48,7 @@ export function horsesNamed(draft: Draft): NamedHorse[] {
   draft.take(...found, ...unclear);
   if (picked) return [picked];
   const doubt = unclear[0];
-  if (doubt) draft.ask("horse", `Which horse do you mean by "${doubt.said}": ${listed(doubt.horses)}?`);
+  if (doubt) draft.ask("horse", doubt.horses.length ? `Which horse do you mean by "${doubt.said}": ${listed(doubt.horses)}?` : `I don't see a horse of yours that fits "${doubt.said}". Which horse is it?`);
   return [...new Map(found.map((f) => [f.horse.id, f.horse])).values()];
 }
 

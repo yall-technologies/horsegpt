@@ -1,4 +1,4 @@
-import type { NamedHorse, PickLimits, GuidedWords } from "../../../../../core/ai/guided/index.ts";
+import type { DescribedHorse, PickLimits, GuidedWords } from "../../../../../core/ai/guided/index.ts";
 import type { QuestionWords } from "../../is-question.ts";
 
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -13,7 +13,7 @@ export type ActDeps = {
   /** The action names the chat route switched on. Nothing else can be reached. */
   allowed: ReadonlySet<string>;
   /** null when the horse list could not be read. */
-  horses: readonly NamedHorse[] | null;
+  horses: readonly DescribedHorse[] | null;
   load: Loaders;
   words: GuidedWords;
   questionWords: QuestionWords;
@@ -21,8 +21,10 @@ export type ActDeps = {
 };
 
 export type Args = Record<string, unknown>;
+export type Proposal = { key: string; args: Args };
 export type ActResult =
-  | { propose: { key: string; args: Args } }
+  /** Several at once ("ran #22 3 times and #31 twice"): every one fully read. */
+  | { propose: Proposal | Proposal[] }
   | { ask: string }
   | { say: string; link?: { href: string; label: string } }
   | "not an order";

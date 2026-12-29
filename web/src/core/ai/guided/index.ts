@@ -7,3 +7,5 @@ export * from "./read/when.ts";
 export { numbersIn, type NumberFound, type Unit } from "./read/numbers.ts";
 export { horsesIn, type HorsesFound, type NamedHorse } from "./read/horses.ts";
 export { leftOver, type LeftOver } from "./read/left.ts";
+export { describedHorses, type Described, type DescribedHorse } from "./read/described.ts";
+export { near } from "./near.ts";

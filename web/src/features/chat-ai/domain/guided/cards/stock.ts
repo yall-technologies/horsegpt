@@ -27,6 +27,20 @@ function uses(ctx: Ctx, head: Stock): Card[] {
     asks: `How many runs has number ${head.tag} had${askedFor(period)}, and when was it last used?`, text }];
 }
 
+const NEVER = /\b(?:never|not|no|aint|ain't|hasn't|hasnt|haven't)\b[^?.]*\b(?:run|used|worked)\b|\bunused\b/i;
+
+/** Head with nothing in the use log. The log is only read a year back, and the card says so. */
+function unused(ctx: Ctx, rows: readonly Stock[], plain: string, unsure: string): Card[] {
+  const use = ctx.records.stockUse;
+  if (!use || ctx.asked.period) return [];
+  const used = new Set(use.rows.filter((u) => u.used_on <= ctx.today).map((u) => u.stock_id));
+  const idle = rows.filter((s) => !used.has(s.id));
+  const text = use.failed ? unread("stock use log") : use.cut ? "The stock use log is too long for me to read all of it, so I can't say."
+    : idle.length ? `No runs or use logged since ${on(use.start, ctx.today)} for: ${listed(idle.map((s) => `number ${s.tag}${s.color ? ` (${s.color})` : ""}`))}.`
+      : rows.length ? `Every one of your ${plain} has use logged since ${on(use.start, ctx.today)}.` : `Your stock list has no ${plain}.`;
+  return [{ id: "stock-unused", words: ["never", "not", "run", "used", "at all", "unused"], about: "stock", href: "/stock", asks: `Which of my ${plain} have not been run or used?`, text: `${text}${use.failed || use.cut ? "" : unsure}` }];
+}
+
 export function stockCards(ctx: Ctx): Card[] {
   const stock = ctx.records.stock;
   if (!stock) return [];
@@ -37,6 +51,13 @@ export function stockCards(ctx: Ctx): Card[] {
   const rows = stock.rows.filter((s) => (!kind || s.kind === kind) && (!sex || s.sex === sex));
   const here = rows.filter((s) => !GONE.includes(s.status)), gone = rows.length - here.length;
   const noSex = sex ? stock.rows.filter((s) => s.kind === kind && !s.sex && !GONE.includes(s.status)).length : 0;
+  if (NEVER.test(ctx.message)) {
+    if (stock.failed || stock.cut) return [];
+    if (!noSex) return unused(ctx, here, plain, "");
+    // With no sex on file, any of them could be one, so look at all of that kind and say so.
+    const all = stock.rows.filter((s) => s.kind === kind && !GONE.includes(s.status));
+    return unused(ctx, all, "cattle", ` Your stock list does not say which are ${plain}, so this looks at all your cattle.`);
+  }
   const by = new Map<string, number>();
   for (const s of here) by.set(s.kind === "other" ? s.kind_other ?? "other" : s.kind, (by.get(s.kind === "other" ? s.kind_other ?? "other" : s.kind) ?? 0) + 1);
   const text = stock.failed ? unread("stock list") : stock.cut ? "Your stock list is too long for me to count here. The stock page shows it."

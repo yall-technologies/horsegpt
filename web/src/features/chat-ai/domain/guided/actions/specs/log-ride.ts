@@ -9,14 +9,16 @@ import { dayIn } from "../when.ts";
 const MOST_MINUTES = 1440, HOUR = 60;
 // The words for each ride kind in lib/ride-core.ts. A plain "ride" gives way to a more exact word.
 const KINDS = [
-  { value: "trail", pattern: /\btrail ?rides?\b|\btrail rode\b/ },
+  { value: "trail", pattern: /\btrail ?rides?\b|\btrail rode\b|\bon the trails?\b/ },
   { value: "lesson", pattern: /\blessons?\b/ },
   { value: "workout", pattern: /\bwork ?outs?\b|\bworked (?:him|her) out\b/ },
-  { value: "pattern", pattern: /\bpattern work\b|\bworked (?:on )?(?:the )?pattern\b/ },
+  { value: "pattern", pattern: /\bpattern work\b|\bworked (?:[a-z]+ )?(?:on )?(?:the )?pattern\b|\bon the pattern\b/ },
   { value: "rest", pattern: /\brest day\b/ },
   { value: "fitness", pattern: /\brider fitness\b/ },
   { value: "ride", pattern: /\b(?:ride|rode|riding)\b/ },
 ];
+// What was worked on. It has its own field.
+const WHAT = /\b(?:barrels?|poles|roping|breakaway|cutting|sorting|arena work)\b/;
 const HOW: Record<string, number> = { rough: 1, "not great": 2, ok: 3, okay: 3, fine: 3, good: 4, well: 4, great: 5, awesome: 5 };
 const WENT = /\b(?:it |we )?(?:went|was|felt|did) (rough|not great|ok|okay|fine|good|well|great|awesome)\b|\b(rough|good|great|awesome) (?=ride\b|lesson\b|workout\b)/;
 
@@ -34,6 +36,7 @@ function fill(draft: Draft): Args {
   const date = dayIn(draft, "past", { question: "What day was the ride?" });
   const went = draft.claim(WENT);
   const kind = kindIn(draft);
+  const what = draft.claim(WHAT)?.text;
   const said = draft.numbers().filter((n) => n.unit === "minutes");
   draft.take(...said);
   const given = replyNumber(draft, "minutes");
@@ -42,7 +45,7 @@ function fill(draft: Draft): Args {
   const plainHour = !said.length && draft.claim(/(?<!half )\ban hour\b(?! and\b)/) ? HOUR : undefined;
   const minutes = given ?? said[0]?.value ?? plainHour;
   if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > MOST_MINUTES)) draft.ask("minutes", "How many minutes was it?");
-  return { kind, horse, date, minutes, how_it_went: went ? HOW[(went.part(1) ?? went.part(2))!.low] : undefined };
+  return { kind, horse, date, minutes, what, how_it_went: went ? HOW[(went.part(1) ?? went.part(2))!.low] : undefined };
 }
 
 export const logRide: Spec = {

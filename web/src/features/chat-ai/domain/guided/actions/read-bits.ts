@@ -1,5 +1,5 @@
 // Small readers the specs share.
-import { numbersIn, leftOver, tokens, type Span } from "../../../../../core/ai/guided/index.ts";
+import { numbersIn, leftOver, tokens, datesIn, timesIn, type Span } from "../../../../../core/ai/guided/index.ts";
 import type { Draft } from "./draft.ts";
 import { FILLERS } from "./fillers.ts";
 
@@ -7,6 +7,12 @@ const LAST_WORDS = 2;
 const HEDGE_AMOUNT = /(?:\b(?:about|around|roughly|like|almost|nearly|over|under|approximately|at least)|~)\s*$/;
 
 /** One value from a list of words. None gives undefined; two different ones are a question. */
+export function coatOf(draft: Draft, colors: { pattern: RegExp; value: string }[], coat: RegExp, question: string): string | undefined {
+  const color = oneOf(draft, colors, "color", question);
+  const pattern = color ? draft.claim(coat)?.text : undefined;
+  return pattern ? `${color} ${pattern.toLowerCase()}` : color;
+}
+
 export function oneOf(draft: Draft, list: { pattern: RegExp; value: string }[], field: string, question: string): string | undefined {
   const reply = draft.reply(field);
   if (reply) {
@@ -47,16 +53,23 @@ export function copiedTitle(draft: Draft, from: number, to = draft.message.lengt
     at = Math.max(at, cut.to);
   }
   if (at < to) pieces.push({ from: at, to });
+  // Words split only by a day or time ("call the vet tomorrow about the bloodwork") are one title.
+  const when = [...datesIn(draft.message, draft.today, "future"), ...timesIn(draft.message)];
   const trimmed = pieces.flatMap((piece) => {
     const words = draft.message.slice(piece.from, piece.to).split(/\s+/).filter(Boolean);
     while (words.length && EDGE.test(words[0]!)) words.shift();
     while (words.length && EDGE.test(words[words.length - 1]!)) words.pop();
     const text = words.join(" ").replace(/^[\s,:;.!-]+|[\s,:;.!-]+$/g, "");
-    return tokens(text).length ? [text] : [];
+    return tokens(text).length ? [{ ...piece, text }] : [];
   });
-  if (trimmed.length !== 1) return null;
+  const joined = trimmed.every((piece, i) => {
+    const last = trimmed[i - 1];
+    return !last || cuts.filter((c) => c.from >= last.to && c.to <= piece.from).every((c) => when.some((w) => w.from < c.to && c.from < w.to));
+  });
+  if (!trimmed.length || !joined) return null;
   draft.take(...pieces);
-  return trimmed[0]!;
+  // "about the vet" keeps its "about" when it is joined on.
+  return trimmed.map((p, i) => (i ? draft.message.slice(p.from, p.to).trim().replace(/[\s,:;.!-]+$/, "") : p.text)).join(" ");
 }
 
 /** A free text field: the copied words, or the member's reply to the question. */

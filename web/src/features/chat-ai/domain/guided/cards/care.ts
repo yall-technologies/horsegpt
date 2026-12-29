@@ -2,9 +2,12 @@
 import { covers, type Card } from "../records.ts";
 import { askedFor, unread } from "./format.ts";
 import { about, horseHref, who, type Ctx } from "./scope.ts";
-import { countLine, currentLine, dueLine, lastLine, noun } from "./care-lines.ts";
+import { countLine, currentLine, dueLine, lastLine, noun, whatLine } from "./care-lines.ts";
+import { grouped } from "./group.ts";
 import { TOPIC_WORDS, type Topic } from "./words.ts";
 
+/** Asks which product or shot, not just when. */
+const WHAT = /\b(?:what|which) (?:shots?|vaccines?|wormer|dewormer|product|did|was|were|have)\b/i;
 /** More horses than this and a card for all of them is too long to read. */
 const MOST_HORSES = 20;
 
@@ -14,7 +17,7 @@ function cardsForTopic(ctx: Ctx, topic: Topic): Card[] {
     id: `${topic}-${kind}`, words: [...TOPIC_WORDS[topic], ...extra], asks, about: about(ctx), href: horseHref(ctx, "/health"),
     text: source.failed ? unread(part) : ctx.horses.length > MOST_HORSES
       ? `There are ${ctx.horses.length} horses on your list, too many to go through here. Name the horse and I will look.`
-      : [...new Set(ctx.horses.map(line))].join(" "),
+      : grouped(ctx, line),
   });
   const period = ctx.asked.period, begun = !period || period.start <= ctx.today;
   const out: Card[] = [];
@@ -23,14 +26,18 @@ function cardsForTopic(ctx: Ctx, topic: Topic): Card[] {
       `When was the last ${what} for ${names}${when}?`, (h) => lastLine(ctx, h, topic), care, "care records"));
     out.push(card("count", ["how many", "how often", "times", "count", "all", "list", "history", "dates"],
       `How many times, and on which dates, has ${names} had a ${what}${when}?`, (h) => countLine(ctx, h, topic), care, "care records"));
+    if (WHAT.test(ctx.message)) {
+      out.unshift(card("what", ["what", "which", "with", "product", "shots"],
+        `What was used or given for the ${what} of ${names}${when}, and on which date?`, (h) => whatLine(ctx, h, topic), care, "care records"));
+    }
   }
   if (calendar && (!period || (period.end >= ctx.today && covers(calendar, period.start, period.end)))) {
-    out.push(card("due", ["next", "due", "when is", "coming up", "overdue", "scheduled", "booked"],
+    out.push(card("due", ["next", "due", "when is", "when are", "due again", "coming up", "overdue", "scheduled", "booked"],
       period ? `What ${what} is due for ${names}${when}?` : `When is the next ${what} due for ${names}?`, (h) => dueLine(ctx, h, topic), calendar, "calendar"));
   }
-  if (care && !ctx.asked.period && (topic === "coggins" || topic === "vaccine" || topic === "certificate")) {
-    out.push(card("current", ["current", "up to date", "still good", "good", "expired", "expire", "valid"],
-      `Is the ${what} for ${names} up to date? (shows the dates on record)`, (h) => currentLine(ctx, h, topic), care, "care records"));
+  if (care && !ctx.asked.period) {
+    out.push(card("current", ["current", "up to date", "still good", "good", "expired", "expire", "valid", "behind", "overdue"],
+      `Is ${names} behind on the ${what}, or is it still good? (shows the last date and the due dates on record)`, (h) => currentLine(ctx, h, topic), care, "care records"));
   }
   return out;
 }

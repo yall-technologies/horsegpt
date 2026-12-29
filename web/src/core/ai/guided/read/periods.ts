@@ -28,9 +28,11 @@ function calendar(word: string, unit: string, today: string): { start: string; e
 function rolling(word: string, n: number, unit: string, today: string): Ends {
   const way = word === "next" ? 1 : -1;
   if (!n) return null;
-  const far = unit === "day" ? addDays(today, way * (n - 1))
-    : unit === "week" ? addDays(today, way * (n * WEEK - 1))
-    : addDays(addMonths(today, way * n * (unit === "year" ? YEAR_MONTHS : 1)), -way);
+  // Looking ahead, "the next two weeks" runs to the same weekday two weeks on, so nothing on it is left out.
+  const short = way < 0 ? 1 : 0;
+  const far = unit === "day" ? addDays(today, way * (n - short))
+    : unit === "week" ? addDays(today, way * (n * WEEK - short))
+    : addDays(addMonths(today, way * n * (unit === "year" ? YEAR_MONTHS : 1)), short);
   return way < 0 ? { start: far, end: today } : { start: today, end: far };
 }
 
@@ -44,6 +46,24 @@ function named(month: number, year: string | undefined, word: string | undefined
   return monthSpan(yearOf(today) - (begun ? 0 : 1), month);
 }
 
+/** The first month of each season. Winter runs into the next year. */
+const SEASONS: Record<string, number> = { spring: 3, summer: 6, fall: 9, autumn: 9, winter: 12 };
+const SEASON_MONTHS = 3;
+
+/** This year's season; "last" is the latest one over, "next" the first not begun. */
+function season(word: string | undefined, name: string, today: string): { start: string; end: string } {
+  const first = SEASONS[name]!, span = (year: number) => {
+    const end = shiftMonth(ymd(year, first, 1)!, SEASON_MONTHS - 1);
+    return { start: ymd(year, first, 1)!, end: monthSpan(end.year, end.month).end };
+  };
+  let year = yearOf(today);
+  // Before December, "this winter" is the one that began last December.
+  if (name === "winter" && span(year).start > today) year -= 1;
+  if (word === "last") while (span(year).end >= today) year -= 1;
+  if (word === "next") while (span(year).start <= today) year += 1;
+  return span(year);
+}
+
 const COUNT = `(${SMALL_NUMBER}|\\d+)`, UNIT = "(week|month|year)";
 type Rule = { pattern: RegExp; read: (m: RegExpExecArray, today: string) => Ends };
 const none = () => null;
@@ -54,6 +74,8 @@ const RULES: Rule[] = [
   { pattern: new RegExp(`\\b(?:end|start|beginning|middle|half|rest|first|last|same)(?: (?:week|weekend|day))? of (?:the )?(?:(?:this|last|next) )?(?:week|month|year|${MONTH})\\b(?: \\d{4})?`), read: none },
   { pattern: /\b(?:week|month|year) before last\b|\bthis time last (?:week|month|year)\b/, read: none },
   { pattern: new RegExp(`\\b(?:from |between |since )?${MONTH}(?: \\d{4})? ?(?:-|to|through|thru|until|and|or) ?${MONTH}\\b(?: \\d{4})?`), read: none },
+  { pattern: /\b(?:(this past|this|last|next)|(?:in|during|over) the) (spring|summer|fall|autumn|winter)\b(?! (?:shots?|worming|vaccines?)\b)/,
+    read: (m, today) => season(m[1] === "this past" ? "last" : m[1], m[2]!, today) },
   { pattern: /\bso far this (week|month|year)\b|\bthis (week|month|year) so far\b/,
     read: (m, today) => ({ start: calendar("this", (m[1] ?? m[2])!, today).start, end: today }) },
   { pattern: /\byear to date\b/, read: (_, today) => ({ start: wholeYear(yearOf(today)).start, end: today }) },

@@ -8,8 +8,11 @@ import { listExpenses } from "@/lib/data/money";
 import { listGoals, listLogs } from "@/lib/data/ride";
 import { listStock, recentUse } from "@/lib/data/stock";
 import { addDays, ymdIn } from "@/lib/care-dates";
-import { horsesIn } from "@core/ai/guided";
 import { readAsk } from "../../domain/guided/cards/ask";
+import { horsesMeant, namedIn } from "../../domain/guided/cards/index";
+import { searchable } from "../../domain/guided/cards/search";
+import { tidy } from "../../domain/guided/cards/tidy";
+import { unknownWords } from "../../domain/guided/cards/unknown";
 import { FIRST_DAY, LAST_DAY, part, ROW_LIMIT, type CalendarEntry, type MyRecords } from "../../domain/guided/records";
 
 const YEAR = 365, RANGE_STEP = 390, DAY_MS = 86_400_000, EDGE_DAYS = 2;
@@ -34,45 +37,47 @@ async function calendar(today: string, tz: string): Promise<NonNullable<MyRecord
   return { rows: entries, failed: open.failed || raw.some((r) => r.error), cut: raw.some((r) => (r.data?.length ?? 0) >= ROW_LIMIT), start, end };
 }
 
+/** A word no card knows may stand in their own notes, so every part with words in it is read. */
+function strange(message: string, today: string, horses: MyRecords["horses"]): boolean {
+  const said = tidy(message, horses.rows);
+  return unknownWords(said, namedIn(said, { horses }).spans, readAsk(said, today), { horses }).words.some(searchable);
+}
+
 export async function loadMyRecords(message: string, before: string, today: string, tz: string): Promise<MyRecords> {
+  const read = await listHorses(), mine = part(read.rows, read.failed);
+  const search = strange(message, today, mine) || (before !== "" && strange(before, today, mine));
   const asks = [readAsk(message, today), readAsk(before, today)];
   const subjects = new Set(asks.flatMap((a) => a.subjects)), period = asks[0]!.period;
   const wants = (...names: typeof asks[number]["subjects"]) => names.some((n) => subjects.has(n));
-  const horsesRead = listHorses();
-  /** The horses a per-horse read is for: the ones named, or the only one. */
-  const asked = horsesRead.then((h) => {
-    const named = [message, before].flatMap((text) => {
-      const found = horsesIn(text, h.rows);
-      return [...found.found.map((f) => f.horse), ...found.unclear.flatMap((u) => u.horses)];
-    });
-    return [...new Set(named.length ? named : h.rows)].slice(0, MOST_HORSES);
-  });
-  const [horses, care, dates, vitals, parents, expenses, rides, goals, stock, use] = await Promise.all([
-    horsesRead,
-    wants("care", "vitals") ? listCareRecords({ limit: CARE_ASK }) : null,
-    wants("care", "calendar") ? calendar(today, tz) : null,
-    wants("vitals") ? asked.then((list) => Promise.all(list.map(async (h) => {
+  /** The horses a per-horse read is for: the ones named or described, or all of them. */
+  const named = [message, before].flatMap((text) => horsesMeant(text, { horses: mine }));
+  const asked = [...new Set(named.length ? named : mine.rows)].slice(0, MOST_HORSES);
+  const spentIn = search ? null : period, riddenFrom = (search ? undefined : period?.start) ?? FIRST_DAY;
+  const [care, dates, vitals, parents, expenses, rides, goals, stock, use] = await Promise.all([
+    search || wants("care", "vitals") ? listCareRecords({ limit: CARE_ASK }) : null,
+    search || wants("care", "calendar") ? calendar(today, tz) : null,
+    wants("vitals") ? Promise.all(asked.map(async (h) => {
       const r = await listReadings(h.id);
       return [h.id, part(r.rows, r.state === "error", READING_LIMIT)] as const;
-    }))) : null,
-    wants("details") ? asked.then((list) => Promise.all(list.map(async (h) => {
+    })) : null,
+    wants("details") ? Promise.all(asked.map(async (h) => {
       const { horse } = await getHorse(`a-${h.id}`);
       return [h.id, { sire: horse?.sire ?? null, dam: horse?.dam ?? null, failed: !horse }] as const;
-    }))) : null,
-    wants("money") ? listExpenses(period?.start ?? FIRST_DAY, period?.end ?? LAST_DAY) : null,
-    wants("rides") ? listLogs({ from: period?.start ?? FIRST_DAY, limit: RIDE_ASK }) : null,
+    })) : null,
+    search || wants("money") ? listExpenses(spentIn?.start ?? FIRST_DAY, spentIn?.end ?? LAST_DAY) : null,
+    search || wants("rides") ? listLogs({ from: riddenFrom, limit: RIDE_ASK }) : null,
     wants("goals") ? listGoals() : null,
     wants("stock") ? listStock() : null,
     wants("stock") ? recentUse(addDays(today, -YEAR)) : null,
   ]);
   return {
-    horses: part(horses.rows, horses.failed),
+    horses: mine,
     care: care ? part(care.rows, care.failed) : undefined,
     calendar: dates ?? undefined,
     vitals: vitals ? Object.fromEntries(vitals) : undefined,
     parents: parents ? Object.fromEntries(parents) : undefined,
-    expenses: expenses ? { ...part(expenses.rows, expenses.state === "error"), start: period?.start ?? FIRST_DAY, end: period?.end ?? LAST_DAY } : undefined,
-    rides: rides ? { ...part(rides.rows, rides.failed), start: period?.start ?? FIRST_DAY, end: LAST_DAY } : undefined,
+    expenses: expenses ? { ...part(expenses.rows, expenses.state === "error"), start: spentIn?.start ?? FIRST_DAY, end: spentIn?.end ?? LAST_DAY } : undefined,
+    rides: rides ? { ...part(rides.rows, rides.failed), start: riddenFrom, end: LAST_DAY } : undefined,
     goals: goals ? part(goals.rows, goals.failed, GOAL_LIMIT) : undefined,
     stock: stock ? part(stock.rows, stock.state === "error") : undefined,
     stockUse: use ? { ...part(use.rows, use.state === "error"), start: addDays(today, -YEAR), end: LAST_DAY } : undefined,

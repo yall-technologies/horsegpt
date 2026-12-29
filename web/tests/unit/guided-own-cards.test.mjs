@@ -96,7 +96,7 @@ test("next due comes from open calendar dates only, with overdue and whole barn 
   has(text("when is Lucy due for worming", "worm-due"), "no open calendar date in the year ahead marked as worming for Lucy");
   // A date a deworming made is not a vaccine, whatever its title.
   has(text("when is Biscuit due for shots", "vaccine-due"), "Barn vaccine day", "(whole barn)");
-  has(text("when is Lucy due for the farrier", "farrier-due"), "Still open with a past date", "Dec 1, 2026");
+  has(text("when is Lucy due for the farrier", "farrier-due"), "Past due and still open", "Dec 1, 2026", "28 days past");
   assert.ok(!text("when is Lucy due for the farrier", "farrier-due").includes("Trim Lucy"));
   has(text("what is overdue", "calendar-overdue"), '"Farrier" (Dusty, Lucy)');
   has(text("what's on the calendar next month", "calendar-period"), "Nothing is still open");
@@ -172,16 +172,17 @@ test("details say plainly what is not on file", () => {
 test("my horses", () => {
   has(text("how many horses do I have", "horses-all"), "3 horses");
   has(text("how many mares do I have", "horses-some"), "1 mares: Lucy", "1 horse may be missing");
-  assert.deepEqual(cards("when was my mare wormed"), []);
+  assert.equal(cards("when was my mare wormed")[0].text, "Which horse do you mean: Lucy or Biscuit?");
 });
 
 test("money is added up by code, and costs without a horse are said apart", () => {
   has(text("how much did I spend this month", "money-total-period"), "$210.50", "2 expenses");
-  has(text("how much was the hay bill this month", "money-total-period"), "$120.50", "on Feed");
+  has(text("how much was the hay bill this month", "money-total-period"), 'No feed expenses mentioning "hay"', "does not mention that ($120.50)");
+  has(text("how much was the feed bill this month", "money-total-period"), "$120.50", "on Feed");
   has(text("how much did I spend on Dusty this year", "money-total-period"), "$190.00", "$120.50 not marked for any horse");
   has(text("how much did I spend on Lucy last month", "money-total-period"), "$200.00");
   has(text("how much did I spend at Cedar Mill", "money-total-all"), "$120.50", "with Cedar Mill");
-  has(text("how much did I spend on hauling this month", "money-total-period"), "No expenses on Hauling");
+  has(text("how much did I spend on hauling this month", "money-total-period"), "No hauling expenses");
   has(text("what was my last farrier bill", "money-last-all"), "$90.00", "Dec 20, 2026");
   const scoped = barn();
   scoped.expenses = { ...scoped.expenses, start: "2026-12-01", end: "2026-12-31" };
@@ -191,7 +192,7 @@ test("money is added up by code, and costs without a horse are said apart", () =
 test("vitals, rides, goals and stock", () => {
   has(text("what does Dusty weigh", "vitals-latest"), "1,050 lb on Dec 1, 2026");
   has(text("has Dusty lost weight", "vitals-change"), "before that 1,070 lb", "down 20");
-  has(text("what was Lucy's last temperature", "vitals-latest"), "No vital sign or weight numbers are on record for Lucy.");
+  has(text("what was Lucy's last temperature", "vitals-latest"), "No temperature numbers are on record for Lucy.");
   has(text("what was Biscuit's last temperature", "vitals-latest"), "could not be read");
   has(text("when did I last ride Dusty", "rides-last"), "Dec 27, 2026", "45 minutes");
   has(text("how many times did I ride this month", "rides-count"), "3 entries", "75 minutes", "1 of them have no time");

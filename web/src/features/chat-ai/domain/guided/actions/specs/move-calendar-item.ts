@@ -23,8 +23,8 @@ function fill(draft: Draft): Args {
   const named = horsesNamed(draft);
   if (named.length > 1) draft.ask("horse", "I can do one horse at a time. Which one first?");
   const horse = named[0];
-  const { said } = itemNamed(draft, horse?.id, from?.day);
-  return { item: said, horse: horse ? sayName(draft, horse) : undefined, from_date: from?.day, to_date: to };
+  const { said, item, needsDay } = itemNamed(draft, horse?.id, from?.day);
+  return { item: said, horse: horse ? sayName(draft, horse) : undefined, from_date: from?.day ?? (needsDay ? item.on : undefined), to_date: to };
 }
 
 export const moveCalendarItem: Spec = {

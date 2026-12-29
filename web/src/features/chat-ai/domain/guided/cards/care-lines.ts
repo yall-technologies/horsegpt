@@ -1,16 +1,19 @@
 // The sentences about one horse and one kind of care. Each one is true of what was read, or says it could not tell.
 import { kindLabel } from "../../../../../../lib/care-kinds.ts";
+import { daysBetween, longDate } from "../../../../../../lib/care-dates.ts";
 import type { CalendarEntry, CareRecord, Horse } from "../records.ts";
 import type { Topic } from "./words.ts";
 import { during, listed, on, plural, unread, within } from "./format.ts";
 import { label, type Ctx } from "./scope.ts";
-import { dateCounts, namedVaccine, recordCounts, SPECS, vaccineNames } from "./topics.ts";
+import { dateCounts, namedVaccine, narrowOf, says, recordCounts, SPECS, vaccineNames } from "./topics.ts";
 
 const NOTE_MOST = 160;
+const ended = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 const short = (text: string) => (text.length > NOTE_MOST ? `${text.slice(0, NOTE_MOST)}...` : text);
 
 export function noun(ctx: Ctx, topic: Topic): string {
-  const named = namedVaccine(topic, ctx.message);
+  const named = namedVaccine(topic, ctx.message), narrow = narrowOf(topic, ctx.message);
+  if (narrow.length) return `${narrow.map(([, name]) => name).join(" and ")} ${SPECS[topic].noun}`;
   return named.length ? `${vaccineNames(named).join(" and ")} vaccine` : SPECS[topic].noun;
 }
 
@@ -18,14 +21,15 @@ export function noun(ctx: Ctx, topic: Topic): string {
 export function recordsFor(ctx: Ctx, horse: Horse, topic: Topic): CareRecord[] {
   const vaccines = namedVaccine(topic, ctx.message);
   return (ctx.records.care?.rows ?? [])
-    .filter((r) => r.animalId === horse.id && r.date <= ctx.today && within(r.date, ctx.asked.period) && recordCounts(r, topic, vaccines))
+    .filter((r) => r.animalId === horse.id && r.date <= ctx.today && within(r.date, ctx.asked.period) && recordCounts(r, topic, vaccines)
+      && says(narrowOf(topic, ctx.message), `${r.title} ${r.details.product ?? ""} ${r.details.findings ?? ""}`))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function datesFor(ctx: Ctx, horse: Horse, topic: Topic, status: CalendarEntry["status"]): CalendarEntry[] {
   const vaccines = namedVaccine(topic, ctx.message);
   return (ctx.records.calendar?.rows ?? [])
-    .filter((e) => e.status === status && (!e.horseIds.length || e.horseIds.includes(horse.id)) && dateCounts(e, topic, vaccines))
+    .filter((e) => e.status === status && (!e.horseIds.length || e.horseIds.includes(horse.id)) && dateCounts(e, topic, vaccines) && says(narrowOf(topic, ctx.message), e.title))
     .sort((a, b) => a.on.localeCompare(b.on));
 }
 
@@ -33,7 +37,7 @@ export function detail(r: CareRecord): string {
   const d = r.details;
   const said = [
     d.product ? `Product: ${d.product}.` : "", d.result ? `Result on file: ${d.result}.` : "", d.givenBy ? `By: ${d.givenBy}.` : "",
-    d.findings ? `Notes: ${short(d.findings)}` : "", d.approx ? "The date is marked as approximate." : "",
+    d.findings ? `Notes: ${ended(short(d.findings))}` : "", d.approx ? "The date is marked as approximate." : "",
   ].filter(Boolean).join(" ");
   return said ? ` ${said}` : "";
 }
@@ -47,6 +51,23 @@ function missing(ctx: Ctx, r: CareRecord): string {
     /\b(?:product|what (?:wormer|dewormer|shot|medicine)|which (?:wormer|dewormer|shot|medicine))\b/i.test(asked) && !d.product ? "No product is written on it." : "",
   ].filter(Boolean).join(" ");
   return out ? ` ${out}` : "";
+}
+
+/** "last medication record on record" reads badly; a noun that already says record stands alone. */
+const onRecord = (what: string) => (/(?:record|note)$/.test(what) ? what : `${what} on record`);
+
+const noneOn = (what: string, name: string, when: string) =>
+  (/(?:record|note)$/.test(what) ? `There is no ${what} for ${name}${when}.` : `No ${what} is on record for ${name}${when}.`);
+
+/** Dates of this kind still open with a past day: the day and how long past. No verdict beyond the calendar's. */
+function past(ctx: Ctx, horse: Horse, topic: Topic): string {
+  const calendar = ctx.records.calendar;
+  if (!calendar || calendar.failed || calendar.cut) return "";
+  const late = datesFor(ctx, horse, topic, "open").filter((e) => e.on < ctx.today);
+  return late.length ? ` Past due and still open on the calendar: ${listed(late.map((e) => {
+    const days = daysBetween(e.on, ctx.today);
+    return `"${e.title}" due ${longDate(e.on)}, ${plural(days, "day")} past`;
+  }))}.` : "";
 }
 
 /** What else the member should hear when a record of this kind is missing or may not be the whole story. */
@@ -68,15 +89,24 @@ function also(ctx: Ctx, horse: Horse, topic: Topic): string {
 export function lastLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const care = ctx.records.care!, newest = recordsFor(ctx, horse, topic)[0], name = label(ctx, horse), what = noun(ctx, topic);
   const when = during(ctx.asked.period);
-  if (newest) return `${name}'s last ${what} on record${when}: ${on(newest.date, ctx.today)}.${detail(newest)}${missing(ctx, newest)}${also(ctx, horse, topic)}`;
+  const late = ctx.asked.period ? "" : past(ctx, horse, topic);
+  if (newest) return `${name}'s last ${onRecord(what)}${when}: ${on(newest.date, ctx.today)}.${detail(newest)}${missing(ctx, newest)}${also(ctx, horse, topic)}${late}`;
   if (care.cut) return `I found no ${what} for ${name}${when} in the newest records, but there are too many records for me to read them all.`;
-  return `No ${what} is on record for ${name}${when}.${also(ctx, horse, topic)}`;
+  return `${noneOn(what, name, when)}${also(ctx, horse, topic)}${late}`;
+}
+
+/** Each entry with what was used, for "what shots did they get". */
+export function whatLine(ctx: Ctx, horse: Horse, topic: Topic): string {
+  const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse), what = noun(ctx, topic), when = during(ctx.asked.period);
+  if (ctx.records.care!.cut || !rows.length) return lastLine(ctx, horse, topic);
+  const lines = rows.map((r) => `${r.details.product || r.title || kindLabel(r.kind)} on ${on(r.date, ctx.today)}${r.details.givenBy ? ` by ${r.details.givenBy}` : ""}`);
+  return `${name}'s ${what} entries${when}: ${listed(lines)}.${also(ctx, horse, topic)}`;
 }
 
 export function countLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   if (ctx.records.care!.cut) return `There are too many care records for me to read at once, so I can't count them for ${label(ctx, horse)}.`;
   const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse), when = during(ctx.asked.period);
-  if (!rows.length) return `No ${noun(ctx, topic)} is on record for ${name}${when}.${also(ctx, horse, topic)}`;
+  if (!rows.length) return `${noneOn(noun(ctx, topic), name, when)}${also(ctx, horse, topic)}`;
   return `${name} has ${plural(rows.length, `${noun(ctx, topic)} entry`, `${noun(ctx, topic)} entries`)} on record${when}: ${listed(rows.map((r) => on(r.date, ctx.today)))}.${also(ctx, horse, topic)}`;
 }
 
@@ -90,17 +120,26 @@ export function dueLine(ctx: Ctx, horse: Horse, topic: Topic): string {
     return inside.length ? `Open on the calendar for ${name}'s ${what}${during(period)}: ${listed(inside.map((e) => `"${e.title}"${barnDate(e)} on ${on(e.on, ctx.today)}`))}.`
       : `I see no open calendar date marked as ${what} for ${name}${during(period)}.`;
   }
-  const open = datesFor(ctx, horse, topic, "open"), next = open.find((e) => e.on >= ctx.today), late = open.filter((e) => e.on < ctx.today);
+  const coming = datesFor(ctx, horse, topic, "open").filter((e) => e.on >= ctx.today), last = recordsFor(ctx, horse, topic)[0];
+  // A horse's own date says more than a whole barn one. On the same day the barn's stands for everyone.
+  const own = coming.find((e) => e.horseIds.length), barn = coming.find((e) => !e.horseIds.length);
+  const next = own && (!barn || own.on < barn.on) ? own : barn && own && barn.on !== own.on ? own : barn ?? own;
+  const also = barn && next && next !== barn && barn.on !== next.on ? ` The whole barn also has "${barn.title}" on ${on(barn.on, ctx.today)}.` : "";
   const ahead = next
-    ? `Next on the calendar for ${name}'s ${what}: ${on(next.on, ctx.today)}, "${next.title}"${barnDate(next)}.`
+    ? `${also && next === own && barn!.on < next.on ? `${name}'s own next ${what} date` : `Next on the calendar for ${name}'s ${what}`}: ${on(next.on, ctx.today)}, "${next.title}"${barnDate(next)}.${also}`
     : `I see no open calendar date in the year ahead marked as ${what} for ${name}.`;
-  const overdue = late.length ? ` Still open with a past date: ${listed(late.map((e) => `"${e.title}"${barnDate(e)} on ${on(e.on, ctx.today)}`))}.` : "";
-  return ahead + overdue;
+  const done = last ? ` Last on record: ${longDate(last.date)}.` : "";
+  return ahead + past(ctx, horse, topic) + done;
 }
 
+/** The facts behind "is it still good": the last one, what is past due, and the next date. */
 export function currentLine(ctx: Ctx, horse: Horse, topic: Topic): string {
-  const rows = recordsFor(ctx, horse, topic);
-  if (topic !== "vaccine" || rows.length < 2) return lastLine(ctx, horse, topic);
+  const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse);
+  const next = ctx.records.calendar && !ctx.records.calendar.failed && !ctx.records.calendar.cut
+    ? datesFor(ctx, horse, topic, "open").find((e) => e.on >= ctx.today) : undefined;
+  const ahead = next ? ` Next date on the calendar: ${on(next.on, ctx.today)}.` : "";
+  const unchecked = !ctx.records.calendar || ctx.records.calendar.failed ? " I could not check the calendar for a due date." : "";
+  if (topic !== "vaccine" || rows.length < 2) return `${lastLine(ctx, horse, topic)}${ahead}${unchecked}`;
   const newest = new Map<string, CareRecord>();
   for (const r of rows) {
     const what = r.details.product || r.title || kindLabel(r.kind);
@@ -108,5 +147,5 @@ export function currentLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   }
   const lines = [...newest.values()].map((r) => `${r.details.product || r.title || kindLabel(r.kind)}, ${on(r.date, ctx.today)}`);
   const older = ctx.records.care!.cut ? " There are too many care records for me to read them all, so this may not be every one." : "";
-  return `${label(ctx, horse)}'s vaccine dates on record: ${listed(lines)}.${older}`;
+  return `${name}'s vaccine dates on record: ${listed(lines)}.${older}${past(ctx, horse, topic)}${ahead}${unchecked}`;
 }

@@ -3,11 +3,11 @@ type Word = { pattern: RegExp; value: string };
 const plain = (values: string[]): Word[] => values.map((value) => ({ pattern: new RegExp(`\\b${value}\\b`), value }));
 
 export const BREEDS: Word[] = [
-  { pattern: /\b(?:american )?quarter horse\b|\baqha\b/, value: "Quarter Horse" },
+  { pattern: /\b(?:american )?quarter horse\b|\b(?:aqha|qh)\b/, value: "Quarter Horse" },
   { pattern: /\b(?:american )?paint(?: horse)?\b|\bapha\b/, value: "Paint" },
-  { pattern: /\bappaloosa\b/, value: "Appaloosa" },
+  { pattern: /\b(?:appaloosa|appy)\b|\bapp(?= (?:mare|gelding|stallion|stud|filly|colt)\b)/, value: "Appaloosa" },
   { pattern: /\barabian\b/, value: "Arabian" },
-  { pattern: /\bthoroughbred\b/, value: "Thoroughbred" },
+  { pattern: /\bthoroughbred\b|\btb(?= (?:mare|gelding|stallion|stud|filly|colt)\b)/, value: "Thoroughbred" },
   { pattern: /\bmorgan\b/, value: "Morgan" },
   { pattern: /\bmustang\b/, value: "Mustang" },
   { pattern: /\b(?:tennessee )?walking horse\b/, value: "Tennessee Walking Horse" },
@@ -17,6 +17,7 @@ export const BREEDS: Word[] = [
 ];
 
 export const COLORS: Word[] = [
+  { pattern: /\bgrull[ao]\b/, value: "Grulla" },
   { pattern: /\bred roan\b/, value: "Red Roan" },
   { pattern: /\bblue roan\b/, value: "Blue Roan" },
   { pattern: /\bbay roan\b/, value: "Bay Roan" },
@@ -34,3 +35,13 @@ export const COLORS: Word[] = [
 ];
 
 export const SEXES: Word[] = [...plain(["mare", "gelding", "stallion", "filly", "colt"]), { pattern: /\bstud\b/, value: "stallion" }];
+
+/** A coat pattern said after the color goes with it: "sorrel tobiano". */
+export const COAT = /\b(?:tobiano|overo|tovero|pinto|sabino)\b/;
+
+/** Cattle and other stock are colored their own way. */
+export const STOCK_COLORS: Word[] = [
+  { pattern: /\bblack white ?face(?:d)?\b/, value: "Black white face" },
+  { pattern: /\bblack bald(?:y|ie)\b/, value: "Black baldy" },
+  ...["black", "red", "white", "brindle", "brown", "tan", "yellow", "spotted", "gray", "roan", "brockle"].map((c) => ({ pattern: new RegExp(`\\b${c}\\b`), value: c[0]!.toUpperCase() + c.slice(1) })),
+];

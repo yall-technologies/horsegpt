@@ -4,7 +4,7 @@ import { money, planning, spending } from "../gates.ts";
 import { exact, oneOf } from "../read-bits.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
-import { COLORS } from "./horse-words.ts";
+import { STOCK_COLORS } from "./horse-words.ts";
 
 const TAG_MOST = 40, MOST_WEIGHT = 4000, MOST_RUNS = 50;
 const word = (value: string, words: string) => ({ value, pattern: new RegExp(`\\b(?:${words})\\b`) });
@@ -38,7 +38,8 @@ function fill(draft: Draft): Args {
   const what = "What kind of animal is it, such as cattle or goat?";
   const sex = oneOf(draft, SEXES, "sex", "Which sex is it?");
   const kind = oneOf(draft, KINDS, "kind", what) ?? (sex && KINDS.find((k) => k.pattern.test(sex))?.value) ?? draft.ask("kind", what);
-  const color = oneOf(draft, COLORS, "color", "Which color is it?");
+  // The longer color first, so "black white face" is not also read as black.
+  const color = oneOf(draft, STOCK_COLORS, "color", "Which color is it?");
   const weighed = draft.numbers().filter((n) => n.unit === "pounds" || (n.unit === null && /\bweigh(?:s|t)?(?: is)?:? $/.test(draft.low.slice(0, n.from))));
   if (weighed.length > 1) draft.ask("extra", "I see more than one weight. Say it again with one.");
   if (weighed[0]) exact(draft, weighed[0], "extra");

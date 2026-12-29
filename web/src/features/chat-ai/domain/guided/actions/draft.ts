@@ -1,5 +1,5 @@
 // One message being read into one action. Whatever a field uses is claimed; what is left is checked at the end.
-import { fold, taken, numbersIn, datesIn, timesIn, type Span, type NumberFound, type NamedHorse } from "../../../../../core/ai/guided/index.ts";
+import { fold, taken, numbersIn, datesIn, timesIn, type Span, type NumberFound, type DescribedHorse } from "../../../../../core/ai/guided/index.ts";
 import type { Records } from "./types.ts";
 
 /** A question for the member. `field` says what the reply fills. */
@@ -17,7 +17,7 @@ export type Hit = Span & { text: string; low: string; part: (n: number) => (Span
 export type DraftInput = {
   message: string;
   today: string;
-  horses: readonly NamedHorse[];
+  horses: readonly DescribedHorse[];
   records: Records;
   answers: Record<string, string>;
 };
@@ -26,7 +26,7 @@ export class Draft {
   readonly message: string;
   readonly low: string;
   readonly today: string;
-  readonly horses: readonly NamedHorse[];
+  readonly horses: readonly DescribedHorse[];
   readonly records: Records;
   readonly answers: Record<string, string>;
   used: Span[] = [];

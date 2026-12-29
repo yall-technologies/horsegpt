@@ -59,5 +59,6 @@ export function finish(draft: Draft, spec: Spec, args: Args): Args {
     if (after) stray(draft, draft.slice(after));
   }
   if (!spec.notes || text.text.length > spec.notes.most) return stray(draft, text.text);
-  return { ...args, [spec.notes.key]: text.text };
+  const notes = [args[spec.notes.key], text.text].filter(Boolean).join("; ");
+  return { ...args, [spec.notes.key]: notes };
 }

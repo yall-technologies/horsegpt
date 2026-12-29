@@ -5,7 +5,7 @@ import type { Spec } from "../spec.ts";
 import { BREEDS } from "./horse-words.ts";
 import { STATES } from "./states.ts";
 
-const WORDS_MOST = 80, MOST_PRICE = 10_000_000, MOST_AGE = 40;
+const WORDS_MOST = 80, MOST_PRICE = 10_000_000, MOST_AGE = 40, LEAST_PRICE = 100;
 const KINDS = [
   { value: "horse_sale", pattern: /\bhorses? for sale\b/ }, { value: "horse_lease", pattern: /\b(?:horses? for lease|lease horses?)\b/ },
   { value: "trailer", pattern: /\btrailers?\b/ }, { value: "tack", pattern: /\btack\b/ }, { value: "property", pattern: /\b(?:horse property|acreage)\b/ },
@@ -29,7 +29,10 @@ function fill(draft: Draft): Args {
   const max_age = draft.claim(AGE)?.part(1)?.low;
   if (max_age && Number(max_age) > MOST_AGE) draft.ask("extra", "That age looks off. Say it again.");
   const prices: { min_price?: number; max_price?: number } = {};
-  for (const n of draft.numbers().filter((x) => x.unit === "money")) {
+  // "under 12k" is a price without a "$". A plain small number is part of the search ("3 horse").
+  const priced = (x: { unit: string | null; raw: string; value: number; from: number }) =>
+    x.unit === "money" || (x.unit === null && /\b(?:under|below|less than|up to|over|at least|more than|max|maximum|min|minimum)\s*$/.test(draft.low.slice(0, x.from)) && (x.value >= LEAST_PRICE || /k$/i.test(x.raw)));
+  for (const n of draft.numbers().filter(priced)) {
     const lead = draft.low.slice(0, n.from);
     const key = /\b(?:under|up to|below|max(?:imum)?|less than)\s*$/.test(lead) ? "max_price" : /\b(?:over|at least|from|above|more than|min(?:imum)?)\s*$/.test(lead) ? "min_price" : null;
     if (!key || prices[key] !== undefined || n.value > MOST_PRICE) draft.ask("extra", "Is that the most or the least you want to pay? Say it like \"under $5,000\".");

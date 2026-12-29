@@ -25,7 +25,7 @@ export const CARE_WORDS: Kind[] = [
 
 /** Loose words: each may stand for any of its kinds. `ask` is the question when nothing narrows it. */
 export const LOOSE_WORDS: { pattern: RegExp; kinds: string[]; ask: string }[] = [
-  { pattern: /\b(?:farrier|shod|shoes|shoeing)\b/, kinds: ["trim", "reset", "new_shoes", "lost_shoe"], ask: "Was it a trim, a reset or new shoes?" },
+  { pattern: /\b(?:farrier|shod|shoes|shoeing|(?:feet|hooves) (?:done|trimmed))\b/, kinds: ["trim", "reset", "new_shoes", "lost_shoe"], ask: "Was it a trim, a reset or new shoes?" },
   { pattern: /\b(?:teeth|dental|dentist)\b/, kinds: ["float", "dental_exam"], ask: "Were the teeth floated, or was it a dental exam?" },
   { pattern: /\bvet\b/, kinds: ["vet_visit"], ask: "" },
 ];
@@ -34,7 +34,7 @@ export const LOOSE_WORDS: { pattern: RegExp; kinds: string[]; ask: string }[] = 
 export const PRODUCTS: { pattern: RegExp; kind: string }[] = [
   { pattern: /\b(?:ivermectin|moxidectin|fenbendazole|pyrantel|praziquantel|panacur|zimecterin(?: gold)?|quest(?: plus)?|strongid)\b/, kind: "deworm" },
   { pattern: /\b(?:west nile|rabies|tetanus|rhino|flu\/rhino|flu|ewt|strangles|4-way|5-way)\b/, kind: "vaccine" },
-  { pattern: /\b(?:bute|banamine|equioxx|previcox|dex)\b/, kind: "medication" },
+  { pattern: /\b(?:bute(?: paste)?|banamine(?: paste)?|equioxx|previcox|dex)\b/, kind: "medication" },
 ];
 
 export const hasCareWord = (low: string, loose = true): boolean =>

@@ -1,20 +1,21 @@
 import { taken } from "../../../../../../core/ai/guided/index.ts";
 import { matchHorse } from "../../../agent-policy.ts";
 import type { Draft } from "../draft.ts";
-import { exact, oneOf, textField } from "../read-bits.ts";
+import { coatOf, exact, oneOf, textField } from "../read-bits.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
-import { BREEDS, COLORS, SEXES } from "./horse-words.ts";
+import { BREEDS, COAT, COLORS, SEXES } from "./horse-words.ts";
 
 const NAME_MOST = 120, BARN_MOST = 60, OLDEST = 1950;
 const NAME = "\\p{Lu}[\\p{L}\\p{N}']*(?: (?:\\p{Lu}[\\p{L}\\p{N}']*|of|the|N))*";
 const QUOTED = `["“]?(${NAME})["”]?`;
 const NAMED = [
+  new RegExp(`[Rr]egistered(?: name)?(?: is)?:? ${QUOTED}`, "u"),
   new RegExp(`(?:[Nn]amed|(?<![Ww]e )[Cc]alled|[Nn]ame is|[Nn]ame:) ${QUOTED}`, "u"),
   new RegExp(`(?:[Hh]orse|[Mm]are|[Gg]elding|[Ss]tallion|[Ff]illy|[Cc]olt)[,:]? ${QUOTED}`, "u"),
   new RegExp(`[Aa]dd ${QUOTED} to my horses`, "u"),
 ];
-const BARN = new RegExp(`(?:[Bb]arn name(?: is)?:?|[Gg]oes by|[Ww]e call (?:him|her|it)|[Nn]ickname(?: is)?:?) ${QUOTED}`, "u");
+const BARN = new RegExp(`(?:[Bb]arn name(?: is)?:?|[Gg]oes by|(?:[Ww]e )?[Cc]all (?:him|her|it)|[Nn]ickname(?: is)?:?) ${QUOTED}`, "u");
 const SIRE = new RegExp(`(?:[Ss]ired by|[Ss]ire(?: is)?:?|\\b[Bb]y) ${QUOTED}`, "u");
 const DAM = new RegExp(`(?:[Oo]ut of|[Dd]am(?: is)?:?) ${QUOTED}`, "u");
 const YEAR = /\b(?:foaled|born)(?: in)? (\d{4})\b|\b((?:19|20)\d\d)(?= (?:model|foal|mare|gelding|stallion|filly|colt|bay|sorrel|chestnut|black|gr[ae]y|palomino|buckskin|dun|quarter|paint))/;
@@ -51,7 +52,7 @@ function fill(draft: Draft): Args {
   if (matchHorse(rows, name)) draft.ask("name", `You already have a horse that matches "${name}". What is the new horse's name?`);
   const foal_year = yearIn(draft);
   const breed = oneOf(draft, BREEDS, "breed", "Which breed is it?");
-  const color = oneOf(draft, COLORS, "color", "Which color is it?");
+  const color = coatOf(draft, COLORS, COAT, "Which color is it?");
   const sex = oneOf(draft, SEXES, "sex", "Is it a mare, gelding, stallion, filly or colt?");
   draft.claimAll(/\b(?:add|new|horse|horses|foal)\b/);
   return { name, barn_name, breed, sex, color, foal_year, sire, dam };

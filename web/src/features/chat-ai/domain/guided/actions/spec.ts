@@ -14,5 +14,6 @@ export type Spec = {
   notes?: { key: string; most: number };
   /** The horse may be left out, so a stray "for X" must be asked about. */
   horseOptional?: boolean;
-  fill: (draft: Draft) => Args;
+  /** Several sets of details mean several proposals of this one action. */
+  fill: (draft: Draft) => Args | Args[];
 };

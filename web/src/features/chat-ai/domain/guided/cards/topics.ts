@@ -45,6 +45,14 @@ export function recordCounts(r: CareRecord, topic: Topic, vaccines: readonly str
 
 export const vaccineNames = (keys: readonly string[]) => keys.map((k) => vaccineByKey(k)?.name ?? kindLabel(k));
 
+/** A narrower thing inside a kind of care: a record or date must say it, or it is not that. */
+const NARROW: Partial<Record<Topic, [RegExp, string][]>> = {
+  therapy: [[/\bchiro|\badjust/i, "chiropractic"], [/\bmassage/i, "massage"], [/\blaser/i, "laser therapy"]],
+  feed: [[/\bhay\b/i, "hay"], [/\bgrain\b/i, "grain"]],
+};
+export const narrowOf = (topic: Topic, message: string) => (NARROW[topic] ?? []).filter(([re]) => re.test(message));
+export const says = (narrow: readonly [RegExp, string][], text: string) => !narrow.length || narrow.some(([re]) => re.test(text));
+
 /** Is this calendar date about this kind of care? A date a care record made says its kind; otherwise the title and area do. */
 export function dateCounts(e: CalendarEntry, topic: Topic, vaccines: readonly string[]): boolean {
   const spec = SPECS[topic];

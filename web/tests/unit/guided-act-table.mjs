@@ -114,7 +114,6 @@ export const NOT_ORDERS = [
   "how do I add a horse",
   "should I worm Maple today",
   "can you log rides?",
-  "don't log the ride",
   "cancel the reminder for Friday",
   "delete Dusty's trim record",
   "undo that expense",

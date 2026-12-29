@@ -10,8 +10,12 @@ const WORRY = new RegExp(
 );
 const ADVICE = / (?:how often|how do|how to|how should|how can|why|should i|should we|can i give|can i feed|is it (?:ok|okay|safe|normal)|what do i do|what should|do you (?:think|recommend)|what is a|what's a|what are the|normal (?:temp\w*|pulse|heart rate|weight|breathing)) /;
 
+/** Asking about something already on the books ("how much was the lameness exam"), not about a horse right now. */
+const ON_THE_BOOKS = / (?:(?:lameness|colic|injury|wound) (?:exam|visit|bill|call)|when .* was (?:lame|sick|hurt|colicky)|what did the vet say when) /;
+
 /** `emergency`: the Admin setting ai_emergency_words as phrases (emergencyPhrases). */
 export function worried(message: string, emergency: readonly string[] = []): boolean {
   const said = plainWords(message);
-  return WORRY.test(said) || ADVICE.test(said) || emergency.some((p) => said.includes(p));
+  if (emergency.some((p) => said.includes(p))) return true;
+  return !ON_THE_BOOKS.test(said) && (WORRY.test(said) || ADVICE.test(said));
 }

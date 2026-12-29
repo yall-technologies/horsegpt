@@ -9,8 +9,8 @@ import { claimHorses, cutForHorse, namedAside } from "./plan-bits.ts";
 
 const TITLE_MOST = 120, MOST_TARGET = 100_000;
 const TRIGGER = /\bgoal\b(?: for (?:my )?[a-z']+(?=\s*(?::|to\b)))?(?: (?:of|to|is)\b)?\s*:?/;
-const RIDES = /\b(?:ride|rides|rode|riding)\b/;
-const PER_WEEK = /\b(?:rides?|times|days) (?:a|per|each|every) week\b/;
+const RIDES = /\b(?:ride|rides|rode|riding|ridin)\b/;
+const PER_WEEK = /(?:\b(?:rides?|times|days)|\d ?x) (?:a|per|each|every) week\b/;
 const MINUTES = /\bminutes (?:a|per|each|every) week\b/;
 const RUN = /\b(?:run|barrel|pattern|time|under)\b/;
 

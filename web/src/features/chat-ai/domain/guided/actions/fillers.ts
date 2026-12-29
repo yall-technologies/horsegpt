@@ -5,5 +5,5 @@ export const FILLERS: string[] = [
   "please pls thanks thank hey hi hello ok okay so just also too can could would will",
   "log add save record put set note need want like let's lets go ahead new",
   "is are was were be been got gets get had has have did do does done came come went gave give given",
-  "one some today's yesterday's horse record records entry file app",
+  "one some now today's yesterday's horse record records entry file app",
 ].join(" ").split(" ");

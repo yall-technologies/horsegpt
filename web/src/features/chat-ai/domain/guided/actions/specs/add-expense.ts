@@ -1,7 +1,7 @@
 import { taken } from "../../../../../../core/ai/guided/index.ts";
 import type { Draft } from "../draft.ts";
 import { careEvent, money, notSpent, pastRecord, spending } from "../gates.ts";
-import { horseName } from "../horse.ts";
+import { everyHorse, horseName, label } from "../horse.ts";
 import { exact, oneOf, replyNumber } from "../read-bits.ts";
 import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
@@ -19,7 +19,7 @@ const KINDS = [
 ];
 const WHAT = "What was it for: vet, farrier, feed, board, fuel, entries, or something else?";
 const VENDOR = /\b(?:at|from|to|[Pp]aid) (?:the )?((?:Dr\. ?)?\p{Lu}[\p{L}\p{N}'&-]*(?: (?:\p{Lu}[\p{L}\p{N}'&-]*|&))*)/gu;
-const BEFORE_AMOUNT = /\b(?:paid|spent|cost|costs|charged|expense(?: of)?|bill(?: was| of)?)(?: (?:me|us|was))?\s*\$?$/;
+const BEFORE_AMOUNT = /\b(?:put down|log|add|record|paid(?: (?:the )?(?:farrier|vet|dentist|trainer))?|spent|cost|costs|charged|expense(?: of)?|bill(?: was| of)?)(?: (?:me|us|was))?\s*\$?$/;
 
 /** A name with capitals after "at", "from", "to" or "paid". */
 function vendorIn(draft: Draft): string | undefined {
@@ -31,6 +31,18 @@ function vendorIn(draft: Draft): string | undefined {
   }
   return undefined;
 }
+
+// A shop said in small letters after "at": "at shell today".
+const PLACE = /\bat ((?!(?:the|my|a|home|night|noon|\d)\b)[a-z][a-z'&-]+)(?=\s*(?:$|[.,;!]|today\b|yesterday\b|this\b|last\b|on\b|for\b))/;
+
+function placeIn(draft: Draft): string | undefined {
+  const name = draft.find(PLACE)[0]?.part(1);
+  if (name) draft.take(name);
+  return name?.text;
+}
+
+// How much of it was bought. It goes in the notes.
+const QUANTITY = /\b\d+ (?:bales?|bags?|sacks?|buckets?|gallons?|tons?|rolls?|blocks?)\b/;
 
 function amountIn(draft: Draft): number {
   const given = replyNumber(draft, "amount");
@@ -52,13 +64,19 @@ function fill(draft: Draft): Args {
   }
   const payer = /\b(\p{Lu}\p{Ll}+) paid\b/u.exec(draft.message)?.[1];
   if (payer && !/^(?:I|We|And|Just|Already)$/.test(payer)) draft.ask("extra", "I can only record money you paid yourself. If you paid it, say \"I paid\" and the amount.");
+  const both = everyHorse(draft.message, draft.horses).found.map((f) => label(f.horse));
+  if (new Set(both).size > 1) {
+    const sum = draft.numbers().map((n) => draft.slice(n))[0] ?? "that";
+    draft.ask("extra", `Is ${sum} for each of ${[...new Set(both)].join(" and ")}, or the total split between them, and what was it for?`);
+  }
   const horse = horseName(draft, false);
   const date = dayIn(draft, "past", { question: "What day did you pay?" });
-  const vendor = vendorIn(draft);
+  const vendor = vendorIn(draft) ?? placeIn(draft);
+  const bought = draft.claim(QUANTITY)?.text;
   const amount = amountIn(draft);
-  draft.claimAll(/\$|\b(?:paid|spent|expense|bill|receipt|cost|charged)\b/);
+  draft.claimAll(/\$|\b(?:paid|spent|expense|bill|receipt|bought|cost|charged|put down|log|record)\b/);
   const kind = oneOf(draft, KINDS, "kind", WHAT) ?? draft.ask("kind", WHAT);
-  return { amount, kind, date, vendor, horse };
+  return { amount, kind, date, vendor, horse, notes: bought };
 }
 
 export const addExpense: Spec = {

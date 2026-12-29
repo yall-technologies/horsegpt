@@ -2,7 +2,7 @@
 import "server-only";
 import { listHorses } from "@/lib/data/care";
 import type { GuidedWords, PickLimits, Say } from "@core/ai/guided";
-import { act, type ActDeps, type ActResult, type Turn } from "../../domain/guided/actions";
+import { act, type ActDeps, type ActResult, type Proposal, type Turn } from "../../domain/guided/actions";
 import type { QuestionWords } from "../../domain/is-question";
 import { ctxNow } from "../ctx-now";
 import { propose, type Proposed } from "../propose";
@@ -20,7 +20,20 @@ export type GuidedActInput = {
   limits: PickLimits;
   conversationId: string | null;
 };
-export type GuidedActed = { proposed: Proposed; key: string } | Exclude<ActResult, { propose: unknown }>;
+export type GuidedOne = { proposed: Proposed; key: string };
+/** `all` when one message asked for several records: the route shows every one. */
+export type GuidedActed = GuidedOne | { all: GuidedOne[] } | Exclude<ActResult, { propose: unknown }>;
+
+/** In order, stopping at the first that isn't taken. */
+async function proposeAll(list: readonly Proposal[], conversationId: string | null): Promise<GuidedOne[]> {
+  const out: GuidedOne[] = [];
+  for (const { key, args } of list) {
+    const proposed = await propose(key, args, conversationId);
+    out.push({ proposed, key });
+    if (proposed.state === "refused" || proposed.state === "failed") break;
+  }
+  return out;
+}
 
 export async function guidedAct(input: GuidedActInput): Promise<GuidedActed> {
   const { say, message, before, conversationId, ...rest } = input;
@@ -28,6 +41,6 @@ export async function guidedAct(input: GuidedActInput): Promise<GuidedActed> {
   const deps: ActDeps = { ...rest, today, horses: horses.failed ? null : horses.rows, load: actLoaders(today, tz) };
   const result = await act(say, message, before, deps);
   if (result === "not an order" || !("propose" in result)) return result;
-  const { key, args } = result.propose;
-  return { proposed: await propose(key, args, conversationId), key };
+  if (Array.isArray(result.propose)) return { all: await proposeAll(result.propose, conversationId) };
+  return (await proposeAll([result.propose], conversationId))[0]!;
 }

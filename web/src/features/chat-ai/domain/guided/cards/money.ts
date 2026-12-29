@@ -1,6 +1,7 @@
 // Cards about money the member wrote down: totals, the last expense, and where it went. Sums are done here, in cents.
 import { dollars, KIND_LABEL, type ExpenseKind } from "../../../../../../lib/expense-csv.ts";
 import { plainWords } from "../../../../../core/ai/plain-words.ts";
+import { longDate } from "../../../../../../lib/care-dates.ts";
 import { covers, FIRST_DAY, LAST_DAY, type Card, type Expense } from "../records.ts";
 import { askedFor, during, listed, on, plural, unread } from "./format.ts";
 import { about, label, type Ctx } from "./scope.ts";
@@ -13,6 +14,19 @@ const kindName = (kind: string) => KIND_LABEL[kind as ExpenseKind] ?? kind;
 export function vendorsIn(message: string, rows: readonly Expense[]): string[] {
   const said = plainWords(message);
   return [...new Set(rows.flatMap((e) => (e.vendor?.trim() && said.includes(plainWords(e.vendor)) ? [e.vendor.trim()] : [])))];
+}
+
+/** Words narrower than the category they fall in: the total is only of the expenses that say them. */
+const NARROW = ["hay", "grain", "pellet", "shaving", "straw", "diesel", "blanket", "saddle", "coggins"];
+const ENTRY_LINES = 6;
+
+const textOf = (e: Expense) => plainWords(`${e.vendor ?? ""} ${e.notes ?? ""}`);
+const says = (e: Expense, word: string) => new RegExp(` ${word}(?:s|es)? `).test(textOf(e));
+
+/** The narrow words to filter by. Hay and grain together are simply the feed. */
+export function narrowIn(message: string): string[] {
+  const said = plainWords(message), found = NARROW.filter((w) => new RegExp(` ${w}s? `).test(said));
+  return found.includes("hay") && found.includes("grain") ? found.filter((w) => w !== "hay" && w !== "grain") : found;
 }
 
 /** What this expense cost the horses asked about. All of it when no horse is named. */
@@ -42,31 +56,38 @@ function stretches(ctx: Ctx): { id: string; start: string; end: string; words: s
   ];
 }
 
-export function moneyCards(ctx: Ctx): Card[] {
+export function moneyCards(ctx: Ctx, extraWords: readonly string[] = []): Card[] {
   const money = ctx.records.expenses;
   if (!money) return [];
   const kind = ctx.asked.moneyKind, vendors = vendorsIn(ctx.message, money.rows);
-  const what = `${kind ? ` on ${kindName(kind)}` : ""}${vendors.length ? ` with ${vendors.join(" or ")}` : ""}${ctx.named ? ` for ${about(ctx)}` : ""}`;
+  const narrow = [...narrowIn(ctx.message), ...extraWords];
+  const what = `${kind ? ` on ${kindName(kind)}` : ""}${narrow.length ? ` mentioning "${narrow.join('" or "')}"` : ""}${vendors.length ? ` with ${vendors.join(" or ")}` : ""}${ctx.named ? ` for ${about(ctx)}` : ""}`;
+  const nothing = `No ${kind ? `${kindName(kind).toLowerCase()} ` : ""}expenses${what.replace(kind ? ` on ${kindName(kind)}` : "", "")}`;
   const words = ["spend", "spent", "cost", "paid", "pay", "bill", "expense", "money", "how much", "total"];
   const out: Card[] = [];
   for (const s of stretches(ctx)) {
     if (!covers(money, s.start, s.end)) continue;
-    const rows = money.rows.filter((e) => e.date >= s.start && e.date <= s.end && (!kind || e.kind === kind)
+    const wide = money.rows.filter((e) => e.date >= s.start && e.date <= s.end && (!kind || e.kind === kind)
       && (!vendors.length || vendors.includes(e.vendor?.trim() ?? "")));
+    const rows = narrow.length ? wide.filter((e) => narrow.some((w) => says(e, w))) : wide;
+    const others = narrow.length && kind ? wide.filter((e) => !rows.includes(e) && part(ctx, e) !== 0) : [], rest = others.length;
     const mine = rows.filter((e) => part(ctx, e) !== 0), sum = total(rows, (e) => part(ctx, e));
     const card = (id: string, extra: string[], asks: string, text: string): Card => ({
       id: `money-${id}-${s.id}`, words: [...words, ...extra], asks, about: about(ctx), href: "/money", text: money.failed ? unread("money records") : text,
     });
     const untied = ctx.named ? total(rows.filter((e) => !e.animalId && !e.splits.length), (e) => e.cents) : 0;
     const extra = untied ? ` There is also ${dollars(untied)}${what.replace(` for ${about(ctx)}`, "")} not marked for any horse, which is not in that.` : "";
+    const left = rest ? ` ${plural(rest, `other ${kindName(kind!)} expense does`, `other ${kindName(kind!)} expenses do`)} not mention that (${dollars(total(others, (e) => part(ctx, e)))}) and ${rest === 1 ? "is" : "are"} not in the total.` : "";
+    const lines = (kind || narrow.length || vendors.length) && mine.length > (narrow.length ? 0 : 1) && mine.length <= ENTRY_LINES
+      ? ` They are: ${listed(mine.map((e) => `${dollars(part(ctx, e))}${e.vendor ? ` to ${e.vendor}` : ""} on ${longDate(e.date)}`))}.` : "";
     out.push(card("total", s.id === "all" ? ["all time", "ever"] : [s.words.trim()], `How much did I spend${what}${s.asks ?? s.words}?`,
-      money.cut ? TOO_MANY : mine.length ? `Your money records show ${dollars(sum)} spent${what}${s.words}, from ${plural(mine.length, "expense")}.${extra}`
-        : `No expenses${what}${s.words} are in your money records.${extra}`));
+      money.cut ? TOO_MANY : mine.length ? `Your money records show ${dollars(sum)} spent${what}${s.words}, from ${plural(mine.length, "expense")}.${lines}${left}${extra}`
+        : `${nothing}${s.id === "all" ? "" : s.words} are in your money records.${left}${extra}`));
     if (s.id === "year" || s.id === "month") continue;
     const last = [...mine].filter((e) => e.date <= ctx.today).sort((a, b) => b.date.localeCompare(a.date))[0];
     out.push(card("last", ["last", "latest", "most recent", "when"], `What was my last expense${what}${s.id === "all" ? "" : s.asks ?? s.words}, and when?`,
       last ? `Your last expense${what}${s.id === "all" ? "" : s.words}: ${dollars(part(ctx, last))} on ${on(last.date, ctx.today)}, marked ${kindName(last.kind)}${last.vendor ? `, paid to ${last.vendor}` : ""}.`
-        : money.cut ? TOO_MANY : `No expenses${what}${s.words} are in your money records.`));
+        : money.cut ? TOO_MANY : `${nothing}${s.id === "all" ? "" : s.words} are in your money records.`));
     if (!mine.length) continue;
     if (!kind) out.push(card("kinds", ["on what", "category", "categories", "breakdown", "where did it go"], `What did I spend money on${what}${s.asks ?? s.words}?`,
       money.cut ? TOO_MANY : `Spending${what}${s.words} by category: ${breakdown(rows, (e) => part(ctx, e))}.`));

@@ -1,10 +1,11 @@
 // Cards about the ride log (the rides the member logged) and the ride goals.
 import { KIND_LABEL } from "../../../../../../lib/ride-core.ts";
-import { ymdIn } from "../../../../../../lib/care-dates.ts";
+import { longDate, ymdIn } from "../../../../../../lib/care-dates.ts";
 import { covers, FIRST_DAY, type Card, type TrainingLog } from "../records.ts";
 import { askedFor, during, listed, on, plural, unread, within } from "./format.ts";
 import { about, label, type Ctx } from "./scope.ts";
 
+const HOUR = 60;
 const NOT_RIDES = ["rest", "fitness"];
 const ASKED_KIND: [RegExp, string, string][] = [
   [/\blessons?\b/i, "lesson", "lessons"], [/\btrail\b/i, "trail", "trail rides"], [/\b(?:runs?|timed)\b/i, "run", "timed runs"],
@@ -31,13 +32,15 @@ export function rideCards(ctx: Ctx): Card[] {
   const extra = loose ? ` ${plural(loose, "logged entry", "logged entries")} in that time ${loose === 1 ? "has" : "have"} no horse marked.` : "";
   const nothing = rides.cut ? "Your ride log is too long for me to read all of it, so I can't say." : `No ${plain}${forWhom}${when} are in your ride log.${extra}`;
   const minutes = rows.reduce((sum, l) => sum + (l.minutes ?? 0), 0), untimed = rows.filter((l) => l.minutes == null).length;
-  const time = minutes ? ` for ${plural(minutes, "minute")} in all` : "";
+  const hours = Math.floor(minutes / HOUR), over = minutes % HOUR;
+  const long = hours ? ` (${plural(hours, "hour")}${over ? ` ${plural(over, "minute")}` : ""})` : "";
+  const time = minutes ? ` for ${plural(minutes, "minute")}${long} in all` : "";
   const gap = untimed ? ` ${untimed === rows.length ? "No time was written on any of them." : `${untimed} of them have no time written.`}` : "";
   const newest = rows[0];
   return [
     card("last", ["last", "when", "latest", "did"], `When was my last of these ${plain}${forWhom}${askedFor(period)}?`,
       newest ? `The last entry in your ride log for ${plain}${forWhom}${when}: ${KIND_LABEL[newest.kind] ?? newest.kind}${ctx.named ? "" : name(newest)} on ${on(newest.on_date, ctx.today)}${newest.minutes ? `, ${plural(newest.minutes, "minute")}` : ""}.` : nothing),
-    card("count", ["how many", "how often", "how long", "minutes", "hours", "times", "count"], `How many ${plain}${forWhom} did I log${askedFor(period)}, and how much time?`,
+    card("count", ["how many", "how often", "how long", "minutes", "hours", "times", "count", "total", "ride time"], `How many ${plain}${forWhom} did I log${askedFor(period)}, and how much time?`,
       rides.cut ? "Your ride log is too long for me to read all of it, so I can't add it up."
         : rows.length ? `Your ride log has ${plural(rows.length, "entry", "entries")} for ${plain}${forWhom}${when}${time}: ${listed(rows.map((l) => on(l.on_date, ctx.today)))}.${gap}${extra}` : nothing),
   ];
@@ -58,6 +61,6 @@ export function goalCards(ctx: Ctx): Card[] {
   const out = [card("met", ["met", "done", "reached", "finished", "hit"], `Which of my goals are met${askedFor(period)}?`,
     met.map((g) => `"${g.title}", marked met ${on(ymdIn(g.done_at!, ctx.tz), ctx.today)}`), `Goals marked met${during(period)}`, `No goal is marked met${during(period)}`)];
   if (!period) out.push(card("open", ["open", "working on", "what are"], "Which goals am I still working on?",
-    mine.filter((g) => !g.done_at).map((g) => `"${g.title}"`), "Open goals", "No goal is open"));
+    mine.filter((g) => !g.done_at).map((g) => `"${g.title}"${g.ends_on ? ` (${g.ends_on < ctx.today ? "was due" : "by"} ${longDate(g.ends_on)})` : ""}`), "Open goals", "No goal is open"));
   return out;
 }

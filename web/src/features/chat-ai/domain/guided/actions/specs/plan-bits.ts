@@ -1,7 +1,7 @@
 // What reminders, calendar items and goals share: how often, and which "for Dusty" words are not part of the title.
 import { horsesIn, type Span } from "../../../../../../core/ai/guided/index.ts";
 import { Draft } from "../draft.ts";
-import { horsesNamed } from "../horse.ts";
+import { everyHorse, horsesNamed } from "../horse.ts";
 
 const EVERY_DAY_NAME = /\b(?:every|each) (?=(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b)/;
 const OFTEN = /\b(?:every|each) (week|month|year)\b|\b(weekly|monthly|yearly|annually)\b/;
@@ -37,6 +37,6 @@ export function cutForHorse(draft: Draft): void {
 
 /** Claims every horse name left, once the title has them. */
 export const claimHorses = (draft: Draft): void => {
-  const all = horsesIn(draft.message, draft.horses);
+  const all = everyHorse(draft.message, draft.horses);
   draft.take(...all.found, ...all.unclear);
 };

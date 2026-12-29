@@ -1,7 +1,7 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
-import { horsesIn, pick, rank, type GuidedWords, type Say } from "../../../../core/ai/guided/index.ts";
+import { pick, rank, type GuidedWords, type Say } from "../../../../core/ai/guided/index.ts";
 import { followsOn, readAsk } from "./cards/ask.ts";
-import { cardsFor } from "./cards/index.ts";
+import { cardsFor, namedIn, WHICH } from "./cards/index.ts";
 import type { Card, MyRecords } from "./records.ts";
 
 export type GuidedContext = {
@@ -25,15 +25,17 @@ const answer = (card: Card): Answer => ({ text: card.text, links: [{ label: card
 export async function answerOwn(say: Say, message: string, before: string, records: MyRecords, context: GuidedContext): Promise<Answer> {
   const cards = cardsFor(message, records, context.today, context.tz, before, context.emergency);
   if (cards === null) return "not mine";
-  const found = horsesIn(message, records.horses.rows);
-  const named = found.found.length + found.unclear.length > 0;
+  const found = namedIn(message, records);
+  const named = found.horses.length > 0 || found.which !== undefined || found.doubt;
   const missing = named || OWN.test(message) ? "don't have it" : "not mine";
   if (!cards.length) return missing;
+  if (cards[0]!.id === WHICH) return answer(cards[0]!);
   if (records.horses.failed) return missing === "not mine" ? missing : answer(cards[0]!);
   const prior = before && followsOn(message, readAsk(message, context.today), named) ? before : "";
   // The words of the message before only help to sort when this one is short of them.
   const ranked = [...rank(message, cards), ...rank(prior, cards)].map((r) => r.id);
-  const order = [...new Set([...ranked, ...cards.map((c) => c.id)])];
+  // Words found in their records are the most telling thing about the message, so that card is always offered.
+  const order = [...new Set([...cards.filter((c) => c.id === "search").map((c) => c.id), ...ranked, ...cards.map((c) => c.id)])];
   const top = order.slice(0, context.most).map((id) => cards.find((c) => c.id === id)!);
   const choices = top.map((c) => ({ id: c.id, text: c.asks }));
   const said = prior ? `${prior}\n${message}` : message;

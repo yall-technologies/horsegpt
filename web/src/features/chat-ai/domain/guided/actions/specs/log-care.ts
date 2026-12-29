@@ -8,11 +8,19 @@ import type { Args } from "../types.ts";
 import type { Spec } from "../spec.ts";
 import { dayIn } from "../when.ts";
 
-const MOST_WEEKS = 104, MOST_COST = 100_000;
+const MOST_WEEKS = 104, MOST_COST = 100_000, LEAST_BARE = 20;
+// A person said by name as the one who did the work: "wade trimmed", "wade charged".
+const WORKER = /(?:^|[.,;!]\s*)([a-z][a-z'-]+) (?=(?:trimmed|shod|floated|reset|charged|vaccinated)\b)/;
+// The name only counts when the work is done to a horse, or money is charged: "hooves trimmed" names nobody.
+const DID_IT = /^ (?:charged (?:me |us )?\$? ?\d|(?:trimmed|shod|floated|reset|vaccinated) (?:him|her|them|my|the)\b)/;
+const NOT_A_NAME = /^(?:i|we|you|he|she|they|it|and|just|also|then|today|yesterday|finally|first|already|quickly|actually|so|well|got|was|been|had|man|guy|someone|somebody|nobody|myself|self|farrier|vet|teeth|feet|shoes|mare|gelding|horse|the|all|new|front|hind|.*ly)$/;
+const DOSE = /\b(?:(?:a|one|half a) )?(?:tube|scoop)\b|\b\d+(?:\.\d+)? ?(?:ml|cc|mg|grams?|tubes?|scoops?)\b/;
+const SPREAD = /\ball (?:4|four)(?: (?:feet|shoes))?\b|\b(?:4|four) (?:feet|shoes)\b|\ball around\b/;
 const NOTE = /\bnote\b(?:[^:]{0,60}:|[^:]{0,40}\brecord that\b)\s*(\S.*)$/;
 const NEXT = /\b(?:(?:and )?(?:the )?next (?:one )?(?:is )?(?:due )?(?:again )?|(?:and )?(?:is )?(?:due|again) (?:again |back )?)in (\d+|[a-z]+) weeks?\b/;
 const AHEAD = /\b(?:will|going to|gonna|coming|upcoming|due|next|tomorrow|needs?|has to|have to|wants to)\b/;
 const HAPPENED = /\b(?:got|had|did|was|came|gave|given|done|today|yesterday|last|ago|this morning|vaccinated|dewormed|wormed|trimmed|floated|shod|reset|threw|lost|changed|switched|saw)\b/;
+const FARRIER = new Set(["trim", "reset", "new_shoes", "lost_shoe"]);
 const MEDICINE = new Set(["medication", "vaccine", "deworm", "supplement"]);
 const labelOf = (key: string) => CARE_KINDS.find((k) => k.key === key)?.label.toLowerCase() ?? key;
 
@@ -44,11 +52,14 @@ function productIn(draft: Draft): string | undefined {
   return joined ? draft.message.slice(first.from, last.to) : draft.ask("extra", "Those are separate medicines. Send me one at a time.");
 }
 
-function costIn(draft: Draft): number | undefined {
+function costIn(draft: Draft, giver: string | undefined): number | undefined {
   const given = replyNumber(draft, "cost");
-  const said = draft.numbers().filter((n) => n.unit === "money" || (n.unit === null && /\b(?:cost|paid)(?: (?:me|us|was))?\s*\$?$/.test(draft.low.slice(0, n.from))));
+  const said = draft.numbers().filter((n) => n.unit === "money" || (n.unit === null && /\b(?:cost|paid|charged)(?: (?:me|us|was))?\s*\$?$/.test(draft.low.slice(0, n.from))));
+  // "dr kemp floated him today 150": a bare sum that closes the line, after who did the work.
+  const last = draft.numbers().find((n) => n.unit === null && n.value >= LEAST_BARE && !draft.message.slice(n.to).replace(/[.!\s]/g, ""));
+  if (!said.length && giver && last) said.push(last);
   draft.take(...said);
-  draft.claimAll(/\b(?:cost|costed|paid)\b/);
+  draft.claimAll(/\b(?:cost|costed|paid|charged)\b/);
   if (given === undefined && said.length > 1) draft.ask("cost", "I see more than one amount. What did it cost?");
   if (given === undefined && said[0]) exact(draft, said[0], "cost");
   const cost = given ?? said[0]?.value;
@@ -71,11 +82,25 @@ function fill(draft: Draft): Args {
   }
   const horse = horseName(draft, true);
   const date = dayIn(draft, "past", { question: "What day did it happen?" });
-  const giver = draft.claim(/\b(?:by |from )?(dr(?:\. ?| )[a-z][a-z'-]+)/)?.part(1)?.text;
+  const doctor = draft.claim(/\b(?:by |from )?(dr(?:\. ?| )[a-z][a-z'-]+)/)?.part(1)?.text;
+  const giver = doctor ?? workerIn(draft);
+  draft.claimAll(/\b(?:pulled|drew)\b(?=.{0,30}\bcoggins\b)/);
   const product = productIn(draft);
   const kind = kindIn(draft);
-  const dose = MEDICINE.has(kind) ? draft.claim(/\b\d+(?:\.\d+)? ?(?:ml|cc|mg|grams?|tubes?|scoops?)\b/)?.text : undefined;
-  return { horse, kind, date, product, dose, given_by: giver, cost: costIn(draft), next_in_weeks: weeks };
+  const dose = MEDICINE.has(kind) ? draft.claimAll(new RegExp(DOSE.source)).map((d) => d.text).join(", ") || undefined : undefined;
+  // "got her feet trimmed": the kind already says it was the feet.
+  if (FARRIER.has(kind)) draft.claimAll(/\b(?:feet|hooves)\b/);
+  const findings = draft.claim(SPREAD)?.text;
+  return { horse, kind, date, product, dose, given_by: giver, cost: costIn(draft, giver), next_in_weeks: weeks, findings };
+}
+
+function workerIn(draft: Draft): string | undefined {
+  const names = draft.horses.flatMap((h) => [h.name, h.barnName ?? ""]).filter(Boolean).map((n) => n.toLowerCase());
+  const toHorse = (after: string) => DID_IT.test(after) || names.some((n) => new RegExp(`^ (?:trimmed|shod|floated|reset|vaccinated) ${n}`).test(after));
+  const hit = draft.find(WORKER).find((h) => !NOT_A_NAME.test(h.part(1)!.low) && toHorse(draft.low.slice(h.part(1)!.to)));
+  const name = hit?.part(1);
+  if (name) draft.take(name);
+  return name?.text;
 }
 
 export const logCare: Spec = {
