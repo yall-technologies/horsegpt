@@ -1,0 +1,38 @@
+name: into-main
+# Only the collecting branch goes into main. The rules are in .github/into-main/check.py.
+# Main's copy of the check judges, so a pull request can't edit the check. It could still edit this file, as with the gate.
+# Not pull_request_target: GitHub blocks that by default in public repositories since December 2, 2026.
+# edited: a pull request pointed at main later is checked then.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  into-main:
+    name: only the collecting branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - name: Is this the collecting branch or an agreed emergency?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch -q --no-tags --depth=1 origin "$HEAD_SHA"
+          if [ -f .github/into-main/check.py ]; then python3 .github/into-main/check.py; exit; fi
+          echo "::notice title=Into main::Main has no copy of this check yet, so it blocks nothing. A trial answer follows."
+          git checkout -q --detach "$HEAD_SHA"
+          python3 .github/into-main/check.py || echo "Trial only: not blocked."
