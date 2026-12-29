@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge, EmptyState } from "@core/ui";
+import { noteEmptySearch } from "@core/data/note-empty-search";
 import { LoadFailed } from "@/components/social/states";
 import { findPages } from "../data/pages";
 import { homeOf, sortText } from "../domain/pages";
@@ -9,6 +10,7 @@ import { ClaimInviteButton } from "./claim-invite-button";
 export async function FoundPages({ q }: { q: string }) {
   const { rows, state } = await findPages(q);
   if (state === "error") return <LoadFailed what="those pages" href={`/pages?q=${encodeURIComponent(q)}`} />;
+  if (rows.length === 0 && state === "ok") await noteEmptySearch("directory", q);
   if (rows.length === 0) return <EmptyState icon="search" title="No page by that name" body="Try part of the name, or the town. Only pages you're allowed to see are found." />;
   return (
     <ul className="grid gap-2" aria-label="Pages found">

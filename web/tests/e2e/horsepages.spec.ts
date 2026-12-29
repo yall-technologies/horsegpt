@@ -62,6 +62,10 @@ test("a horse gets an address, and members find pages by name", async () => {
   await expect(p.getByRole("list", { name: "Pages found" }).getByRole("link", { name: pro.name })).toHaveAttribute("href", `/profiles/${pro.slug}`);
   await expect(p.getByRole("list", { name: "Pages found" }).getByText("Business", { exact: true })).toBeVisible();
   await looksRight(p, "found-pages");
+  const nobody = `nobody-${tag.replace(/\d/g, (d) => "ghijklmnop"[Number(d)])}`; // seven digits read as a phone number, which is never kept
+  await p.goto(`/pages?q=${nobody}`);
+  await expect(p.getByText("No page by that name")).toBeVisible();
+  await expect.poll(async () => (await sql(`select 1 from horsegpt.empty_searches where words = $1`, [nobody])).length, "staff see the search that found nothing").toBe(1);
   const visitor = await (await p.context().browser()!.newContext()).newPage();
   await visitor.goto(`/h/sample-bay-${tag}`);
   await expect(visitor, "a visitor is asked to sign in, and comes back to the page").toHaveURL(new RegExp(`/sign-in\\?next=.*sample-bay-${tag}`));
