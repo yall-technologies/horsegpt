@@ -14,6 +14,7 @@ export async function shot(page: Page, info: TestInfo, name: string) {
 // Same rules as helpers.checkA11y. One known problem outside Riding is left out: the shell's chat-history
 // sidebar is a scroll box with nothing focusable in it for a new member (components/shell, not this area).
 export async function checkA11y(page: Page, label: string) {
+  await expect(page).toHaveTitle(/\S/, { timeout: 10_000 }); // the title streams in after the page changes; helpers.checkA11y waits for it too
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
