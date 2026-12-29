@@ -1,4 +1,5 @@
 "use server";
+import { notifier } from "@core/notify/notifier";
 import { supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
 import { phoneCountries } from "@core/phone/live";
@@ -14,7 +15,7 @@ export async function sendSignInCode(_: PhoneState, f: FormData): Promise<PhoneS
   const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields: { phone: typed, country } };
   const sb = await supabaseServer();
-  const { error } = await sb.auth.signInWithOtp({ phone: n.e164, options: { shouldCreateUser: false } });
+  const { error } = await notifier().text.send({ why: "sign_in", phone: n.e164, by: sb });
   if (error && !/signup|not allowed|not found|user/i.test(`${error.code ?? ""} ${error.message}`)) {
     return { error: sendProblem(error), field: "phone", fields: { phone: typed, country } };
   }

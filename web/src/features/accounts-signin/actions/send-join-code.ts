@@ -1,4 +1,5 @@
 "use server";
+import { notifier } from "@core/notify/notifier";
 import { supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
 import { phoneCountries } from "@core/phone/live";
@@ -19,7 +20,7 @@ async function resumeJoin(sb: Awaited<ReturnType<typeof supabaseServer>>, code: 
   if (status !== "used") return null;
   const { data: ok } = await sb.rpc("invite_phone_resume_ok", { p_code: code, p_phone: e164 });
   if (ok !== true) return null;
-  const { error } = await sb.auth.resend({ type: "sms", phone: e164 });
+  const { error } = await notifier().text.send({ why: "join_again", phone: e164, by: sb });
   if (error) return { error: sendProblem(error), field: "phone", fields };
   return { sent: e164, sentAt: Date.now(), fields };
 }
@@ -77,9 +78,9 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
     if (!match) return { error: "This invite was sent to a different number. Use that number, or ask for a new invite.", field: "phone", fields };
   }
 
-  const { error } = await sb.auth.signInWithOtp({
-    phone: n.e164,
-    options: { shouldCreateUser: true, data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, age_group: age, contact_email: email || null, username, sms_transactional: smsTx, sms_marketing: smsMk, sms_consent_version: "2026-12-21" } },
+  const { error } = await notifier().text.send({
+    why: "join", phone: n.e164, by: sb,
+    about: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, age_group: age, contact_email: email || null, username, sms_transactional: smsTx, sms_marketing: smsMk, sms_consent_version: "2026-12-21" },
   });
   if (error) {
     const m = `${error.code ?? ""} ${error.message}`;

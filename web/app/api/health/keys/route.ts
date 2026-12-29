@@ -1,5 +1,6 @@
 import { stripe } from "@features/plans-billing/server";
 import { PROD_HOSTS } from "@core/hosts";
+import { notifier } from "@core/notify/notifier";
 import { supabaseService } from "@core/supabase/service";
 import { checkPlatformKeys, webSearch } from "@core/ai";
 import { keysResponse, type WebhookRow } from "@/lib/health-keys";
@@ -24,13 +25,7 @@ export async function GET() {
       const { count, error } = await sb.from("plans").select("*", { count: "exact", head: true });
       return error ? null : count ?? 0;
     },
-    resendDomains: async () => {
-      const key = process.env.RESEND_API_KEY;
-      if (!key) return { status: 0 };
-      const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
-      const j = (await res.json().catch(() => ({}))) as { name?: string };
-      return { status: res.status, name: typeof j.name === "string" ? j.name : undefined };
-    },
+    resendDomains: () => notifier().email.check(),
     stripeWebhooks: async () => (await stripe<{ data?: WebhookRow[] }>("GET", "/webhook_endpoints", { limit: WEBHOOK_PAGE })).data ?? null,
     liveHosts: PROD_HOSTS,
     aiKeys: () => checkPlatformKeys(),

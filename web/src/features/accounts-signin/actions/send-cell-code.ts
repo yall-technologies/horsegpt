@@ -1,4 +1,5 @@
 "use server";
+import { notifier } from "@core/notify/notifier";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
 import { phoneCountries } from "@core/phone/live";
@@ -14,7 +15,7 @@ export async function sendCellCode(_: CellState, f: FormData): Promise<CellState
   const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields: { phone: typed, country } };
   const sb = await supabaseServer();
-  const { error } = await sb.auth.updateUser({ phone: n.e164 });
+  const { error } = await notifier().text.send({ why: "new_number", phone: n.e164, by: sb });
   if (error) {
     const m = `${error.code ?? ""} ${error.message}`;
     if (/already|exists|registered|taken|HG_PHONE_TAKEN|duplicate/i.test(m)) return { error: "That number already has an account.", field: "phone", fields: { phone: typed, country } };

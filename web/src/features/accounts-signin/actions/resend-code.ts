@@ -1,4 +1,5 @@
 "use server";
+import { notifier } from "@core/notify/notifier";
 import { supabaseServer } from "@core/supabase/server";
 import { countryOfNumber, isE164 } from "../domain/phone";
 import { phoneCountries } from "@core/phone/live";
@@ -13,9 +14,7 @@ export async function resendCode(_: PhoneState, f: FormData): Promise<PhoneState
   if (!isE164(phone)) return { error: "Start again: type your number and send a new code." };
   if (!countryOfNumber(phone, await phoneCountries())) return { error: "We can't text numbers in that country right now." };
   const sb = await supabaseServer();
-  const { error } = f.get("join")
-    ? await sb.auth.resend({ type: "sms", phone })
-    : await sb.auth.signInWithOtp({ phone, options: { shouldCreateUser: false } });
+  const { error } = await notifier().text.send({ why: f.get("join") ? "join_again" : "sign_in", phone, by: sb });
   if (error && !/signup|not allowed|not found|user/i.test(`${error.code ?? ""} ${error.message}`)) return { error: sendProblem(error) };
   return { sent: phone, sentAt: Date.now() };
 }
