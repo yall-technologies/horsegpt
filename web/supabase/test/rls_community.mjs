@@ -253,6 +253,7 @@ await check("rescue: enquiries reach the lister only; adopted horses take no mor
 // Mutual interest, messaging, reports and more are tested in rls_wave5_groups.mjs ("meet: ...").
 const MEET_ON = `select horsegpt.meet_set(true, 'Trail rides on weekends', '{riding_buddy}', 'Trail', 'TX')`;
 await check("meet: 18+ both ways; under-18s can't switch on or see cards; a block hides; turning out under 18 hides at once", async () => {
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'app_meet'`); // Meet starts off; undone with the check
   const A = await member(); const B = await member(); const K = await minor();
   await as("authenticated", A.id); await db.query(MEET_ON);
   await as("authenticated", B.id); await db.query(MEET_ON);

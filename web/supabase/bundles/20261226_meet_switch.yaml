@@ -1,0 +1,10 @@
+# Admin's switch for Meet holds in the database. Not run live. Waits for the owner's go by name.
+# If other files are still waiting when this goes live, move this entry to the end of their bundle: the live step refuses unless every waiting file is on its list.
+bundle: 20261226_meet_switch
+branch: claude/project-thread-4e3047
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226151000_horsegpt_meet_switch.sql
+    does: "While Admin has Meet turned off, the database refuses joining, browsing, choosing, matches and new messages through Meet. Leaving, blocking, reporting and deleting keep working. Changes seven functions and adds one read rule. Changes no saved row and not the switch."
+    undo: undo/UNDO_20261226151000_horsegpt_meet_switch.sql
+undo_in_order: [20261226151000]

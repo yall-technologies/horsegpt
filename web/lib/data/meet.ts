@@ -22,3 +22,11 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<L
 export const meetStatus = () => rpc<MeetStatus>("meet_status");
 export const meetCards = () => rpc<MeetCard>("meet_cards", { p_limit: 20 });
 export const meetMatches = () => rpc<MeetMatch>("meet_matches");
+
+/** My own saved card, on or off. None for a member who never joined, and none while staff have it hidden for review. */
+export async function myMeetCard(): Promise<{ is_on: boolean } | null> {
+  const sb = await supabaseServer();
+  const me = (await sb.auth.getUser()).data.user?.id;
+  if (!me) return null;
+  return (await loadRows<{ is_on: boolean }>(sb.from("meet_profiles").select("is_on").eq("user_id", me).is("hidden_at", null))).rows[0] ?? null;
+}

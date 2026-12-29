@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { meetCards, meetMatches, meetStatus, type MeetCard, type MeetMatch } from "@/lib/data/meet";
 import { lookingForLabel } from "@/lib/groups-core";
 import { initials } from "@/lib/social-core";
+import { appSwitch } from "@core/switches/app-switch";
 import { Avatar, Button, Card, EmptyState, Icon, PageHeader, Tabs } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
@@ -15,8 +16,7 @@ export const metadata: Metadata = { title: "Meet horse people" };
 // Meet horse people: 18+ only (checked in the database), off by default, both say Interested before messaging.
 // Members under 18 (or with no age on file) get "page not found": they never see that this exists.
 export default async function MeetPage({ searchParams }: { searchParams: Promise<{ show?: string; new?: string; error?: string }> }) {
-  const sp = await searchParams;
-  const st = await meetStatus();
+  const [sp, st, open] = await Promise.all([searchParams, meetStatus(), appSwitch("app_meet")]);
   if (st.state === "missing") {
     return (
       <div className="mx-auto max-w-[680px]">
@@ -28,6 +28,12 @@ export default async function MeetPage({ searchParams }: { searchParams: Promise
   if (st.state === "error") return <div className="mx-auto max-w-[680px]"><PageHeader title="Meet horse people" /><LoadFailed what="Meet" href="/meet" /></div>;
   const me = st.rows[0];
   if (!me || me.status === "not_allowed") notFound();
+  // Admin's switch for Meet: nobody's card is read while it is off. Leaving stays open, in Settings.
+  if (!open) {
+    return me.status === "on"
+      ? <EmptyState icon="clock" title="Meet is turned off right now" body="Other members can't see your card. Your chats are still in Messages." action={{ label: "Leave Meet", href: "/settings#meet" }} />
+      : <EmptyState icon="clock" title="Meet is turned off right now" body="Please check back soon." action={{ label: "See all apps", href: "/apps" }} />;
+  }
 
   if (me.status === "off") {
     return (

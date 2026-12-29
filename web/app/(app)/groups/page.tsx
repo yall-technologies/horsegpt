@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { findGroups, myGroups, recentRides, rideStats } from "@/lib/data/groups";
 import { meetStatus } from "@/lib/data/meet";
+import { appSwitch } from "@core/switches/app-switch";
 import { GROUP_KINDS, isGroupKind, isState, milesFromMeters, minutesText, monthName } from "@/lib/groups-core";
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -15,7 +16,8 @@ const NOT_ON = { title: "Groups aren't switched on yet", body: "Clubs, teams and
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; state?: string; kind?: string }> }) {
   const sp = await searchParams;
-  const meet = (await meetStatus()).rows[0]?.status; // "not_allowed" for under 18 or no age on file: no link at all
+  const [mine, meetOpen] = await Promise.all([meetStatus(), appSwitch("app_meet")]);
+  const meet = meetOpen ? mine.rows[0]?.status : undefined; // "not_allowed" for under 18 or no age on file: no link at all
   const show = sp.show === "find" ? "find" : "mine";
   const q = (sp.q ?? "").trim().slice(0, 80);
   const state = isState((sp.state ?? "").toUpperCase()) ? (sp.state ?? "").toUpperCase() : null;
