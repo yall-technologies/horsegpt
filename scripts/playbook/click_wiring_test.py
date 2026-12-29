@@ -37,6 +37,12 @@ class Wiring(unittest.TestCase):
             for words in wanted:
                 self.assertEqual(runs.count(words), 1, words)
 
+    def test_the_row_security_job_really_builds_its_database(self) -> None:
+        env = {s["run"]: s.get("env", {}) for s in self.jobs["rls"]["steps"] if "run" in s}
+        self.assertEqual(env["npm run test:db"].get("APPLY_MIGRATIONS"), "1")
+        for words in ALWAYS["rls"]:
+            self.assertRegex(env[words].get("DATABASE_URL", ""), r"^postgresql://\S+@localhost:")
+
     def test_every_pull_request_starts_them_and_no_push_stops_them(self) -> None:
         self.assertIsNone(self.file[True]["pull_request"])  # yaml reads the word "on" as true
         self.assertNotIn("concurrency", self.file)

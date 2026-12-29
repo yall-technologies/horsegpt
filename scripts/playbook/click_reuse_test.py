@@ -117,6 +117,7 @@ class Earlier(unittest.TestCase):
     def a_run(number: int, sha: str, **other: object) -> dict:
         return {"id": number, "run_number": number, "head_sha": sha, "path": cr.WORKFLOW, "event": "pull_request",
                 "status": "completed", "conclusion": "success", "created_at": (NOW - timedelta(hours=1)).isoformat(),
+                "run_started_at": NOW.isoformat(), "updated_at": NOW.isoformat(),  # a second try moves these two
                 "repository": {"id": 1}, "head_repository": {"id": 1}} | other
 
     def nap(self, _seconds: float) -> None:

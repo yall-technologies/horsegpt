@@ -2,8 +2,9 @@
 """Has GitHub already passed every click test on exactly these files? Then the same tests need not run twice.
 A push that only adds proof papers changes nothing a click test can see, yet it re-ran all of them. An earlier run
 stands in only when all of this holds, in GitHub's own words and never the run's:
-  - every file outside .blueprint/proof/ is the same, byte for byte, in the merged tree the tests run on. That tree is
-    built again here from the commit GitHub says the run was for, so a run can't borrow another tree's name
+  - every file outside .blueprint/proof/ is the same, byte for byte, in the merged tree the tests run on. The name that
+    run left covers the tree it tested. The commit GitHub says it was for, merged into today's base here, must give
+    this run's files too, so a run can't borrow another tree's name
   - the changed screens and the machine image are the same (the image is GitHub's and changes about once a week)
   - it was web-ci itself, for a pull request in this repository, it is completed, and all of it ended in success
   - it began under MAX_AGE ago and on the same day in every zone in DAYS, as many click tests work with dates
