@@ -1,0 +1,9 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-pfbbzt
+roadmap_item: S-5-09-02
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: 528 database keys, 0 problems. The new settings and switches are listed in settings-ai-jobs.ts, settings-racing.ts, settings-horse-health.ts and switches.ts, and described in the change files"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The database tests change settings and see the app follow. The rows were not all opened by hand in Admin"}]}
