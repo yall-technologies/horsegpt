@@ -18,7 +18,7 @@ import rls_parts
 from common import ROOT, load_yaml
 from saas_screens import JOBS
 
-FAST = ("lint-src", "lint-rest", "types", "app", "database")
+FAST = ("lint-src", "lint-app", "lint-rest", "unit", "types", "app", "database")
 GREEN = " ".join(["success"] * len(FAST))
 SIDE = Path(__file__).with_name("side.sh")
 SIZES = ("phone", "laptop")
@@ -244,12 +244,22 @@ class Workflow(unittest.TestCase):
         self.assertIn("click_database.py start /tmp/db/data.tar.zst", runs["clicks-phone"])
         self.assertIn("diff /tmp/db/settings.env /tmp/sb.env", runs["clicks-phone"])
 
-    def test_the_two_halves_of_lint_leave_nothing_out(self) -> None:
-        half, rest = ([s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
-                      for n in ("lint-src", "lint-rest"))
-        self.assertEqual((half, rest), (["npx eslint src --concurrency=4"],
-                                        ["npx eslint . --ignore-pattern 'src/**' --concurrency=4"]))
+    def test_the_shares_of_lint_leave_nothing_out(self) -> None:
+        said = [[s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
+                for n in ("lint-src", "lint-app", "lint-rest")]
+        self.assertEqual(said, [["npx eslint src --concurrency=4"], ["npx eslint app --concurrency=4"],
+                                ["npx eslint . --ignore-pattern 'src/**' --ignore-pattern 'app/**' --concurrency=4"]])
         self.assertEqual(json.loads((ROOT / "web/package.json").read_text())["scripts"]["lint"], "eslint .")
+
+    def test_the_database_ports_are_kept_free_before_anything_is_fetched(self) -> None:
+        text = Path(__file__).with_name("click_database.py").read_text()
+        low, high = map(int, re.search(r'^PORTS = "(\d+)-(\d+)"$', text, re.M).groups())
+        config = (ROOT / "web/supabase/config.toml").read_text()
+        ports = [int(n) for n in re.findall(r"^\w*port = (\d+)", config, re.M)]
+        self.assertTrue(ports)
+        self.assertFalse([n for n in ports if not low <= n <= high])
+        begin = text.split("def start(")[1]
+        self.assertLess(begin.index("ip_local_reserved_ports={PORTS}"), begin.index("subprocess."))
 
     def test_the_closing_job_always_runs_and_reads_its_own_size(self) -> None:
         for size in SIZES:  # GitHub counts a skipped required job as passed, so this one may never be skipped

@@ -21,6 +21,8 @@ IMAGES = Path(os.environ["CLICK_IMAGES"])
 NOT_USED = "studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,mailpit"
 LABELS = [f"--label={name}={PROJECT}" for name in ("com.supabase.cli.project", "com.docker.compose.project")]
 UNUSED = ("kytea", "mecab", "postgis", "wrappers", "gdal", "sfcgal", "supabase-groonga", "proj", "pgrouting", "boost")
+# Its ports lie where the system also takes ports for outgoing calls. One such call held 54322 and the start failed.
+PORTS = "54320-54329"
 KEPT_LAYERS = 2  # a kept image is one layer, and one more where a working folder is set
 # What is left out of an image, by its short name. An image that isn't here is kept whole.
 LEAVE_OUT = {
@@ -59,6 +61,7 @@ def start(data: Path | None = None) -> None:
     def say(what: str) -> None:
         print(f"{time.monotonic() - begun:.1f} s: {what}", flush=True)
 
+    run("sudo", "sysctl", "-qw", f"net.ipv4.ip_local_reserved_ports={PORTS}")  # before anything is fetched
     kept = sorted(IMAGES.glob("*.tar"))
     loads = [subprocess.Popen(["docker", "load", "-q", "-i", str(file)]) for file in kept]
     if data:

@@ -17,8 +17,9 @@ import click_reuse as cr
 import click_reuse_test
 from common import ROOT, load_yaml
 
-FAST = {"lint-src": ("npx eslint src --concurrency=4", "npm run test:unit"),
-        "lint-rest": ("npx eslint . --ignore-pattern 'src/**' --concurrency=4",),
+FAST = {"lint-src": ("npx eslint src --concurrency=4",), "lint-app": ("npx eslint app --concurrency=4",),
+        "lint-rest": ("npx eslint . --ignore-pattern 'src/**' --ignore-pattern 'app/**' --concurrency=4",),
+        "unit": ("npm run test:unit",),
         "types": ("npx next typegen", "node ../scripts/playbook/types_side_by_side.mjs"),
         "app": ("npm run build",), "database": ("python3 ../scripts/playbook/click_database.py start",)}
 ROWS = {"rls-parts": ("python3 ../scripts/playbook/rls_parts.py ${{ matrix.part }} 4",),

@@ -27,7 +27,7 @@ env:
 jobs:
   # The fast checks run side by side. Every click test part waits for all of them, so a red one stops them all.
   lint-src:
-    name: fast checks (lint src, unit tests)
+    name: fast checks (lint src)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -39,9 +39,18 @@ jobs:
       - &packages
         run: npm ci --no-audit --no-fund --prefer-offline
       - run: npx eslint src --concurrency=4
-      - run: npm run test:unit
 
-  lint-rest:  # everything npm run lint covers, except src
+  lint-app:
+    name: fast checks (lint app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: npx eslint app --concurrency=4
+
+  lint-rest:  # everything npm run lint covers, except src and app
     name: fast checks (lint the rest)
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -49,7 +58,17 @@ jobs:
       - *code
       - *node
       - *packages
-      - run: npx eslint . --ignore-pattern 'src/**' --concurrency=4
+      - run: npx eslint . --ignore-pattern 'src/**' --ignore-pattern 'app/**' --concurrency=4
+
+  unit:
+    name: fast checks (unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: npm run test:unit
 
   types:
     name: fast checks (types)
@@ -193,15 +212,15 @@ jobs:
   # The one name main asks for. always(): GitHub counts a skipped required check as passed.
   checks:
     name: lint, typecheck, build
-    needs: [lint-src, lint-rest, types, app, database]
+    needs: [lint-src, lint-app, lint-rest, unit, types, app, database]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     defaults: { run: { working-directory: . } }
     steps:
       - name: All of them passed
-        env: { RESULTS: "${{ needs.lint-src.result }} ${{ needs.lint-rest.result }} ${{ needs.types.result }} ${{ needs.app.result }} ${{ needs.database.result }}" }
-        run: test "$RESULTS" = "success success success success success"
+        env: { RESULTS: "${{ needs.lint-src.result }} ${{ needs.lint-app.result }} ${{ needs.lint-rest.result }} ${{ needs.unit.result }} ${{ needs.types.result }} ${{ needs.app.result }} ${{ needs.database.result }}" }
+        run: test "$RESULTS" = "success success success success success success success"
 
   # The row security tests, side by side: each part has its own fresh database, and each file runs in one part.
   rls-parts:
@@ -302,7 +321,7 @@ jobs:
   # and the one shared build. A part is stopped at 4 minutes, which is red. To add parts, change its number and its list.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
-    needs: [lint-src, lint-rest, types, app, database, passed]
+    needs: [lint-src, lint-app, lint-rest, unit, types, app, database, passed]
     if: needs.passed.outputs.phone == ''
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -404,7 +423,7 @@ jobs:
 
   clicks-laptop:
     name: click tests (laptop, part ${{ matrix.part }})
-    needs: [lint-src, lint-rest, types, app, database, passed]
+    needs: [lint-src, lint-app, lint-rest, unit, types, app, database, passed]
     if: needs.passed.outputs.laptop == ''
     runs-on: ubuntu-latest
     timeout-minutes: 4
