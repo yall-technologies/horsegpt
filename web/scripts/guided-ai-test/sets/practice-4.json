@@ -1,0 +1,2014 @@
+{
+ "today": "2026-12-29",
+ "horses": [
+  {
+   "id": "h1",
+   "name": "Juniper Hollow Smoke",
+   "barnName": "Smoke",
+   "breed": "Quarter Horse",
+   "sex": "gelding",
+   "color": "gray",
+   "foalYear": 2014,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h2",
+   "name": "Flint Creek Penny",
+   "barnName": "Penny",
+   "breed": "Quarter Horse",
+   "sex": "mare",
+   "color": "palomino",
+   "foalYear": 2011,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h3",
+   "name": "Saltbush Dandy Kid",
+   "barnName": "Dandy",
+   "breed": "Paint",
+   "sex": "gelding",
+   "color": "bay tobiano",
+   "foalYear": 2017,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h4",
+   "name": "Larkspur Miss Tilly",
+   "barnName": "Tilly",
+   "breed": "Appaloosa",
+   "sex": "mare",
+   "color": "leopard",
+   "foalYear": 2019,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h5",
+   "name": "Cedar Bluff Rooster",
+   "barnName": "Rooster",
+   "breed": "Quarter Horse",
+   "sex": "gelding",
+   "color": "red roan",
+   "foalYear": 2009,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h6",
+   "name": "Mesa Verde Juno",
+   "barnName": "Juno",
+   "breed": "Quarter Horse",
+   "sex": "colt",
+   "color": "buckskin",
+   "foalYear": 2025,
+   "sire": "",
+   "dam": ""
+  }
+ ],
+ "care": [
+  {
+   "id": "k1",
+   "horse": "h1",
+   "kind": "coggins",
+   "title": "Coggins test",
+   "date": "2026-03-12",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-03-12"
+  },
+  {
+   "id": "k2",
+   "horse": "h2",
+   "kind": "coggins",
+   "title": "Coggins test",
+   "date": "2026-03-12",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-03-12"
+  },
+  {
+   "id": "k3",
+   "horse": "h3",
+   "kind": "coggins",
+   "title": "Coggins test",
+   "date": "2026-03-12",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-03-12"
+  },
+  {
+   "id": "k4",
+   "horse": "h5",
+   "kind": "coggins",
+   "title": "Coggins test",
+   "date": "2025-12-02",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "negative",
+   "cost": 45,
+   "nextDue": "2026-12-02"
+  },
+  {
+   "id": "k5",
+   "horse": "h4",
+   "kind": "coggins",
+   "title": "Coggins test",
+   "date": "2026-06-18",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-06-18"
+  },
+  {
+   "id": "k6",
+   "horse": "h1",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-04-03",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2027-04-03"
+  },
+  {
+   "id": "k7",
+   "horse": "h2",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-04-03",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2027-04-03"
+  },
+  {
+   "id": "k8",
+   "horse": "h3",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-04-03",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2027-04-03"
+  },
+  {
+   "id": "k9",
+   "horse": "h4",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-04-03",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2027-04-03"
+  },
+  {
+   "id": "k10",
+   "horse": "h5",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-04-03",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "",
+   "cost": 62,
+   "nextDue": "2027-04-03"
+  },
+  {
+   "id": "k11",
+   "horse": "h6",
+   "kind": "vaccine",
+   "title": "Foal booster",
+   "date": "2026-09-15",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Pell",
+   "findings": "mild swelling at site",
+   "cost": 55,
+   "nextDue": "2027-03-15"
+  },
+  {
+   "id": "k12",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Trim and front shoes",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "",
+   "cost": 110,
+   "nextDue": "2026-11-17"
+  },
+  {
+   "id": "k13",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Full set",
+   "date": "2026-11-18",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "slight flare left front",
+   "cost": 185,
+   "nextDue": "2026-12-30"
+  },
+  {
+   "id": "k14",
+   "horse": "h2",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-11-18",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-12-30"
+  },
+  {
+   "id": "k15",
+   "horse": "h3",
+   "kind": "farrier",
+   "title": "Full set",
+   "date": "2026-12-09",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "",
+   "cost": 185,
+   "nextDue": "2027-01-20"
+  },
+  {
+   "id": "k16",
+   "horse": "h4",
+   "kind": "farrier",
+   "title": "Trim",
+   "date": "2026-10-06",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-11-17"
+  },
+  {
+   "id": "k17",
+   "horse": "h5",
+   "kind": "farrier",
+   "title": "Front shoes",
+   "date": "2026-12-09",
+   "product": "",
+   "givenBy": "Ambrose Forge",
+   "findings": "thrush starting right hind",
+   "cost": 105,
+   "nextDue": "2027-01-20"
+  },
+  {
+   "id": "k18",
+   "horse": "h1",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-24",
+   "product": "ivermectin/praziquantel (Equimax)",
+   "givenBy": "Me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": null
+  },
+  {
+   "id": "k19",
+   "horse": "h2",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-24",
+   "product": "ivermectin/praziquantel (Equimax)",
+   "givenBy": "Me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": null
+  },
+  {
+   "id": "k20",
+   "horse": "h3",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-24",
+   "product": "moxidectin (Quest)",
+   "givenBy": "Me",
+   "findings": "",
+   "cost": 22,
+   "nextDue": null
+  },
+  {
+   "id": "k21",
+   "horse": "h6",
+   "kind": "deworming",
+   "title": "Colt worming",
+   "date": "2026-12-12",
+   "product": "fenbendazole (Panacur)",
+   "givenBy": "Me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2027-02-12"
+  },
+  {
+   "id": "k22",
+   "horse": "h2",
+   "kind": "dental",
+   "title": "Float",
+   "date": "2026-02-20",
+   "product": "",
+   "givenBy": "Tallgrass Equine Dental",
+   "findings": "wave mouth, recheck in a year",
+   "cost": 140,
+   "nextDue": "2027-02-20"
+  },
+  {
+   "id": "k23",
+   "horse": "h5",
+   "kind": "dental",
+   "title": "Float and extraction",
+   "date": "2026-07-14",
+   "product": "",
+   "givenBy": "Tallgrass Equine Dental",
+   "findings": "pulled loose upper premolar",
+   "cost": 310,
+   "nextDue": "2027-01-14"
+  },
+  {
+   "id": "k24",
+   "horse": "h1",
+   "kind": "dental",
+   "title": "Float",
+   "date": "2025-08-05",
+   "product": "",
+   "givenBy": "Tallgrass Equine Dental",
+   "findings": "sharp points",
+   "cost": 130,
+   "nextDue": "2026-08-05"
+  },
+  {
+   "id": "k25",
+   "horse": "h5",
+   "kind": "medication",
+   "title": "Bute for sore foot",
+   "date": "2026-12-20",
+   "product": "phenylbutazone 1 g",
+   "givenBy": "Me",
+   "findings": "off on right hind",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "k26",
+   "horse": "h2",
+   "kind": "medication",
+   "title": "Started Prascend",
+   "date": "2026-05-01",
+   "product": "pergolide 1 mg daily",
+   "givenBy": "Dr. Pell",
+   "findings": "PPID diagnosed",
+   "cost": 96,
+   "nextDue": null
+  },
+  {
+   "id": "k27",
+   "horse": "h3",
+   "kind": "vet",
+   "title": "Wire cut left hock",
+   "date": "2026-08-22",
+   "product": "SMZ tablets",
+   "givenBy": "Dr. Pell",
+   "findings": "12 stitches",
+   "cost": 285,
+   "nextDue": null
+  },
+  {
+   "id": "k28",
+   "horse": "h4",
+   "kind": "vet",
+   "title": "Eye ulcer",
+   "date": "2026-11-02",
+   "product": "triple antibiotic ointment",
+   "givenBy": "Dr. Pell",
+   "findings": "small ulcer left eye",
+   "cost": 164,
+   "nextDue": null
+  },
+  {
+   "id": "k29",
+   "horse": "h4",
+   "kind": "vet",
+   "title": "Eye recheck",
+   "date": "2026-11-09",
+   "product": "",
+   "givenBy": "Dr. Pell",
+   "findings": "healed",
+   "cost": 65,
+   "nextDue": null
+  },
+  {
+   "id": "k30",
+   "horse": "h5",
+   "kind": "feed",
+   "title": "Switched to senior feed",
+   "date": "2026-09-01",
+   "product": "senior pellets 6 lb/day",
+   "givenBy": "Me",
+   "findings": "",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "k31",
+   "horse": "h2",
+   "kind": "note",
+   "title": "Cribbing collar on",
+   "date": "2026-06-07",
+   "product": "",
+   "givenBy": "Me",
+   "findings": "rubbing a little behind ears",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "k32",
+   "horse": "h3",
+   "kind": "note",
+   "title": "Pulled a shoe in the pasture",
+   "date": "2026-12-23",
+   "product": "",
+   "givenBy": "Me",
+   "findings": "left hind shoe off, hoof ok",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "k33",
+   "horse": "h6",
+   "kind": "note",
+   "title": "First trailer load",
+   "date": "2026-11-27",
+   "product": "",
+   "givenBy": "Me",
+   "findings": "loaded on third try",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "k34",
+   "horse": "h1",
+   "kind": "vet",
+   "title": "Choke episode",
+   "date": "2025-09-18",
+   "product": "sedation and tubing",
+   "givenBy": "Dr. Pell",
+   "findings": "cleared, soak feed",
+   "cost": 240,
+   "nextDue": null
+  }
+ ],
+ "calendar": [
+  {
+   "id": "c1",
+   "title": "Coggins - Rooster",
+   "kind": "coggins",
+   "horse": "h5",
+   "on": "2026-12-02",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c2",
+   "title": "Farrier - Tilly",
+   "kind": "farrier",
+   "horse": "h4",
+   "on": "2026-11-17",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c3",
+   "title": "Clean stock tank heaters",
+   "kind": "chore",
+   "horse": null,
+   "on": "2026-12-15",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c4",
+   "title": "Farrier - Smoke and Penny",
+   "kind": "farrier",
+   "horse": null,
+   "on": "2026-12-30",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c5",
+   "title": "Colt halter lesson",
+   "kind": "event",
+   "horse": "h6",
+   "on": "2026-12-27",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "c6",
+   "title": "Order hay",
+   "kind": "chore",
+   "horse": null,
+   "on": "2026-12-21",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "c7",
+   "title": "Deworm whole barn",
+   "kind": "deworming",
+   "horse": null,
+   "on": "2027-01-10",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c8",
+   "title": "Rooster tooth recheck",
+   "kind": "event",
+   "horse": "h5",
+   "on": "2027-01-14",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c9",
+   "title": "New Year jackpot roping",
+   "kind": "event",
+   "horse": "h1",
+   "on": "2027-01-02",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c10",
+   "title": "Farrier - Dandy and Rooster",
+   "kind": "farrier",
+   "horse": null,
+   "on": "2027-01-20",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c11",
+   "title": "Penny dental float",
+   "kind": "event",
+   "horse": "h2",
+   "on": "2027-02-20",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c12",
+   "title": "Spring shots - whole barn",
+   "kind": "vaccine",
+   "horse": null,
+   "on": "2027-04-03",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c13",
+   "title": "Coggins - Smoke, Penny, Dandy",
+   "kind": "coggins",
+   "horse": null,
+   "on": "2027-03-12",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c14",
+   "title": "Drag the arena",
+   "kind": "chore",
+   "horse": null,
+   "on": "2026-12-26",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "c15",
+   "title": "Drop consignment tack at sale barn",
+   "kind": "event",
+   "horse": null,
+   "on": "2026-12-19",
+   "done": true,
+   "repeat": null
+  }
+ ],
+ "expenses": [
+  {
+   "date": "2025-03-14",
+   "kind": "hay",
+   "vendor": "Ocampo Hay Farm",
+   "amount": 620,
+   "horse": null,
+   "notes": "60 bales"
+  },
+  {
+   "date": "2025-06-02",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 148.5,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2025-08-05",
+   "kind": "dental",
+   "vendor": "Tallgrass Equine Dental",
+   "amount": 130,
+   "horse": "h1",
+   "notes": "Float"
+  },
+  {
+   "date": "2025-09-18",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 240,
+   "horse": "h1",
+   "notes": "Choke episode"
+  },
+  {
+   "date": "2025-10-11",
+   "kind": "tack",
+   "vendor": "Red Gate Saddlery",
+   "amount": 385,
+   "horse": "h3",
+   "notes": "Used roping saddle pad and breast collar"
+  },
+  {
+   "date": "2025-12-02",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 45,
+   "horse": "h5",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2025-12-15",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 212.4,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-01-09",
+   "kind": "hay",
+   "vendor": "Ocampo Hay Farm",
+   "amount": 780,
+   "horse": null,
+   "notes": "75 bales"
+  },
+  {
+   "date": "2026-01-22",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 196.25,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-02-20",
+   "kind": "dental",
+   "vendor": "Tallgrass Equine Dental",
+   "amount": 140,
+   "horse": "h2",
+   "notes": "Float"
+  },
+  {
+   "date": "2026-03-12",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 144,
+   "horse": null,
+   "notes": "3 coggins"
+  },
+  {
+   "date": "2026-03-30",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 204.8,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-04-03",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 310,
+   "horse": null,
+   "notes": "Spring shots, 5 head"
+  },
+  {
+   "date": "2026-05-01",
+   "kind": "medication",
+   "vendor": "Dr. Pell",
+   "amount": 96,
+   "horse": "h2",
+   "notes": "Prascend"
+  },
+  {
+   "date": "2026-05-16",
+   "kind": "supplies",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 73.15,
+   "horse": null,
+   "notes": "fly spray and buckets"
+  },
+  {
+   "date": "2026-06-18",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 48,
+   "horse": "h4",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-07-14",
+   "kind": "dental",
+   "vendor": "Tallgrass Equine Dental",
+   "amount": 310,
+   "horse": "h5",
+   "notes": "Float and extraction"
+  },
+  {
+   "date": "2026-07-28",
+   "kind": "hay",
+   "vendor": "Ocampo Hay Farm",
+   "amount": 1350,
+   "horse": null,
+   "notes": "150 bales first cutting"
+  },
+  {
+   "date": "2026-08-22",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 285,
+   "horse": "h3",
+   "notes": "Wire cut"
+  },
+  {
+   "date": "2026-09-01",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 231.6,
+   "horse": "h5",
+   "notes": "senior pellets"
+  },
+  {
+   "date": "2026-09-15",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 55,
+   "horse": "h6",
+   "notes": "Foal booster"
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Ambrose Forge",
+   "amount": 110,
+   "horse": "h1",
+   "notes": ""
+  },
+  {
+   "date": "2026-10-06",
+   "kind": "farrier",
+   "vendor": "Ambrose Forge",
+   "amount": 55,
+   "horse": "h4",
+   "notes": ""
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "deworming",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 58,
+   "horse": null,
+   "notes": "3 tubes"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "supplement",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 89.99,
+   "horse": "h2",
+   "notes": "joint supplement 90 day"
+  },
+  {
+   "date": "2026-11-02",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 164,
+   "horse": "h4",
+   "notes": "Eye ulcer"
+  },
+  {
+   "date": "2026-11-09",
+   "kind": "vet",
+   "vendor": "Dr. Pell",
+   "amount": 65,
+   "horse": "h4",
+   "notes": "Eye recheck"
+  },
+  {
+   "date": "2026-11-14",
+   "kind": "cattle",
+   "vendor": "Dry Fork Cattle Co",
+   "amount": 1450,
+   "horse": null,
+   "notes": "2 roping steers"
+  },
+  {
+   "date": "2026-11-18",
+   "kind": "farrier",
+   "vendor": "Ambrose Forge",
+   "amount": 240,
+   "horse": null,
+   "notes": "Smoke full set, Penny trim"
+  },
+  {
+   "date": "2026-11-21",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 247.35,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-12-05",
+   "kind": "cattle",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 118,
+   "horse": null,
+   "notes": "goat pellets and calf starter"
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "farrier",
+   "vendor": "Ambrose Forge",
+   "amount": 290,
+   "horse": null,
+   "notes": "Dandy full set, Rooster fronts"
+  },
+  {
+   "date": "2026-12-12",
+   "kind": "deworming",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 14,
+   "horse": "h6",
+   "notes": ""
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "tack",
+   "vendor": "Red Gate Saddlery",
+   "amount": 64.5,
+   "horse": "h6",
+   "notes": "rope halter and lead"
+  },
+  {
+   "date": "2026-12-22",
+   "kind": "feed",
+   "vendor": "Bitterroot Feed & Supply",
+   "amount": 189.7,
+   "horse": null,
+   "notes": ""
+  }
+ ],
+ "vitals": [
+  {
+   "horse": "h1",
+   "date": "2026-06-01",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1185,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-01",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1212,
+   "bcs": 6
+  },
+  {
+   "horse": "h2",
+   "date": "2026-05-01",
+   "temp_f": 99.8,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": 1080,
+   "bcs": 6
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-15",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1042,
+   "bcs": 5
+  },
+  {
+   "horse": "h5",
+   "date": "2026-07-14",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1130,
+   "bcs": 4.5
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-20",
+   "temp_f": 101.2,
+   "pulse": 44,
+   "resp": 18,
+   "weight_lb": null,
+   "bcs": null
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-21",
+   "temp_f": 100.4,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": null,
+   "bcs": null
+  },
+  {
+   "horse": "h6",
+   "date": "2026-09-15",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 520,
+   "bcs": 5
+  },
+  {
+   "horse": "h6",
+   "date": "2026-12-12",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 655,
+   "bcs": 5
+  },
+  {
+   "horse": "h3",
+   "date": "2026-08-22",
+   "temp_f": 100.1,
+   "pulse": 48,
+   "resp": 20,
+   "weight_lb": 1090,
+   "bcs": null
+  },
+  {
+   "horse": "h4",
+   "date": "2026-11-02",
+   "temp_f": 99.6,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 980,
+   "bcs": 5
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-23",
+   "temp_f": null,
+   "pulse": null,
+   "resp": null,
+   "weight_lb": 1115,
+   "bcs": 5.5
+  }
+ ],
+ "rides": [
+  {
+   "horse": "h1",
+   "date": "2026-09-26",
+   "kind": "roping",
+   "minutes": 50,
+   "notes": "caught 5 of 6"
+  },
+  {
+   "horse": "h3",
+   "date": "2026-10-03",
+   "kind": "trail",
+   "minutes": 90,
+   "notes": "creek crossing"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-10-10",
+   "kind": "roping",
+   "minutes": 45,
+   "notes": ""
+  },
+  {
+   "horse": "h4",
+   "date": "2026-10-17",
+   "kind": "trail",
+   "minutes": 60,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-10-31",
+   "kind": "barrels",
+   "minutes": 30,
+   "notes": "slow walk pattern"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-11-07",
+   "kind": "roping",
+   "minutes": 55,
+   "notes": "heeled well"
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-08",
+   "kind": "trail",
+   "minutes": 35,
+   "notes": "easy, winded on hill"
+  },
+  {
+   "horse": "h3",
+   "date": "2026-11-14",
+   "kind": "conditioning",
+   "minutes": 40,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-11-15",
+   "kind": "trail",
+   "minutes": 45,
+   "notes": ""
+  },
+  {
+   "horse": "h4",
+   "date": "2026-11-21",
+   "kind": "conditioning",
+   "minutes": 25,
+   "notes": "looky about the tarp"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-11-26",
+   "kind": "trail",
+   "minutes": 75,
+   "notes": "Thanksgiving ride"
+  },
+  {
+   "horse": "h3",
+   "date": "2026-11-28",
+   "kind": "barrels",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-02",
+   "kind": "conditioning",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-04",
+   "kind": "trail",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-06",
+   "kind": "roping",
+   "minutes": 40,
+   "notes": "first time tracking steers"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-08",
+   "kind": "roping",
+   "minutes": 60,
+   "notes": ""
+  },
+  {
+   "horse": "h4",
+   "date": "2026-12-11",
+   "kind": "trail",
+   "minutes": 50,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-13",
+   "kind": "roping",
+   "minutes": 45,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-16",
+   "kind": "trail",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-19",
+   "kind": "roping",
+   "minutes": 50,
+   "notes": "missed two"
+  },
+  {
+   "horse": "h4",
+   "date": "2026-12-22",
+   "kind": "conditioning",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-22",
+   "kind": "barrels",
+   "minutes": 40,
+   "notes": "better second turn"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-26",
+   "kind": "trail",
+   "minutes": 65,
+   "notes": ""
+  },
+  {
+   "horse": "h4",
+   "date": "2026-12-27",
+   "kind": "trail",
+   "minutes": 45,
+   "notes": "muddy"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-27",
+   "kind": "roping",
+   "minutes": 40,
+   "notes": ""
+  }
+ ],
+ "goals": [
+  {
+   "title": "Smoke: catch 9 of 10 at the jackpot",
+   "target": "9 of 10 caught",
+   "endsOn": "2027-01-02",
+   "met": false
+  },
+  {
+   "title": "Dandy pattern under 18.5",
+   "target": "run under 18.5 seconds",
+   "endsOn": "2027-06-30",
+   "met": false
+  },
+  {
+   "title": "Tilly quiet on a tarp",
+   "target": "walk over a tarp without stopping",
+   "endsOn": "2027-02-28",
+   "met": false
+  },
+  {
+   "title": "Juno loads first try",
+   "target": "load in the trailer on the first ask",
+   "endsOn": "2026-12-31",
+   "met": false
+  },
+  {
+   "title": "Put up 200 bales",
+   "target": "200 bales in the barn",
+   "endsOn": "2026-08-31",
+   "met": true
+  }
+ ],
+ "stock": [
+  {
+   "tag": "31",
+   "kind": "steer",
+   "color": "black",
+   "uses": [
+    {
+     "date": "2026-12-06",
+     "runs": 3
+    },
+    {
+     "date": "2026-12-13",
+     "runs": 3
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 2
+    }
+   ]
+  },
+  {
+   "tag": "47",
+   "kind": "steer",
+   "color": "red",
+   "uses": [
+    {
+     "date": "2026-12-13",
+     "runs": 4
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 4
+    }
+   ]
+  },
+  {
+   "tag": "8",
+   "kind": "heifer",
+   "color": "brindle",
+   "uses": [
+    {
+     "date": "2026-12-06",
+     "runs": 2
+    }
+   ]
+  },
+  {
+   "tag": "G2",
+   "kind": "goat",
+   "color": "white",
+   "uses": [
+    {
+     "date": "2026-12-19",
+     "runs": 5
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 4
+    }
+   ]
+  },
+  {
+   "tag": "G5",
+   "kind": "goat",
+   "color": "brown spotted",
+   "uses": []
+  },
+  {
+   "tag": "112",
+   "kind": "calf",
+   "color": "black baldy",
+   "uses": [
+    {
+     "date": "2026-12-19",
+     "runs": 3
+    }
+   ]
+  }
+ ],
+ "ads": [
+  {
+   "title": "Two-horse slant trailer",
+   "status": "active"
+  },
+  {
+   "title": "15 inch barrel saddle",
+   "status": "sold"
+  },
+  {
+   "title": "Round bale feeder",
+   "status": "active"
+  }
+ ],
+ "messages": [
+  {
+   "n": 1,
+   "type": "question",
+   "before": null,
+   "text": "smoke shoes nxt",
+   "right": "Smoke's farrier is due Dec 30, 2026 (tomorrow), on the calendar together with Penny."
+  },
+  {
+   "n": 2,
+   "type": "question",
+   "before": "smoke shoes nxt",
+   "text": "n tilly",
+   "right": "Tilly's farrier was due Nov 17, 2026 and is still not ticked off, so it is overdue; last recorded trim was Oct 6, 2026."
+  },
+  {
+   "n": 3,
+   "type": "do",
+   "before": null,
+   "text": "wormed g5 nite b4 last",
+   "right": "Saved care or note record for goat G5: deworming dated 2026-12-27, no product or cost made up (or ask/say if care records can't be kept on stock)."
+  },
+  {
+   "n": 4,
+   "type": "question",
+   "before": null,
+   "text": "$ feed 26",
+   "right": "Feed category in 2026 is $1,069.70 over 5 entries (hay is separate at $2,130)."
+  },
+  {
+   "n": 5,
+   "type": "question",
+   "before": "$ feed 26",
+   "text": "w hay",
+   "right": "Feed plus hay in 2026 is $3,199.70."
+  },
+  {
+   "n": 6,
+   "type": "do",
+   "before": null,
+   "text": "rode rooster 25m trail",
+   "right": "Saved ride: Rooster (h5), trail, 25 minutes, dated 2026-12-29 since no day was given."
+  },
+  {
+   "n": 7,
+   "type": "question",
+   "before": null,
+   "text": "rooster papers good",
+   "right": "No. Rooster's coggins expired Dec 2, 2026 (test of Dec 2, 2025) and the calendar item is still open."
+  },
+  {
+   "n": 8,
+   "type": "do",
+   "before": "rooster papers good",
+   "text": "got it pulled today $52 dr pell",
+   "right": "Saved coggins record for Rooster dated 2026-12-29, $52, by Dr. Pell, with the matching Dec 2 calendar item ticked; no result invented."
+  },
+  {
+   "n": 9,
+   "type": "question",
+   "before": null,
+   "text": "pennys wt chg",
+   "right": "Penny went from 1,080 lb on May 1 to 1,042 lb on Nov 15, 2026, down 38 lb."
+  },
+  {
+   "n": 10,
+   "type": "do",
+   "before": null,
+   "text": "tanks dun",
+   "right": "Tick off the calendar item 'Clean stock tank heaters' (due Dec 15); no new expense or care record."
+  },
+  {
+   "n": 11,
+   "type": "neither",
+   "before": null,
+   "text": "best wormer 4 a weanling",
+   "right": "General horse knowledge; answer in chat (suggest the vet), save nothing."
+  },
+  {
+   "n": 12,
+   "type": "do",
+   "before": null,
+   "text": "juno feet trimd 2day no $",
+   "right": "Saved farrier care record: Juno (h6), trim, dated 2026-12-29, no cost and no expense."
+  },
+  {
+   "n": 13,
+   "type": "do",
+   "before": null,
+   "text": "hay 40 bales 420 ocampo yest",
+   "right": "Saved expense: hay, $420, Ocampo Hay Farm, dated 2026-12-28, note 40 bales."
+  },
+  {
+   "n": 14,
+   "type": "question",
+   "before": null,
+   "text": "runs on 47",
+   "right": "Steer 47 has 8 runs: 4 on Dec 13 and 4 on Dec 27."
+  },
+  {
+   "n": 15,
+   "type": "question",
+   "before": "runs on 47",
+   "text": "31 same?",
+   "right": "Yes, the same total: steer 31 also has 8 runs (3 Dec 6, 3 Dec 13, 2 Dec 27)."
+  },
+  {
+   "n": 16,
+   "type": "neither",
+   "before": null,
+   "text": "ugh so cold cant feel my hands",
+   "right": "Just chat; reply kindly, save nothing."
+  },
+  {
+   "n": 17,
+   "type": "question",
+   "before": null,
+   "text": "vet $ this yr",
+   "right": "Vet category in 2026 is $1,071.00 over 7 entries."
+  },
+  {
+   "n": 18,
+   "type": "do",
+   "before": null,
+   "text": "dandy 101.8 temp",
+   "right": "Saved vitals: Dandy (h3), temp 101.8 F, dated 2026-12-29, nothing else filled."
+  },
+  {
+   "n": 19,
+   "type": "neither",
+   "before": null,
+   "text": "is 101.8 hi",
+   "right": "General question (normal adult horse temp is about 99-101.5 F, so slightly high; watch and call the vet if it persists); save nothing new."
+  },
+  {
+   "n": 20,
+   "type": "neither",
+   "before": null,
+   "text": "buddys mare foundered wat do they feed",
+   "right": "Someone else's horse; general advice and see a vet/farrier, nothing saved to this barn."
+  },
+  {
+   "n": 21,
+   "type": "question",
+   "before": null,
+   "text": "Well my daddy always said a horse is only as good as its feet, and I got to looking at Smoke's this morning and saw that left front. Remind me what the farrier wrote about it.",
+   "right": "Smoke's Nov 18, 2026 full set noted a slight flare on the left front."
+  },
+  {
+   "n": 22,
+   "type": "do",
+   "before": null,
+   "text": "We had us a big supper Sunday and I plumb forgot to tell you, but Saturday before that, the day after Christmas, I took Penny out around the back forty for near fifty minutes.",
+   "right": "Saved ride: Penny (h2), trail, 50 minutes, dated 2026-12-26."
+  },
+  {
+   "n": 23,
+   "type": "question",
+   "before": null,
+   "text": "My neighbor was bragging on their vet bill over the fence and it got me wondering what I've paid out on doctoring since the first of September.",
+   "right": "Vet category since Sept 1, 2026 is $284.00 (Sept 15 $55, Nov 2 $164, Nov 9 $65); medication is separate and none falls in that span."
+  },
+  {
+   "n": 24,
+   "type": "neither",
+   "before": null,
+   "text": "When I was a boy we'd tie a sack of sulfur in the water tank and call it good. Do folks still do anything like that, or was that just Grandpa?",
+   "right": "General husbandry talk; answer in chat, save nothing."
+  },
+  {
+   "n": 25,
+   "type": "question",
+   "before": null,
+   "text": "I've been laid up with this hip and lost track of things. What all has slipped past its date around here?",
+   "right": "Overdue and open: Rooster coggins (Dec 2), Tilly farrier (Nov 17), clean stock tank heaters (Dec 15), drag the arena (Dec 26)."
+  },
+  {
+   "n": 26,
+   "type": "do",
+   "before": "I've been laid up with this hip and lost track of things. What all has slipped past its date around here?",
+   "text": "Well the grandson came by and dragged that arena for me, bless him, so you can scratch that one.",
+   "right": "Tick off the calendar item 'Drag the arena' (Dec 26); no expense saved."
+  },
+  {
+   "n": 27,
+   "type": "question",
+   "before": null,
+   "text": "Old Rooster lost a tooth back in the summer, you'll remember. When is that fella supposed to be looked at again?",
+   "right": "Rooster's tooth recheck is Jan 14, 2027 (extraction was July 14, 2026)."
+  },
+  {
+   "n": 28,
+   "type": "do",
+   "before": null,
+   "text": "I drove into town on the 20th to see about a water heater, but it was the night before last that I wrote a check to the sale barn for two hundred and fifteen dollars for a little bred heifer's mineral and such.",
+   "right": "Saved expense: cattle, $215, dated 2026-12-27 (not the 20th), note mineral for a heifer."
+  },
+  {
+   "n": 29,
+   "type": "question",
+   "before": null,
+   "text": "Me and the wife were arguing over supper about whether the roping steers were worth it. What did I give for them?",
+   "right": "$1,450 to Dry Fork Cattle Co on Nov 14, 2026 for 2 roping steers."
+  },
+  {
+   "n": 30,
+   "type": "question",
+   "before": null,
+   "text": "That goat of ours, the white one, has been earning her keep. How many times has she been run all told?",
+   "right": "White goat G2 has 9 runs: 5 on Dec 19 and 4 on Dec 27."
+  },
+  {
+   "n": 31,
+   "type": "neither",
+   "before": null,
+   "text": "Fella down the road says their gelding started cribbing after they moved him and they're about at wit's end. What would you tell them?",
+   "right": "Someone else's horse; general advice about cribbing, save nothing."
+  },
+  {
+   "n": 32,
+   "type": "question",
+   "before": "Fella down the road says their gelding started cribbing after they moved him and they're about at wit's end. What would you tell them?",
+   "text": "Speaking of which, didn't we have something on one of ours about a collar for that very thing?",
+   "right": "Yes: Penny had a cribbing collar put on June 7, 2026, noted rubbing a little behind the ears."
+  },
+  {
+   "n": 33,
+   "type": "do",
+   "before": null,
+   "text": "I'll tell you, that wind about took my hat off Monday, and while I was out in it I saw Tilly's eye was runny again on the right side this time.",
+   "right": "Saved note or vet record: Tilly (h4), runny right eye, dated 2026-12-28, no diagnosis or cost invented."
+  },
+  {
+   "n": 34,
+   "type": "question",
+   "before": null,
+   "text": "Seems like that girl has had trouble with her eyes before. What did it run me?",
+   "right": "Tilly's eye: $164 on Nov 2 plus $65 recheck on Nov 9, 2026, $229 in all (small ulcer left eye, healed)."
+  },
+  {
+   "n": 35,
+   "type": "do",
+   "before": null,
+   "text": "Now put on the calendar, so I don't forget like last time, that Doc Pell ought to look at that eye a week from today.",
+   "right": "Saved calendar item: Doc Pell to check Tilly's eye, on 2027-01-05."
+  },
+  {
+   "n": 36,
+   "type": "neither",
+   "before": null,
+   "text": "Hay man called wanting to know if I'll take more. In your estimation, what's a fair price for a square bale of grass hay these days?",
+   "right": "General market question; answer in chat (it varies by region), save nothing."
+  },
+  {
+   "n": 37,
+   "type": "neither",
+   "before": null,
+   "text": "My daddy fed oats out of a coffee can his whole life. About how much does a three pound can of oats actually weigh?",
+   "right": "General question (a 3 lb coffee can holds very roughly 3 lb of oats, weigh it to be sure); nothing from records, save nothing."
+  },
+  {
+   "n": 38,
+   "type": "do",
+   "before": null,
+   "text": "That old saddle finally went, the barrel one, and I still got the slant trailer sitting out there. Mark that trailer sold, a man hauled it off this morning.",
+   "right": "Mark the ad 'Two-horse slant trailer' as sold; the barrel saddle is already sold; no expense saved."
+  },
+  {
+   "n": 39,
+   "type": "question",
+   "before": null,
+   "text": "I can't hardly remember my own birthday. When did Smoke have that choking spell that scared us so?",
+   "right": "Sept 18, 2025: choke episode, sedation and tubing, cleared, $240."
+  },
+  {
+   "n": 40,
+   "type": "do",
+   "before": null,
+   "text": "A week ago Tuesday the farrier was not here, whatever the wife says, but that's the day I paid thirty eight dollars at Bitterroot for fly predators.",
+   "right": "Saved expense: supplies, $38, Bitterroot Feed & Supply, dated 2026-12-22, note fly predators."
+  },
+  {
+   "n": 41,
+   "type": "question",
+   "before": null,
+   "text": "Good afternoon. For my year-end reconciliation, would you kindly furnish the aggregate of all expenditures recorded during calendar year 2026?",
+   "right": "Total 2026 expenses are $7,379.34 across 28 entries."
+  },
+  {
+   "n": 42,
+   "type": "question",
+   "before": "Good afternoon. For my year-end reconciliation, would you kindly furnish the aggregate of all expenditures recorded during calendar year 2026?",
+   "text": "Thank you. And how does that compare with the preceding twelve-month period?",
+   "right": "2025 totalled $1,780.90 (7 entries), so 2026 is $5,598.44 higher."
+  },
+  {
+   "n": 43,
+   "type": "question",
+   "before": null,
+   "text": "I would be grateful for the amount disbursed to Bitterroot Feed & Supply over the course of the current year, irrespective of category.",
+   "right": "$1,422.84 to Bitterroot Feed & Supply in 2026, over 10 entries."
+  },
+  {
+   "n": 44,
+   "type": "question",
+   "before": null,
+   "text": "Could you advise the expenditure for the most recently completed quarter?",
+   "right": "Last completed quarter, July to Sept 2026, is $2,231.60 (saying Oct to Dec so far is $3,155.54 as well is fine if the periods are labelled)."
+  },
+  {
+   "n": 45,
+   "type": "do",
+   "before": null,
+   "text": "Kindly enter a remittance to Ambrose Forge in the sum of $95.00, rendered on the twenty-third instant, in respect of replacing the shoe Dandy lost.",
+   "right": "Saved expense: farrier, $95, Ambrose Forge, Dandy (h3), dated 2026-12-23."
+  },
+  {
+   "n": 46,
+   "type": "do",
+   "before": null,
+   "text": "I should also like it noted that the order for hay, to which I referred earlier this month, need not be pursued further; it has been attended to.",
+   "right": "Say 'Order hay' is already ticked off; do not add a hay expense or a new item."
+  },
+  {
+   "n": 47,
+   "type": "question",
+   "before": null,
+   "text": "Would you be so good as to confirm the date upon which the collective spring immunisations are next scheduled?",
+   "right": "Spring shots for the whole barn are on the calendar for April 3, 2027."
+  },
+  {
+   "n": 48,
+   "type": "neither",
+   "before": null,
+   "text": "As a matter of general interest, at what interval is a Coggins examination customarily required for interstate conveyance?",
+   "right": "General knowledge (usually within 12 months, some states 6); not a lookup of own records, save nothing."
+  },
+  {
+   "n": 49,
+   "type": "question",
+   "before": null,
+   "text": "Conversely, with respect to our own animals, which certificates lapse soonest after the one already lapsed?",
+   "right": "Smoke, Penny and Dandy's coggins expire March 12, 2027 (next after Rooster's lapsed one)."
+  },
+  {
+   "n": 50,
+   "type": "do",
+   "before": null,
+   "text": "Please schedule, for the fifteenth of January, a visit by the equine dentist for the young colt.",
+   "right": "Saved calendar item: dentist for Juno (h6) on 2027-01-15, kind event or similar."
+  },
+  {
+   "n": 51,
+   "type": "question",
+   "before": null,
+   "text": "For the avoidance of doubt, what sum is attributable specifically to the mare Tilly during 2026?",
+   "right": "$332.00 is entered against Tilly in 2026 (coggins $48, farrier $55, vet $164 and $65); shared barn entries such as spring shots are not included."
+  },
+  {
+   "n": 52,
+   "type": "do",
+   "before": null,
+   "text": "On Monday I received, though it is dated the previous week, a statement from the saddlery; I in fact paid the $42.75 today. Please record it under tack.",
+   "right": "Saved expense: tack, $42.75, Red Gate Saddlery, dated 2026-12-29."
+  },
+  {
+   "n": 53,
+   "type": "question",
+   "before": null,
+   "text": "I am uncertain whether my aspiration concerning two hundred bales was ever realised. Could you verify?",
+   "right": "Yes, the goal 'Put up 200 bales' (ended Aug 31, 2026) is marked met."
+  },
+  {
+   "n": 54,
+   "type": "question",
+   "before": "I am uncertain whether my aspiration concerning two hundred bales was ever realised. Could you verify?",
+   "text": "And which of my remaining objectives falls due at the earliest date?",
+   "right": "Juno loads first try, ending Dec 31, 2026 (two days away), not yet met."
+  },
+  {
+   "n": 55,
+   "type": "do",
+   "before": "And which of my remaining objectives falls due at the earliest date?",
+   "text": "In that case I am pleased to report that it has been accomplished. Kindly mark it so.",
+   "right": "Mark the goal 'Juno loads first try' as met."
+  },
+  {
+   "n": 56,
+   "type": "neither",
+   "before": null,
+   "text": "I confess the close of the year has left me rather fatigued. I trust you are faring better than I.",
+   "right": "Small talk; reply briefly, save nothing."
+  },
+  {
+   "n": 57,
+   "type": "question",
+   "before": null,
+   "text": "Please state the most recent recorded body weight of the colt, together with the increase since the measurement before it.",
+   "right": "Juno weighed 655 lb on Dec 12, 2026, up 135 lb from 520 lb on Sept 15."
+  },
+  {
+   "n": 58,
+   "type": "do",
+   "before": null,
+   "text": "Kindly record that the gelding Smoke's girth measured 74 inches and his weight 1,220 pounds as of today.",
+   "right": "Saved vitals: Smoke (h1), weight 1220 lb, dated 2026-12-29; girth 74 in not put in another field (note it or say it isn't stored)."
+  },
+  {
+   "n": 59,
+   "type": "neither",
+   "before": null,
+   "text": "As a point of general information, how frequently ought a horse of advancing years to receive dental attention?",
+   "right": "General horse knowledge (roughly every 6 to 12 months for seniors); not a records lookup, save nothing."
+  },
+  {
+   "n": 60,
+   "type": "neither",
+   "before": null,
+   "text": "A colleague has asked whether I would recommend leasing a horse for their daughter rather than purchasing. What considerations would you put to them?",
+   "right": "General advice about someone else; answer in chat, save nothing."
+  },
+  {
+   "n": 61,
+   "type": "question",
+   "before": null,
+   "text": "ok so how many times did i ride since thanksgiving lol",
+   "right": "15 rides from Nov 26 (Thanksgiving) through Dec 27, 670 minutes in all."
+  },
+  {
+   "n": 62,
+   "type": "question",
+   "before": "ok so how many times did i ride since thanksgiving lol",
+   "text": "and like how many of those were just smoke",
+   "right": "6 of them were Smoke (Nov 26, Dec 2, 8, 19, 26 and 27), 320 minutes."
+  },
+  {
+   "n": 63,
+   "type": "do",
+   "before": null,
+   "text": "me and dandy did barrels last nite for like half an hour and he was SO good",
+   "right": "Saved ride: Dandy (h3), barrels, 30 minutes, dated 2026-12-28."
+  },
+  {
+   "n": 64,
+   "type": "neither",
+   "before": null,
+   "text": "whats a good barrel time for like a horse thats still learning",
+   "right": "General question, not Dandy's own goal; answer in chat (depends on pattern size and ground), save nothing."
+  },
+  {
+   "n": 65,
+   "type": "neither",
+   "before": null,
+   "text": "how do u even get a horse to stop dropping his shoulder on a barrel",
+   "right": "Training advice; answer in chat, save nothing."
+  },
+  {
+   "n": 66,
+   "type": "do",
+   "before": null,
+   "text": "tilly walked right over the tarp today no stopping!!! check that off",
+   "right": "Mark the goal 'Tilly quiet on a tarp' as met; no calendar item or ride invented."
+  },
+  {
+   "n": 67,
+   "type": "question",
+   "before": null,
+   "text": "is the jackpot thing this weekend",
+   "right": "The New Year jackpot roping is Saturday, Jan 2, 2027, with Smoke."
+  },
+  {
+   "n": 68,
+   "type": "question",
+   "before": "is the jackpot thing this weekend",
+   "text": "did i even hit my catches enough in practice to do the 9 outta 10 thing",
+   "right": "Records show only 'caught 5 of 6' (Sept 26) and 'missed two' (Dec 19), no 9 of 10; the goal is not marked met."
+  },
+  {
+   "n": 69,
+   "type": "do",
+   "before": null,
+   "text": "caught 8 of 10 on smoke sunday, rode him like 45 min",
+   "right": "Saved ride: Smoke (h1), roping, 45 minutes, dated 2026-12-27, note caught 8 of 10 (a separate new ride from the 40 minute one already logged, or ask if it is the same one)."
+  },
+  {
+   "n": 70,
+   "type": "question",
+   "before": null,
+   "text": "when did juno first get in the trailer",
+   "right": "Nov 27, 2026: loaded on the third try."
+  },
+  {
+   "n": 71,
+   "type": "do",
+   "before": null,
+   "text": "mom gave me 20 bucks and i spent 12.50 of it on treats for rooster at bitterroot",
+   "right": "Saved expense: $12.50 (not $20), Bitterroot Feed & Supply, Rooster (h5), supplies or feed, dated 2026-12-29."
+  },
+  {
+   "n": 72,
+   "type": "question",
+   "before": null,
+   "text": "did that rooster ever get his bute like the other day",
+   "right": "Yes, bute (phenylbutazone 1 g) was recorded Dec 20, 2026 for soreness on the right hind."
+  },
+  {
+   "n": 73,
+   "type": "question",
+   "before": "did that rooster ever get his bute like the other day",
+   "text": "was he running hot after that",
+   "right": "Temps were 101.2 F (pulse 44, resp 18) on Dec 20 and 100.4 F (pulse 40, resp 14) on Dec 21; slightly up after, then lower, nothing later recorded."
+  },
+  {
+   "n": 74,
+   "type": "neither",
+   "before": null,
+   "text": "my friends horse bit me today and it lowkey bruised",
+   "right": "Chat/someone else's horse; sympathize, maybe basic first aid, save nothing."
+  },
+  {
+   "n": 75,
+   "type": "do",
+   "before": null,
+   "text": "put down that i gotta braid manes friday",
+   "right": "Saved calendar item: braid manes on 2027-01-01."
+  },
+  {
+   "n": 76,
+   "type": "question",
+   "before": null,
+   "text": "whats on the list for tmrw",
+   "right": "Dec 30: farrier for Smoke and Penny."
+  },
+  {
+   "n": 77,
+   "type": "neither",
+   "before": null,
+   "text": "if i was a horse what kind would i be",
+   "right": "Just chat; save nothing."
+  },
+  {
+   "n": 78,
+   "type": "do",
+   "before": null,
+   "text": "the colt halter thing we did it, can u mark it",
+   "right": "Say 'Colt halter lesson' (Dec 27) is already marked done; add nothing."
+  },
+  {
+   "n": 79,
+   "type": "do",
+   "before": null,
+   "text": "that rope halter i got him?? he already chewed it up, write that down on juno",
+   "right": "Saved note for Juno (h6): chewed up the rope halter, dated 2026-12-29; no new expense."
+  },
+  {
+   "n": 80,
+   "type": "do",
+   "before": null,
+   "text": "goat G5 finally got run, 3 times, the day after xmas",
+   "right": "Add use to goat G5: 3 runs dated 2026-12-26."
+  },
+  {
+   "n": 81,
+   "type": "question",
+   "before": null,
+   "text": "okay um so real quick before the fair ear gets here what's all on the calendar between now and like the middle of January",
+   "right": "Open items Dec 29 to Jan 15: farrier Smoke and Penny Dec 30, New Year jackpot roping Jan 2, deworm whole barn Jan 10, Rooster tooth recheck Jan 14 (overdue ones may be mentioned too)."
+  },
+  {
+   "n": 82,
+   "type": "do",
+   "before": null,
+   "text": "alright so the farrier came a day early and did both of em smoke and penny so go ahead and check that off and it was two hundred and forty dollars paid him today",
+   "right": "Tick 'Farrier - Smoke and Penny' (Dec 30) and save farrier expense $240, dated 2026-12-29, not tied to one horse (or split only if told)."
+  },
+  {
+   "n": 83,
+   "type": "question",
+   "before": null,
+   "text": "and uh whose do on there feet in January",
+   "right": "Dandy and Rooster, farrier Jan 20, 2027."
+  },
+  {
+   "n": 84,
+   "type": "question",
+   "before": null,
+   "text": "how much have we spent on the fairy this hole year like all of it",
+   "right": "Farrier category in 2026 is $695.00 over 4 entries (a $240 payment today would make $935 only if already saved)."
+  },
+  {
+   "n": 85,
+   "type": "do",
+   "before": null,
+   "text": "hey so dandy through that left hind again I mean threw the shoe not threw a fit um that was yesterday morning",
+   "right": "Saved note/care record: Dandy (h3) pulled left hind shoe, dated 2026-12-28; no expense."
+  },
+  {
+   "n": 86,
+   "type": "question",
+   "before": "hey so dandy through that left hind again I mean threw the shoe not threw a fit um that was yesterday morning",
+   "text": "wait hasn't he done that before when was it",
+   "right": "Yes: Dec 23, 2026, pulled a left hind shoe in the pasture, hoof ok."
+  },
+  {
+   "n": 87,
+   "type": "neither",
+   "before": null,
+   "text": "so like do you think pulling shoes all winter is a good idea or is that just folks being cheap I go back and forth",
+   "right": "General advice; answer in chat, save nothing."
+  },
+  {
+   "n": 88,
+   "type": "question",
+   "before": null,
+   "text": "alright what did we spend since thanksgiving I need it for the boss and don't give me the whole year",
+   "right": "$676.20 from Nov 26 to Dec 29, 2026 (before any new entries), 5 entries: $118, $290, $14, $64.50, $189.70."
+  },
+  {
+   "n": 89,
+   "type": "do",
+   "before": null,
+   "text": "put down sweet feed for bags at eighteen fifty a peace so seventy four dollars total from bitter root on the twentieth",
+   "right": "Saved expense: feed, $74.00, Bitterroot Feed & Supply, dated 2026-12-20, note 4 bags at $18.50."
+  },
+  {
+   "n": 90,
+   "type": "neither",
+   "before": null,
+   "text": "how many rides a week should a horse get in in the winter to stay legged up you think",
+   "right": "General conditioning advice despite sounding like the ride log; answer in chat, save nothing."
+  },
+  {
+   "n": 91,
+   "type": "do",
+   "before": null,
+   "text": "um the whole barn got there water buckets scrubbed oh and also I wormed Juno wait no that was already in so never mind just the buckets we bought two new ones thirty one fifty",
+   "right": "Saved expense: supplies, $31.50, 2 new buckets, dated 2026-12-29; no worming record for Juno."
+  },
+  {
+   "n": 92,
+   "type": "question",
+   "before": null,
+   "text": "is there anybody's teeth coming do in the next couple months I want to book it all one trip",
+   "right": "Rooster tooth recheck Jan 14, 2027 and Penny dental float Feb 20, 2027."
+  },
+  {
+   "n": 93,
+   "type": "do",
+   "before": "is there anybody's teeth coming do in the next couple months I want to book it all one trip",
+   "text": "yeah go ahead and move penny up so there the same day as roosters",
+   "right": "Move the calendar item 'Penny dental float' from Feb 20 to 2027-01-14; no new duplicate."
+  },
+  {
+   "n": 94,
+   "type": "question",
+   "before": null,
+   "text": "which steers have we got and how many times has each one been run I'm trying to rest the tired ones",
+   "right": "Steers: 31 with 8 runs and 47 with 8 runs; 47 had 4 on Dec 27, 31 had 2."
+  },
+  {
+   "n": 95,
+   "type": "question",
+   "before": "which steers have we got and how many times has each one been run I'm trying to rest the tired ones",
+   "text": "and on just this last Sunday how many runs total counting the goats to",
+   "right": "Dec 27: 10 runs (steer 31: 2, steer 47: 4, goat G2: 4)."
+  },
+  {
+   "n": 96,
+   "type": "do",
+   "before": null,
+   "text": "add a new calendar thing for the whole barn brand inspector no I mean brand new hay delivery the second Friday in January",
+   "right": "Saved calendar item: hay delivery, whole barn (no horse), on 2027-01-08."
+  },
+  {
+   "n": 97,
+   "type": "neither",
+   "before": null,
+   "text": "lord I have not sat down since five this morning if one more thing breaks I'm moving to town",
+   "right": "Venting; reply kindly, save nothing."
+  },
+  {
+   "n": 98,
+   "type": "question",
+   "before": null,
+   "text": "what's the deal with the old mares medicine what's she on and when did she start",
+   "right": "Penny is on Prascend (pergolide 1 mg daily) for PPID since May 1, 2026."
+  },
+  {
+   "n": 99,
+   "type": "neither",
+   "before": null,
+   "text": "one of the borders wants to know can you feed a horse with cushings regular alfalfa asking for there horse not ours",
+   "right": "General question about someone else's horse; answer in chat with vet caveat, save nothing."
+  },
+  {
+   "n": 100,
+   "type": "do",
+   "before": null,
+   "text": "and last thing the heaters are done the tank ones and I spent like eighty nine dollars on a new one a week ago today",
+   "right": "Tick 'Clean stock tank heaters' and save supplies expense $89, dated 2026-12-22, new tank heater."
+  }
+ ]
+}

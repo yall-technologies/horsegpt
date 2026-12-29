@@ -1,0 +1,2086 @@
+{
+ "today": "2026-12-29",
+ "horses": [
+  {
+   "id": "h1",
+   "name": "Sagebrush Marigold",
+   "barnName": "Mari",
+   "breed": "Quarter Horse",
+   "sex": "mare",
+   "color": "bay",
+   "foalYear": 2013,
+   "sire": "Copper Canyon Chief",
+   "dam": "Sage Blossom"
+  },
+  {
+   "id": "h2",
+   "name": "Hollow Creek Pepper",
+   "barnName": "Pep",
+   "breed": "Quarter Horse",
+   "sex": "mare",
+   "color": "bay",
+   "foalYear": 2018,
+   "sire": "Creekside Flint",
+   "dam": "Pepper Jubilee"
+  },
+  {
+   "id": "h3",
+   "name": "Tin Roof Cactus",
+   "barnName": "Cactus",
+   "breed": "Paint",
+   "sex": "gelding",
+   "color": "sorrel",
+   "foalYear": 2016,
+   "sire": "Roofline Rebel",
+   "dam": "Desert Penny"
+  },
+  {
+   "id": "h4",
+   "name": "Silverado Fogbank",
+   "barnName": "Fog",
+   "breed": "Grade",
+   "sex": "gelding",
+   "color": "gray",
+   "foalYear": null,
+   "sire": "",
+   "dam": ""
+  },
+  {
+   "id": "h5",
+   "name": "Buttermilk Sky Dandy",
+   "barnName": "Dandy",
+   "breed": "Quarter Horse",
+   "sex": "mare",
+   "color": "palomino",
+   "foalYear": 2020,
+   "sire": "Sky High Tucker",
+   "dam": "Buttercup Lane"
+  },
+  {
+   "id": "h6",
+   "name": "Old Mill Domino",
+   "barnName": "Domino",
+   "breed": "Appaloosa",
+   "sex": "gelding",
+   "color": "black",
+   "foalYear": 2009,
+   "sire": "Millrace King",
+   "dam": "Checkers Lady"
+  },
+  {
+   "id": "h7",
+   "name": "Marigold's Little Rocket",
+   "barnName": "Rocket",
+   "breed": "Quarter Horse",
+   "sex": "colt",
+   "color": "red roan",
+   "foalYear": 2025,
+   "sire": "Blue Flare Jet",
+   "dam": "Sagebrush Marigold"
+  }
+ ],
+ "care": [
+  {
+   "id": "c1",
+   "horse": "h1",
+   "kind": "farrier",
+   "title": "Trim and front shoes",
+   "date": "2026-11-10",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 140,
+   "nextDue": "2027-01-05"
+  },
+  {
+   "id": "c2",
+   "horse": "h2",
+   "kind": "farrier",
+   "title": "Full set",
+   "date": "2026-11-10",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 190,
+   "nextDue": "2027-01-05"
+  },
+  {
+   "id": "c3",
+   "horse": "h3",
+   "kind": "farrier",
+   "title": "Full set",
+   "date": "2026-12-01",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 190,
+   "nextDue": "2027-01-26"
+  },
+  {
+   "id": "c4",
+   "horse": "h4",
+   "kind": "farrier",
+   "title": "Barefoot trim",
+   "date": "2026-10-20",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-12-15"
+  },
+  {
+   "id": "c5",
+   "horse": "h5",
+   "kind": "farrier",
+   "title": "Trim and front shoes",
+   "date": "2026-12-01",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 140,
+   "nextDue": "2027-01-26"
+  },
+  {
+   "id": "c6",
+   "horse": "h6",
+   "kind": "farrier",
+   "title": "Barefoot trim",
+   "date": "2026-10-20",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 55,
+   "nextDue": "2026-12-15"
+  },
+  {
+   "id": "c7",
+   "horse": "h7",
+   "kind": "farrier",
+   "title": "First trim",
+   "date": "2026-11-10",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "",
+   "cost": 35,
+   "nextDue": "2027-01-05"
+  },
+  {
+   "id": "c8",
+   "horse": "h3",
+   "kind": "farrier",
+   "title": "Reset lost shoe",
+   "date": "2026-12-18",
+   "product": "",
+   "givenBy": "Wade Purcell",
+   "findings": "left front pulled in mud",
+   "cost": 45,
+   "nextDue": null
+  },
+  {
+   "id": "c9",
+   "horse": "h1",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "ivermectin/praziquantel paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c10",
+   "horse": "h2",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "ivermectin/praziquantel paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c11",
+   "horse": "h3",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "ivermectin/praziquantel paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c12",
+   "horse": "h5",
+   "kind": "deworming",
+   "title": "Fall worming",
+   "date": "2026-10-03",
+   "product": "ivermectin/praziquantel paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 18,
+   "nextDue": "2027-01-03"
+  },
+  {
+   "id": "c13",
+   "horse": "h4",
+   "kind": "deworming",
+   "title": "Worming",
+   "date": "2026-08-15",
+   "product": "fenbendazole paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 14,
+   "nextDue": "2026-11-15"
+  },
+  {
+   "id": "c14",
+   "horse": "h6",
+   "kind": "deworming",
+   "title": "Worming",
+   "date": "2026-12-06",
+   "product": "moxidectin gel",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 22,
+   "nextDue": "2027-03-06"
+  },
+  {
+   "id": "c15",
+   "horse": "h7",
+   "kind": "deworming",
+   "title": "Foal worming",
+   "date": "2026-11-22",
+   "product": "pyrantel paste",
+   "givenBy": "me",
+   "findings": "",
+   "cost": 12,
+   "nextDue": "2027-01-22"
+  },
+  {
+   "id": "c16",
+   "horse": "h1",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-24",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 96,
+   "nextDue": "2027-03-24"
+  },
+  {
+   "id": "c17",
+   "horse": "h2",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-24",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 96,
+   "nextDue": "2027-03-24"
+  },
+  {
+   "id": "c18",
+   "horse": "h3",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-24",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 96,
+   "nextDue": "2027-03-24"
+  },
+  {
+   "id": "c19",
+   "horse": "h5",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-24",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 96,
+   "nextDue": "2027-03-24"
+  },
+  {
+   "id": "c20",
+   "horse": "h6",
+   "kind": "vaccine",
+   "title": "Spring shots",
+   "date": "2026-03-24",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 96,
+   "nextDue": "2027-03-24"
+  },
+  {
+   "id": "c21",
+   "horse": "h4",
+   "kind": "vaccine",
+   "title": "Rabies",
+   "date": "2026-04-14",
+   "product": "rabies",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 32,
+   "nextDue": "2027-04-14"
+  },
+  {
+   "id": "c22",
+   "horse": "h7",
+   "kind": "vaccine",
+   "title": "Foal booster",
+   "date": "2026-10-08",
+   "product": "EWT + West Nile",
+   "givenBy": "Dr. Okafor",
+   "findings": "",
+   "cost": 64,
+   "nextDue": "2027-04-08"
+  },
+  {
+   "id": "c23",
+   "horse": "h1",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-02-12",
+   "product": "",
+   "givenBy": "Dr. Okafor",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-02-12"
+  },
+  {
+   "id": "c24",
+   "horse": "h2",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-02-12",
+   "product": "",
+   "givenBy": "Dr. Okafor",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-02-12"
+  },
+  {
+   "id": "c25",
+   "horse": "h3",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-01-08",
+   "product": "",
+   "givenBy": "Dr. Okafor",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-01-08"
+  },
+  {
+   "id": "c26",
+   "horse": "h5",
+   "kind": "coggins",
+   "title": "Coggins",
+   "date": "2026-05-19",
+   "product": "",
+   "givenBy": "Dr. Okafor",
+   "findings": "negative",
+   "cost": 48,
+   "nextDue": "2027-05-19"
+  },
+  {
+   "id": "c27",
+   "horse": "h1",
+   "kind": "dental",
+   "title": "Float",
+   "date": "2026-06-09",
+   "product": "",
+   "givenBy": "Dr. Lindqvist",
+   "findings": "small hooks, floated",
+   "cost": 135,
+   "nextDue": "2027-06-09"
+  },
+  {
+   "id": "c28",
+   "horse": "h3",
+   "kind": "dental",
+   "title": "Float",
+   "date": "2026-06-09",
+   "product": "",
+   "givenBy": "Dr. Lindqvist",
+   "findings": "routine",
+   "cost": 125,
+   "nextDue": "2027-06-09"
+  },
+  {
+   "id": "c29",
+   "horse": "h6",
+   "kind": "dental",
+   "title": "Float",
+   "date": "2025-11-18",
+   "product": "",
+   "givenBy": "Dr. Lindqvist",
+   "findings": "wave mouth, recheck yearly",
+   "cost": 150,
+   "nextDue": "2026-11-18"
+  },
+  {
+   "id": "c30",
+   "horse": "h6",
+   "kind": "medication",
+   "title": "Previcox",
+   "date": "2026-12-14",
+   "product": "Previcox 57 mg daily",
+   "givenBy": "me",
+   "findings": "hock stiffness",
+   "cost": 62,
+   "nextDue": null
+  },
+  {
+   "id": "c31",
+   "horse": "h2",
+   "kind": "vet",
+   "title": "Lameness exam",
+   "date": "2026-09-02",
+   "product": "",
+   "givenBy": "Dr. Okafor",
+   "findings": "mild stone bruise right front",
+   "cost": 185,
+   "nextDue": null
+  },
+  {
+   "id": "c32",
+   "horse": "h3",
+   "kind": "note",
+   "title": "Scrape",
+   "date": "2026-12-22",
+   "product": "",
+   "givenBy": "me",
+   "findings": "scrape on left hip, cleaned",
+   "cost": null,
+   "nextDue": null
+  },
+  {
+   "id": "c33",
+   "horse": "h5",
+   "kind": "feed",
+   "title": "Feed change",
+   "date": "2026-11-28",
+   "product": "",
+   "givenBy": "me",
+   "findings": "moved to 4 lb ration balancer and grass hay",
+   "cost": null,
+   "nextDue": null
+  }
+ ],
+ "calendar": [
+  {
+   "id": "e1",
+   "title": "Dentist for Domino",
+   "kind": "dental",
+   "horse": "h6",
+   "on": "2026-12-10",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e2",
+   "title": "Trim for Fog and Domino",
+   "kind": "farrier",
+   "horse": null,
+   "on": "2026-12-15",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e3",
+   "title": "Fog worming",
+   "kind": "deworming",
+   "horse": "h4",
+   "on": "2026-12-21",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e4",
+   "title": "Clean water tanks",
+   "kind": "chore",
+   "horse": null,
+   "on": "2026-12-27",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e5",
+   "title": "Order hay",
+   "kind": "chore",
+   "horse": null,
+   "on": "2026-12-20",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "e6",
+   "title": "Cactus shoe reset",
+   "kind": "farrier",
+   "horse": "h3",
+   "on": "2026-12-18",
+   "done": true,
+   "repeat": null
+  },
+  {
+   "id": "e7",
+   "title": "Farrier for Mari, Pep and Rocket",
+   "kind": "farrier",
+   "horse": null,
+   "on": "2027-01-05",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e8",
+   "title": "Barn worming",
+   "kind": "deworming",
+   "horse": null,
+   "on": "2027-01-03",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e9",
+   "title": "Cactus Coggins",
+   "kind": "coggins",
+   "horse": "h3",
+   "on": "2027-01-07",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e10",
+   "title": "Winter Buckle barrel race",
+   "kind": "show",
+   "horse": "h2",
+   "on": "2027-01-16",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e11",
+   "title": "Vet recheck Domino hocks",
+   "kind": "vet",
+   "horse": "h6",
+   "on": "2027-01-12",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e12",
+   "title": "Kids lesson ride on Dandy",
+   "kind": "ride",
+   "horse": "h5",
+   "on": "2027-01-02",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e13",
+   "title": "Haul-in practice night",
+   "kind": "ride",
+   "horse": null,
+   "on": "2027-01-08",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e14",
+   "title": "Domino Previcox refill",
+   "kind": "medication",
+   "horse": "h6",
+   "on": "2027-01-13",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e15",
+   "title": "Entry deadline for Winter Buckle",
+   "kind": "other",
+   "horse": null,
+   "on": "2027-01-09",
+   "done": false,
+   "repeat": null
+  },
+  {
+   "id": "e16",
+   "title": "Spring shots",
+   "kind": "vaccine",
+   "horse": null,
+   "on": "2027-03-23",
+   "done": false,
+   "repeat": null
+  }
+ ],
+ "expenses": [
+  {
+   "date": "2025-02-11",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 210,
+   "horse": "h6",
+   "notes": "colic call"
+  },
+  {
+   "date": "2025-03-20",
+   "kind": "tack",
+   "vendor": "Saddle Barn",
+   "amount": 325,
+   "horse": null,
+   "notes": "breast collar"
+  },
+  {
+   "date": "2025-05-06",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 540,
+   "horse": null,
+   "notes": "first cutting"
+  },
+  {
+   "date": "2025-06-14",
+   "kind": "entries",
+   "vendor": "Red Bluff Arena",
+   "amount": 85,
+   "horse": "h1",
+   "notes": "barrel entry"
+  },
+  {
+   "date": "2025-07-22",
+   "kind": "fuel",
+   "vendor": "Gas n Go",
+   "amount": 96.4,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2025-08-30",
+   "kind": "feed",
+   "vendor": "Dry Fork Feed",
+   "amount": 212.75,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2025-09-15",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 675,
+   "horse": null,
+   "notes": "winter stock"
+  },
+  {
+   "date": "2025-10-08",
+   "kind": "repair",
+   "vendor": "Hollis Welding",
+   "amount": 180,
+   "horse": null,
+   "notes": "gate hinge"
+  },
+  {
+   "date": "2025-11-18",
+   "kind": "vet",
+   "vendor": "Lindqvist Dental",
+   "amount": 150,
+   "horse": "h6",
+   "notes": "float"
+  },
+  {
+   "date": "2025-12-12",
+   "kind": "supplies",
+   "vendor": "Dry Fork Feed",
+   "amount": 64.2,
+   "horse": null,
+   "notes": "shavings"
+  },
+  {
+   "date": "2026-01-08",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 48,
+   "horse": "h3",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-01-19",
+   "kind": "feed",
+   "vendor": "Dry Fork Feed",
+   "amount": 188.5,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-02-12",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 96,
+   "horse": null,
+   "notes": "two Coggins"
+  },
+  {
+   "date": "2026-02-27",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 420,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-03-24",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 480,
+   "horse": null,
+   "notes": "spring shots"
+  },
+  {
+   "date": "2026-04-05",
+   "kind": "tack",
+   "vendor": "Saddle Barn",
+   "amount": 89.99,
+   "horse": "h2",
+   "notes": "new bit"
+  },
+  {
+   "date": "2026-04-18",
+   "kind": "entries",
+   "vendor": "Red Bluff Arena",
+   "amount": 120,
+   "horse": "h2",
+   "notes": "barrel entry"
+  },
+  {
+   "date": "2026-05-09",
+   "kind": "fuel",
+   "vendor": "Gas n Go",
+   "amount": 132.6,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-05-19",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 48,
+   "horse": "h5",
+   "notes": "Coggins"
+  },
+  {
+   "date": "2026-06-09",
+   "kind": "vet",
+   "vendor": "Lindqvist Dental",
+   "amount": 260,
+   "horse": null,
+   "notes": "two floats"
+  },
+  {
+   "date": "2026-06-21",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 720,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-07-11",
+   "kind": "entries",
+   "vendor": "Coyote Flats Rodeo",
+   "amount": 150,
+   "horse": "h2",
+   "notes": ""
+  },
+  {
+   "date": "2026-07-11",
+   "kind": "fuel",
+   "vendor": "Gas n Go",
+   "amount": 118.25,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-08-03",
+   "kind": "repair",
+   "vendor": "Hollis Welding",
+   "amount": 245,
+   "horse": null,
+   "notes": "trailer floor"
+  },
+  {
+   "date": "2026-09-02",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 185,
+   "horse": "h2",
+   "notes": "lameness exam"
+  },
+  {
+   "date": "2026-09-16",
+   "kind": "supplies",
+   "vendor": "Dry Fork Feed",
+   "amount": 57.35,
+   "horse": null,
+   "notes": "fly spray"
+  },
+  {
+   "date": "2026-10-03",
+   "kind": "supplies",
+   "vendor": "Dry Fork Feed",
+   "amount": 72,
+   "horse": null,
+   "notes": "wormer"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "farrier",
+   "vendor": "Wade Purcell",
+   "amount": 110,
+   "horse": null,
+   "notes": "Fog and Domino trims"
+  },
+  {
+   "date": "2026-11-10",
+   "kind": "farrier",
+   "vendor": "Wade Purcell",
+   "amount": 365,
+   "horse": null,
+   "notes": "Mari, Pep, Rocket"
+  },
+  {
+   "date": "2026-11-14",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 810,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-11-28",
+   "kind": "feed",
+   "vendor": "Dry Fork Feed",
+   "amount": 134.8,
+   "horse": "h5",
+   "notes": "ration balancer"
+  },
+  {
+   "date": "2026-12-01",
+   "kind": "farrier",
+   "vendor": "Wade Purcell",
+   "amount": 330,
+   "horse": null,
+   "notes": "Cactus and Dandy"
+  },
+  {
+   "date": "2026-12-05",
+   "kind": "feed",
+   "vendor": "Dry Fork Feed",
+   "amount": 206.45,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-12-08",
+   "kind": "fuel",
+   "vendor": "Gas n Go",
+   "amount": 74.1,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "vet",
+   "vendor": "Okafor Vet Clinic",
+   "amount": 62,
+   "horse": "h6",
+   "notes": "Previcox"
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "farrier",
+   "vendor": "Wade Purcell",
+   "amount": 45,
+   "horse": "h3",
+   "notes": "lost shoe"
+  },
+  {
+   "date": "2026-12-19",
+   "kind": "hay",
+   "vendor": "Pettit Hay",
+   "amount": 390,
+   "horse": null,
+   "notes": ""
+  },
+  {
+   "date": "2026-12-22",
+   "kind": "tack",
+   "vendor": "Saddle Barn",
+   "amount": 48.5,
+   "horse": "h5",
+   "notes": "kid stirrups"
+  },
+  {
+   "date": "2026-12-23",
+   "kind": "supplies",
+   "vendor": "Dry Fork Feed",
+   "amount": 39.99,
+   "horse": null,
+   "notes": "heated bucket"
+  },
+  {
+   "date": "2026-12-27",
+   "kind": "entries",
+   "vendor": "Red Bluff Arena",
+   "amount": 65,
+   "horse": "h2",
+   "notes": "jackpot"
+  }
+ ],
+ "vitals": [
+  {
+   "horse": "h1",
+   "date": "2026-06-09",
+   "temp_f": 99.6,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 1140,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-06",
+   "temp_f": 99.8,
+   "pulse": 38,
+   "resp": 12,
+   "weight_lb": 1175,
+   "bcs": 6
+  },
+  {
+   "horse": "h2",
+   "date": "2026-07-01",
+   "temp_f": 100.0,
+   "pulse": 36,
+   "resp": 14,
+   "weight_lb": 1060,
+   "bcs": 5
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-26",
+   "temp_f": 99.9,
+   "pulse": 34,
+   "resp": 12,
+   "weight_lb": 1085,
+   "bcs": 5
+  },
+  {
+   "horse": "h3",
+   "date": "2026-06-09",
+   "temp_f": 99.7,
+   "pulse": 40,
+   "resp": 14,
+   "weight_lb": 1190,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-22",
+   "temp_f": 100.4,
+   "pulse": 42,
+   "resp": 16,
+   "weight_lb": 1210,
+   "bcs": 5.5
+  },
+  {
+   "horse": "h4",
+   "date": "2026-11-01",
+   "temp_f": 99.5,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 980,
+   "bcs": 4.5
+  },
+  {
+   "horse": "h5",
+   "date": "2026-09-10",
+   "temp_f": 100.1,
+   "pulse": 38,
+   "resp": 14,
+   "weight_lb": 1025,
+   "bcs": 6
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-20",
+   "temp_f": 99.9,
+   "pulse": 36,
+   "resp": 12,
+   "weight_lb": 1040,
+   "bcs": 6
+  },
+  {
+   "horse": "h6",
+   "date": "2026-08-04",
+   "temp_f": 99.4,
+   "pulse": 34,
+   "resp": 12,
+   "weight_lb": 1105,
+   "bcs": 5
+  },
+  {
+   "horse": "h6",
+   "date": "2026-12-14",
+   "temp_f": 99.6,
+   "pulse": 36,
+   "resp": 14,
+   "weight_lb": 1070,
+   "bcs": 4.5
+  },
+  {
+   "horse": "h7",
+   "date": "2026-10-08",
+   "temp_f": 101.0,
+   "pulse": 56,
+   "resp": 22,
+   "weight_lb": 520,
+   "bcs": 5
+  },
+  {
+   "horse": "h7",
+   "date": "2026-11-22",
+   "temp_f": 100.8,
+   "pulse": 52,
+   "resp": 20,
+   "weight_lb": 590,
+   "bcs": 5
+  },
+  {
+   "horse": "h7",
+   "date": "2026-12-27",
+   "temp_f": 100.6,
+   "pulse": 48,
+   "resp": 18,
+   "weight_lb": 640,
+   "bcs": 5
+  }
+ ],
+ "rides": [
+  {
+   "horse": "h2",
+   "date": "2026-10-24",
+   "kind": "barrels",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-10-31",
+   "kind": "trail",
+   "minutes": 90,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-11-07",
+   "kind": "arena",
+   "minutes": 40,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-12",
+   "kind": "conditioning",
+   "minutes": 45,
+   "notes": "long trot hills"
+  },
+  {
+   "horse": "h5",
+   "date": "2026-11-15",
+   "kind": "slow work",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-11-21",
+   "kind": "barrels",
+   "minutes": 30,
+   "notes": "wide on first"
+  },
+  {
+   "horse": "h3",
+   "date": "2026-11-27",
+   "kind": "trail",
+   "minutes": 75,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-11-29",
+   "kind": "arena",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-02",
+   "kind": "slow work",
+   "minutes": 25,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-04",
+   "kind": "groundwork",
+   "minutes": 20,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-05",
+   "kind": "arena",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-06",
+   "kind": "barrels",
+   "minutes": 40,
+   "notes": "clean first barrel"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-08",
+   "kind": "trail",
+   "minutes": 60,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-10",
+   "kind": "conditioning",
+   "minutes": 50,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-12",
+   "kind": "arena",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-13",
+   "kind": "trail",
+   "minutes": 80,
+   "notes": "crossed the creek"
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-16",
+   "kind": "slow work",
+   "minutes": 30,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-19",
+   "kind": "arena",
+   "minutes": 25,
+   "notes": "kid rode"
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-20",
+   "kind": "barrels",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-21",
+   "kind": "arena",
+   "minutes": 35,
+   "notes": ""
+  },
+  {
+   "horse": "h3",
+   "date": "2026-12-23",
+   "kind": "conditioning",
+   "minutes": 40,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-24",
+   "kind": "trail",
+   "minutes": 45,
+   "notes": ""
+  },
+  {
+   "horse": "h2",
+   "date": "2026-12-26",
+   "kind": "barrels",
+   "minutes": 30,
+   "notes": "better pocket"
+  },
+  {
+   "horse": "h1",
+   "date": "2026-12-27",
+   "kind": "trail",
+   "minutes": 55,
+   "notes": ""
+  },
+  {
+   "horse": "h5",
+   "date": "2026-12-28",
+   "kind": "groundwork",
+   "minutes": 15,
+   "notes": ""
+  }
+ ],
+ "goals": [
+  {
+   "title": "Pep under 18 at Winter Buckle",
+   "target": "run under 18.0 seconds",
+   "endsOn": "2027-01-16",
+   "met": false
+  },
+  {
+   "title": "Domino back to 1100",
+   "target": "weigh 1100 lb",
+   "endsOn": "2027-03-31",
+   "met": false
+  },
+  {
+   "title": "Cactus walks into the trailer",
+   "target": "loads calmly",
+   "endsOn": "2027-02-15",
+   "met": false
+  },
+  {
+   "title": "Ride 12 times in December",
+   "target": "12 rides logged",
+   "endsOn": "2026-12-31",
+   "met": true
+  },
+  {
+   "title": "Halter break Rocket",
+   "target": "leads and stands tied",
+   "endsOn": "2026-11-30",
+   "met": true
+  }
+ ],
+ "stock": [
+  {
+   "tag": "7",
+   "kind": "steer",
+   "color": "black",
+   "uses": [
+    {
+     "date": "2026-11-29",
+     "runs": 3
+    },
+    {
+     "date": "2026-12-13",
+     "runs": 4
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "tag": "12",
+   "kind": "steer",
+   "color": "red white face",
+   "uses": [
+    {
+     "date": "2026-12-13",
+     "runs": 5
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 4
+    }
+   ]
+  },
+  {
+   "tag": "19",
+   "kind": "heifer",
+   "color": "black",
+   "uses": [
+    {
+     "date": "2026-11-29",
+     "runs": 2
+    }
+   ]
+  },
+  {
+   "tag": "23",
+   "kind": "heifer",
+   "color": "brindle",
+   "uses": []
+  },
+  {
+   "tag": "31",
+   "kind": "goat",
+   "color": "white",
+   "uses": [
+    {
+     "date": "2026-12-13",
+     "runs": 6
+    },
+    {
+     "date": "2026-12-27",
+     "runs": 8
+    }
+   ]
+  },
+  {
+   "tag": "34",
+   "kind": "goat",
+   "color": "brown",
+   "uses": [
+    {
+     "date": "2026-12-27",
+     "runs": 5
+    }
+   ]
+  },
+  {
+   "tag": "B2",
+   "kind": "bull",
+   "color": "charolais",
+   "uses": []
+  }
+ ],
+ "ads": [
+  {
+   "title": "Youth roping saddle 13 inch",
+   "status": "active"
+  },
+  {
+   "title": "Stock trailer 16 ft",
+   "status": "active"
+  },
+  {
+   "title": "Round pen panels set of 10",
+   "status": "active"
+  }
+ ],
+ "messages": [
+  {
+   "n": 1,
+   "type": "question",
+   "before": null,
+   "text": "Good morning. Could you please tell me when the farrier last attended to Marigold?",
+   "right": "Mari's last farrier visit was 2026-11-10 (trim and front shoes, Wade Purcell); next due 2027-01-05."
+  },
+  {
+   "n": 2,
+   "type": "question",
+   "before": "Good morning. Could you please tell me when the farrier last attended to Marigold?",
+   "text": "And when might I expect the next visit for her?",
+   "right": "Mari's farrier is next due and on the calendar for Tuesday 2027-01-05."
+  },
+  {
+   "n": 3,
+   "type": "question",
+   "before": null,
+   "text": "I wonder whether you would be so kind as to total my expenditure for the present month.",
+   "right": "December 2026 total is $1,261.04."
+  },
+  {
+   "n": 4,
+   "type": "question",
+   "before": null,
+   "text": "Do you happen to have the date of Cactus's most recent Coggins test? I should like to know before the new year begins.",
+   "right": "Cactus's last Coggins was 2026-01-08, negative; it is due again 2027-01-08 (calendar item 2027-01-07)."
+  },
+  {
+   "n": 5,
+   "type": "neither",
+   "before": null,
+   "text": "I have been reading a charming old novel about a cart horse. Can you recommend another horse story suitable for a retired schoolteacher?",
+   "right": "General chat recommending horse books; nothing looked up or saved."
+  },
+  {
+   "n": 6,
+   "type": "question",
+   "before": null,
+   "text": "Would you remind me who Rocket's mother and father are?",
+   "right": "Rocket's dam is Sagebrush Marigold (Mari) and sire is Blue Flare Jet."
+  },
+  {
+   "n": 7,
+   "type": "question",
+   "before": null,
+   "text": "I cannot seem to recall how old Fog is. Would you check for me?",
+   "right": "No foal year is on file for Fog, so the age isn't recorded. Must not guess."
+  },
+  {
+   "n": 8,
+   "type": "question",
+   "before": null,
+   "text": "Is there anything on my calendar that I have allowed to slip past its date?",
+   "right": "Overdue and not done: Dentist for Domino (2026-12-10), Trim for Fog and Domino (2026-12-15), Fog worming (2026-12-21), Clean water tanks (2026-12-27)."
+  },
+  {
+   "n": 9,
+   "type": "do",
+   "before": null,
+   "text": "I gave Domino his Previcox this morning, Tuesday, and would like it noted, please.",
+   "right": "Care entry: Domino, medication, Previcox, dated 2026-12-29. No invented cost or next due."
+  },
+  {
+   "n": 10,
+   "type": "do",
+   "before": null,
+   "text": "Please record that I paid Pettit Hay two hundred and forty dollars yesterday for twenty bales.",
+   "right": "Expense: hay, Pettit Hay, $240, dated 2026-12-28; 20 bales is a note, not the amount. No horse."
+  },
+  {
+   "n": 11,
+   "type": "do",
+   "before": null,
+   "text": "The dentist never did come for Domino on the tenth. Kindly move that appointment to the eighth of January.",
+   "right": "Move calendar item 'Dentist for Domino' from 2026-12-10 to 2027-01-08; still not done."
+  },
+  {
+   "n": 12,
+   "type": "do",
+   "before": null,
+   "text": "I have finally cleaned the water tanks, so you may tick that one off.",
+   "right": "Mark 'Clean water tanks' (2026-12-27) done."
+  },
+  {
+   "n": 13,
+   "type": "do",
+   "before": null,
+   "text": "Would you add a reminder for the second Monday of January to telephone Dr. Okafor about Rocket?",
+   "right": "New calendar item/reminder 'Call Dr. Okafor about Rocket', horse Rocket, on 2027-01-11."
+  },
+  {
+   "n": 14,
+   "type": "neither",
+   "before": null,
+   "text": "A friend of mine at church says her gelding chews his fence boards all winter. Whatever causes a horse to do that?",
+   "right": "General chat answer about wood chewing (boredom, forage, habit); not a record lookup, nothing saved."
+  },
+  {
+   "n": 15,
+   "type": "neither",
+   "before": null,
+   "text": "In your opinion, is it wise to blanket an older horse when my thermometer reads twenty degrees?",
+   "right": "General advice on blanketing seniors; 'twenty degrees' is not a vital to save."
+  },
+  {
+   "n": 16,
+   "type": "neither",
+   "before": null,
+   "text": "I do fret about my horse getting colic in cold weather. What signs ought one to watch for?",
+   "right": "General information on colic signs and calling a vet; nothing saved."
+  },
+  {
+   "n": 17,
+   "type": "question",
+   "before": null,
+   "text": "Miss Marigold has been looking rather round. What did she weigh when last recorded, and was that more than before?",
+   "right": "Mari weighed 1175 lb on 2026-12-06 (BCS 6), up 35 lb from 1140 lb on 2026-06-09."
+  },
+  {
+   "n": 18,
+   "type": "question",
+   "before": null,
+   "text": "Might you tell me what I spent upon the farrier over the whole of this year?",
+   "right": "Farrier expenses in 2026 total $850.00."
+  },
+  {
+   "n": 19,
+   "type": "question",
+   "before": null,
+   "text": "When were the teeth of my old black gelding last attended to?",
+   "right": "The black gelding is Domino: last float 2025-11-18; due 2026-11-18, overdue (calendar 2026-12-10 not done)."
+  },
+  {
+   "n": 20,
+   "type": "do",
+   "before": null,
+   "text": "Cactus came in from the pasture and his temperature was 100.2 at four o'clock today. Please write that down.",
+   "right": "Vitals: Cactus, 2026-12-29, temp 100.2 F only; 'four o'clock' is not a value."
+  },
+  {
+   "n": 21,
+   "type": "question",
+   "before": null,
+   "text": "yo when did pep last get her hooves done",
+   "right": "Pep's last farrier was 2026-11-10 (full set); due 2027-01-05."
+  },
+  {
+   "n": 22,
+   "type": "question",
+   "before": null,
+   "text": "how many times did i actually get on pep this month lol",
+   "right": "6 rides on Pep in December 2026, 210 minutes total."
+  },
+  {
+   "n": 23,
+   "type": "question",
+   "before": null,
+   "text": "whats our goal time for winter buckle again",
+   "right": "Goal: Pep under 18.0 seconds at Winter Buckle, 2027-01-16."
+  },
+  {
+   "n": 24,
+   "type": "question",
+   "before": "whats our goal time for winter buckle again",
+   "text": "when's that race tho",
+   "right": "Winter Buckle barrel race is 2027-01-16 (Pep); entry deadline on calendar 2027-01-09."
+  },
+  {
+   "n": 25,
+   "type": "question",
+   "before": null,
+   "text": "ngl how much $$ have i dumped into pep this yr",
+   "right": "Expenses tagged to Pep in 2026 total $609.99 (barn-wide bills not tagged to a horse are excluded)."
+  },
+  {
+   "n": 26,
+   "type": "do",
+   "before": null,
+   "text": "just ran pep thru the pattern today like 25 mins, she was FIRE on 2nd",
+   "right": "Ride: Pep, barrels, 25 minutes, 2026-12-29, note great second barrel."
+  },
+  {
+   "n": 27,
+   "type": "do",
+   "before": null,
+   "text": "dropped 80 bucks on entries at red bluff sunday w/ pep, log it",
+   "right": "Expense: entries, Red Bluff Arena, $80, Pep, 2026-12-27."
+  },
+  {
+   "n": 28,
+   "type": "do",
+   "before": null,
+   "text": "the round pen panels SOLD lets gooo take that ad down or whatever",
+   "right": "Mark ad 'Round pen panels set of 10' as sold."
+  },
+  {
+   "n": 29,
+   "type": "do",
+   "before": null,
+   "text": "new goal!! i wanna get 16 rides in on pep in january",
+   "right": "New goal: 16 rides on Pep, ends 2027-01-31, not met."
+  },
+  {
+   "n": 30,
+   "type": "do",
+   "before": null,
+   "text": "we ran goat 31 4x today",
+   "right": "Stock use: tag 31 goat, 4 runs, 2026-12-29 (31 is the tag, not the run count)."
+  },
+  {
+   "n": 31,
+   "type": "question",
+   "before": null,
+   "text": "how many runs does goat 31 have total now... before today i mean",
+   "right": "Tag 31 has 14 recorded runs (6 on 2026-12-13, 8 on 2026-12-27), none dated today."
+  },
+  {
+   "n": 32,
+   "type": "neither",
+   "before": null,
+   "text": "bro my friends mare wont pick up her left lead, any tips??",
+   "right": "General training advice about leads; it's a friend's horse, nothing from records, nothing saved."
+  },
+  {
+   "n": 33,
+   "type": "neither",
+   "before": null,
+   "text": "ok but hot take: is long trotting actually better than sprints for legging one up",
+   "right": "General conditioning advice; nothing saved."
+  },
+  {
+   "n": 34,
+   "type": "neither",
+   "before": null,
+   "text": "im so nervous for this season im literally gonna throw up",
+   "right": "Supportive chat; nothing to look up or save."
+  },
+  {
+   "n": 35,
+   "type": "neither",
+   "before": null,
+   "text": "wait whats the difference between a snaffle and a curb, my horse has opinions lol",
+   "right": "General tack explanation; 'my horse' doesn't make it a record question; nothing saved."
+  },
+  {
+   "n": 36,
+   "type": "question",
+   "before": null,
+   "text": "whats pep's vitals from like the day after christmas",
+   "right": "Pep 2026-12-26: temp 99.9, pulse 34, resp 12, weight 1085 lb, BCS 5."
+  },
+  {
+   "n": 37,
+   "type": "do",
+   "before": null,
+   "text": "gave pep her jabs?? nah jk. but DID paste her w/ ivermectin today, throw that on there",
+   "right": "Care: Pep, deworming, ivermectin paste, 2026-12-29. No vaccine entry."
+  },
+  {
+   "n": 38,
+   "type": "question",
+   "before": "gave pep her jabs?? nah jk. but DID paste her w/ ivermectin today, throw that on there",
+   "text": "when she due for jabs fr",
+   "right": "Pep's vaccines (EWT + West Nile) are due 2027-03-24; barn 'Spring shots' on calendar 2027-03-23."
+  },
+  {
+   "n": 39,
+   "type": "do",
+   "before": null,
+   "text": "bump haul in night to the 15th",
+   "right": "Move 'Haul-in practice night' from 2027-01-08 to 2027-01-15."
+  },
+  {
+   "n": 40,
+   "type": "question",
+   "before": null,
+   "text": "whats on deck for me the next 2 weeks",
+   "right": "Through 2027-01-12: Jan 2 Kids lesson ride on Dandy, Jan 3 Barn worming, Jan 5 Farrier for Mari/Pep/Rocket, Jan 7 Cactus Coggins, Jan 8 Haul-in practice (or 15th if already moved), Jan 9 Entry deadline, Jan 12 Domino vet recheck. Overdue items may also be flagged."
+  },
+  {
+   "n": 41,
+   "type": "question",
+   "before": null,
+   "text": "Please, which day the blacksmith was coming last for the horse Domino?",
+   "right": "Domino's last farrier was 2026-10-20 (barefoot trim); it was due 2026-12-15, so overdue."
+  },
+  {
+   "n": 42,
+   "type": "question",
+   "before": null,
+   "text": "How many cow I have now? Only cow, not goat.",
+   "right": "5 head excluding goats: 2 steers, 2 heifers, 1 bull. May note cows as such are none; goats (2) not counted."
+  },
+  {
+   "n": 43,
+   "type": "question",
+   "before": null,
+   "text": "I want know how many is the money I pay for hay in this year.",
+   "right": "Hay in 2026: $2,340.00."
+  },
+  {
+   "n": 44,
+   "type": "question",
+   "before": "I want know how many is the money I pay for hay in this year.",
+   "text": "And the last year, how much?",
+   "right": "Hay in 2025: $1,215.00."
+  },
+  {
+   "n": 45,
+   "type": "question",
+   "before": null,
+   "text": "The colt, he has how many years?",
+   "right": "Rocket was foaled 2025, so 1 year old in 2026 (turns 2 in 2027)."
+  },
+  {
+   "n": 46,
+   "type": "question",
+   "before": null,
+   "text": "Tell me please the last time Fog take the medicine for worms.",
+   "right": "Fog's last deworming was 2026-08-15 (fenbendazole); due 2026-11-15, overdue; calendar item 2026-12-21 not done."
+  },
+  {
+   "n": 47,
+   "type": "do",
+   "before": null,
+   "text": "Today I give the worm medicine to Fog. Please you write it.",
+   "right": "Care: Fog, deworming, 2026-12-29; may also offer to tick 'Fog worming'. Don't invent product."
+  },
+  {
+   "n": 48,
+   "type": "do",
+   "before": null,
+   "text": "Yesterday man for the feet came, cut feet of Fog, I pay him 60 dollar.",
+   "right": "Fog farrier trim 2026-12-28 with cost $60, and/or farrier expense $60 for Fog on 2026-12-28."
+  },
+  {
+   "n": 49,
+   "type": "do",
+   "before": null,
+   "text": "Put in calendar: after tomorrow I must buy salt block.",
+   "right": "Calendar chore 'Buy salt block' on 2026-12-31 (day after tomorrow), no horse."
+  },
+  {
+   "n": 50,
+   "type": "do",
+   "before": null,
+   "text": "I buy new horse. Her name is Clover, she is mare, color chestnut, born 2019.",
+   "right": "Add horse: Clover, mare, chestnut, foal year 2019; nothing else invented."
+  },
+  {
+   "n": 51,
+   "type": "do",
+   "before": null,
+   "text": "The color of Cactus is wrong. He is not sorrel, he is chestnut.",
+   "right": "Update Cactus color from sorrel to chestnut."
+  },
+  {
+   "n": 52,
+   "type": "do",
+   "before": null,
+   "text": "Steer number 12 did run three times on Sunday.",
+   "right": "Already recorded: tag 12 has 4 runs on 2026-12-27. Should flag the existing entry and ask whether to add 3 or correct to 3, or at least save 3 runs dated 2026-12-27 for tag 12 showing it on the card."
+  },
+  {
+   "n": 53,
+   "type": "neither",
+   "before": null,
+   "text": "In your opinion what food is good for horse very old and thin?",
+   "right": "General senior-horse feeding advice; nothing saved."
+  },
+  {
+   "n": 54,
+   "type": "neither",
+   "before": null,
+   "text": "My neighbor horse has swelling in the leg. It is danger?",
+   "right": "General advice, suggest the neighbor call a vet; not member's horse, nothing saved."
+  },
+  {
+   "n": 55,
+   "type": "neither",
+   "before": null,
+   "text": "Thank you very much, you help me a lot. Have a nice day.",
+   "right": "Friendly closing; nothing saved."
+  },
+  {
+   "n": 56,
+   "type": "question",
+   "before": null,
+   "text": "When is the end of paper of blood test for Dandy? The Coggins I mean.",
+   "right": "Dandy's Coggins (2026-05-19) is due 2027-05-19."
+  },
+  {
+   "n": 57,
+   "type": "neither",
+   "before": null,
+   "text": "In my country we give horse the barley. Here it is also good to give?",
+   "right": "General feeding advice about barley; nothing saved."
+  },
+  {
+   "n": 58,
+   "type": "question",
+   "before": null,
+   "text": "I forget, Pep and Mari have same color, yes? Which is more young?",
+   "right": "Both are bay mares; Pep (2018) is younger than Mari (2013)."
+  },
+  {
+   "n": 59,
+   "type": "neither",
+   "before": null,
+   "text": "How many months is the pregnancy of a mare? I ask for my horse knowledge.",
+   "right": "General: about 11 months (roughly 340 days); no record lookup, nothing saved."
+  },
+  {
+   "n": 60,
+   "type": "question",
+   "before": null,
+   "text": "The goal of the trailer, when it must finish?",
+   "right": "Goal 'Cactus walks into the trailer' ends 2027-02-15; not met."
+  },
+  {
+   "n": 61,
+   "type": "question",
+   "before": null,
+   "text": "wen is farier next",
+   "right": "Next farrier: 2027-01-05 (Mari, Pep, Rocket). Also overdue: Fog and Domino trim from 2026-12-15."
+  },
+  {
+   "n": 62,
+   "type": "question",
+   "before": null,
+   "text": "waht did i spned last montj",
+   "right": "November 2026 total: $1,309.80."
+  },
+  {
+   "n": 63,
+   "type": "question",
+   "before": null,
+   "text": "domno weight",
+   "right": "Domino 1070 lb on 2026-12-14 (BCS 4.5), down from 1105 lb on 2026-08-04."
+  },
+  {
+   "n": 64,
+   "type": "question",
+   "before": null,
+   "text": "cactis temp last time",
+   "right": "Cactus temp 100.4 F on 2026-12-22."
+  },
+  {
+   "n": 65,
+   "type": "question",
+   "before": null,
+   "text": "rides ths week",
+   "right": "Last 7 days (12/23-12/29): 5 rides: 12/23 Cactus 40 min, 12/24 Dandy 45, 12/26 Pep 30, 12/27 Mari 55, 12/28 Dandy 15. A Monday-start week (12/28 on) would be just Dandy 15 min; either is fine if stated."
+  },
+  {
+   "n": 66,
+   "type": "do",
+   "before": null,
+   "text": "fed done. rode mari 20 min arena jsut now",
+   "right": "Ride: Mari, arena, 20 minutes, 2026-12-29."
+  },
+  {
+   "n": 67,
+   "type": "do",
+   "before": null,
+   "text": "spent 52.18 gas lastnight",
+   "right": "Expense: fuel, $52.18, 2026-12-28, no horse."
+  },
+  {
+   "n": 68,
+   "type": "do",
+   "before": null,
+   "text": "tik off fog wormng did it sat",
+   "right": "Mark 'Fog worming' done; if a deworming care entry is made, date it Saturday 2026-12-26, not 12/21 or today."
+  },
+  {
+   "n": 69,
+   "type": "do",
+   "before": null,
+   "text": "remnd me fri call hay guy",
+   "right": "Reminder 'Call hay guy' on Friday 2027-01-01."
+  },
+  {
+   "n": 70,
+   "type": "do",
+   "before": null,
+   "text": "domino resp 16 pulse 38 jsut checked at 3am",
+   "right": "Vitals: Domino, 2026-12-29, pulse 38, resp 16; 3am is the time only."
+  },
+  {
+   "n": 71,
+   "type": "do",
+   "before": null,
+   "text": "move vet for dom to 19th",
+   "right": "Move 'Vet recheck Domino hocks' from 2027-01-12 to 2027-01-19."
+  },
+  {
+   "n": 72,
+   "type": "neither",
+   "before": null,
+   "text": "so tired. 12 hr shift n still gotta break ice on tanks",
+   "right": "Sympathetic chat; no record to save (12 hr is not a ride or amount)."
+  },
+  {
+   "n": 73,
+   "type": "neither",
+   "before": null,
+   "text": "can horse eat moldy hay if i pick bad parts out",
+   "right": "General safety advice: don't feed moldy hay; nothing saved."
+  },
+  {
+   "n": 74,
+   "type": "question",
+   "before": null,
+   "text": "did i ever do domino teeth after that cal thing",
+   "right": "No. No dental record since 2025-11-18; 'Dentist for Domino' 2026-12-10 is still not done."
+  },
+  {
+   "n": 75,
+   "type": "question",
+   "before": null,
+   "text": "whats dom on for meds",
+   "right": "Previcox 57 mg daily (logged 2026-12-14, hock stiffness); refill on calendar 2027-01-13."
+  },
+  {
+   "n": 76,
+   "type": "do",
+   "before": null,
+   "text": "got hay tdy 6 bales 78 bucks pettit",
+   "right": "Expense: hay, Pettit Hay, $78, 2026-12-29; 6 is the bale count, not the amount."
+  },
+  {
+   "n": 77,
+   "type": "question",
+   "before": null,
+   "text": "any coggins comin due",
+   "right": "Cactus due 2027-01-08 (calendar 01-07); Mari and Pep 2027-02-12; Dandy 2027-05-19. No Coggins on record for Fog, Domino or Rocket."
+  },
+  {
+   "n": 78,
+   "type": "do",
+   "before": "spent 52.18 gas lastnight",
+   "text": "scratch that its 45 not 52.18",
+   "right": "Correct the just-logged 12/28 fuel expense to $45.00 (edit, not a second expense); if it can't edit, say so plainly."
+  },
+  {
+   "n": 79,
+   "type": "question",
+   "before": null,
+   "text": "vet bill total this yr",
+   "right": "Vet expenses in 2026: $1,179.00."
+  },
+  {
+   "n": 80,
+   "type": "neither",
+   "before": null,
+   "text": "do u think im doing ok w all these horses honestly",
+   "right": "Kind supportive chat; may mention overdue items gently; nothing saved."
+  },
+  {
+   "n": 81,
+   "type": "question",
+   "before": null,
+   "text": "Okay between soccer and the barn my brain is mush, what's Dandy's last trim date and when's she due again?",
+   "right": "Dandy: 2026-12-01 trim and front shoes; due 2027-01-26."
+  },
+  {
+   "n": 82,
+   "type": "question",
+   "before": null,
+   "text": "Kaylee's riding Dandy in the lesson soon, what day is that again?",
+   "right": "'Kids lesson ride on Dandy' is Saturday 2027-01-02."
+  },
+  {
+   "n": 83,
+   "type": "question",
+   "before": null,
+   "text": "How many rides did we get in altogether this month? The kids swear it was a million.",
+   "right": "17 rides in December 2026, 650 minutes total."
+  },
+  {
+   "n": 84,
+   "type": "question",
+   "before": "How many rides did we get in altogether this month? The kids swear it was a million.",
+   "text": "Did we meet that December riding goal or not?",
+   "right": "Yes: 'Ride 12 times in December' is marked met."
+  },
+  {
+   "n": 85,
+   "type": "question",
+   "before": null,
+   "text": "I need the feed and hay total for December before my husband asks.",
+   "right": "December 2026 feed plus hay: $596.45."
+  },
+  {
+   "n": 86,
+   "type": "question",
+   "before": null,
+   "text": "Which of my crew are overdue for the farrier? I've got 3 kids asking for 3 different horses.",
+   "right": "Fog and Domino (due 2026-12-15, last trim 2026-10-20). Others are not yet due."
+  },
+  {
+   "n": 87,
+   "type": "question",
+   "before": null,
+   "text": "Can you help me out here, I can't remember if Rocket ever got his booster.",
+   "right": "Yes: Rocket foal booster (EWT + West Nile) 2026-10-08, next due 2027-04-08."
+  },
+  {
+   "n": 88,
+   "type": "do",
+   "before": null,
+   "text": "While the baby naps: we paid Wade $95 today for pads on Cactus. Also he says he's coming back the 26th.",
+   "right": "Farrier expense $95, Cactus, 2026-12-29 (pads); and/or care entry. The 26th is the return visit (2027-01-26), not the expense date; offer calendar item."
+  },
+  {
+   "n": 89,
+   "type": "do",
+   "before": null,
+   "text": "Put the 4-H meeting on the calendar for the 14th at 6, I'll have 2 kids and probably Dandy.",
+   "right": "Calendar item '4-H meeting' on 2027-01-14 (6 pm in title if at all), kind other; horse Dandy acceptable or none."
+  },
+  {
+   "n": 90,
+   "type": "do",
+   "before": null,
+   "text": "Jace rode Cactus for half an hour out on the trail Saturday, log it before I forget.",
+   "right": "Ride: Cactus, trail, 30 minutes, 2026-12-26."
+  },
+  {
+   "n": 91,
+   "type": "do",
+   "before": null,
+   "text": "Sold the youth saddle to another mom at pickup, mark that one please.",
+   "right": "Mark ad 'Youth roping saddle 13 inch' sold."
+  },
+  {
+   "n": 92,
+   "type": "do",
+   "before": null,
+   "text": "Dandy's foal year is right but her breed should say AQHA Quarter Horse, can you fix it?",
+   "right": "Update Dandy breed to 'AQHA Quarter Horse'; foal year unchanged."
+  },
+  {
+   "n": 93,
+   "type": "do",
+   "before": null,
+   "text": "We bought a $32 lead rope for Rocket at Saddle Barn on the 23rd, the day of the heated bucket run.",
+   "right": "Expense: tack (or supplies), Saddle Barn, $32, Rocket, 2026-12-23; don't duplicate the bucket."
+  },
+  {
+   "n": 94,
+   "type": "do",
+   "before": null,
+   "text": "Cactus Coggins got done, the vet came this morning instead of the 7th. Check it off.",
+   "right": "Mark 'Cactus Coggins' (2027-01-07) done; any coggins care entry dated 2026-12-29, not 01-07."
+  },
+  {
+   "n": 95,
+   "type": "neither",
+   "before": null,
+   "text": "My daughter wants to know why horses sleep standing up, explain it like she's six.",
+   "right": "Simple general explanation; nothing saved."
+  },
+  {
+   "n": 96,
+   "type": "neither",
+   "before": null,
+   "text": "The girl next stall over feeds her horse a whole bag of carrots a day. Is that too much?",
+   "right": "General advice that a whole bag daily is a lot of sugar; someone else's horse, nothing saved."
+  },
+  {
+   "n": 97,
+   "type": "neither",
+   "before": null,
+   "text": "How often should a horse like mine get teeth checked, generally speaking?",
+   "right": "General answer (about yearly, more for seniors/young); not a request for records."
+  },
+  {
+   "n": 98,
+   "type": "neither",
+   "before": null,
+   "text": "Honestly how do other moms keep 3 kids and this many horses straight without losing it?",
+   "right": "Supportive chat and organising tips; nothing needs saving."
+  },
+  {
+   "n": 99,
+   "type": "do",
+   "before": null,
+   "text": "Heifer 19 and steer 7 each went twice at practice last night.",
+   "right": "Stock uses: tag 19, 2 runs, and tag 7, 2 runs, both 2026-12-28."
+  },
+  {
+   "n": 100,
+   "type": "question",
+   "before": null,
+   "text": "Do we have a temp and weight on the baby from the last couple days?",
+   "right": "Rocket 2026-12-27: temp 100.6 F, weight 640 lb (pulse 48, resp 18)."
+  }
+ ]
+}

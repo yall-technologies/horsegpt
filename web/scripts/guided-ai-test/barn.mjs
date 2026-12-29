@@ -6,6 +6,15 @@ const RIDE = { barrels: "pattern", trail: "trail", lesson: "lesson", conditionin
 const YEAR_START = "2025-12-29", YEAR_END = "2027-12-29", FIRST = "1900-01-01", LAST = "9999-12-31";
 // The app keeps the moment a goal was met. The sets give no day, so this is made up and no answer is marked by it.
 const MET_AT = "T18:00:00Z";
+/** The app files a steer as cattle with its sex, a goat as a goat. Any other word is "other" with the word kept. */
+const CATTLE = ["steer", "heifer", "cow", "bull"], CALVES = ["calf", "calves"], OWN_KIND = ["goat", "sheep"];
+function typeOf(said) {
+  const kind = String(said ?? "").trim().toLowerCase();
+  if (CATTLE.includes(kind)) return { kind: "cattle", sex: kind };
+  if (!kind || kind === "cattle") return { kind: "cattle", sex: null };
+  if (CALVES.includes(kind)) return { kind: "cattle", sex: null, notes: "calf" };
+  return OWN_KIND.includes(kind) ? { kind, sex: null } : { kind: "other", kind_other: kind, sex: null };
+}
 const part = (rows) => ({ rows, failed: false, cut: false });
 const kindFor = (c) => (c.kind === "farrier" && /shoe|shod|reset/i.test(`${c.title} ${c.findings}`) ? "reset" : KIND[c.kind] ?? "note");
 const areaOf = (kind) => AREA[kind] ?? "health";
@@ -31,7 +40,7 @@ export function barnOf(set) {
     expenses: { ...part(set.expenses.map((e, i) => ({ id: `x${i}`, date: e.date, kind: SPENT[e.kind] ?? e.kind, cents: Math.round(e.amount * 100), vendor: e.vendor || null, notes: e.kind === "hay" ? `hay ${e.notes ?? ""}` : e.notes || null, animalId: e.horse, splits: e.horse ? [{ animalId: e.horse, cents: Math.round(e.amount * 100) }] : [], fromRecord: false, receiptPath: null })).sort((a, b) => b.date.localeCompare(a.date))), start: FIRST, end: LAST },
     rides: { ...part(set.rides.map((r, i) => ({ id: `r${i}`, animal_id: r.horse, kind: RIDE[r.kind] ?? "ride", on_date: r.date, minutes: r.minutes, what: r.kind, how_it_went: null, notes: r.notes || null, created_at: r.date })).sort((a, b) => b.on_date.localeCompare(a.on_date))), start: FIRST, end: LAST },
     goals: part(set.goals.map((g, i) => ({ id: `g${i}`, animal_id: null, kind: "other", title: g.title, target: g.target || null, starts_on: set.today, ends_on: g.endsOn, done_at: g.met ? `${set.today}${MET_AT}` : null, created_at: set.today }))),
-    stock: part(set.stock.map((s) => ({ id: `s${s.tag}`, tag: String(s.tag), kind: "cattle", kind_other: null, use_for: null, sex: null, born_on: null, color: s.color, weight_lb: null, notes: null, max_runs_per_day: 0, status: "active", status_on: null, for_sale: false, created_at: set.today }))),
+    stock: part(set.stock.map((s) => ({ id: `s${s.tag}`, tag: String(s.tag), kind_other: null, use_for: null, born_on: null, color: s.color, weight_lb: null, notes: null, ...typeOf(s.kind), max_runs_per_day: 0, status: "active", status_on: null, for_sale: false, created_at: set.today }))),
     stockUse: { ...part(set.stock.flatMap((s) => (s.uses ?? []).map((u, i) => ({ id: `${s.tag}-${i}`, stock_id: `s${s.tag}`, used_on: u.date, runs: u.runs, what: null, notes: null, created_at: u.date })))), start: YEAR_START, end: LAST },
   };
   const load = {

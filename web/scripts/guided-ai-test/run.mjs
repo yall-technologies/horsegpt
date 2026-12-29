@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { guidedFlow } from "../../src/features/chat-ai/domain/guided/flow.ts";
 import { SPECS } from "../../src/features/chat-ai/domain/guided/actions/specs/index.ts";
+import { detailsOf, pinDay } from "../../src/features/chat-ai/domain/guided/actions/details.ts";
 import { barnOf } from "./barn.mjs";
 import { aiFor } from "./ai.mjs";
 import { emergency, limits, questionWords, words } from "./words.mjs";
@@ -16,13 +17,16 @@ const deps = {
   question: { today: set.today, tz: "America/Chicago", words, ...limits, emergency },
   records: async () => records,
 };
+/** The card's lines as the member sees them, day and all. */
+const shown = (did) => (did?.propose ? [did.propose].flat().map(({ key, args }) => [key, ...detailsOf(pinDay(key, args, set.today))]) : undefined);
 const out = [];
 for (const m of set.messages.filter((x) => !only.length || only.includes(x.n))) {
   const got = [];
   for (let i = 0; i < Number(TIMES); i++) {
-    const ai = aiFor({ model, url }), before = m.before ? [{ role: "user", content: m.before }, { role: "assistant", content: "" }] : [];
+    const ai = aiFor({ model, url }, m.n * 100 + i), before = m.before ? [{ role: "user", content: m.before }, { role: "assistant", content: "" }] : [];
     const say = (ask) => { asks.n += 1; return ai(ask); };
-    got.push(await guidedFlow(say, m.text, before, deps).catch((e) => ({ failed: e.message })));
+    const result = await guidedFlow(say, m.text, before, deps).catch((e) => ({ failed: e.message }));
+    got.push(typeof result === "object" && "did" in result ? { ...result, card: shown(result.did) } : result);
   }
   out.push({ ...m, got });
   writeFileSync(outFile, JSON.stringify({ model, set: setFile, asks: asks.n, out }, null, 1));
