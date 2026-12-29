@@ -4,6 +4,8 @@ import type { CiState, RunnerJob } from "@core/observability/commandCenterSnapsh
 import { readLiveSystems } from "@core/observability/live-systems";
 import { supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
+import { failedCount } from "../domain/failed-count";
+import { listFailedNotices } from "./read-graph";
 
 const DAY_MS = 86_400_000;
 const PERCENT = 100;
@@ -39,9 +41,10 @@ async function readDatabase(): Promise<Pick<StudioTelemetrySnapshot, "database" 
   if (!sb) return { database: { ok: false, openDlq: null }, finance: { stripeConfigured, ledgerEntries: null }, ai: { monthSpentUsd: null, monthCapUsd: null, failedPct: null } };
   const head = { count: "exact" as const, head: true };
   const since = new Date(Date.now() - DAY_MS).toISOString();
-  const [ping, dlq, ledger, calls, failed, spent, cap] = await Promise.all([
+  const [ping, dlq, notices, ledger, calls, failed, spent, cap] = await Promise.all([
     sb.from("system_settings").select("key").limit(1),
     admin.from("event_dlq").select("dlq_uuid", head).eq("status", "open"),
+    listFailedNotices(),
     admin.from("ledger_entries").select("id", head),
     sb.from("ai_usage").select("id", head).gte("created_at", since),
     sb.from("ai_usage").select("id", head).gte("created_at", since).eq("outcome", "failed"),
@@ -50,7 +53,7 @@ async function readDatabase(): Promise<Pick<StudioTelemetrySnapshot, "database" 
   ]);
   const all = counted(calls), bad = counted(failed);
   return {
-    database: { ok: !ping.error, openDlq: counted(dlq) },
+    database: { ok: !ping.error, openDlq: failedCount(counted(dlq), notices.state === "ok" ? notices.rows.length : null) },
     finance: { stripeConfigured, ledgerEntries: counted(ledger) },
     ai: {
       monthSpentUsd: spent.error ? null : Number(spent.data ?? 0),

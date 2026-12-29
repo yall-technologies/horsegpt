@@ -7,6 +7,7 @@ import { dayShort, dueWords, timeIn } from "@/lib/care-dates";
 import type { Occurrence } from "../data/calendar-types";
 import { DAYSHEET_DEFAULTS } from "../config/daysheet-defaults";
 import { AreaTag } from "@/components/care/area-icon";
+import { quietWords, type Shots } from "../domain/horse-shots";
 
 export type HorseNames = Map<string, string>;
 
@@ -71,8 +72,8 @@ export function DueList({ items, names, tz, today, mode, max = DAYSHEET_DEFAULTS
 }
 
 /** Status line for a horse: the next thing due, in words with an icon (never color alone). */
-export function HorseStatus({ next, today }: { next: Occurrence | null; today: string }) {
-  if (!next) return <span className="flex items-center gap-1.5 text-[15px] font-semibold text-ok"><Icon name="check" size={18} />Nothing due in the next 30 days</span>;
+export function HorseStatus({ next, today, shots, loaded }: { next: Occurrence | null; today: string; shots?: Shots; loaded?: boolean }) {
+  if (!next) return <span className="flex items-start gap-1.5 text-[15px] font-semibold text-muted long-text"><Icon name="calendar" size={18} className="mt-0.5 shrink-0" /><span>{quietWords(shots, loaded)}</span></span>;
   const overdue = next.on < today;
   const soon = !overdue && next.on <= today;
   return (

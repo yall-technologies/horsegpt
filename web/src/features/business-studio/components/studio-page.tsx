@@ -1,4 +1,4 @@
-import { PageHeader, Card, EmptyState, EntityShell } from "@core/ui";
+import { PageHeader, Card, EmptyState } from "@core/ui";
 import { supabaseServer, getMe } from "@core/supabase/server";
 
 export async function StudioPage() {
@@ -19,7 +19,6 @@ export async function StudioPage() {
   return (
     <div className="mx-auto grid max-w-[760px] gap-4">
       <PageHeader title="Business Owner Studio" sub="What visitors asked AI versus what they bought, discount codes, promo kits, and the Corral, site and Facebook scheduler." />
-      {me ? <EntityShell entityType="organization" entityUuid={me.userId} title={me.firstName} role="Producer" claimed /> : null}
       <Card>
         <h2>Visitor questions</h2>
         {questions.length === 0 ? <EmptyState title="No visitor questions" body="Questions from ranch sites show here." /> : <ul>{questions.map((a) => <li key={a.id}>{a.question}</li>)}</ul>}

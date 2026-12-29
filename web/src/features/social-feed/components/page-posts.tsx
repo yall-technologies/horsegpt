@@ -17,7 +17,7 @@ export async function PagePosts({ page, q }: { page: Page; q: { before?: string 
       <h2 id="page-posts-h">Posts</h2>
       {runsIt && (
         <div className="flex flex-wrap gap-2">
-          {on.pagePosts && <ButtonLink href={`/feed/new?page=${page.id}`} size="sm" variant="primary" icon="pencil">Post as {page.name}</ButtonLink>}
+          {on.pagePosts && <ButtonLink href={`/feed/new?page=${page.id}`} size="sm" variant="primary" icon="pencil" className="max-w-full py-2"><span className="min-w-0 whitespace-normal long-text">Post as {page.name}</span></ButtonLink>}
           {on.contacts && <ButtonLink href={`${base}/contacts`} size="sm" icon="user">Follower contacts</ButtonLink>}
           {on.insights && <ButtonLink href={`/feed/insights?page=${page.id}`} size="sm" icon="gauge">How posts are doing</ButtonLink>}
         </div>

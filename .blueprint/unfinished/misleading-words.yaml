@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: misleading-words
+saved_commit: none, it was saved as a patch
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "First draft, nothing tested"
+left: "Fix the known gaps, tests, review"
+read_it: "git diff origin/main...origin/claude/unfinished-misleading-words"

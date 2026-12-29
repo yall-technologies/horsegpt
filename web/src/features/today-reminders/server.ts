@@ -9,6 +9,7 @@ export { RoundsToday } from "./components/rounds-today";
 export { BarnToday } from "./components/today-card";
 export { remindersCronGet } from "./services/reminders-cron";
 export { loadDaysheetRules } from "./services/load-daysheet-rules";
+export { shotsOnFile } from "./data/horse-shots";
 export { listCalendar } from "./services/list-calendar";
 export { getCalendarItem } from "./services/get-calendar-item";
 export { areaSummaries } from "./services/area-summaries";

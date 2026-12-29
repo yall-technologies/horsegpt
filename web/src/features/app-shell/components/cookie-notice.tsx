@@ -9,8 +9,8 @@ const seen = () => analyticsChoice() !== null;
 
 // A short cookie notice on public pages. US-only service with no ad cookies, so it informs rather than asks.
 // Hidden on the server and once answered (stored in this browser only). Decline stops usage tracking at once, and a
-// member can change the answer later in Settings. A signed-in member meets it on "Page not found", where the Ask AI
-// button floats at the bottom right on a laptop, so there the two buttons sit on the left, under the words.
+// member can change the answer later in Settings. A signed-in member meets it on "Page not found", where the two
+// buttons sit on the left, under the words.
 export function CookieNotice() {
   const dismissed = useSyncExternalStore(onAnalyticsChoice, seen, () => true);
   const signedIn = useShell().user !== null;

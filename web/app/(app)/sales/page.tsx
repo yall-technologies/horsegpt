@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { salePriceStats, searchSales } from "@/lib/data/sales";
+import { latestSales, salePriceStats, searchSales } from "@/lib/data/sales";
 import { PLATFORMS, cleanQuery, cleanYear, isPlatform } from "@/lib/sales/format";
 import { buttonClass } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
@@ -29,7 +29,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   const searched = Boolean(q || sire || sale || year || platform);
 
   const [r, stats] = await Promise.all([
-    searchSales({ q, sire, sale, year, platform, sort, limit: SIZE, offset }),
+    searched ? searchSales({ q, sire, sale, year, platform, sort, limit: SIZE, offset }) : latestSales(new Date().getUTCFullYear(), { sort, limit: SIZE, offset }),
     sire ? salePriceStats(sire) : Promise.resolve(null),
   ]);
   const href = (o: number, extra: Partial<SP> = {}) => {
@@ -75,9 +75,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       {r.state === "error" ? <ErrorState title="Sale results can't be read right now" body="Nothing is lost. Try again in a minute." />
         : r.state === "missing" ? <EmptyState icon="database" title="Sale results aren't switched on yet" body="They appear here once the sale records are connected. Nothing is lost." action={{ label: "Back to Marketplace", href: "/market" }} />
         : !r.rows.length ? (
-          <EmptyState icon="search" title={searched ? "No sale results match" : "No sale results yet"}
-            body={searched ? "Check the spelling, or search by the sire instead of the horse. Not every sale company publishes every hip." : "Sale results appear here as sale companies publish them."}
-            action={searched ? { label: "Clear the search", href: "/sales" } : undefined} />
+          <EmptyState icon="search" title={searched ? "No sale results match" : "No sale results from the last two years"}
+            body={searched ? "Check the spelling, or search by the sire instead of the horse. Not every sale company publishes every hip." : "Search for a horse, sire or sale above, or open the sales to see older ones."}
+            action={searched ? { label: "Clear the search", href: "/sales" } : { label: "See all sales", href: "/sales/catalogs" }} />
         ) : (
           <section aria-labelledby="res-h" className="grid gap-3">
             <h2 id="res-h" className="sr-only">Results</h2>
