@@ -13,7 +13,9 @@ test.beforeAll(async ({ browser }) => {
 
 test("a business picks a short address, and it opens the page for somebody else", async () => {
   const p = pro.page;
-  await p.goto("/pages");
+  await p.goto("/directory");
+  await p.getByRole("main").getByRole("link", { name: "My pages", exact: true }).click();
+  await expect(p).toHaveURL(/\/pages$/);
   const card = p.getByRole("list", { name: "Pages I run" }).getByRole("listitem").filter({ hasText: pro.name });
   await card.getByText("Pick a short address").click();
   await card.getByLabel(/^Address after \/p\//).fill("ab!");

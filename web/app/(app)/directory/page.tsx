@@ -58,6 +58,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT."
         action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
+      <Link href="/pages" className="mb-2 inline-flex min-h-12 items-center gap-1 font-semibold">My pages<Icon name="chevronRight" size={18} /></Link>
       <DirectoryChips q={q} />
       <form role="search" action="/directory" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
         <div className="field">
