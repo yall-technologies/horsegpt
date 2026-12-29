@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: weakest-ai-chat
+saved_commit: 1da475691d3068169579fb46d49cf1e10599f1d2
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "In progress, not reviewed. Newer than PR 344"
+left: "Click tests, a real run on local models, review"
+read_it: "git diff origin/main...origin/claude/unfinished-weakest-ai-chat"
