@@ -18,6 +18,7 @@ files:
   - scripts/playbook/saas_checks.py
   - scripts/playbook/saas_groups.py
   - scripts/playbook/saas_claims.py
+  - scripts/playbook/saas_seen.py
   - scripts/playbook/saas_look.py
   - scripts/playbook/saas_loosen.py
   - scripts/playbook/saas_proof.py

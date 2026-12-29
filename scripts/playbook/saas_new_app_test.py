@@ -155,6 +155,22 @@ class NewApp(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertIn("expected one new record", run.stdout)
 
+    def test_pictures_are_yes_only_for_pages_it_can_follow(self) -> None:
+        text = (self.app / FOLDER / SETUP).read_text()
+        self.commit(f"{FOLDER}/{SETUP}", text.replace("pictures: no", "pictures: yes"))
+        self.git("rm", "-q", "web/app/page.txt")
+        ask = "import saas_groups as g; print('\\n'.join(g.branch_problems('main')[0]))"
+        self.assertIn("there are no screens in web/app/", self.run_here("-c", ask).stdout)
+        self.commit("web/app/page.css", "a {}")
+        self.assertIn("there are no screens in web/app/", self.run_here("-c", ask).stdout)
+        self.commit("web/app/page.tsx", "export default function Page() {}")
+        self.assertEqual(self.run_here("-c", ask).stdout.strip(), "")
+        for page in ("web/app/a/page.jsx", "web/app/b/page.mdx", "web/app/c/page.vue", "web/app/test/page.tsx",
+                     "web/src/app/d/page.tsx", "web/pages/e.tsx", "web/src/routes/f.svelte", "web/public/g.html"):
+            self.commit(page, "x")
+            self.assertIn(f"{page}: pictures is yes", self.run_here("-c", ask).stdout)
+            self.git("rm", "-q", page)
+
     def test_a_false_claim_turns_its_gate_red(self) -> None:
         self.assertEqual(self.run_here(f"{FOLDER}/saas_claims.py").returncode, 0)
         self.commit("web/app/page.txt", "Lawn Board is SOC 2 certified")

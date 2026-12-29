@@ -99,6 +99,16 @@ class Loosened(unittest.TestCase):
         kit = {**KIT, "groups": {**KIT["groups"], "NEW": {"ask": "?", "checks": [moved]}}}
         self.assertEqual(set(self.cuts(kit, answers={**self.old["answers"], "NEW": False})), {moved})
 
+    def test_moving_a_check_where_a_new_app_would_lose_it(self) -> None:
+        """This app still answers it, so only a signature can stop it."""
+        moved = next(c["id"] for c in LIST["checks"] if c["id"] not in GROUPED and c["id"] not in (KIT["own"] or []))
+        own = {**KIT, "own": [*KIT["own"], moved]}
+        first = KIT["groups"][FIRST]
+        on = {**KIT, "groups": {**KIT["groups"], FIRST: {**first, "checks": [*first["checks"], moved]}}}
+        for kit in (own, on):
+            self.assertIn("another app may no longer be asked", self.cuts(kit)[moved])
+            self.assertEqual(set(self.cuts(kit)), {moved})
+
     def test_a_check_taken_off_the_list(self) -> None:
         less = {**LIST, "checks": LIST["checks"][1:]}
         self.assertEqual(set(self.cuts(registry=less)), {LIST["checks"][0]["id"]})
@@ -147,7 +157,10 @@ class InTheGate(Harness):
         for name in (sg.LIST, sg.KIT, sg.SETUP):
             self.commit(f"{sg.FOLDER}/{name}", (ROOT / sg.FOLDER / name).read_text())
         self.commit(f"{sg.FOLDER}/{sg.SETUP}", self.setup_text(True))
-        self.commit("web/app/page.tsx", "export default function Page() {}")
+        for name, value in (("all_screens", {"/"}), ("unread_screens", [])):  # they read the real app, not this copy
+            patch = mock.patch.object(sg, name, return_value=value)
+            setattr(self, name, patch.start())
+            self.addCleanup(patch.stop)
         self.git("checkout", "-qb", "later")
 
     def setup_text(self, answer) -> str:
@@ -163,8 +176,14 @@ class InTheGate(Harness):
         self.assertEqual(sc.unsigned(cuts, set(GROUPED)), [])
 
     def test_pictures_on_and_no_screen_anywhere(self) -> None:
-        self.git("rm", "-q", "web/app/page.tsx")
+        self.all_screens.return_value = set()
         self.assertIn("there are no screens in web/app/", sg.branch_problems("main")[0][0])
+
+    def test_pictures_on_and_a_page_nothing_can_follow(self) -> None:
+        self.unread_screens.return_value = ["web/app/page.mdx"]
+        self.assertIn("web/app/page.mdx: pictures is yes", sg.branch_problems("main")[0][0])
+        self.commit(f"{sg.FOLDER}/{sg.SETUP}", sc.yaml.safe_dump({**SETUP, "pictures": False}))
+        self.assertEqual(sg.branch_problems("main")[0], [])
 
     def test_a_check_that_is_not_asked_needs_no_answer(self) -> None:
         self.git("checkout", "-q", "work")

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from changed_screens import all_screens, unread_screens
 from common import ROOT, load_yaml
 from proof_check import git
 
@@ -15,7 +16,6 @@ LIST, KIT, SETUP = "saas_departments.yaml", "saas_kit.yaml", "saas_setup.yaml"
 FOLDER = "scripts/playbook"
 YES, NO, UNDECIDED = True, False, "undecided"  # yaml reads yes and no as true and false
 STEPS = "STEPS"
-SCREENS = "web/app/"  # where changed_screens.py looks for screens; it can read no other place
 WORDS = ("means", "proof", "names", "partly")  # what the sorting says about a check, and so what it asks for
 
 
@@ -64,10 +64,19 @@ def read_at(ref: str, name: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def places(kit: dict) -> dict[str, str]:
+    """Where each check is sorted: the question that switches it on, or this app's own, which no new app gets."""
+    return {**{cid: g for g, group in (kit.get("groups") or {}).items() for cid in group["checks"]},
+            **dict.fromkeys(kit.get("own") or [], "own")}
+
+
 def reworded(old: tuple[dict, dict, dict], new: tuple[dict, dict, dict]) -> dict[str, str]:
     """Words that say what a check asks for, changed or taken away. New words for a check that had none are free."""
     out = {g: "asks a different question" for g, was in (old[1].get("groups") or {}).items()
            if was["ask"] != ((new[1].get("groups") or {}).get(g) or was)["ask"]}
+    was, now = places(old[1]), places(new[1])
+    out |= {c["id"]: f"is moved to {now[c['id']]}, so another app may no longer be asked it"
+            for c in old[0]["checks"] if old[1] and c["id"] in now and now[c["id"]] != was.get(c["id"])}
     names = [{"name": {c["id"]: c["name"] for c in side[0]["checks"]}, **{w: side[1].get(w) or {} for w in WORDS}}
              for side in (old, new)]
     for kind, before in names[0].items():
@@ -93,6 +102,14 @@ def setup_cuts(old: tuple[dict, dict, dict], new: tuple[dict, dict, dict]) -> di
     return out
 
 
+def picture_problems() -> list[str]:
+    """Pictures are asked for by the list in changed_screens.py, so every screen must be one it can follow."""
+    if not all_screens():
+        return [f"{SETUP}: pictures is yes, and there are no screens in web/app/ that could be asked for; answer no"]
+    return [f"{f}: pictures is yes, and a change to this page would never ask for one; write it as page.tsx in "
+            "web/app/, outside any folder called test" for f in unread_screens()]
+
+
 def branch_problems(base: str) -> tuple[list[str], dict[str, str]]:
     """What is wrong with this branch's own sorting, and what it stops asking compared with the base branch."""
     here = ROOT / FOLDER
@@ -100,8 +117,8 @@ def branch_problems(base: str) -> tuple[list[str], dict[str, str]]:
     if not mine[1] and not read_at(base, KIT):
         return [], {}  # a branch from before the sorting came to main
     wrong = sorting_problems(*mine)
-    if mine[2].get("pictures") is not False and not any((ROOT / SCREENS).rglob("page.*")):
-        wrong.append(f"{SETUP}: pictures is yes, and there are no screens in {SCREENS} to take any of; answer no")
+    if mine[2].get("pictures") is not False:
+        wrong += picture_problems()
     return wrong, setup_cuts(tuple(read_at(base, n) for n in (LIST, KIT, SETUP)), mine)
 
 

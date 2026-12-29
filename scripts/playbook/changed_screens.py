@@ -23,6 +23,9 @@ from web_files import CODE_EXT, IMPORT, ROOT, WEB, app_code, read, rel, resolve
 
 PICTURES = ("web/tests/e2e/screens/", "web/tests/fixtures/screens/")
 DRAWN = (".tsx", ".css")
+SERVED = re.compile(  # what Next, or another maker of pages, would show at an address; a style file alone is no page
+    r"^web/(?!tests/)(?:(?:src/)?app/(?:.*/)?page\.(?!(?:module\.)?(?:css|scss|sass|less)$)[^/]+$"
+    r"|(?:src/)?(?:pages|routes)/(?!api/|_).+\.(?:[cm]?[jt]sx?|mdx?|vue|svelte|astro)$|.*\.html?$)")
 NOT_A_SCREEN = re.compile(r"/(?:api|opengraph-image|icon)(?:/|$)")
 PLAIN = (".ts", ".mjs", ".js", ".cjs", ".json")
 MIGRATIONS = "web/supabase/migrations/"
@@ -125,6 +128,14 @@ def app_files() -> tuple[list[Path], list[Path]]:
 
 def all_screens() -> set[str]:
     return {address(p) for p in app_files()[1]}
+
+
+def unread_screens() -> list[str]:
+    """Files that are a page's own address in some other way than this can follow, so a change to one would go unseen:
+    another kind of file, another folder of pages, or a folder the walk through the code skips."""
+    known = {rel(p) for p in app_files()[1]}
+    return sorted(f for f in git("ls-files", "-z", "web/").stdout.split("\0") if SERVED.search(f) and f not in known
+                  and not NOT_A_SCREEN.search(f.removeprefix("web/app")))
 
 
 def order(a: str) -> tuple:
