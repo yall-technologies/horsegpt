@@ -17,7 +17,6 @@ import yaml
 from common import ROOT, load_yaml, template
 from saas_groups import FOLDER, KIT, LIST, NO, SETUP, STEPS, UNDECIDED, YES, load, sorting_problems
 
-PACK = ROOT / ".blueprint" / "starter" / "pack.yaml"
 GATE = ".github/workflows/gate.yml"
 REPO = re.compile(r"[\w.-]+/[\w.-]+")
 SITE = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
@@ -131,10 +130,10 @@ def plan(target: Path, setup: dict) -> dict[str, str]:
     registry, (kit, ours) = load_yaml(ROOT / FOLDER / LIST), load(ROOT / FOLDER)
     if bad := setup_problems(setup, registry, kit):
         sys.exit("\n".join(bad))
-    words, pack = rewords(ours, setup), load_yaml(PACK)
+    words = rewords(ours, setup)
     had, had_kit = (load_yaml(p) if (p := target / FOLDER / n).exists() else {} for n in (LIST, KIT))
-    out = {path: reword((ROOT / path).read_text(), words) for path in pack["checks"]}
-    out[GATE] = reword((ROOT / pack["checks_gate"]).read_text(), words)
+    out = {path: reword((ROOT / path).read_text(), words) for path in kit["files"]}
+    out[GATE] = reword((ROOT / kit["gate"]).read_text(), words)
     out[f"{FOLDER}/{LIST}"] = app_list(registry, kit, setup, words, had)
     out[f"{FOLDER}/{KIT}"] = app_kit(kit, had_kit, words)
     return out

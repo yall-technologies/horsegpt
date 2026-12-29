@@ -32,6 +32,13 @@ class Asked(unittest.TestCase):
     def test_every_new_kind_of_proof_belongs_to_a_check(self) -> None:
         self.assertEqual(set(KIT["proof"]) - ids(LIST), set())
 
+    def test_every_place_a_check_covers_is_really_there(self) -> None:
+        """A folder that was moved or misspelled would let a change to it be called untouched."""
+        files = sc.tracked()
+        gone = [f"{c['id']}: {place}" for c in LIST["checks"] for place in c.get("covers") or []
+                if not any(f == place or (place.endswith("/") and f.startswith(place)) for f in files)]
+        self.assertEqual(gone, [])
+
     def test_yes_asks_and_no_or_undecided_leave_out(self) -> None:
         self.assertLessEqual(set(IN_FIRST), ids(sg.asked(LIST, KIT, answered(True))))
         for off in (False, "undecided"):

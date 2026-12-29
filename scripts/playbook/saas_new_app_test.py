@@ -171,9 +171,9 @@ class Form(unittest.TestCase):
         for bad in ({"repo": "nope"}, {"site": "https://x.example"}, {"app_folders": []}, {"app_folders": ["web"]}):
             self.assertEqual(len(na.setup_problems({**good, **bad}, registry, kit)), 1, bad)
 
-    def test_the_pack_names_only_files_that_exist(self) -> None:
-        pack = load_yaml(na.PACK)
-        self.assertEqual([p for p in [*pack["checks"], pack["checks_gate"]] if not (ROOT / p).is_file()], [])
+    def test_the_kit_names_only_files_that_exist(self) -> None:
+        kit = load(ROOT / FOLDER)[0]
+        self.assertEqual([p for p in [*kit["files"], kit["gate"]] if not (ROOT / p).is_file()], [])
 
 
 if __name__ == "__main__":

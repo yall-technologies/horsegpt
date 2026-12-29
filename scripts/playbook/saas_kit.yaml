@@ -4,7 +4,30 @@
 # own: the checks that only make sense for this app. They are never copied to a new one.
 # means, names: what a check asks for, in words that fit any app. names is only for checks whose own name doesn't.
 # proof: for the checks that are about a company as well as its code, what counts as proof, and what doesn't.
+# files, gate: what saas_new_app.py copies into a new app, and the file that becomes its .github/workflows/gate.yml.
 # saas_groups.py reads this file, and saas_new_app.py sets up a new project from it.
+files:
+  - scripts/playbook/common.py
+  - scripts/playbook/order.py
+  - scripts/playbook/proof_check.py
+  - scripts/playbook/web_files.py
+  - scripts/deadends/files.py
+  - scripts/playbook/changed_screens.py
+  - scripts/playbook/saas_checks.py
+  - scripts/playbook/saas_groups.py
+  - scripts/playbook/saas_claims.py
+  - scripts/playbook/saas_look.py
+  - scripts/playbook/saas_loosen.py
+  - scripts/playbook/saas_proof.py
+  - scripts/playbook/saas_screens.py
+  - scripts/playbook/saas_signoff.py
+  - scripts/playbook/saas_urgent.py
+  - scripts/playbook/saas_test_base.py
+  - scripts/playbook/saas_groups_test.py
+  - scripts/playbook/saas_claims_test.py
+  - scripts/saas_dept_gate.py
+  - .blueprint/playbooks/_template.yaml
+gate: scripts/playbook/saas_new_app_gate.yml
 groups:
   PAY:
     ask: "Will it take card payments or subscriptions?"
