@@ -1,12 +1,15 @@
 """Writes web/src/features/catalog.ts: every module on the map (built or not), in build order, with its phase,
 status, settled notes, App Store identity and back-end layers. Generated from ranking.py, order.py, notes.py and
 store.py so nothing is typed twice.
+Once the apps have their own files (web/src/apps/<app>/manifest.json), web/scripts/apps-registry makes the file from
+those and git leaves it out; this then checks the same rules on them, and that the file can be made.
 Usage: python3 scripts/blueprint/catalog_ts.py [--check]   (--check fails if the file is out of date)"""
 
 import json
 import sys
 from pathlib import Path
 
+from app_lists import WEB, has_apps, make, manifests
 from notes import NOTES
 from order import DONE, NOT_REFACTORED, PHASES
 from ranking import APPS
@@ -65,7 +68,25 @@ def render() -> str:
     )
 
 
+def check_apps() -> int:
+    """The store and phase rules on the apps' own files, and the made file holds every one of them."""
+    rows = {app: m["app"] for app, m in manifests().items() if "app" in m}
+    stores = {app: row["store"] for app, row in rows.items() if "store" in row}
+    print(approval_summary(stores))
+    known = {phase for phase, _, _ in PHASES} | {"not refactored"}
+    wrong = problems(stores)
+    wrong += [f"{a}: there is no phase {r['phase']!r}" for a, r in rows.items() if r["phase"] not in known]
+    if not wrong:
+        make()
+        text = (WEB / "src/features/catalog.ts").read_text()
+        wrong = [f"{app}: not in web/src/features/catalog.ts" for app in rows if f'{{"id":"{app}"' not in text]
+    print("\n".join(wrong) or f"web/src/features/catalog.ts: made from {len(rows)} modules")
+    return 1 if wrong else 0
+
+
 def main() -> int:
+    if has_apps():
+        return check_apps()
     text = render()
     print(approval_summary())
     if problems():

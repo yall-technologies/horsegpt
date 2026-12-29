@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from functools import cache
 from pathlib import Path
 
-from proof_check import git, names
+from proof_check import git, merge_base, names
 from web_files import CODE_EXT, IMPORT, ROOT, WEB, app_code, read, rel, resolve
 
 PICTURES = ("web/tests/e2e/screens/", "web/tests/fixtures/screens/")
@@ -36,6 +36,26 @@ NOT_FOUND = "/not-found"
 SHARED = 10  # screens
 FRONT_DOOR = "web/proxy.ts"
 MOVED = "web/src/core/config/moved-screens.ts"
+# An app's own files.
+OWN = re.compile(r"web/src/apps/[^/]+/(manifest\.json|words\.\w+\.json|es-ui(?:\.json|/.*\.json))")
+JOINED = "web/src/core/registry/generated/"
+FEEDS = {  # which joined lists each part of an app's own files goes into; the front door reads what is open
+    "menu": (JOINED + "menu.ts", JOINED + "words.ts"),
+    "titles": (JOINED + "menu.ts",),
+    "menuGroups": (JOINED + "menu.ts",),
+    "adminPillars": (JOINED + "menu.ts",),
+    "admin": (JOINED + "menu.ts", JOINED + "admin-paths.ts"),
+    "navWords": (JOINED + "words.ts",),
+    "words": (JOINED + "words.ts",),
+    "es-ui": ("web/src/core/i18n/es-ui.json",),
+    "settings": (JOINED + "policy.ts",),
+    "switches": (JOINED + "policy.ts",),
+    "open": (FRONT_DOOR,),
+    "crons": (FRONT_DOOR,),
+    "movedScreens": (MOVED,),
+    "app": ("web/src/features/catalog.ts",),
+}
+NO_SCREEN = {"id", "routeGuards", "tables", "download", "deadEndsWired"}  # read by the checks only
 COMMENT = re.compile(r"^(?:\+\+\+|---) .*$|/\*.*?\*/|^[+-]\s*(?://|\*|/\*|--).*$", re.M)
 CODE_LINE = re.compile(r"^[+-]\s*\S", re.M)
 DOORS = ("index.ts", "server.ts")
@@ -107,6 +127,23 @@ def asked_for(changed: set[str], base: str) -> set[str]:
     return {rel(p) for p in app_code() if p.name != "manifest.ts" and names_it.search(read(p))}
 
 
+def fed(changed: set[str], base: str) -> tuple[set[str], set[str]]:
+    """The joined lists that a change to an app's own files changes, and the addresses it moves."""
+    lists, moved = set(), set()
+    for file in changed:
+        if not (own := OWN.fullmatch(file)):
+            continue
+        if own[1] != "manifest.json":
+            lists |= set(FEEDS[own[1][:5]])
+            continue
+        old, new = (json.loads(git("show", f"{at}:{file}").stdout or "{}") for at in (merge_base(base, "HEAD"), "HEAD"))
+        for part in {k for k in {*old, *new} if old.get(k) != new.get(k)} - NO_SCREEN:
+            lists |= set(FEEDS[part])
+        was, now = (m.get("movedScreens", {}).items() for m in (old, new))
+        moved |= {a for pair in set(was) ^ set(now) for a in pair}
+    return lists, moved
+
+
 def draws(changed: set[str], base: str) -> set[str]:
     """The changed files that can change what a screen shows."""
     ours = {f for f in changed if f.startswith("web/") and not f.startswith("web/tests/")}
@@ -138,7 +175,9 @@ def shortest(pages: list[Path], folder: Path) -> list[str]:
 
 def screens(changed: set[str], base: str) -> dict[str, list[str]]:
     """Each changed screen's address, and the changed files that touch it."""
-    drawn = draws(changed, base)
+    lists, moved = fed(changed, base)
+    changed = changed | lists
+    drawn = draws(changed, base) | (lists - {FRONT_DOOR, MOVED})
     out: dict[str, set[str]] = defaultdict(set)
     if not drawn | ({FRONT_DOOR, MOVED} & changed):
         return {}
@@ -161,7 +200,7 @@ def screens(changed: set[str], base: str) -> dict[str, list[str]]:
     if FRONT_DOOR in changed:
         out[shortest(pages, WEB / "app")[0]].add(FRONT_DOOR)
     if MOVED in changed:
-        for a in {address(p) for p in pages} & set(re.findall(r"""["'](/[^"']*)["']""", lines(base, MOVED))):
+        for a in {address(p) for p in pages} & ({*re.findall(r"""["'](/[^"']*)["']""", lines(base, MOVED))} | moved):
             out[a].add(MOVED)
     return {a: sorted(f) for a, f in sorted(out.items()) if f}
 
