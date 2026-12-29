@@ -1,11 +1,12 @@
-// Test copy only, never merged: reads the 13 made-up Coggins papers with a model on this computer, through the app's own reader.
+// Test copy only, never merged: reads made-up papers with a model on this computer, through the shared reader.
 // It touches no database and needs no key: a small stand-in hands over the two instructions and three settings, word for word as on live.
 // From web/, after npm ci:
-//   AI_URL=http://127.0.0.1:11434/v1 AI_MODEL=<vision model name> OUT=<folder> [RUNS=3] [IDS=0,2] [HOW=current,new] node src/features/uploads-documents/real-ai-test/local.mjs
+//   AI_URL=http://127.0.0.1:11434/v1 AI_MODEL=<vision model name> OUT=<folder> [RUNS=3] [IDS=01,t0] [HOW=new] node src/features/uploads-documents/real-ai-test/local.mjs
+// IDS: papers whose name starts so. Started again with the same OUT, it goes on where it stopped.
 // AI_KEY is only for a local server that asks for one.
 import http from "node:http";
 import { execSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 
@@ -31,19 +32,21 @@ Object.assign(process.env, {
 delete process.env.OLLAMA_API_KEY_BACKUP; delete process.env.VERCEL_ENV;
 
 const jiti = createJiti(import.meta.url, { alias: { "server-only": here("empty.mjs"), "@core": here("../../../core"), "@features": here("../.."), "@": here("../../../..") } });
-const { runPaper, papers } = await jiti.import("./run.ts"), { runNew } = await jiti.import("./run-new.ts"), { closeReader } = await jiti.import("./proof/printed-text.ts");
+const { runPaper, papers } = await jiti.import("./run.ts"), { runNew, all: every } = await jiti.import("./run-new.ts"), { closeReader } = await jiti.import("./reader/printed-text.ts");
 mkdirSync(OUT, { recursive: true });
-// HOW: "current" (live's instructions), "new" (copy, prove, look again), or both one after the other.
-const hows = (process.env.HOW ?? "current,new").split(","), ids = IDS ? IDS.split(",").map(Number) : papers.map((_, i) => i);
+// HOW: "new" is the shared reader on every kind of paper. "current" is live's own instructions, on the first 21 Coggins papers only.
+const hows = (process.env.HOW ?? "new").split(","), starts = IDS?.split(",");
 const commit = execSync("git rev-parse HEAD", { cwd: here(".") }).toString().trim(), sum = [];
 console.log(`test commit ${commit}`);
-const count = (list, key, group) => { const n = {}; for (const a of list) if (group(a)) n[a[key]] = (n[a[key]] ?? 0) + 1; return n; };
-const first = (a) => Number(a.paper.slice(0, 2)) <= 13, later = (a) => !first(a), say = (n) => Object.entries(n).map(([k, v]) => `${v} ${k}`).join(", ");
+const count = (list) => { const n = {}; for (const a of list) n[a.mark] = (n[a.mark] ?? 0) + 1; return Object.entries(n).map(([k, v]) => `${v} ${k}`).join(", "); };
 for (const how of hows) {
-  const all = [];
-  for (let run = 1; run <= +RUNS; run++) for (const id of ids) {
+  const file = `${OUT}/answers-${how}.json`, had = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (had && (had.commit !== commit || had.model !== AI_MODEL)) { console.log(`${file} is from another commit or model. Use an empty OUT folder.`); process.exit(1); }
+  const done = had?.answers ?? [], list = (how === "new" ? every : papers).map((p, at) => ({ id: p.id, at })).filter((p) => !starts || starts.some((s) => p.id.startsWith(s)));
+  for (let run = 1; run <= +RUNS; run++) for (const { id, at } of list) {
+    if (done.some((a) => a.run === run && a.paper === id)) continue;
     globalThis.misfits = [];
-    const t0 = Date.now(), r = how === "new" ? await runNew(id) : await runPaper(id), ms = Date.now() - t0;
+    const t0 = Date.now(), r = how === "new" ? await runNew(at) : await runPaper(at), ms = Date.now() - t0;
     if (how !== "new") {
       // Unsafe: called good when it isn't, a positive with no warning, or a result or test date the paper doesn't say.
       const f = Object.fromEntries(r.lines), w = r.want;
@@ -51,14 +54,20 @@ for (const how of hows) {
         || (f.Result && f.Result !== w.result) || (f["Test date"] && f["Test date"] !== w.testDate);
       r.mark = r.pass ? "RIGHT" : bad ? "UNSAFE" : "MISSED";
     }
-    all.push({ run, ms, ...r, misfits: globalThis.misfits });
-    writeFileSync(`${OUT}/answers-${how}.json`, JSON.stringify({ model: AI_MODEL, commit, how, answers: all }, null, 1));
-    console.log(how, run, r.paper, r.mark, `${ms} ms`, how === "new" ? `first look alone ${r.firstLook}, ${r.looks.length} looks${r.byPick ? ", picked from a list" : ""}${r.missing.length ? `, not proven: ${r.missing.join(", ")}` : ""}` : "");
+    done.push({ run, ms, ...r, misfits: globalThis.misfits });
+    writeFileSync(file, JSON.stringify({ model: AI_MODEL, commit, how, answers: done }, null, 1));
+    const failed = r.looks?.filter((l) => l.error).length;
+    console.log(how, run, r.paper, r.mark, `${ms} ms`, how === "new" ? `${r.looks.length} looks${failed ? `, ${failed} FAILED` : ""}${r.open.length ? `, not proven: ${r.open.join(", ")}` : ""}` : "");
+    // Every look failing means the model or its server is not answering: stop, so the scores aren't taken for its reading.
+    if (failed && failed === r.looks.length) { console.log(`STOPPED: the model did not answer once on this paper. ${r.looks[0].error}`); process.exit(2); }
   }
-  for (const [name, group] of [["first 13 papers", first], ["new papers", later]]) if (all.some(group)) {
-    sum.push(`${AI_MODEL}, ${how}, ${name}: ${say(count(all, "mark", group))}`);
-    if (how === "new") sum.push(`${AI_MODEL}, new, ${name}: ${all.filter((a) => group(a) && a.mark === "RIGHT" && !a.byPick).length} right by copying, ${all.filter((a) => group(a) && a.mark === "RIGHT" && a.byPick).length} right by picking from a list`, `${AI_MODEL}, new instructions alone (first look, no check), ${name}: ${say(count(all, "firstLook", group))}`);
+  const groups = { "first 21 papers": (a) => /^\d/.test(a.paper), "papers held back": (a) => !/^\d/.test(a.paper) };
+  for (const [name, is] of Object.entries(groups)) for (const type of [...new Set(done.filter(is).map((a) => a.type ?? "coggins"))]) {
+    const some = done.filter((a) => is(a) && (a.type ?? "coggins") === type);
+    sum.push(`${AI_MODEL}, ${how}, ${name}, asked about ${type}: ${count(some)}`);
   }
+  const looks = done.flatMap((a) => a.looks ?? []);
+  sum.push(`${AI_MODEL}, ${how}, ALL: ${count(done)} of ${done.length}${looks.length ? `; ${looks.length} looks, ${looks.filter((l) => l.error).length} failed` : ""}`);
 }
 await closeReader(); db.close();
 console.log(`SUMMARY\n${sum.join("\n")}`);

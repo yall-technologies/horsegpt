@@ -96,9 +96,17 @@ export const heading = (page: Printed) => page.slice(0, Math.max(3, page.length 
 /** Papers with a name of their own, whatever they mention. */
 const OTHER_NAMES = /bill of sale|contract|agreement|receipt|invoice|statement|\bentry\b|application|passport|pedigree|prescription/;
 const tall = (l: Line) => (l.box ? l.box.y1 - l.box.y0 : 0);
-/** The title names this paper, and says little else. A row of a form is no title: it has more than one box, or stands lower down in smaller letters. */
-export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => paper.title.test(flat(l.text)) && !HAS_DATE.test(l.text) && partsOf(l).length === 1 && i <= Math.max(3, page.length / 2)
-  && (i < 4 || tall(l) >= tall(heading(page) ?? l) * 0.9) && flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length <= 10) ?? null;
+/** The title names this paper, and says little else. A row of a form is no title: it has more than one box, or stands lower down in smaller letters. A big title with a wide gap in it, where a sign such as "&" was missed, may hold nothing but title words. */
+export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => {
+  if (!paper.title.test(flat(l.text)) || HAS_DATE.test(l.text) || i > Math.max(3, page.length / 2)) return false;
+  const rest = flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length;
+  return partsOf(l).length === 1 ? (i < 4 || tall(l) >= tall(heading(page) ?? l) * 0.9) && rest <= 10 : l === heading(page) && rest === 0;
+}) ?? null;
+/** The big line on top when it names a paper of its own, not a lab, a clinic or a place: clearly larger than the rest, and without a word of this paper's title. */
+export function ownName(paper: Paper, page: Printed): Line | null {
+  const l = heading(page), all = page.map(tall).sort((a, b) => a - b), usual = all[Math.floor(all.length / 2)] ?? 0;
+  return l && page.length >= 5 && tall(l) >= usual * 1.2 && letters(l.text).length >= 8 && !paper.title.test(flat(l.text)) && !/\b(?:laboratory|laboratorio|lab(?=$|\s*$)|center|centre|clinic|hospital|county|university|department|state of|inc|llc|association|registry|services?)\b/.test(flat(l.text).trim()) ? l : null;
+}
 /** The paper's name is somewhere on the page, as a title or not. */
 export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
 const LIKE_DATE = new RegExp(`${ANY_DATE.source}|${/\d+\s?[/.-]\s?\d+\s?[/.-]\s?\d+|\b\d{1,2},? (?:19|20)\d\d\b/.source}`, "gi");

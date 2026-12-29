@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { readStructured } from "@core/ai";
 import { isItThereTask, LETTERS, Mark, markTask, NONE, Pick, pickTask, pieceTask, Side, sideTask, wholeForm, wholeTask, Words, type WholeSeen } from "./ask";
-import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInText, mentions, otherTitle, readable, titleOf, unexplained, type Found } from "./find";
+import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInText, mentions, otherTitle, ownName, readable, titleOf, unexplained, type Found } from "./find";
 import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, signsIn, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
@@ -186,11 +186,15 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     const heads = r.passes.flatMap((p, at) => { const l = heading(p); return l?.box ? [{ text: l.text, box: l.box, own: l.box, at, letter: l.box.y1 - l.box.y0 }] : []; }), head = heads.at(-1)?.text ?? "", agreed = heads.filter((h) => letters(h.text) === letters(head)).length >= 2;
     if (agreed && await witness("title", null, head, 1, heads, (c) => (letters(c) === letters(head) ? "same" : "unclear"))) kind = false;
   }
-  if (kind === undefined && mayBeNo) for (let i = 0; i < 3 && noes < 2 && time(); i++) {
+  // Another kind of paper can carry the same labelled boxes, such as a permit with a Coggins date on it. Then its own big name must be read alike by two passes and
+  // copied by the AI, and the AI must also say twice that this isn't the paper.
+  const names = kind === undefined && !mayBeNo && !titles.length ? r.passes.flatMap((p, at) => { const l = ownName(paper, p); return l?.box ? [{ text: l.text, box: l.box, own: l.box, at, letter: l.box.y1 - l.box.y0 }] : []; }) : [], name = names.at(-1)?.text ?? "";
+  const alike = names.filter((n) => letters(n.text) === letters(name)), called = alike.length >= 2 && alike.length >= 2 * (names.length - alike.length) && Boolean(await witness("title", null, name, 1, alike, (c) => (letters(c) === letters(name) ? "same" : "unclear")));
+  if (kind === undefined && (mayBeNo || called)) for (let i = 0; i < 3 && noes < 2 && time(); i++) {
     const again = (await ask("whole paper, again", "title", wholeTask({ ...paper, fields: [] }), wholeForm({ ...paper, fields: [] }), whole(i % 2 === 0)))?.seen as WholeSeen | undefined;
     if (again?.is_it === false && !saysTitle(again.title)) noes++;
   }
-  if (kind === undefined && mayBeNo && noes >= 2) kind = false;
+  if (kind === undefined && (mayBeNo || called) && noes >= 2) kind = false;
 
   // 3. Each field by itself, until it is proven.
   if (kind !== false) for (const f of paper.fields) {
