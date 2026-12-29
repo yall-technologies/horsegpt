@@ -3,6 +3,7 @@ import { dollars } from "../../../../../../lib/expense-csv.ts";
 import { fold, tokens } from "../pieces/index.ts";
 import { FIRST_DAY, type Card, type MyRecords } from "../records.ts";
 import { during, joined, listed, on, within } from "./format.ts";
+import { sameWord } from "./same-word.ts";
 import { about, label, type Ctx } from "./scope.ts";
 import { SPECS } from "./topics.ts";
 import type { Topic } from "./words.ts";
@@ -10,21 +11,18 @@ import type { Topic } from "./words.ts";
 /** Kinds whose story is often told on another kind of record. */
 const LOOSE: Topic[] = ["vet", "medication", "therapy", "feed"];
 
-const SHORTEST = 4, STEM = 5, ENDING = 3, MOST_ENDING = 4, MOST_HITS = 12;
+const SHORTEST = 4, MOST_HITS = 12;
 /** Words too everyday to find anything by. */
 const PLAIN = new Set(("first second third never worst best most least more less make made earn earned much many same other better good bad average before after between next last spring summer fall autumn winter "
   + "won't win won wins place placed score scored time times seconds place weekend money winnings earnings rate name sell sold buy bought worth price").split(" "));
 
-/** "insured" and "insurance" are one word here, and so are "stitches" and "stitched". */
-export const stem = (word: string) => word.slice(0, Math.max(STEM, word.length - ENDING));
 /** Words that ask for something no card works out. */
 const CHANGES = new Set("first second third never worst best most least fewest average cheapest priciest oldest youngest fastest slowest won win wins place placed score scored sell worth price".split(" "));
 export const changesIt = (word: string) => CHANGES.has(word);
 
 export const searchable = (word: string) => word.length >= SHORTEST && !PLAIN.has(word) && /^\p{L}+$/u.test(word);
 
-export const found = (text: string, word: string) =>
-  tokens(text).some((t) => { const w = t.w.replace(/'s$/, ""); return w.startsWith(stem(word)) && w.length - word.length <= MOST_ENDING; });
+export const found = (text: string, word: string) => tokens(text).some((t) => sameWord(t.w, word));
 
 type Hit = { kind?: string; on: string; horseIds: string[]; search: string; line: string };
 
