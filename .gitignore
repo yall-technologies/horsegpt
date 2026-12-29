@@ -9,6 +9,10 @@
 !.env.example
 !**/.env.example
 
+# Local copies for side-by-side work (git worktree); only the one branch is ever pushed
+.worktrees/
+.superpowers/
+
 # OS / editor
 .DS_Store
 **/.DS_Store

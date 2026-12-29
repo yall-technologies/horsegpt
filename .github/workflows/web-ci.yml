@@ -68,6 +68,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # The database pipeline (scripts/db_apply.py) proven on a throwaway database: order, undo, dry run, refusals.
       - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 ../scripts/harness/harness_test.py
       - run: python3 ../scripts/db_apply_scan_test.py
       - run: python3 ../scripts/db_guard_seal_test.py
       - run: python3 ../scripts/db_apply_test.py
@@ -77,11 +78,47 @@ jobs:
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: python3 ../scripts/db_guard_test.py
 
+  # Did GitHub already pass every click test on exactly these files? A push that adds only proof papers changes nothing
+  # a click test can see. Rules and limits: scripts/playbook/click_reuse.py. Any doubt means every test runs.
+  passed:
+    name: were these click tests already passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    outputs:
+      phone: ${{ steps.look.outputs.phone }}
+      laptop: ${{ steps.look.outputs.laptop }}
+    steps:
+      - &whole-history
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
+      - &changed-screens
+        name: Work out which screens this branch changes
+        working-directory: .
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
+          echo "$list"
+          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
+      - name: The rules for that still hold
+        working-directory: .
+        run: python3 scripts/playbook/click_reuse_test.py
+      - id: look
+        name: Look for a green run of the same files
+        working-directory: .
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          for size in phone laptop; do
+            run="$(python3 scripts/playbook/click_reuse.py find --size "$size" --screens "$CHANGED_SCREENS")"
+            echo "$size=$run" | tee -a "$GITHUB_OUTPUT"
+          done
+
   # Click tests: phone and laptop each run in parts, side by side, each part on its own machine with its own database
   # and app. One machine per size went past the time limit. To add a part, add its number to both lists.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [checks, passed]
+    if: needs.passed.outputs.phone == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { SIZE: phone }
@@ -89,9 +126,7 @@ jobs:
       fail-fast: false
       matrix: { part: [1, 2, 3] }
     steps: &click-steps
-      - &whole-history
-        uses: actions/checkout@v4
-        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
+      - *whole-history
       - &node
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
@@ -156,14 +191,7 @@ jobs:
       - name: Ensure Playwright OS deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: dpkg -s libgbm1 libnss3 >/dev/null 2>&1 || npx playwright install-deps chromium
-      - &changed-screens
-        name: Work out which screens this branch changes
-        working-directory: .
-        run: |
-          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
-          echo "$list"
-          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
+      - *changed-screens
       - &full-list
         name: List every test of this size
         run: PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/all.json npx playwright test --project="$SIZE" --list --reporter=json
@@ -205,7 +233,8 @@ jobs:
 
   clicks-laptop:
     name: click tests (laptop, part ${{ matrix.part }})
-    needs: [checks]
+    needs: [checks, passed]
+    if: needs.passed.outputs.laptop == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { SIZE: laptop }
@@ -216,13 +245,16 @@ jobs:
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the
   # full list ran in exactly one part. always(): GitHub counts a skipped required check as passed.
+  # When an earlier run stands in (EARLIER is its number), that run's own reports are fetched and checked the same way,
+  # and its pictures are handed on, so the gate finds them on this run too.
   e2e-phone:
     name: click-through + accessibility (phone)
-    needs: [clicks-phone]
+    needs: [checks, clicks-phone, passed]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}" }
+    permissions: { contents: read, actions: read }
+    env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}", EARLIER: "${{ needs.passed.outputs.phone }}", CHECKS: "${{ needs.checks.result }}" }
     steps: &closing-steps
       - *whole-history
       - *node
@@ -231,15 +263,55 @@ jobs:
       - *full-list
       - name: Fetch what each part ran
         uses: actions/download-artifact@v4
-        with: { pattern: "clicks-${{ env.SIZE }}-*", path: /tmp/clicks, merge-multiple: true }
+        with:
+          pattern: "clicks-${{ env.SIZE }}-[0-9]*"
+          path: /tmp/clicks
+          merge-multiple: true
+          run-id: ${{ env.EARLIER || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Fetch the earlier run's pictures
+        if: env.EARLIER != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "screens-${{ env.SIZE }}"
+          path: /tmp/changed-screens
+          merge-multiple: true
+          run-id: ${{ env.EARLIER }}
+          github-token: ${{ github.token }}
+      - name: Hand them on
+        if: env.EARLIER != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ env.SIZE }}
+          path: /tmp/changed-screens
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
+      # skipped is the only honest result when an earlier run stands in; its own green was read from GitHub. The parts
+      # are also skipped when lint, types or build is red, and that must stay red.
       - name: Every part passed, and every test ran in exactly one
-        run: mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+        run: |
+          if [ -n "$EARLIER" ]; then
+            echo "These exact files passed in https://github.com/${{ github.repository }}/actions/runs/$EARLIER"
+            [ "$RESULT-$CHECKS" = skipped-success ] && RESULT=success
+          fi
+          mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+      # only a run that really ran every test leaves this name behind
+      - name: Name what passed
+        if: env.EARLIER == ''
+        run: |
+          echo "PASSED=$(python3 ../scripts/playbook/click_reuse.py key --size "$SIZE" --screens "$CHANGED_SCREENS")" >> "$GITHUB_ENV"
+      - name: Leave the name for the next push
+        if: env.EARLIER == ''
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ env.PASSED }}", path: /tmp/all.json, overwrite: true, retention-days: 2 }
 
   e2e-laptop:
     name: click-through + accessibility (laptop)
-    needs: [clicks-laptop]
+    needs: [checks, clicks-laptop, passed]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}" }
+    permissions: { contents: read, actions: read }
+    env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}", EARLIER: "${{ needs.passed.outputs.laptop }}", CHECKS: "${{ needs.checks.result }}" }
     steps: *closing-steps
