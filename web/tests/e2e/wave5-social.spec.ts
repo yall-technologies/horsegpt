@@ -78,17 +78,20 @@ test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be 
       : `select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
 
   for (const t of [
-    { path: `/u/${owner.handle}`, kind: "member", id: owner.id },
-    { path: `/p/${farm.slug}`, kind: "profile", id: farm.id },
-    { path: `/e/${eventSlug}`, kind: "event", id: event.id },
+    { path: `/u/${owner.handle}`, kind: "member", id: owner.id, follow: /^Follow /, following: /^Following/ },
+    { path: `/p/${farm.slug}`, kind: "profile", id: farm.id, follow: /^Follow /, following: /^Following/ },
+    // /e/ opens /events/, which also has Follow this show every year.
+    { path: `/e/${eventSlug}`, kind: "event", id: event.id, follow: "Follow this show", following: "Following this show" },
   ]) {
     await page.goto(t.path);
-    await page.getByRole("button", { name: /^Follow / }).click();
-    await expect(page.getByRole("button", { name: /^Following/ })).toBeVisible();
+    const follow = typeof t.follow === "string" ? page.getByRole("button", { name: t.follow, exact: true }) : page.getByRole("button", { name: t.follow });
+    const following = typeof t.following === "string" ? page.getByRole("button", { name: t.following, exact: true }) : page.getByRole("button", { name: t.following });
+    await follow.click();
+    await expect(following).toBeVisible();
     await expect.poll(() => saved(t.kind, t.id)).toBe(1);
     await page.reload();
-    await page.getByRole("button", { name: /^Following/ }).click();
-    await expect(page.getByRole("button", { name: /^Follow / })).toBeVisible();
+    await following.click();
+    await expect(follow).toBeVisible();
     await expect.poll(() => saved(t.kind, t.id)).toBe(0);
   }
   await checkA11y(page, "event page follow");
