@@ -33,6 +33,14 @@ export function datesFor(ctx: Ctx, horse: Horse, topic: Topic, status: CalendarE
     .sort((a, b) => a.on.localeCompare(b.on));
 }
 
+/** Open dates of this kind. With none, the wider kind's (any farrier date), and what to call them. */
+function openDates(ctx: Ctx, horse: Horse, topic: Topic, fits: (e: CalendarEntry) => boolean): { rows: CalendarEntry[]; wide: string | null } {
+  const rows = datesFor(ctx, horse, topic, "open").filter(fits), other = WIDER[topic];
+  if (rows.length || !other) return { rows, wide: null };
+  const near = datesFor(ctx, horse, other, "open").filter(fits);
+  return { rows: near, wide: near.length ? SPECS[other].noun : null };
+}
+
 export function detail(r: CareRecord): string {
   const d = r.details;
   const said = [
@@ -70,7 +78,7 @@ function wider(ctx: Ctx, horse: Horse, topic: Topic): string | null {
 function past(ctx: Ctx, horse: Horse, topic: Topic): string {
   const calendar = ctx.records.calendar;
   if (!calendar || calendar.failed || calendar.cut) return "";
-  const late = datesFor(ctx, horse, topic, "open").filter((e) => e.on < ctx.today);
+  const late = openDates(ctx, horse, topic, (e) => e.on < ctx.today).rows;
   return late.length ? ` Past due and still open on the calendar: ${listed(late.map((e) => {
     const days = daysBetween(e.on, ctx.today);
     return `"${e.title}" due ${longDate(e.on)}, ${plural(days, "day")} past`;
@@ -134,18 +142,20 @@ export function dueLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   if (calendar.cut) return `There is too much on the calendar for me to read at once, so I can't say when ${name}'s next ${what} is.`;
   const period = ctx.asked.period, barnDate = (e: CalendarEntry) => (e.horseIds.length ? "" : " (whole barn)");
   if (period) {
-    const inside = datesFor(ctx, horse, topic, "open").filter((e) => within(e.on, period));
-    return inside.length ? `Open on the calendar for ${name}'s ${what}${during(period)}: ${listed(inside.map((e) => `"${e.title}"${barnDate(e)} on ${on(e.on, ctx.today)}`))}.`
+    const { rows: inside, wide } = openDates(ctx, horse, topic, (e) => within(e.on, period));
+    const none = wide ? `I see no open calendar date marked as ${what} for ${name}${during(period)}. ` : "";
+    return inside.length ? `${none}Open on the calendar for ${name}'s ${wide ?? what}${during(period)}: ${listed(inside.map((e) => `"${e.title}"${barnDate(e)} on ${on(e.on, ctx.today)}`))}.`
       : `I see no open calendar date marked as ${what} for ${name}${during(period)}.`;
   }
-  const coming = datesFor(ctx, horse, topic, "open").filter((e) => e.on >= ctx.today), last = recordsFor(ctx, horse, topic)[0];
+  const { rows: coming, wide } = openDates(ctx, horse, topic, (e) => e.on >= ctx.today), last = recordsFor(ctx, horse, topic)[0];
   // A horse's own date says more than a whole barn one. On the same day the barn's stands for everyone.
   const own = coming.find((e) => e.horseIds.length), barn = coming.find((e) => !e.horseIds.length);
   const next = own && (!barn || own.on < barn.on) ? own : barn && own && barn.on !== own.on ? own : barn ?? own;
   const also = barn && next && next !== barn && barn.on !== next.on ? ` The whole barn also has "${barn.title}" on ${on(barn.on, ctx.today)}.` : "";
+  const kind = wide ?? what, none = `I see no open calendar date in the year ahead marked as ${what} for ${name}.`;
   const ahead = next
-    ? `${also && next === own && barn!.on < next.on ? `${name}'s own next ${what} date` : `Next on the calendar for ${name}'s ${what}`}: ${on(next.on, ctx.today)}, "${next.title}"${barnDate(next)}.${also}`
-    : `I see no open calendar date in the year ahead marked as ${what} for ${name}.`;
+    ? `${wide ? `${none} ` : ""}${also && next === own && barn!.on < next.on ? `${name}'s own next ${kind} date` : `Next on the calendar for ${name}'s ${kind}`}: ${on(next.on, ctx.today)}, "${next.title}"${barnDate(next)}.${also}`
+    : none;
   const done = last ? ` Last on record: ${longDate(last.date)}.` : "";
   return ahead + past(ctx, horse, topic) + done;
 }
@@ -154,8 +164,8 @@ export function dueLine(ctx: Ctx, horse: Horse, topic: Topic): string {
 export function currentLine(ctx: Ctx, horse: Horse, topic: Topic): string {
   const rows = recordsFor(ctx, horse, topic), name = label(ctx, horse);
   const next = ctx.records.calendar && !ctx.records.calendar.failed && !ctx.records.calendar.cut
-    ? datesFor(ctx, horse, topic, "open").find((e) => e.on >= ctx.today) : undefined;
-  const ahead = next ? ` Next date on the calendar: ${on(next.on, ctx.today)}.` : "";
+    ? openDates(ctx, horse, topic, (e) => e.on >= ctx.today).rows[0] : undefined;
+  const ahead = next ? ` Next date on the calendar: ${on(next.on, ctx.today)}, "${next.title}".` : "";
   const unchecked = !ctx.records.calendar || ctx.records.calendar.failed ? " I could not check the calendar for a due date." : "";
   if (topic !== "vaccine" || rows.length < 2) return `${lastLine(ctx, horse, topic)}${ahead}${unchecked}`;
   const newest = new Map<string, CareRecord>();

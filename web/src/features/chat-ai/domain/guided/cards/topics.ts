@@ -69,6 +69,8 @@ export function dateCounts(e: CalendarEntry, topic: Topic, vaccines: readonly st
   const spec = SPECS[topic];
   if (vaccines.length && !shotsIn(e.title).some((v) => vaccines.includes(v))) return false;
   const saved = e.recordKind ? (e.recordKind === "medication_dose" ? "medication" : e.recordKind) : null;
+  // A date saved as a trim that says "full set" is a shoeing.
+  if (saved && SAYS_SO[topic]?.in.includes(saved) && SAYS_SO[topic]!.text.test(e.title)) return true;
   // The database keeps one farrier and one dental kind, so those cover every shoeing, trim or float.
   if (saved) return spec.kinds.includes(saved) || spec.maybe === saved || (saved === "farrier" && spec.category === "farrier") || (saved === "dental" && spec.category === "dental");
   if (topic === "vaccine") return !/worm|fecal|egg count/i.test(e.title) && (spec.title!.test(e.title) || shotsIn(e.title).length > 0);

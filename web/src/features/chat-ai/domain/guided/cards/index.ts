@@ -14,6 +14,7 @@ import { forVendor, isOwn, inRides, maybeHorse, notStored, paidFor, toDo, widene
 import { changesIt, mentioned, noMention, searchable, searchCards } from "./search.ts";
 import { MOST, stockCards, tagsIn } from "./stock.ts";
 import { tidy } from "./tidy.ts";
+import { withTitleHorses } from "./title-horses.ts";
 import { unknownWords } from "./unknown.ts";
 import { vitalsCards } from "./vitals.ts";
 import { VOCABULARY, type Subject } from "./words.ts";
@@ -75,7 +76,8 @@ function whichCard(records: MyRecords, pool: Horse[]): Card {
     text: `Which horse do you mean: ${names.length === 2 ? names.join(" or ") : joined(names).replace(/ and ([^,]*)$/, " or $1")}?` };
 }
 
-export function cardsFor(raw: string, records: MyRecords, today: string, tz: string, rawBefore = "", emergency: readonly string[] = [], net?: Net): Card[] | null {
+export function cardsFor(raw: string, read: MyRecords, today: string, tz: string, rawBefore = "", emergency: readonly string[] = [], net?: Net): Card[] | null {
+  const records = withTitleHorses(read);
   if (worried(raw, emergency) || toDo(raw)) return null;
   if (records.horses.failed) {
     return [{ id: "horses-unread", words: [], asks: "Any question about my records", text: unread("horse records"), href: "/horses/manage", about: "horses" }];
