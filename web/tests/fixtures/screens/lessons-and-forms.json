@@ -1,0 +1,15 @@
+{
+  "/book/[id]": {
+    "make": [
+      "insert into horsegpt.booking_offers (owner_id, kind, title, place, details, minutes, capacity, price_cents, open_times, tz) select u.id, 'lesson', 'Sample beginner lesson', 'Sample arena', 'A quiet horse and a first lesson. Bring boots with a heel.', 60, 2, 5000, (select jsonb_agg(jsonb_build_object('dow', d, 'start', '09:00', 'end', '12:00')) from generate_series(0, 6) d), 'America/Denver' from auth.users u where u.email = 'e2e.parent@example.test' and not exists (select 1 from horsegpt.booking_offers where title = 'Sample beginner lesson')"
+    ],
+    "address": "select '/book/' || id from horsegpt.booking_offers where title = 'Sample beginner lesson' limit 1"
+  },
+  "/waiver/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (owner_id, kind, name, slug, audience) select :member, 'farm', 'Sample Lesson Barn', 'sample-lesson-barn', 'public' where not exists (select 1 from horsegpt.profiles where slug = 'sample-lesson-barn')",
+      "insert into horsegpt.waiver_forms (profile_id, title, body, created_by) select id, 'Sample riding waiver', 'Riding horses is risky, even with care. I have read this and I accept that risk for myself.', :member from horsegpt.profiles p where slug = 'sample-lesson-barn' and not exists (select 1 from horsegpt.waiver_forms where profile_id = p.id)"
+    ],
+    "address": "select '/waiver/' || w.id from horsegpt.waiver_forms w join horsegpt.profiles p on p.id = w.profile_id where p.slug = 'sample-lesson-barn' limit 1"
+  }
+}
