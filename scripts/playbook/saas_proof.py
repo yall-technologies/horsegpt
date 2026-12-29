@@ -15,7 +15,7 @@ SITE = "https://github.com/yall-technologies/horsegpt"
 OWNER = "yall-technologies"
 API = f"repos/{OWNER}/horsegpt"
 MAIN = "main"
-MOVED = "base_ref_changed"
+MOVED = ("base_ref_changed", "automatic_base_change_succeeded")  # by a person, or by GitHub when that branch went
 PAGE = 100
 EVENTS = ("pull_request", "push")
 CODE_STEP = "Run the gate: code checks"  # the step's name in gate.yml
@@ -81,7 +81,7 @@ def base_problem(run: dict, get) -> str | None:
         return "that job has no pull request into main"
     if other := sorted({str(p["base"]["ref"]) for p in pulls} - {MAIN}):
         return f"this branch also has a pull request into {', '.join(other)}; use a new branch"
-    moved = [p["number"] for p in pulls if any(e.get("event") == MOVED for e in history(p["number"], get))]
+    moved = [p["number"] for p in pulls if any(e.get("event") in MOVED for e in history(p["number"], get))]
     return f"pull request {moved[0]} was pointed at another branch at some time; use a new branch" if moved else None
 
 

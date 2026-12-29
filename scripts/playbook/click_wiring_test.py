@@ -59,6 +59,16 @@ class Wiring(unittest.TestCase):
         self.assertIn("click_reuse.py find", self.jobs["passed"]["steps"][-1]["run"])
         self.assertGreater(self.jobs["passed"]["timeout-minutes"] * 60, cr.MAX_WAIT_SEC)
 
+    def test_all_the_rules_for_reuse_are_tested_before_the_look(self) -> None:
+        job = self.jobs["passed"]
+        self.assertFalse({"if", "continue-on-error"} & set(job))
+        tests = [s for s in job["steps"] if "_test.py" in str(s.get("run"))]
+        self.assertEqual(len(tests), 1)
+        self.assertEqual(tests[0]["run"].split("\n"), [
+            *(f"python3 scripts/playbook/click_{name}_test.py" for name in ("reuse", "pull", "wiring")), ""])
+        self.assertEqual(set(tests[0]), {"name", "working-directory", "run"})  # so no if and no going on after red
+        self.assertLess(job["steps"].index(tests[0]), len(job["steps"]) - 1)
+
     def test_nothing_from_outside_git_can_steer_the_tests(self) -> None:
         for used in re.findall(r"uses: (\S+)", self.text):
             self.assertRegex(used, r"@[0-9a-f]{40}$")
@@ -160,7 +170,7 @@ class Still(click_reuse_test.Earlier):
         good, self.events[4] = self.pulls, []
         away, gone = self.a_pull(4, "other"), self.a_pull(4, "other", state="closed")
         for pulls, events in (([*good, away], []), ([*good, gone], []),
-                              (good, ["base_ref_changed"])):
+                              (good, ["base_ref_changed"]), (good, ["automatic_base_change_succeeded"])):
             with self.subTest(pulls=len(pulls), events=events):
                 self.pulls, self.events[3] = pulls, events
                 self.assertEqual(self.still(), 1)
