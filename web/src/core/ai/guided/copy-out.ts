@@ -1,6 +1,6 @@
 import { fillPrompt } from "../fill-prompt.ts";
 import { spoken } from "./reply.ts";
-import type { GuidedWords, Say } from "./say.ts";
+import type { CopyWords, Say } from "./say.ts";
 import { tokens, whole } from "./words.ts";
 
 export type CopyLimits = { reply: number };
@@ -23,7 +23,7 @@ function find(reply: string, input: CopyInput, none: string): Copied | null {
 }
 
 /** Asks twice, worded two ways. Both replies must land on the same words of the message. */
-export async function copyOut(say: Say, input: CopyInput, words: GuidedWords, limits: CopyLimits): Promise<Copied | null> {
+export async function copyOut(say: Say, input: CopyInput, words: CopyWords, limits: CopyLimits): Promise<Copied | null> {
   const [first, second] = typeof input.what === "string" ? [input.what, input.what] : input.what;
   const system = (what: string) => fillPrompt(words.copy, { what, none: words.none });
   const quoted = `"""\n${input.message}\n"""`;
