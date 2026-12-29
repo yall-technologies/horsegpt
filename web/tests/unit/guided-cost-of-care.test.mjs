@@ -42,6 +42,7 @@ test("when it could be anything else, there is no answer and no other expense", 
   for (const [before, ask] of [[TRIM, "How much was the one before that?"], [TRIM, "What was the total for those?"], [TRIM, "How much did it cost last year?"], [TRIM, "What did the vet charge for that?"],
     [TRIM, "What did Alder charge for it?"], ["When were Juno and Boone last trimmed?", "How much did it cost?"], ["When was Juno last trimmed and wormed?", "How much did it cost?"], ["How many times was Juno trimmed?", "How much did it cost?"],
     ["When is Juno's trim due?", "How much did it cost?"], ["How many rides on Juno this month?", "How much did it cost?"], ["How many horses do I have?", "How much did it cost?"], ["And Boone?", "How much did it cost?"],
+    [TRIM, "did I pay for it?"], [TRIM, "did she get wormed too and how much was it?"],
     ["When did Tuck last get medicine?", "And how much was that?"], ["How much did it cost?", "and Boone's?"]]) {
     assert.deepEqual(cards(ask, before), [], `${before} ${ask}`);
   }

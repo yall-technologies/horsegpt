@@ -17,6 +17,8 @@ const CENTS = 100;
 const COST = /\b(?:cost|costs|costing|price|priced|spend|spent|spending|paid|pay|bills?|charged?|charges|damage|fees?|owed?|set (?:me|us) back)\b/i;
 /** "How much was that": a cost, unless what came before is given or measured in amounts. */
 const HOW_MUCH = /\bhow much (?:was|were|is|are|did (?:it|that|this|those|they) (?:run|come)|for)\b|\bwhat (?:was|were|is|'s|did) (?:the|it|that|those) (?:total|come to)\b|^\s*(?:(?:and|ok|okay|so|well|then)[\s,]+)*how much\s*\??\s*$/i;
+/** "Did I pay for it?" wants a yes or a no, which no record holds. */
+const AMOUNT = /\bhow much\b|\bwhat\b|\bwhat'?s\b|\b(?:cost|price|total|bill|fee|damage)\b/i;
 const IN_AMOUNTS: Topic[] = ["medication", "feed", "worm"];
 const STRETCH = "(?! (?:day|night|morning|week|weekend|month|season|spring|summer|fall|winter|year)\\b)";
 /** Points back at the thing just talked about. */
@@ -51,10 +53,17 @@ export const costOfThat = (message: string, records: MyRecords): boolean =>
  *  "what did that trim cost". "What did that hay cost" names a thing of its own. */
 export function costOfCareBefore(message: string, saidHorse: boolean, earlier: Asked, records: MyRecords): boolean {
   if (!asksCost(message) || HORSE_TOTAL.test(message) || !(pointsBack(message) || (saidHorse && !SPEND.test(message)))) return false;
+  // "And how much was it?" after her weight asks for the weight.
+  if (!COST.test(message) && !earlier.topics.length) return false;
   const { kind, vendor } = item(message, records);
-  return !kind || vendor || FOR_THAT.test(message) || sameKind(message, earlier, records);
+  // "Did she get wormed too, and how much was it?" is about the worming, which is not what came before.
+  return !kind || vendor || FOR_THAT.test(message) || (!COST.test(message) && topicsIn(message).length > 0) || sameKind(message, earlier, records);
 }
-const sameKind = (message: string, earlier: Asked, records: MyRecords) => item(message, records).kinds.every((k) => kindsOf(earlier.topics).includes(k));
+function sameKind(message: string, earlier: Asked, records: MyRecords): boolean {
+  const theirs = kindsOf(earlier.topics);
+  return item(message, records).kinds.every((k) => theirs.includes(k))
+    && topicsIn(message).every((t) => earlier.topics.includes(t) || kindsOf([t]).some((k) => theirs.includes(k)));
+}
 
 /** After a question about money, a new thing takes the old one's place. A kind after a vendor, or the other way round, could mean
  *  that kind from that vendor or all of it. */
@@ -85,7 +94,7 @@ export function costOfCare(ctx: Ctx, message: string, now: Asked): Card[] {
   const { topics } = ctx.asked, [asked] = topics, [horse] = ctx.horses, care = ctx.records.care;
   if (!care || !asked || !horse || topics.length > 1 || ctx.horses.length > 1 || !ctx.asked.question || now.period || now.numbers.length) return [];
   if (NOT_THAT_ONE.test(message) || vendorsIn(message, ctx.records.expenses?.rows ?? []).length || AHEAD.test(ctx.message)) return [];
-  if (!sameKind(message, ctx.asked, ctx.records)) return [];
+  if (!AMOUNT.test(message) || !sameKind(message, ctx.asked, ctx.records)) return [];
   if (!COST.test(message) && IN_AMOUNTS.includes(asked)) return [];
   // Nothing saved as a trim: the answer before gave the newest farrier visit, so that is what "it" is.
   const wide = WIDER[asked], topic = recordsFor(ctx, horse, asked).length || !wide ? asked : wide;
