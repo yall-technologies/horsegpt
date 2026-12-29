@@ -9,6 +9,14 @@ import { getLogRow } from "./get-log-row";
 import { move } from "./move";
 import { tappedBefore } from "./tapped-before";
 
+/** Close a waiting card only when no other tap has taken it. */
+async function closeIfFree(id: string, to: "cancelled" | "failed", error: string, message: string): Promise<Outcome> {
+  const taken = await claim(id);
+  if (taken) return taken;
+  await move(id, to, { error });
+  return { ok: false, message };
+}
+
 /** The member tapped Confirm on a card. */
 const BARE_300 = 300;
 export async function confirmAction(id: string): Promise<Outcome> {
@@ -17,16 +25,16 @@ export async function confirmAction(id: string): Promise<Outcome> {
   if (!canMove(row.status, "done")) return { ok: false, message: row.status === "done" ? "Already done." : "This card is closed." };
   const before = await tappedBefore(row);
   if (before) return before;
-  if (expired(row.created_at)) { await move(id, "cancelled", { error: "Expired" }); return { ok: false, message: "This card expired after 24 hours. Ask again in chat." }; }
+  if (expired(row.created_at)) return closeIfFree(id, "cancelled", "Expired", "This card expired after 24 hours. Ask again in chat.");
   if (!isAgentKey(row.action)) return { ok: false, message: "HorseGPT's AI can't do that one anymore." };
   const act = AGENT_ACTIONS[row.action] as AnyAgentAction;
   const me = await agentContext();
   if (!me) return { ok: false, message: "Sign in again." };
   const d = decide(act, me.age);
-  if (d.run === "no") { await move(id, "cancelled", { error: d.why }); return { ok: false, message: d.why }; }
+  if (d.run === "no") return closeIfFree(id, "cancelled", d.why, d.why);
   if (quotaLeft(me.quota) < 1) return { ok: false, message: QUOTA_MSG(me.quota) };
   const parsed = act.input.safeParse(row.args);
-  if (!parsed.success) { await move(id, "failed", { error: "Details no longer valid" }); return { ok: false, message: "Something in this card is no longer valid. Ask again in chat." }; }
+  if (!parsed.success) return closeIfFree(id, "failed", "Details no longer valid", "Something in this card is no longer valid. Ask again in chat.");
   const ctx = await ctxNow();
   const taken = await claim(id);
   if (taken) return taken;
@@ -39,6 +47,7 @@ export async function confirmAction(id: string): Promise<Outcome> {
     await move(id, "failed", { error: why.slice(0, BARE_300) });
     return { ok: false, message: why };
   }
-  await move(id, "done", { summary: out.summary.slice(0, BARE_300), result: { ...out.result, link: out.link ?? null } });
+  const closed = await move(id, "done", { summary: out.summary.slice(0, BARE_300), result: { ...out.result, link: out.link ?? null } });
+  if (!closed) return { ok: true, message: `${out.summary} The save went through, but this card could not be updated.`, link: out.link };
   return { ok: true, message: out.summary, link: out.link };
 }

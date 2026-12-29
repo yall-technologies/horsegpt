@@ -130,3 +130,37 @@ test("a tap can't take a card that is closed, and one that loses to Cancel is to
   assert.match((await claim(id)).message, /was cancelled/);
   assert.equal(cards[0].decided_at, null);
 });
+
+test("an expired card is cancelled, and one another tap already holds is left alone", async () => {
+  const open = await waiting(SHOW);
+  open.cards[0].created_at = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  assert.match((await confirmAction(open.id)).message, /expired after 24 hours/);
+  assert.deepEqual([open.cards[0].status, open.cards[0].error, open.writes], ["cancelled", "Expired", []]);
+
+  let seen = 0;
+  const held = await waiting(SHOW, { onLook: () => { if (++seen === 1) held.cards[0].decided_at = new Date().toISOString(); } });
+  held.cards[0].created_at = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  assert.match((await confirmAction(held.id)).message, /still being worked on/);
+  assert.deepEqual([held.cards[0].status, held.writes], ["pending", []]);
+});
+
+test("a card whose details are no longer valid is closed, unless another tap already holds it", async () => {
+  const open = await waiting(SHOW);
+  open.cards[0].args = {};
+  assert.match((await confirmAction(open.id)).message, /no longer valid/);
+  assert.deepEqual([open.cards[0].status, open.cards[0].error, open.writes], ["failed", "Details no longer valid", []]);
+
+  let seen = 0;
+  const held = await waiting(SHOW, { onLook: () => { if (++seen === 1) held.cards[0].decided_at = new Date().toISOString(); } });
+  held.cards[0].args = {};
+  assert.match((await confirmAction(held.id)).message, /still being worked on/);
+  assert.deepEqual([held.cards[0].status, held.writes], ["pending", []]);
+});
+
+test("the save works but closing the card fails twice: the member is told the save happened", async () => {
+  const { cards, writes, id } = await waiting(SHOW, { onCard: (c) => (c.status === "done" ? "before" : null) });
+  const tap = await confirmAction(id);
+  assert.equal(tap.ok, true);
+  assert.match(tap.message, /save went through, but this card could not be updated/);
+  assert.deepEqual([cards[0].status, writes], ["pending", WAITS[SHOW][1]]);
+});

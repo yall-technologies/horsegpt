@@ -102,10 +102,14 @@ export async function reminderDays(product: string): Promise<number | null> {
   return (data?.every_days as number | undefined) ?? null;
 }
 
-/** Whether this member is under 18, so the basket can say a parent has to say yes. */
+/** Whether this member is under 18, so the basket can say a parent has to say yes. A failed lookup counts as under 18. */
 export async function iAmUnder18(): Promise<boolean> {
   const { sb, userId } = await db();
   if (!userId) return false;
-  const { data } = await sb.rpc("is_minor_account", { p_user: userId });
-  return data === true;
+  const { data, error } = await sb.rpc("is_minor_account", { p_user: userId });
+  if (error) {
+    console.error("[shop] is_minor_account:", error.message);
+    return true;
+  }
+  return data !== false;
 }

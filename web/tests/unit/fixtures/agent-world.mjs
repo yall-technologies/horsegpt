@@ -58,7 +58,7 @@ const fits = (steps) => (row) => steps.every(([name, field, value]) => (["eq", "
 
 /** Starts a clean barn. `cards` are the activity log's rows; `writes` is everything else that was changed, in order,
  *  and `rows` what each held. `onWrite` can answer a write with an error, or throw. `onCard` can lose a card change: "before" it lands, or "after". */
-export function barn({ age = "18_plus", used = 0, onWrite = () => null, onCard = () => null } = {}) {
+export function barn({ age = "18_plus", used = 0, onWrite = () => null, onCard = () => null, onLook = () => {} } = {}) {
   const cards = [], writes = [], rows = [];
   const one = (steps, rows) => (step(steps, "single") || step(steps, "maybeSingle") ? rows[0] ?? null : rows);
   const card = (steps) => {
@@ -70,7 +70,9 @@ export function barn({ age = "18_plus", used = 0, onWrite = () => null, onCard =
     if (change?.status && hits.some((r) => r.status !== change.status && !NEXT[r.status]?.includes(change.status))) return { data: null, error: { code: "22023", message: "HG_AGENT_STATUS" } };
     if (change) for (const row of hits) Object.assign(row, change);
     if (lost) return { data: null, error: LOST };
-    return { data: one(steps, hits.map((r) => ({ ...r }))), error: null };
+    const seen = hits.map((r) => ({ ...r }));
+    if (!added && !change) onLook(hits);
+    return { data: one(steps, seen), error: null };
   };
   world.userId = ME;
   const ask = client(async (steps) => {
