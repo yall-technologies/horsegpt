@@ -27029,6 +27029,18 @@
     "type": "trigger"
    }
   ],
+  "test_page_visible": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "test_row_visible": [
    {
     "args": [

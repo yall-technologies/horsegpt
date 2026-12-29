@@ -9,7 +9,7 @@ if (!url) throw new Error("DATABASE_URL is required");
 const db = new pg.Client({ connectionString: url });
 await db.connect();
 const FAKE = "Zzmadeup", REAL = "Zzgenuine";
-const KINDS = ["animals", "events", "posts", "profiles", "groups", "job_posts", "haul_posts", "booking_offers", "race_cards", "waiver_forms", "horsepages_listings", "corral_posts"];
+const KINDS = ["animals", "events", "posts", "profiles", "groups", "job_posts", "haul_posts", "booking_offers", "waiver_forms", "horsepages_listings", "corral_posts"];
 const failures = [];
 let passed = 0;
 const check = (name, ok, more = "") => { if (ok) { passed++; console.log("ok   -", name); } else { failures.push(name); console.log("FAIL -", name, more); } };
@@ -45,7 +45,6 @@ async function make(owner, mark) {
     job_posts: [`insert into horsegpt.job_posts (poster_id, title, kind, state, description, expires_on) values ($1, $2, 'full_time', 'UT', $2 || ' needs a groom for the season', current_date + 30)`, [owner, `${mark} Job`]],
     haul_posts: [`insert into horsegpt.haul_posts (created_by, kind, from_city, from_state, to_city, to_state, leave_on, spaces, notes) values ($1, 'have_room', 'Lehi', 'UT', 'Reno', 'NV', current_date + 5, 2, $2)`, [owner, `${mark} haul`]],
     booking_offers: [`select horsegpt.booking_offer_save(null, 'lesson', $1, null, null, 60, 2, 5000, $2::jsonb, 'America/Denver', true, null)`, [`${mark} Lesson`, JSON.stringify([0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, start: "09:00", end: "12:00" })))]],
-    race_cards: [`insert into horsegpt.race_cards (created_by, track, race_date, race_no) values ($1, $2, current_date, 1)`, [owner, `${mark} Park`]],
     waiver_forms: [`insert into horsegpt.waiver_forms (profile_id, title, body, created_by) select id, $2, 'Riding is risky and I accept that.', $1 from horsegpt.profiles where owner_id = $1 limit 1`, [owner, `${mark} Waiver`]],
   };
   // The app has no way left to make these two, so the database makes them itself.
@@ -84,7 +83,7 @@ try {
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [admin]);
   const made = await make(fake, FAKE);
   await make(real, REAL);
-  check("the test account could make a horse, a show, a post, a page, a group, a job, a haul, a lesson, a race card, a waiver, a HorsePage and a corral post", made.length === 12, made.join());
+  check("the test account could make a horse, a show, a post, a page, a group, a job, a haul, a lesson, a waiver, a HorsePage and a corral post", made.length === 11, made.join());
   const tables = (await db.query(`select quote_ident(tablename) t from pg_tables where schemaname = 'horsegpt' and tablename not in ('audit_log') order by 1`)).rows.map((r) => r.t);
   const searches = (await db.query(`select quote_ident(p.proname) f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'horsegpt' and p.provolatile = 's' and p.pronargs - p.pronargdefaults <= 1 and p.proargtypes[0] = 'text'::regtype and p.prorettype <> 'trigger'::regtype
@@ -113,6 +112,36 @@ try {
     const all = await seen(FAKE, KINDS, []);
     check(`${who} still sees them`, all.length === KINDS.length, all.join(", "));
   }
+
+  // What real members share stays, even when a test account typed it first.
+  const RACE = `insert into horsegpt.race_cards (track, race_date, race_no) values ('Shared Downs', current_date + 1, 5)`;
+  await as("authenticated", fake);
+  await db.query(RACE);
+  await as(null);
+  const card = (await one(`select id from horsegpt.race_cards where track = 'Shared Downs'`)).id;
+  const horse = (await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name) values ($1, '1', 'Runner') returning id`, [card])).id;
+  await as("authenticated", viewer);
+  const again = await tryRows(RACE), pick = await tryRows(`insert into horsegpt.race_picks (card_id, win_entry) values ($1, $2) returning id`, [card, horse]);
+  check("a race a test account added first can be opened and picked by a member, who is told it is already there",
+    (await tryRows(`select 1 from horsegpt.race_cards where id = $1`, [card])).length === 1 && again.constraint === "race_cards_unique_idx" && pick.length === 1, `${again.message} ${pick.message ?? ""}`);
+  await as("authenticated", fake);
+  await tryRows(`insert into horsegpt.race_picks (card_id, win_entry) values ($1, $2)`, [card, horse]);
+  await as(null);
+  await db.query(`update horsegpt.race_cards set status = 'official' where id = $1`, [card]);
+  await as("authenticated", viewer);
+  check("the member's own pick stays on the leaderboard", (await tryRows(`select 1 from horsegpt.race_leaderboard_rows(90) where card_id = $1 and is_me`, [card])).length === 1);
+  check("the test account's pick in it stays hidden", (await tryRows(`select user_id from horsegpt.race_picks where card_id = $1`, [card])).every((r) => r.user_id === viewer));
+
+  await as(null);
+  const pageOf = async (owner) => (await one(`select id from horsegpt.profiles where owner_id = $1 limit 1`, [owner])).id;
+  const waiver = async (page, by) => (await one(`insert into horsegpt.waiver_forms (profile_id, title, body, created_by) values ($1, 'Shared waiver', 'Riding is risky and I accept that.', $2) returning id`, [page, by])).id;
+  const [realPage, fakePage] = [await pageOf(real), await pageOf(fake)];
+  const [realBarn, fakeBarn] = [await waiver(realPage, fake), await waiver(fakePage, real)];
+  // A page nobody else may open, so the rule can't lean on what this person sees of the page.
+  await db.query(`update horsegpt.profiles set audience = 'owner' where id = any($1)`, [[realPage, fakePage]]);
+  const opens = async (role, id, form) => { await as(role, id); const r = await tryRows(`select 1 from horsegpt.waiver_forms where id = $1`, [form]); return Array.isArray(r) ? r.length : 0; };
+  check("a real barn's waiver written by a test account opens for the barn's owner and for a member", (await opens("authenticated", real, realBarn)) === 1 && (await opens("authenticated", viewer, realBarn)) === 1);
+  check("a test account's barn waiver stays hidden, whoever wrote it, and opens for its owner", (await opens("authenticated", viewer, fakeBarn)) === 0 && (await opens("anon", null, fakeBarn)) === 0 && (await opens("authenticated", fake, fakeBarn)) === 1);
 } catch (e) { failures.push("crashed"); console.log("FAIL -", e.message); } finally { await db.query("rollback"); }
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);

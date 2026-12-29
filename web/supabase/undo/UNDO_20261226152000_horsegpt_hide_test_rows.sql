@@ -1,13 +1,13 @@
--- Undo of 20261226152000_horsegpt_hide_test_rows.sql: puts the nine earlier functions back, word for word, and removes the nine policies.
+-- Undo of 20261226152000_horsegpt_hide_test_rows.sql: puts the nine earlier functions back, word for word, and removes the eight policies and the one new function.
 drop policy if exists booking_offers_hide_test on horsegpt.booking_offers;
 drop policy if exists club_barns_hide_test on horsegpt.club_barns;
 drop policy if exists corral_groups_hide_test on horsegpt.corral_groups;
 drop policy if exists corral_posts_hide_test on horsegpt.corral_posts;
 drop policy if exists horsepages_listings_hide_test on horsegpt.horsepages_listings;
 drop policy if exists knowledge_notebooks_hide_test on horsegpt.knowledge_notebooks;
-drop policy if exists race_cards_hide_test on horsegpt.race_cards;
 drop policy if exists race_picks_hide_test on horsegpt.race_picks;
 drop policy if exists waiver_forms_hide_test on horsegpt.waiver_forms;
+drop function if exists horsegpt.test_page_visible(uuid);
 CREATE OR REPLACE FUNCTION horsegpt.my_blocked_ids()
  RETURNS uuid[]
  LANGUAGE sql

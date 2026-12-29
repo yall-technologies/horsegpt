@@ -6,7 +6,7 @@ branch: claude/project-thread-3ba6dr
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226152000_horsegpt_hide_test_rows.sql
-    does: Finishes the rule that hides test accounts' rows. Replaces nine functions and adds nine policies. Deletes nothing and changes no saved row.
+    does: Finishes the rule that hides test accounts' rows. Replaces nine functions, adds one function and eight policies. Races typed by a test account stay visible. Deletes nothing and changes no saved row.
     undo: undo/UNDO_20261226152000_horsegpt_hide_test_rows.sql
   - file: migrations/20261226152010_horsegpt_mark_test_account.sql
     does: Marks one more account as a test account. Changes that one saved row and nothing else.

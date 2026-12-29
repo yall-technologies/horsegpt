@@ -3,7 +3,10 @@
 -- to people who aren't signed in. Admins and test accounts still see everything they saw. Nothing is deleted or changed in any row.
 --
 -- Everything a member sees already skips people they blocked. A test account now counts the same way for a real member, so one rule
--- covers every screen and search that uses it (job posts, haul posts, events and groups among them). The nine tables that don't ask about blocks get the same policy the first seven have.
+-- covers every screen and search that uses it (job posts, haul posts, events and groups among them). Eight tables that don't ask about blocks get the same policy the first seven have.
+-- A row is hidden when it belongs to a test account, not when a test account happened to type it. So a page's waiver goes by the
+-- page's owner. Races have no such rule: a race is on HorseGPT once for everybody and its track is plain text, so nothing tells a
+-- made-up race from a real one that a test account added first, and hiding a real race is worse.
 CREATE OR REPLACE FUNCTION horsegpt.test_row_visible(p_owner uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -68,15 +71,27 @@ AS $function$
 $function$
 ;
 
+-- Reads the page past its own rules, so a page this person can't open still answers by its owner.
+create or replace function horsegpt.test_page_visible(p_profile uuid)
+ returns boolean
+ language sql
+ stable security definer
+ set search_path to ''
+as $function$
+  select coalesce((select horsegpt.test_row_visible(p.owner_id) from horsegpt.profiles p where p.id = p_profile), true);
+$function$
+;
+revoke all on function horsegpt.test_page_visible(uuid) from public;
+grant execute on function horsegpt.test_page_visible(uuid) to anon, authenticated, service_role;
+
 create policy booking_offers_hide_test on horsegpt.booking_offers as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(owner_id));
 create policy club_barns_hide_test on horsegpt.club_barns as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(owner_id));
 create policy corral_groups_hide_test on horsegpt.corral_groups as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(owner_id));
 create policy corral_posts_hide_test on horsegpt.corral_posts as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(author_id));
 create policy horsepages_listings_hide_test on horsegpt.horsepages_listings as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(owner_id));
 create policy knowledge_notebooks_hide_test on horsegpt.knowledge_notebooks as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(owner_user_id));
-create policy race_cards_hide_test on horsegpt.race_cards as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(created_by));
 create policy race_picks_hide_test on horsegpt.race_picks as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(user_id));
-create policy waiver_forms_hide_test on horsegpt.waiver_forms as restrictive for select to anon, authenticated using (horsegpt.test_row_visible(created_by));
+create policy waiver_forms_hide_test on horsegpt.waiver_forms as restrictive for select to anon, authenticated using (horsegpt.test_page_visible(profile_id));
 grant execute on function horsegpt.test_row_visible(uuid) to anon;
 
 -- The lessons, stalls and services list and its open times read past the table's own rules, so they ask the same question themselves.
