@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: swappable-services
+saved_commit: 946aed20d600815ba44d1d8e370021395f40a708
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "Failed review"
+left: "4 must-fixes and the smaller points, then a second review"
+read_it: "git diff origin/main...origin/claude/unfinished-swappable-services"
