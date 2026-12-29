@@ -4,10 +4,12 @@ import { liveNumbers } from "@core/policy/live";
 import { supabaseService } from "@core/supabase/service";
 import type { Extraction, FileRead } from "../domain/extract-core";
 import { readResult } from "../domain/fields-from-read";
-import { fileWaitingPaper, sendBack } from "./file-waiting-paper";
-import { jobFile, NO_AI, type Job, type NotDone, type Service } from "./job-file";
+import { fileWaitingPaper } from "./file-waiting-paper";
+import { jobFile, type Job, type NotDone, type Service } from "./job-file";
 import { kindOf } from "./kind-of";
+import { NO_AI } from "./no-ai";
 import { readIfAi } from "./read-if-ai";
+import { sendBack } from "./send-back";
 
 /** Files read moments ago, by their storage path, so the queue never pays the model twice for the same page. */
 export type KnownReads = ReadonlyMap<string, FileRead>;

@@ -2,7 +2,8 @@
 -- Before: a Coggins waited in line but its later read made no Coggins record, so the member was asked to type the dates; a flyer wasn't kept at all.
 -- Now: the file is marked with what it is to become. When an AI is back, the reader makes the Coggins record or the draft event and tells the member.
 -- A date the paper doesn't show is never filled in: the file is sent back with the reason. A result that isn't proven is left off the record.
--- Adds two columns and four functions that only the server may call. Changes no saved row. Takes nothing away. Needs no new setting.
+-- A paper that turns out to be something else is read as any other paper, and its lines wait for the member to check.
+-- Adds two columns and five functions that only the server may call. Changes no saved row. Takes nothing away. Needs no new setting.
 -- NOT APPLIED: waits for the owner's go by name. Undo: supabase/undo/UNDO_20261226169930_horsegpt_papers_file_themselves.sql
 
 alter table horsegpt.uploads
@@ -120,6 +121,20 @@ begin
   return true;
 end $$;
 
+-- It isn't a Coggins, or isn't a flyer, after all: the mark comes off, so the same turn reads it as any other paper, and the member is told.
+create or replace function horsegpt.paper_other_kind(p_job uuid, p_title text, p_body text)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare v_up horsegpt.uploads%rowtype;
+begin
+  select u.* into v_up from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id
+   where j.id = p_job and j.status = 'running' and u.file_as is not null for update;
+  if not found then return false; end if;
+  update horsegpt.uploads set file_as = null, kind_hint = 'other', title = null where id = v_up.id;
+  perform horsegpt.records_log(v_up.id, p_job, 'other_kind', null, v_up.file_as, null);
+  perform horsegpt.notify(v_up.owner_id, 'reminders', 'paper_other_kind', p_title, p_body, '/uploads/' || coalesce(v_up.batch_id, v_up.id), null, 'upload', v_up.id);
+  return true;
+end $$;
+
 revoke all on function horsegpt.paper_to_file(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.paper_to_file(uuid, uuid, text, text) to service_role;
 revoke all on function horsegpt.paper_file_coggins(uuid, date, date, jsonb, jsonb, text, text) from public, anon, authenticated;
@@ -128,3 +143,5 @@ revoke all on function horsegpt.paper_file_event(uuid, jsonb, jsonb, jsonb, json
 grant execute on function horsegpt.paper_file_event(uuid, jsonb, jsonb, jsonb, jsonb, text, text) to service_role;
 revoke all on function horsegpt.paper_send_back(uuid, text, jsonb, text) from public, anon, authenticated;
 grant execute on function horsegpt.paper_send_back(uuid, text, jsonb, text) to service_role;
+revoke all on function horsegpt.paper_other_kind(uuid, text, text) from public, anon, authenticated;
+grant execute on function horsegpt.paper_other_kind(uuid, text, text) to service_role;

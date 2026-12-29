@@ -19,6 +19,8 @@ const fileEvent = async (job, event = EVENT) => {
   await as("service_role", null);
   return one(FILE_EVENT, [job, event, JSON.stringify([{ name: "Open 4D", entry_fee_cents: 5000, added_money_cents: 0 }]), JSON.stringify([{ kind: "stall", label: "Stall", price_cents: 3500 }]), READ]);
 };
+/** Someone else. Made with the test's own rights, since a signed-in member can't make an account. */
+const stranger = async () => { await asOwner(); return member(); };
 async function refused(run, words) {
   await db.query("savepoint s");
   const said = await run().then(() => null, (e) => e.message);
@@ -47,6 +49,7 @@ await check("only the server may mark a paper, file it or send it back; a member
     await refused(() => db.query(FILE_COGGINS, [job, "2026-11-02", "2027-11-02", {}, READ]), /permission denied/);
     await refused(() => db.query(FILE_EVENT, [job, EVENT, "[]", "[]", READ]), /permission denied/);
     await refused(() => db.query("select horsegpt.paper_send_back($1, 'x', '{}', 'x')", [job]), /permission denied/);
+    await refused(() => db.query("select horsegpt.paper_other_kind($1, 'x', 'x')", [job]), /permission denied/);
     await refused(() => db.query("update horsegpt.uploads set file_as = 'coggins' where id = $1", [up]), /permission denied/);
   }
 });
@@ -54,7 +57,7 @@ await check("only the server may mark a paper, file it or send it back; a member
 await check("a paper is marked only for the member who added it, and a Coggins only when it is on a horse", async () => {
   const [mine, other] = [await member(), await member()];
   const up = await addUpload(mine);
-  assert((await mark(other, up, "coggins")) === false, "another member marked it");
+  assert((await mark(other, up, "event_flyer")) === false, "another member marked it");
   assert((await mark(mine, up, "coggins")) === false, "a Coggins on no horse");
   assert((await mark(mine, up, "event_flyer")) === true, "a flyer wasn't marked");
   await asOwner();
@@ -83,7 +86,7 @@ await check("a Coggins becomes one record, made by the member, with its dates, i
   await refused(() => fileCoggins(job), /HG_JOB_NOT_RUNNING/);
   await as("authenticated", uid);
   assert((await records(animal)) === 1, "the member doesn't see it");
-  await as("authenticated", await member());
+  await as("authenticated", await stranger());
   assert((await records(animal)) === 0, "another member sees it");
 });
 
@@ -114,14 +117,12 @@ await check("a test the member saved in the meantime isn't saved twice, but a po
 
 await check("a member who lost the horse or closed the account files nothing", async () => {
   const a = await taken();
-  const buyer = await member();
-  await asOwner();
-  await db.query("alter table horsegpt.animals disable trigger user");
-  await db.query("update horsegpt.animals set owner_id = $2, visibility = 'private' where id = $1", [a.animal, buyer]);
-  await db.query("alter table horsegpt.animals enable trigger user");
+  const buyer = await stranger();
+  await db.query("select horsegpt._animal_do_transfer($1, $2, current_date, null)", [a.animal, buyer]); // the app's own change of owner
   await refused(() => fileCoggins(a.job), /HG_NOT_ALLOWED/);
   const b = await taken("event_flyer");
   await asOwner();
+  await db.query("select set_config('horsegpt.allow_status_change', 'on', true)"); // as closing an account does
   await db.query("update horsegpt.accounts set status = 'closed' where user_id = $1", [b.uid]);
   await refused(() => fileEvent(b.job), /HG_NOT_ALLOWED/);
 });
@@ -132,7 +133,7 @@ await check("a flyer becomes one draft only its member sees, and the same flyer 
   await as("authenticated", uid);
   const e = await row("select status, starts_on::text, owner_id, flyer_path, (select count(*)::int from horsegpt.classes c where c.event_id = e.id) classes, (select count(*)::int from horsegpt.event_extras x where x.event_id = e.id) extras from horsegpt.events e where id = $1", [id]);
   assert(e.status === "draft" && e.starts_on === "2027-04-17" && e.owner_id === uid && e.classes === 1 && e.extras === 1 && e.flyer_path.startsWith(uid), JSON.stringify(e));
-  await as("authenticated", await member());
+  await as("authenticated", await stranger());
   assert((await one("select count(*)::int from horsegpt.events where id = $1", [id])) === 0, "another member sees the draft");
   assert((await mark(uid, up, "event_flyer")) === true, "not marked again");
   const again = await claim();
@@ -157,6 +158,21 @@ await check("a paper that can't be filed is sent back with the reason, once read
   assert((await back(b.job)) === true, "not told after the last try");
   await asOwner();
   assert((await one("select retake_tip from horsegpt.uploads where id = $1", [b.up])) === "Sample reason", "no reason kept");
+});
+
+await check("a paper of another kind loses its mark, keeps its turn, and its lines wait for the member, who is told", async () => {
+  const { uid, animal, up, job } = await taken();
+  await asOwner();
+  await db.query("update horsegpt.uploads set title = 'Coggins' where id = $1", [up]);
+  await as("service_role", null);
+  const other = () => one("select horsegpt.paper_other_kind($1, 'Sample title', 'Sample body')", [job]);
+  assert((await other()) === true && (await other()) === false, "not once");
+  await refused(() => fileCoggins(job), /HG_JOB_NOT_RUNNING/);
+  await db.query("select horsegpt.extraction_complete($1, $2)", [job, { ...READ, kind: "vet_bill", fields: [{ grp: "money", field: "total", label: "Total", value: "120" }] }]);
+  await asOwner();
+  const now = await row("select status, file_as, kind_hint, kind_detected, title from horsegpt.uploads where id = $1", [up]);
+  assert(JSON.stringify(now) === JSON.stringify({ status: "needs_review", file_as: null, kind_hint: "other", kind_detected: "vet_bill", title: null }), JSON.stringify(now));
+  assert((await records(animal)) === 0 && (await told(uid)).link.startsWith("/uploads/"), "filed, or not told");
 });
 
 await finish();

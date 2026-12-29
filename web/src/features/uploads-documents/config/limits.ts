@@ -14,6 +14,9 @@ export const LIST = {
   otherHorses: 4, pickerMatches: 12, previewNames: 3, recentImports: 10, recordFiles: 10, reviewRows: 10,
 } as const;
 
+/** Reading a scanned PDF: how much of the page its one picture must cover, and the sizes it is read at. */
+export const SCAN = { coversPage: 0.8, jpegQuality: 88, leastSide: 500, limitMs: 20_000, longSide: 2000, maxPages: 4, maxPixels: 36_000_000 } as const;
+
 /** File and read caps. */
 export const FILE = {
   csvMaxBytes: 900_000, directUploadMiB: 4, emptyPdfMaxBytes: 25_000, flyerTextMinChars: 80, pdfTextMaxChars: 60_000,

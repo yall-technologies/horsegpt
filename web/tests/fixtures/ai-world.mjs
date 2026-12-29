@@ -15,7 +15,7 @@ const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(rea
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */
 export function setWorld(how = {}) {
-  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, upload: {}, failsAs: true, jobs: [], asked: [], rpc: [], ...how });
+  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", ownAddress: OWN, ownModel: OWN_MODEL, presets: null, inLine: 1, ownThere: false, upload: {}, failsAs: true, jobs: [], asked: [], sent: [], stored: [], rpc: [], ...how });
   world.settings = { ...started, ai_own_hosts: "1.1.1.1", ai_own_models: "ours, second", ...how.settings };
   skew += 10 * 60_000; // past every short memory the app keeps of its settings
 }
@@ -45,7 +45,11 @@ const one = (row, headers) => (String(new Headers(headers).get("accept")).includ
 
 function database(url, init) {
   const name = url.pathname.split("/").pop();
-  if (url.pathname.startsWith("/storage/")) return new Response(world.file);
+  if (url.pathname.startsWith("/storage/")) {
+    if ((init.method ?? "GET") === "GET") return new Response(world.file);
+    world.stored.push(url.pathname.split("/object/")[1]); // a file sent to storage is answered with its address, never with a file
+    return json({ Key: "sample", Id: "sample" });
+  }
   if (url.pathname.includes("/rpc/")) {
     const body = JSON.parse(init.body ?? "{}");
     world.rpc.push([name, body]);
@@ -76,9 +80,11 @@ async function ai(who, answers, init, real) {
   if (answers === "refused") return json({ error: { message: "payment required" } }, 402);
   if (!answers) return real(nobody);
   const said = { id: "x", created: 1, model: "sample" };
-  if (!JSON.parse(init.body).stream) return json({ ...said, choices: [{ index: 0, message: { role: "assistant", content: world.say }, finish_reason: "stop" }] });
+  world.sent.push(init.body);
+  const content = typeof world.say === "function" ? world.say(init.body) : world.say; // a function answers by what was asked
+  if (!JSON.parse(init.body).stream) return json({ ...said, choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] });
   const line = (delta, finish_reason = null) => `data: ${JSON.stringify({ ...said, choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
-  return new Response(line({ role: "assistant", content: world.say }) + line({}, "stop") + "data: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
+  return new Response(line({ role: "assistant", content }) + line({}, "stop") + "data: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
 }
 
 const real = globalThis.fetch;

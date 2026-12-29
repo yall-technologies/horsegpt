@@ -6,7 +6,6 @@ import { BUCKET } from "../domain/uploads-data-shared";
 export type Service = NonNullable<ReturnType<typeof supabaseService>>;
 export type Job = { job_id: string; upload_id: string; file_path: string; mime_type: string; size_bytes: number };
 export type NotDone = { error: string; retry: boolean; aiDown?: boolean; noAi?: boolean };
-export const NO_AI: NotDone = { error: "no AI is allowed or reachable", retry: true, noAi: true };
 
 /** The stored file of one job in line. */
 export async function jobFile(sb: Service, job: Job): Promise<Uint8Array | NotDone> {

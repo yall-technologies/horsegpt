@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import "../fixtures/app-code.mjs";
+import { cutUp, PHOTO, scanned } from "../fixtures/papers.mjs";
 import { setWorld, world } from "../fixtures/ai-world.mjs";
 
 const { z } = await import("zod");
@@ -147,17 +148,18 @@ const filed = () => world.rpc.filter(([name]) => name.startsWith("paper_"));
 for (const [what, sample, files] of [["Coggins", COGGINS, "paper_file_coggins"], ["flyer", FLYER, "paper_file_event"]]) {
   test(`a ${what} to be filed waits with its tries while no AI is there, and is filed when one is back`, async () => {
     for (const how of [{}, { own: true, ownAnswers: false }, { own: true, ownAnswers: "gone" }]) {
-      setWorld({ ...how, upload: sample.upload, jobs: [sample.job] });
+      setWorld({ ...how, file: PHOTO, upload: sample.upload, jobs: [sample.job] });
       assert.deepEqual(await drainReadQueue(), { read: 0, failed: 0, waiting: 1 });
       assert.deepEqual([kept(), filed()], [["extraction_wait job-1"], []]);
     }
-    setWorld({ own: true, say: sample.say, upload: sample.upload, jobs: [sample.job] });
+    setWorld({ own: true, say: sample.say, file: PHOTO, upload: sample.upload, jobs: [sample.job] });
     assert.deepEqual(await drainReadQueue(), { read: 1, failed: 0, waiting: 0 });
     assert.deepEqual([kept(), filed().map(([name]) => name)], [[], [files]]);
+    assert.deepEqual(world.stored, what === "flyer" ? ["photos/me/1/flyer.jpg"] : [], "a flyer's photo also goes where the event shows it, a Coggins stays private");
   });
   test(`a ${what} an AI can't make sense of uses a try, and the member is told only after the last one`, async () => {
     for (const [failsAs, told] of [["queued", []], ["failed", ["paper_send_back"]]]) {
-      setWorld({ own: true, say: "no idea", failsAs, upload: sample.upload, jobs: [sample.job] });
+      setWorld({ own: true, say: "no idea", failsAs, file: PHOTO, upload: sample.upload, jobs: [sample.job] });
       assert.deepEqual(await drainReadQueue(), { read: 0, failed: 1, waiting: 0 });
       assert.deepEqual([kept(), filed().map(([name]) => name)], [["extraction_fail job-1"], told]);
     }
@@ -165,9 +167,52 @@ for (const [what, sample, files] of [["Coggins", COGGINS, "paper_file_coggins"],
 }
 
 test("a Coggins with no date on it is sent back, with nothing filed", async () => {
-  setWorld({ own: true, say: COGGINS.say.replace("2026-11-02", ""), upload: COGGINS.upload, jobs: [COGGINS.job] });
+  setWorld({ own: true, say: COGGINS.say.replace("2026-11-02", ""), file: PHOTO, upload: COGGINS.upload, jobs: [COGGINS.job] });
   await drainReadQueue();
   assert.deepEqual([kept(), filed().map(([name]) => name)], [[], ["paper_send_back"]]);
+});
+
+const PDF = (sample) => ({ job: { ...sample.job, mime_type: "application/pdf", file_path: "me/1/paper.pdf" }, upload: { ...sample.upload, file_name: "paper.pdf" } });
+const picturesSent = () => (world.sent.join().match(/data:image\/jpeg;base64,/g) ?? []).length;
+for (const [what, sample, files] of [["Coggins", COGGINS, "paper_file_coggins"], ["flyer", FLYER, "paper_file_event"]]) {
+  test(`a scanned PDF of a ${what}, with no words in it, is shown to the AI as a picture and filed`, async () => {
+    const { job, upload } = PDF(sample);
+    setWorld({ own: true, say: sample.say, file: await scanned(1), upload, jobs: [job] });
+    assert.deepEqual(await drainReadQueue(), { read: 1, failed: 0, waiting: 0 });
+    assert.deepEqual([filed().map(([name]) => name), picturesSent()], [[files], 1]);
+    assert.doesNotMatch(world.sent.join(), /application\/pdf/, "our models refuse a PDF file");
+  });
+}
+
+test("two scanned pages can be two horses' papers, so a negative isn't marked; a positive still warns", async () => {
+  const { job, upload } = PDF(COGGINS);
+  for (const [say, result] of [[COGGINS.say, undefined], [COGGINS.say.replace("Negative", "Positive"), "positive"]]) {
+    setWorld({ own: true, say, file: await scanned(2), upload, jobs: [job] });
+    await drainReadQueue();
+    assert.equal(picturesSent(), 2);
+    assert.equal(filed()[0][1].p_details.result, result);
+  }
+});
+
+test("a Coggins that won't open is sent back for a new photo at once, and no AI is asked", async () => {
+  const { job, upload } = PDF(COGGINS);
+  for (const how of [{ file: "not a pdf", upload, jobs: [job] }, { file: await cutUp(), upload, jobs: [job] }, { file: "not a photo", upload: COGGINS.upload, jobs: [COGGINS.job] }]) {
+    setWorld({ own: true, say: COGGINS.say, ...how });
+    await drainReadQueue();
+    assert.deepEqual([filed().map(([name]) => name), world.asked], [["paper_send_back"], []]);
+    assert.match(filed()[0][1].p_why, /won't open.*photo/);
+  }
+});
+
+test("a paper that isn't a Coggins, or isn't a flyer, is read as what it is in the same turn, and the member is told", async () => {
+  const BILL = JSON.stringify({ document_kind: "show_record", document_title: "Sample bill", readable: true });
+  for (const [sample, asked, no] of [[COGGINS, /Read this Coggins test/, '"is_coggins":false'], [FLYER, /This is an event flyer/, '"is_event_flyer":false']]) {
+    const say = (body) => (asked.test(body) ? sample.say.replace(/"is_[a-z_]+":true/, no) : BILL);
+    setWorld({ own: true, say, file: PHOTO, upload: sample.upload, jobs: [sample.job] });
+    assert.deepEqual(await drainReadQueue(), { read: 1, failed: 0, waiting: 0 });
+    assert.deepEqual([filed().map(([name]) => name), kept()], [["paper_other_kind"], ["extraction_complete job-1"]]);
+    assert.equal(world.rpc.at(-2)[1].p_result.kind, "show_record");
+  }
 });
 
 test("a missing setting stops the run before any paper is taken", async () => {

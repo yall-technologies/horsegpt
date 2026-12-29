@@ -50,7 +50,12 @@ test("a positive always warns, whichever horse the paper names", () => {
   }
 });
 
-test("a paper that isn't a Coggins files nothing", () => assert.match(file({ is_coggins: false }).back, /doesn't look like a Coggins/));
+test("a paper that isn't a Coggins files nothing here: it is read as what it is", () => assert.equal(file({ is_coggins: false }), null));
+
+test("a positive with no date on it still warns", () => {
+  assert.match(file({ test_date: "", result: "Positive" }).back, /reads POSITIVE.*Call your vet now.*test date couldn't be read/);
+  assert.doesNotMatch(file({ test_date: "" }).back, /POSITIVE/);
+});
 
 const flyer = (over = {}) => ({ is_event_flyer: true, name: "Sample Bash", kind: "jackpot", starts_on: "2027-04-17", ends_on: "2027-04-18", venue: "Sample Arena", city: "Weatherford", state: "TX", entries_close: "2027-04-10",
   payment_link: null, contact: null, about: null, stall_price: 35, rv_price: null, classes: [{ name: "Open 4D", entry_fee: 50, added_money: null, starts: null }], ...over });
@@ -68,5 +73,5 @@ test("a flyer with no real first day makes no event, and other days that aren't 
   for (const starts_on of [null, "", "2027-02-31", "April 17"]) assert.match(flyerFiling(flyer({ starts_on }), "a").back, /date of the event couldn't be read/);
   const f = flyerFiling(flyer({ ends_on: "2027-04-31", entries_close: "2027-02-30" }), "a");
   assert.deepEqual([f.event.ends_on, f.event.entries_close_at], [null, null]);
-  assert.match(flyerFiling(flyer({ is_event_flyer: false }), "a").back, /doesn't look like an event flyer/);
+  assert.equal(flyerFiling(flyer({ is_event_flyer: false }), "a"), null, "it is read as what it is");
 });

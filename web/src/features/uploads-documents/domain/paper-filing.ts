@@ -13,26 +13,33 @@ export type SentBack = { back: string };
 export type CogginsFiling = { testedOn: string; goodUntil: string; details: Record<string, string>; title: string; body: string };
 export const SENT_BACK_TITLE = { coggins: "Your Coggins paper couldn't be filed", event_flyer: "Your event flyer couldn't be filed" } as const;
 export const NOT_READ = "It couldn't be read. Take a clear, straight-on photo of the whole paper and add it again.";
-const NO_DATE = "The test date couldn't be read. Take a clear, straight-on photo of the whole paper and scan it again.";
-const CALL_VET = "Call your vet now: a positive horse can't travel or show.";
+export const WONT_OPEN = "The file won't open. Take a clear, straight-on photo of the whole paper and add that instead.";
+export const NO_DATE = "The test date couldn't be read. Take a clear, straight-on photo of the whole paper and scan it again.";
+/** It turned out to be another kind of paper: it is read as what it is, and the member checks the lines. */
+export const OTHER_KIND = {
+  coggins: { title: "That paper isn't a Coggins", body: "It doesn't look like a Coggins test, so no Coggins was saved. It is kept in the horse's files and read as what it is. Check what it says in Uploads." },
+  event_flyer: { title: "That isn't an event flyer", body: "It doesn't look like an event flyer or prize list, so no event was made. It is kept in your Uploads and read as what it is. Check what it says there." },
+} as const;
+export const CALL_VET = "Call your vet now: a positive horse can't travel or show.";
 
 const plainName = (name: string) => normName(name).replaceAll(" ", "");
 
-/** `names`: what the horse is called here. A negative counts only when the paper names this horse; a positive always warns. */
-export function cogginsFiling(read: CogginsReading, names: string[], today: string): CogginsFiling | SentBack {
-  if (!read.is_coggins) return { back: "This doesn't look like a Coggins test, so no Coggins was saved. The paper is still in the horse's files." };
+/** `names`: what the horse is called here. A negative counts only when the paper names this horse; a positive always warns.
+ *  `scans`: scanned pages. Two can be two horses' papers, so then a negative isn't marked. Null: it isn't a Coggins. */
+export function cogginsFiling(read: CogginsReading, names: string[], today: string, scans = 0): CogginsFiling | SentBack | null {
+  if (!read.is_coggins) return null;
   const { testDate, expiresOn, result, lab, accessionNo, vetName, horseName } = formFromReading(read);
-  if (!testDate || testDate > today || expiresOn <= testDate) return { back: NO_DATE };
+  if (!testDate || testDate > today || expiresOn <= testDate) return { back: result === "positive" ? `The paper reads POSITIVE. ${CALL_VET} ${NO_DATE}` : NO_DATE };
   const goodUntil = cogginsLastDay(testDate, expiresOn);
   const onPaper = plainName(horseName);
   const sameHorse = onPaper !== "" && names.some((n) => plainName(n) === onPaper);
-  const proven = result === "positive" || (result === "negative" && sameHorse && plainNegative(read.result)) ? result : "";
+  const proven = result === "positive" || (result === "negative" && sameHorse && scans <= 1 && plainNegative(read.result)) ? result : "";
   const horse = names[0] ?? "Your horse";
   const details = Object.fromEntries(Object.entries({ result: proven, lab, accession_no: accessionNo, givenBy: vetName, name_on_paper: horseName }).filter(([, v]) => v));
   const dates = `Tested ${testDate}, good until ${goodUntil}.`;
   if (proven === "positive") return { testedOn: testDate, goodUntil, details, title: `${horse}'s Coggins reads POSITIVE`, body: `${dates} ${CALL_VET}` };
   if (proven) return { testedOn: testDate, goodUntil, details, title: `${horse}'s Coggins is saved`, body: `${dates} The result is negative.` };
-  const why = result !== "negative" || sameHorse ? "The result isn't a plain negative or positive"
+  const why = scans > 1 ? "It has more than one page, and they can be for different horses" : result !== "negative" || sameHorse ? "The result isn't a plain negative or positive"
     : horseName ? `The paper names ${horseName}, not ${horse}` : "The horse's name couldn't be read";
   return { testedOn: testDate, goodUntil, details, title: `Look at ${horse}'s Coggins`, body: `${dates} ${why}, so no result is marked. Scan the paper again to check it and save.` };
 }
@@ -40,9 +47,9 @@ export function cogginsFiling(read: CogginsReading, names: string[], today: stri
 const realDay = (day: string | null) => (day && cleanDate(day) === day ? day : null);
 
 export type FlyerFiling = { event: Record<string, string | null>; classes: Record<string, string | number>[]; extras: Record<string, string | number>[]; title: string; body: string };
-/** `id`: makes the draft's address its own. */
-export function flyerFiling(read: FlyerRead, id: string): FlyerFiling | SentBack {
-  if (!read.is_event_flyer) return { back: "That doesn't look like an event flyer or prize list, so no event was made. Try another file." };
+/** `id`: makes the draft's address its own. Null: it isn't a flyer. */
+export function flyerFiling(read: FlyerRead, id: string): FlyerFiling | SentBack | null {
+  if (!read.is_event_flyer) return null;
   const startsOn = realDay(read.starts_on);
   if (!startsOn) return { back: "The date of the event couldn't be read, so no event was made. Add a sharper, straight-on photo of the flyer, or the PDF." };
   const d = draftFromFlyer({ ...read, ends_on: realDay(read.ends_on), entries_close: realDay(read.entries_close) }, startsOn);

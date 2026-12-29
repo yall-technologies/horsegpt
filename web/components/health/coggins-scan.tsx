@@ -11,7 +11,7 @@ import { need } from "@core/data/need";
 import { withoutLocation } from "@core/photos/strip-location";
 import { HorseOptions } from "@/components/horses/horse-options";
 import { CogginsCheck } from "./coggins-check";
-// Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
+// Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save. Typing it is only ever their own choice.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
 async function shrink(f: File): Promise<Blob> {
@@ -33,7 +33,7 @@ async function sha256(b: Blob) {
 export function CogginsScan({ horses, horseId }: { horses: { id: string; name: string }[]; horseId?: string }) {
   const [horse, setHorse] = useState(horseId ?? (horses.length === 1 ? need(horses[0], "horses[0]").id : ""));
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string; newPhoto?: boolean } | null>(null);
   const [form, setForm] = useState<CogginsForm | null>(null);
   const [filePath, setFilePath] = useState("");
   // Every new paper gets its own number, so nothing saved from the one before shows on it.
@@ -62,13 +62,13 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
     const r = await readCogginsAction(horse, { path, name, type, size: clean.size, sha256: await sha256(clean) }).catch(() => null);
     setBusy(null);
     if (!r) { setNote({ ok: false, text: "No signal, or the server didn't answer. Try again." }); return; }
-    if (!r.ok) { setNote({ ok: false, text: r.message }); return; }
-    if ("waiting" in r) { setFilePath(""); setNote({ ok: true, text: r.message }); return; }
-    setFilePath(r.filePath ?? path); setForm(r.form); setPaper((n) => n + 1); setNote({ ok: r.read, text: r.message });
+    if (!r.ok) { setNote({ ok: false, text: r.message, newPhoto: r.newPhoto }); return; }
+    if ("waiting" in r) { setNote({ ok: true, text: r.message }); return; }
+    setFilePath(r.filePath); setForm(r.form); setPaper((n) => n + 1); setNote({ ok: true, text: r.message });
   }
 
   const saved = savedPaper === paper;
-  const typeIt = () => { setForm({ testDate: "", expiresOn: "", result: "", lab: "", accessionNo: "", vetName: "", horseName: "" }); setPaper((n) => n + 1); setNote(null); };
+  const typeIt = () => { setForm({ testDate: "", expiresOn: "", result: "", lab: "", accessionNo: "", vetName: "", horseName: "" }); setFilePath(""); setPaper((n) => n + 1); setNote(null); };
 
   return (
     <div className="grid gap-4" data-testid="coggins-scan">
@@ -84,7 +84,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
       <input ref={input} type="file" accept="image/*,application/pdf" className="sr-only" aria-label="Coggins photo or PDF" data-testid="coggins-file"
         onChange={(e) => { void picked(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" icon="camera" disabled={Boolean(busy)} aria-busy={Boolean(busy)} onClick={() => input.current?.click()}>{busy ?? "Scan Coggins (photo or PDF)"}</Button>
+        <Button variant="primary" icon="camera" disabled={Boolean(busy)} aria-busy={Boolean(busy)} onClick={() => input.current?.click()}>{busy ?? (note?.newPhoto ? "Take a new photo" : "Scan Coggins (photo or PDF)")}</Button>
         {(!form || saved) && <Button variant="secondary" disabled={Boolean(busy)} onClick={typeIt}>{form ? "Type another paper" : "Type it instead"}</Button>}
       </div>
       {note && <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[16px] font-semibold", note.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-gold-line bg-gold-soft")}>
