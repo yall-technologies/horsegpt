@@ -1,0 +1,37 @@
+# Live look at PR 351, taken on horsegpt.com after it was merged. Look only: nothing was pressed, typed or sent. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-351-live-look
+roadmap_item: S-8-02-02
+status: backfill
+live_screens:
+  of: claude-project-thread-4e3047
+  looked_by: session_016NssW6eQ9dYCJtAn8qMU2T
+  seen:
+    "/":
+      phone: de7338164bae0037dbbd8f3027d6a05a3921065f35c2baf777b0bdd27240bdac
+      laptop: 1875ab1dd7d8dc59dabff6af04d0f8bd05e5fb786ae308c6dad575636da711a8
+      kept: &k MacBook, dev/live-looks/2026-12-29-pr351
+      missing: ["signed in, this address opens /chat", "phone: words in the top search box are cut off"]
+    "/meet":
+      phone: e1062067694628243b420c9f69e2bca31af7cc977141abc465a44fbe5f430e71
+      laptop: 42e71b7751657006c2852629969abe4e4473d5c5b4abf205b1ba9e93e4a484ac
+      kept: *k
+      missing: ["says Meet is turned off right now, as its switch is off", "phone: search box squeezed to an icon"]
+    "/settings":
+      phone: 1968061de13a0312aca1a54db3286d611e7011c212366fac01c40923eae5373d
+      laptop: 49110522abbb6b8dfe769ab07ce961d2b570ee946bfc8a1302a65d7c584666b7
+      kept: *k
+      missing: ["only the first screenful was pictured"]
+    "/community":
+      phone: 7dd6a891d164370d2451cd3e9c17ef1c1e3e5492bc16b7089438ab6925ea250e
+      laptop: 724be0795a5b62ff0c5207af9f5dfb8496e14beaf3207a36cd7692d9731ff57f
+      kept: *k
+      missing: ["the intro still says meet people, as plain words with no link", "phone: search box squeezed to an icon"]
+    "/groups":
+      phone: 7ef96df4c40a6612016d3879351e50fbbd035c682fdafbf33f6ce4a4fffea772
+      laptop: 299cd76b5bff2823c7898b53f122e7a4a2660baf273c6df428a021d781137c70
+      kept: *k
+      missing: ["phone: search box squeezed to an icon"]
