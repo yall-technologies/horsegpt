@@ -18,7 +18,9 @@ defaults:
     working-directory: web
 
 env:
-  PARTS: "18"  # click test parts for each size; the account may run 40 machines at once
+  # Click test parts for each size. The account may run 40 machines at once, and these leave one for the other workflows.
+  PHONE_PARTS: "19"
+  LAPTOP_PARTS: "20"
   SUPABASE_CLI: 3.6.0
   CLICK_IMAGES: /tmp/click-images  # the programs the click tests' database runs on (scripts/playbook/click_database.py)
 
@@ -193,25 +195,40 @@ jobs:
         env: { RESULTS: "${{ needs.lint-src.result }} ${{ needs.lint-rest.result }} ${{ needs.types.result }} ${{ needs.app.result }} ${{ needs.database.result }}" }
         run: test "$RESULTS" = "success success success success success"
 
-  rls:
-    name: row security tests (signed-in user)
+  # The row security tests, side by side: each part has its own fresh database, and each file runs in one part.
+  rls-parts:
+    name: row security tests (part ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    services:
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    services: &postgres
       postgres:
         image: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # the same image; public.ecr.aws refused it: "Data limit exceeded"
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - run: npm ci
-      - run: npm run test:db
-        env:
+      - *code
+      - *node
+      - *packages
+      - run: python3 ../scripts/playbook/rls_parts.py ${{ matrix.part }} 4
+        env: &migrated
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
           APPLY_MIGRATIONS: "1"
+
+  rls-rest:  # everything else that needs a database
+    name: row security tests (names, mock and database pipeline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    services: *postgres
+    steps:
+      - *code
+      - *node
+      - *packages
+      - run: node scripts/rls-test.mjs  # applies every database file
+        env: *migrated
       # Every table, function, argument and column the app code uses must exist in the migrated database.
       - run: npm run test:contract
         env:
@@ -231,8 +248,21 @@ jobs:
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: python3 ../scripts/db_guard_test.py
 
+  # The one name main asks for. always(): GitHub counts a skipped required check as passed.
+  rls:
+    name: row security tests (signed-in user)
+    needs: [rls-parts, rls-rest]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    defaults: { run: { working-directory: . } }
+    steps:
+      - name: All of them passed
+        env: { RESULTS: "${{ needs.rls-parts.result }} ${{ needs.rls-rest.result }}" }
+        run: test "$RESULTS" = "success success"
+
   # Click tests: phone and laptop each run in parts, side by side, each part on its own machine with its own database
-  # and the one shared build. A part is stopped at 4 minutes, which is red. To add parts, change PARTS and both lists.
+  # and the one shared build. A part is stopped at 4 minutes, which is red. To add parts, change its number and its list.
   clicks-phone:
     name: click tests (phone, part ${{ matrix.part }})
     needs: [lint-src, lint-rest, types, app, database]
@@ -241,7 +271,7 @@ jobs:
     env: { SIZE: phone, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }
     steps: &click-steps
       - *code
       - *supabase
@@ -333,7 +363,7 @@ jobs:
     env: { SIZE: laptop, PART: "${{ matrix.part }}" }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }
     steps: *click-steps
 
   # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the

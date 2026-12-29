@@ -3,7 +3,7 @@
 every test ran. Used by .github/workflows/web-ci.yml, which stops a part at 4 minutes: a stopped part is red.
 A test file always stays whole, since the tests in one file may build on each other; only the pictures of changed
 screens, which stand alone, are dealt out one by one. Each part has its own database and app: two parts on one database
-would trip over each other. To add parts, change PARTS and both lists in web-ci.yml.
+would trip over each other. To add parts, change the size's number and list in web-ci.yml.
 Usage: click_parts.py plan --of 18 --size phone all.json plan/    plan/N.files and plan/N.screens for every part N
        click_parts.py check --result success all.json reports/      red unless each test in all.json ran in one part
 all.json is playwright's own list (--list --reporter=json); reports/ holds the json report of each part."""

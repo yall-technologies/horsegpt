@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 import click_parts as cp
+import rls_parts
 from common import ROOT, load_yaml
 from saas_screens import JOBS
 
@@ -243,16 +244,58 @@ class Workflow(unittest.TestCase):
         self.assertEqual(phone["steps"], laptop["steps"])
         for size, job in zip(SIZES, (phone, laptop), strict=True):
             parts = job["strategy"]["matrix"]["part"]
-            self.assertEqual(parts, list(range(1, int(self.file["env"]["PARTS"]) + 1)))
+            self.assertEqual(parts, list(range(1, int(self.file["env"][f"{size.upper()}_PARTS"]) + 1)))
             self.assertEqual(set(job["strategy"]["matrix"]), {"part"})
             self.assertIs(job["strategy"]["fail-fast"], False)
             self.assertEqual(job["needs"], list(FAST))  # a red fast check stops every part before it starts
             self.assertEqual(job["env"]["SIZE"], size)
             self.assertNotIn("if", job)
 
+    def test_a_run_on_main_is_never_cancelled(self) -> None:
+        self.assertEqual(self.file["concurrency"]["cancel-in-progress"], "${{ github.ref != 'refs/heads/main' }}")
+
+    def test_every_row_security_file_runs_in_exactly_one_part(self) -> None:
+        job = self.jobs["rls-parts"]
+        parts = job["strategy"]["matrix"]["part"]
+        self.assertEqual(parts, list(range(1, len(parts) + 1)))
+        self.assertIs(job["strategy"]["fail-fast"], False)
+        self.assertEqual(job["steps"][-1]["run"],
+                         f"python3 ../scripts/playbook/rls_parts.py ${{{{ matrix.part }}}} {len(parts)}")
+        self.assertEqual(job["steps"][-1]["env"]["APPLY_MIGRATIONS"], "1")
+        names = [p.name for p in (ROOT / "web" / rls_parts.FOLDER).glob(rls_parts.FILES)]
+        dealt = [rls_parts.share(names, part, len(parts)) for part in parts]
+        self.assertTrue(all(dealt))
+        self.assertEqual(sorted(n for d in dealt for n in d), sorted(names))
+        whole = json.loads((ROOT / "web/package.json").read_text())["scripts"]["test:db"]  # all on one machine
+        self.assertIn(f"node {rls_parts.FIRST} && for f in {rls_parts.FOLDER}/{rls_parts.FILES};", whole)
+
+    def test_a_red_row_security_file_turns_its_part_red(self) -> None:
+        part = Path(__file__).with_name("rls_parts.py")
+        for red, want in (("", 0), (rls_parts.ALONE, 1), ("none", 1)):
+            with self.subTest(red), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / rls_parts.FOLDER).mkdir(parents=True)
+                (Path(tmp) / "scripts").mkdir()
+                (Path(tmp) / rls_parts.FIRST).write_text("")
+                if red != "none":
+                    (Path(tmp) / rls_parts.FOLDER / rls_parts.ALONE).write_text("process.exit(3)" if red else "")
+                done = subprocess.run([sys.executable, part, "1", "4"], cwd=tmp, capture_output=True, timeout=20)
+                self.assertEqual(done.returncode, want)
+
+    def test_the_required_row_security_check_counts_only_if_all_passed(self) -> None:
+        job = self.jobs["rls"]
+        self.assertEqual(job["name"], "row security tests (signed-in user)")
+        self.assertEqual((job["needs"], job["if"]), (["rls-parts", "rls-rest"], "always()"))
+        self.assertEqual(job["steps"], [{
+            "name": "All of them passed", "run": 'test "$RESULTS" = "success success"',
+            "env": {"RESULTS": "${{ needs.rls-parts.result }} ${{ needs.rls-rest.result }}"}}])
+        said = " ".join(s.get("run", "") for s in self.jobs["rls-rest"]["steps"])
+        for command in ("npm run test:contract", "npm run test:mock", "db_apply_scan_test.py", "db_guard_seal_test.py",
+                        "db_apply_test.py", "db_guard_test.py"):
+            self.assertIn(command, said)
+
     def test_no_job_can_run_long(self) -> None:
         for name, job in self.jobs.items():
-            most = 4 if name.startswith("clicks-") or name in ("rls", *SAVERS) else 2
+            most = 4 if name.startswith("clicks-") or name in ("rls-parts", "rls-rest", *SAVERS) else 2
             self.assertLessEqual(job["timeout-minutes"], most, name)
 
     def test_nothing_in_the_file_lets_a_red_step_pass(self) -> None:
