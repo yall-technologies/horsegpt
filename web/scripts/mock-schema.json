@@ -23779,6 +23779,22 @@
     ],
     "returns": "value",
     "type": "uuid"
+   },
+   {
+    "args": [
+     "p_expected_back",
+     "p_watchers",
+     "p_animal",
+     "p_key"
+    ],
+    "required": [
+     "p_expected_back",
+     "p_watchers",
+     "p_animal",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "safety_watching": [
