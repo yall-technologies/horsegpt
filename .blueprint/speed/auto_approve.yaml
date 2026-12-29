@@ -1,0 +1,65 @@
+# How finished pull requests are scored, and what each score may do. Read by scripts/harness/confidence_gate.py.
+# The owner set the points, the three groups and going live at 90 or more on 2026-12-29 (decided_in).
+# It works only from the copy on main. This file can make the rules stricter, never looser: the script holds the owner's
+# numbers too and refuses to run when this file goes below them. A change to this file or to the scripts that read it is
+# never scored; it needs a person's review and the owner's yes.
+version: 1
+decided_in: cmsg_01XzXiq49e3ecnLuVyYxHkZSFTsbKJ9D9bnhFSmpy9aDwf
+
+# The owner's off switch: one open GitHub issue with this label means on. Close the issue and nothing goes live by itself.
+# No issue, two issues, or GitHub not answering all mean off.
+switch_label: automatic-go-live
+
+live_by_itself_at: 90  # and only when nothing but words or pictures changed: scripts/harness/plain.py decides that
+one_card_at: 80
+most_together: 4
+history_max_age_minutes: 60  # the Handoffs rows it was given must be this fresh
+history_max_age_at_go_live: 10  # minutes; read again right before a merge
+hold_label: on-hold  # this label on a pull request, or "on hold" or "do not merge" in its title, holds it back
+
+# Points off 100. The list of paths starts with the owner's words; * stays in one folder, ** crosses folders.
+points_off:
+  risky:
+    points: 40
+    paths: ["web/supabase/migrations/**", "web/supabase/undo/**", "web/supabase/bundles/**", "web/supabase/registry/**",
+            "web/supabase/functions/**", "web/supabase/yalls-backend/**", "web/supabase/*",
+            "web/proxy.ts", "web/app/auth/**", "web/src/core/access/**", "web/src/core/supabase/**",
+            "web/src/core/hosts.ts", "web/src/core/idempotency.ts", "web/src/core/policy/**", "web/src/core/config/env.ts",
+            "**/*auth*/**", "**/*auth*", "**/*signin*/**", "**/*sign-in*", "**/*session*",
+            "**/*billing*/**", "**/*billing*", "**/*stripe*/**", "**/*stripe*", "**/*payment*/**", "**/*payment*",
+            "**/*payout*/**", "**/*payout*", "**/*checkout*/**", "**/*checkout*", "**/*refund*", "**/*commission*",
+            "**/wallet/**", "**/pay/**", "**/money/**", "**/*money*", "**/*ledger*", "**/*invoice*",
+            "**/.env*", ".env*", "**/*secret*", "**/*crypto*", "**/*token*", "web/vercel.json", "**/*cookie*",
+            # under-18s, privacy and who can see what
+            "**/*minor*", "**/*teen*/**", "**/*teen*", "**/*youth*", "**/*child*", "**/*kids*/**", "**/*parent*/**",
+            "**/*parent*", "**/*guardian*", "**/*privacy*/**", "**/*privacy*", "**/*consent*", "**/*audience*",
+            "**/*visib*", "**/*permission*", "**/*access*/**", "**/*access*", "**/*block*", "**/*safety*/**",
+            "**/*safety*", "**/*guard*", "web/src/core/ai/**", "**/admin/**", "**/admin-*/**"]
+    # The same subjects by their words, on any added or removed line, wherever the file is.
+    words: ['\benv\b', 'service_role', 'security\s+definer', 'row\s+level\s+security', '\bpolicy\b', '\bfunction\s+\w+\.',
+            '(create|replace|alter|drop)\s+(or\s+replace\s+)?(function|policy|table|trigger|view|role|schema)\b',
+            '\bdelete\s+from\b', '\binsert\s+into\b', '\bupdate\s+\w+(\.\w+)?\s+set\b', '\btruncate\b',
+            '\b(grant|revoke)\b.+\b(to|from)\b', 'auth\.uid', 'auth\.\w+\(', 'getSession', 'getUser', 'getClaims', 'cookies\(',
+            '\bstripe\b', 'payment', 'payout', 'refund', 'commission', '_cents\b', 'wallet', 'earnings',
+            'idempotency', 'secret', 'api[_-]?key', 'token', 'dangerouslySetInnerHTML', 'eslint-disable',
+            'minor', 'teen', 'youth', 'under[_ -]?1[38]', 'child_|_child|is_?child\b', 'guardian', 'parent(_|al|s?\b)',
+            'birth', '\bage\b', 'coppa', 'safe_?name', 'privacy', '\bprivate\b|is_?private', 'visib', 'audience', 'consent',
+            'block(ed|_)', 'is_?hidden|hidden_at', 'only_?me', 'can_?(see|view|read|edit|manage)', 'is_?admin', 'is_?staff',
+            'permission', 'is_?public|public_', '\brole\s*(=|:)=?=?\s', 'is_?member', 'is_?owner|owner_id']
+  machinery:
+    points: 30
+    paths: [".github/**", "scripts/**", "AGENTS.yaml", "ruff.toml", ".blueprint/playbooks/**", ".blueprint/speed/**",
+            "web/tests/**", "**/*.test.*", "**/*.spec.*", "web/scripts/**", "web/eslint/**", "web/*.config.*", "web/tsconfig*.json", "web/.dependency-cruiser.cjs"]
+  big:
+    points: 25
+    over_lines: 400  # added plus removed, proof papers not counted
+    over_files: 12
+    over_letters: 40000  # so one endless line isn't small. A group that goes by its score may not pass these either
+  failed_reviews:
+    points: 20
+    more_than: 1  # not knowing how many counts the same as too many
+
+# Outside code comes in through these, so they never go live by themselves and never share a batch, whatever the score.
+goes_alone: ["**/package.json", "package.json", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/yarn.lock",
+             "**/pnpm-lock.yaml", "**/bun.lock*", "**/Cargo.*", "**/uv.lock", "**/poetry.lock",
+             "**/requirements*.txt", "**/deno.*"]
