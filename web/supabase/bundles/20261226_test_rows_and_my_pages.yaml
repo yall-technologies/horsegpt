@@ -2,7 +2,7 @@
 # One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Waits for the owner's go by name.
 # Goes before the code of the same pull request.
 bundle: 20261226_test_rows_and_my_pages
-branch: claude/project-thread-ryptyn
+branch: claude/project-thread-3ba6dr
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226152000_horsegpt_hide_test_rows.sql
