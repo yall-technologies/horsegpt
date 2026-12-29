@@ -10,7 +10,7 @@ GitHub can't prove who typed these: every session uses one account."""
 import re
 
 from common import PROOF, slug, template
-from proof_check import step_problems, triggered, verdict_problem
+from proof_check import VERDICT, git, step_problems, triggered, verdict_problem
 from saas_proof import SESSION, commit_problem, load_strict
 
 MESSAGE = re.compile(r"cmsg_[A-Za-z0-9]{20,}")
@@ -33,6 +33,27 @@ def signed(record: dict, base: str) -> set[str]:
     built = str((record.get("saas_people") or {}).get("built_by") or "")
     good = [e for e in evidence(record, "inspector_verdict") if not verdict_ok(e, built, base)]
     return {str(s) for e in good for s in e.get("signs") or []}
+
+
+def blob(commit: str, path: str) -> str | None:
+    """The id of a file's contents at a commit; None when it isn't there."""
+    r = git("rev-parse", f"{commit}:{path}")
+    return None if r.returncode else r.stdout.strip()
+
+
+def vouch_problem(record: dict, base: str, path: str, maker: str) -> str | None:
+    """Why no signature covers this file: by name, from a session that didn't make it, on these very words."""
+    built = str((record.get("saas_people") or {}).get("built_by") or "")
+    good = [e for e in evidence(record, "inspector_verdict")
+            if path in (e.get("signs") or []) and not verdict_ok(e, built, base)]
+    if not good:
+        return "the inspector's verdict must sign for it by name"
+    if not (others := [e for e in good if e["by"] != maker]):
+        return "the inspector who signed it is the session that proved it (its built_by)"
+    here = blob("HEAD", path)
+    if any(blob(VERDICT.match(e["verdict"].strip())[1], path) == here for e in others):
+        return None
+    return "the file differs from what the inspector signed: the verdict's commit must hold it as it is now"
 
 
 def signoff_problems(record: dict, base: str) -> list[str]:
