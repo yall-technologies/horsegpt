@@ -54,7 +54,8 @@ export async function ParentPage({ searchParams }: { searchParams: Promise<{ don
                 <input type="hidden" name="what" value={w.what} />
                 <input type="hidden" name="item" value={w.id} />
                 {w.seen && <input type="hidden" name="seen" value={w.seen} />}
-                <ConfirmButton className="btn btn-primary" name="answer" value="yes" label="Say yes" confirmLabel="Confirm yes" />
+                {/* A changed ad starts the two taps over. */}
+                <ConfirmButton key={w.seen ?? "yes"} className="btn btn-primary" name="answer" value="yes" label="Say yes" confirmLabel="Confirm yes" />
                 <ConfirmButton className="btn btn-secondary" name="answer" value="no" label="Say no" confirmLabel="Confirm no" />
               </AdActForm>}
             </Box>

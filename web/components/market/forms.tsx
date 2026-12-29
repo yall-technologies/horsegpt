@@ -77,7 +77,7 @@ export function LeadStatusForm({ leadId, status, label }: { leadId: string; stat
 export function FeatureForm({ id, title }: { id: string; title: string }) {
   const [open, setOpen] = useState(false);
   const [r, run, pending] = useActionState(featureAction, null);
-  if (!open) return <Button variant="gold" size="sm" onClick={() => setOpen(true)} aria-label={`Feature this ad: ${title}`}>Feature this ad</Button>;
+  if (!open) return <Button variant="gold" size="sm" onClick={() => setOpen(true)}>Feature this ad<span className="sr-only" data-no-translate>: {title}</span></Button>;
   return (
     <form action={run} className="grid gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3">
       <input type="hidden" name="id" value={id} />
