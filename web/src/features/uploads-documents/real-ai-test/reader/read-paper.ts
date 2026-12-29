@@ -7,7 +7,7 @@ import { alsoSays, choiceWords, find, heading, isLabel, labelPrinted, markedInTe
 import { cutOut, inkIn, onePassMore, pdfPasses, photoPasses, pictures, sideBySide, withoutRules, type Grey } from "./printed-text";
 import type { Box, Field, Paper, Printed } from "./shape";
 import { ticked } from "./ticks";
-import { compare, dateOf, flat, letters, settled, valueOf } from "./values";
+import { ANY_DATE, compare, dateOf, flat, letters, NUMBER, settled, valueOf } from "./values";
 
 // Test copy only, never merged. Reads any paper that is described in papers/, by itself, until every field is proven or the looks run out.
 // A value counts only when two witnesses that work differently say the same: a plain text reader with no AI in it, and the AI.
@@ -38,6 +38,9 @@ function empty(r: Ready, at: number, label: Box): boolean {
   if (!g || !page) return false;
   const h = label.y1 - label.y0, parts = page.flatMap((l) => (l.parts ?? []).map((p) => ({ x0: p.x0, x1: p.x1, y0: l.box?.y0 ?? 0, y1: l.box?.y1 ?? 0 })));
   const right = Math.min(g.width * 0.97, ...parts.filter((p) => p.x0 > label.x1 && p.y0 < label.y1 && p.y1 > label.y0).map((p) => p.x0 - h * 0.4));
+  // Words right beside the label may be its value after all, whatever they look like: that is not an empty box.
+  const near = parts.some((p) => p.x0 > label.x1 && p.x0 < label.x1 + h * 5 && p.y0 < label.y1 && p.y1 > label.y0), below = parts.some((p) => p.y0 >= label.y1 && p.y0 < label.y1 + h * 1.2 && p.x0 < label.x1 && p.x1 > label.x0);
+  if (near && below) return false;
   const under = Math.min(label.y1 + h * 2, ...parts.filter((p) => p.y0 >= label.y1 && p.x0 < label.x1 && p.x1 > label.x0).map((p) => p.y0 - 2));
   return inkIn(g, { x0: label.x1 + h * 0.4, x1: Math.max(label.x1 + h * 0.4 + 4, right), y0: label.y0, y1: label.y1 }) < 0.004 && inkIn(g, { x0: label.x0, x1: Math.max(label.x1, Math.min(right, label.x0 + h * 12)), y0: label.y1 + h * 0.35, y1: Math.max(label.y1 + h * 0.35 + 1, under) }) < 0.004;
 }
@@ -131,7 +134,7 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     return g && b ? cutOut(g, b, { room: turn % 3 === 2 ? 1.2 : 0.7, letter, size: [70, 96, 48][turn % 3]! }) : null;
   };
   /** Copying a small piece first; then picking it from a list, right twice running, in another order each time. */
-  async function witness(about: string, f: Field | null, words: string, need: number, places: { box: Box | null; own: Box | null; at: number; letter: number }[], same: (copied: string) => string): Promise<"copied" | "picked" | null> {
+  async function witness(about: string, f: Field | null, words: string, need: number, places: { box: Box | null; own: Box | null; at: number; letter: number }[], same: (copied: string) => string): Promise<"copied" | "picked" | { words: string } | null> {
     const spots = [...places].filter((p) => r.greys[p.at] && p.box).reverse(), tally: Record<string, number> = {}, said: string[] = [];
     let yes = 0;
     const show = async (turn: number) => { const s = spots[turn % Math.max(1, spots.length)], cut = s ? await piece(s.box, s.own ?? s.box, s.at, s.letter, turn) : null; return cut ? picture(cut) : whole(turn % 2 === 0); };
@@ -144,7 +147,14 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
       if (yes >= need && yes > Math.max(0, ...Object.values(tally))) return "copied";
     }
     // The AI keeps reading one and the same other value there: then the two witnesses disagree, and picking may not settle it.
-    if (need > 1 || Object.values(tally).some((n) => n >= SAME_OTHER)) return null;
+    // Then the text reader looks again, at the small pieces only. When it now reads what the AI kept reading, twice, that is what is printed.
+    const often = Object.entries(tally).find(([, n]) => n >= SAME_OTHER)?.[0].slice(6);
+    if (often && f && f.type !== "choice" && spots.length) {
+      const cuts = await Promise.all([0, 3, 4, 5].map((turn) => { const s = spots[turn % spots.length]!; return piece(s.box, s.own ?? s.box, s.at, s.letter, turn); }));
+      const again = (await photoPasses({ forReader: cuts.filter((c): c is Buffer => !!c) })).map((p) => p.map((l) => l.text).join(" "));
+      if (again.filter((t) => compare(f, t, often) === "same").length >= 2 && !again.some((t) => compare(f, t, words) === "same")) return { words: often };
+    }
+    if (need > 1 || often) return null;
     for (let turn = 0, right = 0; turn < PICKS && time(); turn++) {
       const options = choices(f, words, turn, said.filter((s) => s.length < 60).slice(-1)), got = await ask(`pick from a list, ${turn + 1}`, about, pickTask(options), Pick, await show(turn + 1));
       const ok = got && options[LETTERS.indexOf(got.seen.letter || "?")] === words;
@@ -180,8 +190,9 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
     const p = print[f.key]!, said = f.key;
     if (proven[said]) continue;
     if (p.state === "value") {
-      const how = await witness(said, f, p.words, p.need, p.found, (c) => { const is = compare(f, c, p.words); return is === "other" || is === "part" ? `${is} ${f.type === "date" ? c.slice(0, 40) : letters(c).slice(0, 40)}` : is; });
-      if (how) proven[said] = { words: p.words, value: p.value, how };
+      const how = await witness(said, f, p.words, p.need, p.found, (c) => { const is = compare(f, c, p.words); return is === "other" || is === "part" ? `${is} ${f.type === "date" ? c.match(ANY_DATE)?.[0] ?? c.slice(0, 40) : f.type === "number" ? c.match(NUMBER)?.at(-1) ?? "" : letters(c).slice(0, 40)}` : is; });
+      if (typeof how === "string") proven[said] = { words: p.words, value: p.value, how };
+      else if (how) { const value = valueOf(f, how.words); if (value) proven[said] = { words: how.words, value, how: "copied" }; }
     } else if (p.state === "blank") {
       let blanks = first?.[f.key] === "" ? 1 : 0;
       const spots = p.found.filter((x) => r.greys[x.at] && x.label), rest = (c: string) => letters(c) === "" || (f.label.test(flat(c).trim()) && letters(flat(c).trim().replace(f.label, "")) === "");
@@ -195,11 +206,11 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
       if (await marks(said, p.boxes, p.value, p.at)) proven[said] = { words: p.words, value: p.value, how: "marked" };
     } else if (p.state === "absent") {
       // Not printed, says the text reader. The AI has to find nothing either, twice on the whole paper.
-      let nothing = claims[said] ? 0 : 1;
-      for (let i = 0; i < 3 && nothing < 2 && time(); i++) {
+      let nothing = 0;
+      for (let i = 0; i < 4 && nothing < 2 && time(); i++) {
         if (f.optional && !claims[said]) { nothing = 2; break; }
         const got = await ask("is it there at all", said, isItThereTask(f), Words, whole(i % 2 === 0));
-        if (got && (valueOf(f, got.seen.words) === null || !letters(got.seen.words))) { nothing++; got.look.says = "same"; }
+        if (got && !letters(got.seen.words)) { nothing++; got.look.says = "same"; }
       }
       if (nothing >= 2) { if (f.optional) proven[said] = { words: "", value: "", how: "not printed" }; else missing.push(said); }
     }

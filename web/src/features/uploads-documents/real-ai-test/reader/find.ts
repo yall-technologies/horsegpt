@@ -29,6 +29,8 @@ export const isLabel = (f: Field, text: string) => { const t = flat(text); retur
 /** Any label this kind of paper is known to have, asked for or not. */
 const anyLabel = (paper: Paper, text: string) => { const t = flat(text).trim(); return paper.fields.some((f) => f.label.test(t) || f.notLabel?.test(t)) || Boolean(paper.otherLabels?.test(t)); };
 
+/** Only a label, and not a value that happens to hold such a word, as in "Sample positive". */
+const bareLabel = (paper: Paper, text: string) => anyLabel(paper, text) && text.trim().split(/\s+/).length <= 4 && !/[\d,;]/.test(text) && !paper.fields.some((f) => f.choices && named(f, text).length);
 type Named = { line: Line; part: Part; words: string; from: { text: string; box: Box | null } | null };
 /** Every date or number (or whatever `value` finds) with the words that name it: before it, in the box beside it, or right on top of it. */
 function namedValues(paper: Paper, page: Printed, value: RegExp): Named[] {
@@ -47,16 +49,18 @@ const byValue = (paper: Paper, f: Field, page: Printed): Found[] => namedValues(
 });
 /** Words are found by their label, which stands at the start: beside it, or right under it. */
 function byLabel(paper: Paper, f: Field, page: Printed): Found[] {
-  const out: Found[] = [];
+  const out: Found[] = [], title = titleOf(paper, page);
   for (const [i, line] of page.entries()) for (const [at, part] of partsOf(line).entries()) {
     const m = f.label.exec(flat(part.text));
-    if (!m || m.index > 0 || f.notLabel?.test(flat(part.text))) continue;
-    const rest = part.text.slice(m[0].length).replace(/^[^\p{L}\d+]*:?\s*/u, ""), after = partsOf(line).slice(at + 1), stop = after.findIndex((p) => /:\s*$/.test(p.text) || anyLabel(paper, p.text)), beside = stop < 0 ? after : after.slice(0, stop);
+    if (!m || m.index > 0 || f.notLabel?.test(flat(part.text)) || line === title) continue;
+    const rest = part.text.slice(m[0].length).replace(/^[^\p{L}\d+]*:?\s*/u, ""), after = partsOf(line).slice(at + 1), stop = after.findIndex((p) => /:\s*$/.test(p.text) || bareLabel(paper, p.text)), beside = stop < 0 ? after : after.slice(0, stop);
     let words = [rest, ...beside.map((p) => p.text)].join(" ").trim(), box = join(boxOf(line, part), ...beside.map((p) => boxOf(line, p))), own = join(rest ? valueBox(line, part, rest) : null, ...beside.map((p) => boxOf(line, p)));
     if (!words) {
       const under = touching(page, i, part, 1);
-      if (under && !anyLabel(paper, under.part.text)) { words = under.part.text; own = boxOf(under.line, under.part); box = join(box, own); }
+      if (under && !bareLabel(paper, under.part.text)) { words = under.part.text; own = boxOf(under.line, under.part); box = join(box, own); }
     }
+    // What is left of a label that was read badly, as in "of test Negative", is no part of a result.
+    if (f.choices) words = words.replace(/^(?:(?:of|the|test|tests|is|was|de|la|prueba)\b[\s:]*)+/i, "");
     out.push({ words, value: valueOf(f, words) ?? "", box, own, label: valueBox(line, part, part.text.slice(0, m[0].length)), letter: line.box ? line.box.y1 - line.box.y0 : 0 });
   }
   return out;
