@@ -7,7 +7,10 @@ type Zone = { x0: number; x1: number; y0: number; y1: number };
 
 /** The box drawn in a zone beside a word: its edges, and how much of its inside is dark. Null when there is no box. */
 function boxIn(g: Grey, z: Zone, size: number): { ink: number; box: Box } | null {
-  const dark = (x: number, y: number) => (g.data[y * g.width + x] ?? 255) < 150, seen = new Set<number>();
+  const ink = (x: number, y: number) => (g.data[y * g.width + x] ?? 255) < 150, line = new Set<number>();
+  // A form's writing line runs on past the box; it is no part of it.
+  for (let y = z.y0; y < z.y1; y++) for (let x = z.x0, run = 0; x < z.x1; x++) { run = ink(x, y) ? run + 1 : 0; if (run >= size * 2.2) line.add(y); }
+  const dark = (x: number, y: number) => !line.has(y) && ink(x, y), seen = new Set<number>();
   let best: { w: number; h: number; x: number; y: number } | null = null;
   for (let y = z.y0; y < z.y1; y++) for (let x = z.x0; x < z.x1; x++) {
     if (!dark(x, y) || seen.has(y * g.width + x)) continue;
@@ -22,9 +25,9 @@ function boxIn(g: Grey, z: Zone, size: number): { ink: number; box: Box } | null
     if (w >= size * 0.45 && h >= size * 0.45 && w <= size * 2 && h <= size * 2 && Math.max(w, h) / Math.min(w, h) < 1.7 && (!best || w * h > best.w * best.h)) best = { w, h, x: a, y: c };
   }
   if (!best) return null;
-  let ink = 0, all = 0; const m = 0.24;
-  for (let y = Math.round(best.y + best.h * m); y < best.y + best.h * (1 - m); y++) for (let x = Math.round(best.x + best.w * m); x < best.x + best.w * (1 - m); x++) { all++; if (dark(x, y)) ink++; }
-  return all ? { ink: ink / all, box: { x0: best.x, y0: best.y, x1: best.x + best.w, y1: best.y + best.h } } : null;
+  let on = 0, all = 0; const m = 0.24;
+  for (let y = Math.round(best.y + best.h * m); y < best.y + best.h * (1 - m); y++) for (let x = Math.round(best.x + best.w * m); x < best.x + best.w * (1 - m); x++) { all++; if (dark(x, y)) on++; }
+  return all ? { ink: on / all, box: { x0: best.x, y0: best.y, x1: best.x + best.w, y1: best.y + best.h } } : null;
 }
 
 /** The one choice whose box is marked while every other box is empty. Null when that isn't plain. */

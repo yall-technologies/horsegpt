@@ -87,10 +87,14 @@ export function markedInText(f: Field, text: string): string | null {
 /** The page also says the value that rules out the good one, and not only in a general sentence. */
 export const alsoSays = (f: Field, page: Printed) => Boolean(f.notWhile && page.some((l) => f.means?.(l.text) === f.notWhile!.alsoSays && !f.notWhile!.onlyTalk?.test(flat(l.text))));
 
-/** The title names this paper, and says little else. */
-export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => paper.title.test(flat(l.text)) && !HAS_DATE.test(l.text) && i <= Math.max(3, page.length / 2) && flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length <= 10) ?? null;
 /** The tallest line in the top half: what this paper is called, whatever kind it is. */
 export const heading = (page: Printed) => page.slice(0, Math.max(3, page.length / 2)).filter((l) => letters(l.text).length >= 6).sort((a, b) => ((b.box?.y1 ?? 0) - (b.box?.y0 ?? 0)) - ((a.box?.y1 ?? 0) - (a.box?.y0 ?? 0)))[0] ?? null;
+/** Papers with a name of their own, whatever they mention. */
+const OTHER_NAMES = /bill of sale|contract|agreement|receipt|invoice|statement|\bentry\b|application|passport|pedigree|prescription/;
+const tall = (l: Line) => (l.box ? l.box.y1 - l.box.y0 : 0);
+/** The title names this paper, and says little else. A row of a form is no title: it has more than one box, or stands lower down in smaller letters. */
+export const titleOf = (paper: Paper, page: Printed) => page.find((l, i) => paper.title.test(flat(l.text)) && !HAS_DATE.test(l.text) && partsOf(l).length === 1 && i <= Math.max(3, page.length / 2)
+  && (i < 4 || tall(l) >= tall(heading(page) ?? l) * 0.9) && flat(l.text).replace(paper.titleWords, "").replace(/[^a-z]/g, "").length <= 10) ?? null;
 /** The paper's name is somewhere on the page, as a title or not. */
 export const mentions = (paper: Paper, page: Printed) => page.some((l) => paper.title.test(flat(l.text)));
 const LIKE_DATE = new RegExp(`${ANY_DATE.source}|${/\d+\s?[/.-]\s?\d+\s?[/.-]\s?\d+|\b\d{1,2},? (?:19|20)\d\d\b/.source}`, "gi");
@@ -100,6 +104,6 @@ export function unexplained(paper: Paper, passes: Printed[]): string[] {
   const known = new Set(all.filter((d) => d.known).map((d) => d.day));
   return [...new Set(all.map((d) => d.day))].filter((d) => !known.has(d));
 }
-export const otherTitle = (paper: Paper, page: Printed) => page.find((l) => paper.notPaper?.test(flat(l.text))) ?? null;
+export const otherTitle = (paper: Paper, page: Printed) => page.find((l) => paper.notPaper?.test(flat(l.text)) || (l === heading(page) && !paper.title.test(flat(l.text)) && OTHER_NAMES.test(flat(l.text)))) ?? null;
 /** Enough was read off the paper to say what is NOT on it. */
 export const readable = (page: Printed) => page.reduce((n, l) => n + l.text.replace(/[^\p{L}]/gu, "").length, 0) >= 60;

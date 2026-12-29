@@ -22,7 +22,7 @@ export type Field = {
   /** choice: what the printed words mean; "" when they settle nothing. Without it, the one choice that is printed. */
   means?: (words: string) => string;
   /** choice: a value that is not believed while the page also says this one. */
-  notWhile?: { value: string; alsoSays: string; /** Sentences that only talk about that value, such as "if positive". */ onlyTalk?: RegExp };
+  notWhile?: { value: string; alsoSays: string; /** Sentences that only talk about that value, such as "if positive". */ onlyTalk?: RegExp; /** Words that open the value again. One pass that reads one of them is enough. */ unsettles: RegExp };
 };
 export type Paper = {
   id: string; name: string;

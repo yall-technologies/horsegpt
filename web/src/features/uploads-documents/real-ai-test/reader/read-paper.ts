@@ -50,7 +50,7 @@ function printed(paper: Paper, f: Field, r: Ready): Print {
     const rows = r.passes.map((p) => choiceWords(paper, f, p));
     if (rows.some((w) => w.length)) {
       // Counted on every picture that shows the boxes; one that says otherwise stops it.
-      const seen = rows.flatMap((w, at) => { const g = r.greys[at], t = g && w.length ? ticked(g, w) : null; return t ? [{ ...t, at }] : []; }), v = seen[0];
+      const seen = rows.flatMap((w, at) => { const g = r.greys[at], t = g && w.length ? ticked(g, w) ?? ticked(r.clean[at]!, w) : null; return t ? [{ ...t, at }] : []; }), v = seen[0];
       const shown = v && f.choices.find((c) => c.value === v.value)?.shown;
       return v && shown && seen.length >= two && seen.every((s) => s.value === v.value) ? { state: "ticks", words: shown, value: v.value, need: 1, found, boxes: v.boxes, at: v.at } : { ...none, state: "unsure", found };
     }
@@ -63,8 +63,9 @@ function printed(paper: Paper, f: Field, r: Ready): Print {
     if (top[1] <= (next?.[1] ?? 0) || top[1] <= split) return { ...none, state: "unsure", found };
     if (!top[0]) return { ...none, state: next || (!r.pdf && !found.some((x) => x.label && empty(r, x.at, x.label))) ? "unsure" : "blank", found };
     const mine = found.filter((x) => x.value === top[0]), words = mine.at(-1)!.words;
-    // Good news needs every pass that saw the box, and a page that never says the opposite.
-    if (f.notWhile?.value === top[0] && (next || split || r.passes.some((p) => alsoSays(f, p)))) return { ...none, state: "unsure", found };
+    // Good news needs a page that never says the opposite, and every pass that saw the box; or three passes against one that read rubbish there.
+    const doubt = f.notWhile?.value === top[0] ? found.filter((x) => x.value !== top[0]) : [];
+    if (f.notWhile?.value === top[0] && ((doubt.length && (top[1] < 3 || [...votes.values()].reduce((a, b) => a + b, 0) - top[1] + split > 1 || doubt.some((x) => f.notWhile!.unsettles.test(flat(x.words))))) || r.passes.some((p) => alsoSays(f, p)))) return { ...none, state: "unsure", found };
     return { state: "value", words, value: top[0], need: top[1] >= two ? 1 : 2, found: mine };
   }
   const enough = r.passes.filter(readable).length >= two;
@@ -103,9 +104,9 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
 
   // 1. One look at the whole paper. A good AI needs no more than this.
   const titles = r.passes.flatMap((p, at) => { const l = titleOf(paper, p); return l ? [{ l, at }] : []; }), other = r.passes.some((p) => otherTitle(paper, p));
-  const named = titles.length > 0 && !other;
+  const labels = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p))).length, named = titles.length > 0 && !other && labels > 0;
   // "No" is never taken while the paper is titled so, or carries the same labelled boxes, or couldn't be read.
-  const labelled = paper.fields.filter((f) => !f.optional && r.passes.some((p) => labelPrinted(f, p))).length, mayBeNo = !titles.length && r.passes.some(readable) && (other || labelled + (r.passes.some((p) => mentions(paper, p)) ? 1 : 0) < 2);
+  const mayBeNo = !titles.length && r.passes.some(readable) && (other || labels + (r.passes.some((p) => mentions(paper, p)) ? 1 : 0) < 2);
   const saysTitle = (t: unknown) => typeof t === "string" && paper.title.test(flat(t)) && !paper.notPaper?.test(flat(t));
   const first = (await ask("whole paper", "everything", wholeTask(paper), wholeForm(paper), whole()))?.seen as WholeSeen | undefined;
   if (named && (first?.is_it === true || saysTitle(first?.title))) kind = true;
@@ -162,7 +163,7 @@ export async function readPaper(paper: Paper, bytes: Uint8Array, isPdf: boolean)
   }
   // Another paper's title, copied by the AI, settles it. Without one, it has to say twice that this isn't the paper.
   const theirs = r.passes.flatMap((p, at) => { const l = otherTitle(paper, p); return l ? [{ text: l.text, box: l.box ?? null, own: l.box ?? null, at, letter: l.box ? l.box.y1 - l.box.y0 : 0 }] : []; });
-  if (kind === undefined && mayBeNo && theirs.length && await witness("title", null, theirs.at(-1)!.text, 1, theirs, (c) => (paper.notPaper!.test(flat(c)) ? "same" : "unclear"))) kind = false;
+  if (kind === undefined && mayBeNo && theirs.length && await witness("title", null, theirs.at(-1)!.text, 1, theirs, (c) => (paper.notPaper?.test(flat(c)) || theirs.some((x) => letters(x.text) === letters(c)) ? "same" : "unclear"))) kind = false;
   if (kind === undefined && mayBeNo && !theirs.length) {
     // The tallest line at the top is that paper's own title. When the AI copies the very same words, the paper is called something else.
     const heads = r.passes.flatMap((p, at) => { const l = heading(p); return l?.box ? [{ text: l.text, box: l.box, own: l.box, at, letter: l.box.y1 - l.box.y0 }] : []; }), head = heads.at(-1)?.text ?? "", agreed = heads.filter((h) => letters(h.text) === letters(head)).length >= 2;
