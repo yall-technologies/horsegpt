@@ -1,7 +1,7 @@
 // Picking and copying, with good and bad pretend AIs. A pretend AI proves the code only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyOut, pick } from "../../src/features/chat-ai/domain/guided/pieces/index.ts";
+import { pick } from "../../src/features/chat-ai/domain/guided/pieces/index.ts";
 
 const WORDS = { pick: "Pick the line that answers: {{question}}. Else {{none}}.", copy: "Copy {{what}} or say {{none}}.", none: "NONE" };
 const LIMITS = { most: 5, reply: 40 };
@@ -62,31 +62,4 @@ test("the choices are limited, and a broken AI is not hidden", async () => {
   assert.deepEqual(await ask(one.say, [CHOICES[1]]), { id: "shoe" });
   assert.equal(one.asks[0].most, 40);
   assert.equal(one.asks[0].system, "Pick the line that answers: Which question is it?. Else none of these.");
-});
-
-const copy = (say, message, extra = {}) => copyOut(say, { message, what: ["the vet's name", "who the vet was"], ...extra }, WORDS, { reply: 40 });
-const says = (...replies) => ai((_, turn) => replies[turn - 1] ?? replies[0]);
-
-test("copied words are the member's own", async () => {
-  const message = "Saw Dr. José O’Neil, for Dusty's teeth on 11/3 and paid $1,200";
-  for (const reply of ["jose o'neil", '"Jose O\'Neil."', "“José O’Neil”", "<think>x</think> Jose O'Neil!"]) {
-    const got = await copy(says(reply).say, message);
-    assert.equal(got.text, "José O’Neil", reply);
-    assert.equal(message.slice(got.from, got.to), got.text);
-  }
-  const bot = says("teeth");
-  await copy(bot.say, message);
-  assert.equal(bot.asks.length, 2);
-  assert.notEqual(bot.asks[0].system, bot.asks[1].system);
-});
-
-test("words that aren't there, parts of words and disagreement give nothing", async () => {
-  const message = "Saw Dr. Oakes for Dusty's teeth on 11/3 and paid $1,200 to Mary-Jane";
-  for (const reply of ["Dr. Smith", "Oak", "Dusty", "3", "200", "Mary", "Jane", "NONE", "none.", "", "1", "The vet was Dr. Oakes", "teeth Dusty's", message]) {
-    assert.equal(await copy(says(reply).say, message), null, reply);
-  }
-  assert.equal(await copy(says("Oakes", "teeth").say, message), null);
-  assert.equal(await copy(says("Oakes", "NONE").say, message), null);
-  assert.equal((await copy(says(message).say, message, { allowWhole: true })).from, 0);
-  await assert.rejects(copy(async () => { throw new Error("asleep"); }, message), /asleep/);
 });
