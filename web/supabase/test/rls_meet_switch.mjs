@@ -70,6 +70,16 @@ await check("off: staff can still hide a reported card, and still see it", async
   eq(await cnt(`select count(*) n from horsegpt.meet_profiles where user_id = $1 and hidden_at is not null`, [b]), 1, "hidden");
 });
 
+await check("off: nobody can find out if another member is on Meet, except two who already matched", async () => {
+  const { a, b, c } = await matched();
+  const sees = async (id) => (await one(`select horsegpt.meet_visible($1) v`, [id])).v;
+  eq([await sees(b), await sees(c)], [true, false], "match, then someone else");
+  await mustFail(`select horsegpt.report_item('meet_profile', $1, 'fake')`, [c], /HG_NOT_FOUND/);
+  await db.query(`select horsegpt.report_item('member', $1, 'fake')`, [c]);
+  await as("authenticated", c);
+  eq([await sees(a), await sees(b)], [false, false], "someone who matched nobody");
+});
+
 await check("off: signed-out visitors get nothing", async () => {
   await matched();
   await as("anon", null);

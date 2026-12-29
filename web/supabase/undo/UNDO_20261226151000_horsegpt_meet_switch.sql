@@ -1,4 +1,16 @@
 -- Undo for 20261226151000_horsegpt_meet_switch.sql.
+CREATE OR REPLACE FUNCTION horsegpt.meet_visible(p_user uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select horsegpt.is_adult_account((select auth.uid())) and horsegpt.is_adult_account(p_user)
+     and exists (select 1 from horsegpt.meet_profiles me where me.user_id = (select auth.uid()) and me.is_on and me.hidden_at is null)
+     and exists (select 1 from horsegpt.meet_profiles t where t.user_id = p_user and t.is_on and t.hidden_at is null)
+     and not horsegpt.blocked_either(p_user);
+$function$;
+
 CREATE OR REPLACE FUNCTION horsegpt.meet_cards(p_limit integer DEFAULT 20)
  RETURNS TABLE(user_id uuid, display_name text, about text, looking_for text[], disciplines text, state text, interested_in_me boolean)
  LANGUAGE sql

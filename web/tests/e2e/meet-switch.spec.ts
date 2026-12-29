@@ -114,6 +114,31 @@ test("off: a member who never joined can't get in, and nothing links to Meet", a
   await expect(page.locator('main a[href="/meet"]').first()).toBeVisible();
 });
 
+test("off: a member whose age is corrected to under 18 can only delete the card, and reads nothing about Meet", async ({ page, context, baseURL }) => {
+  await meetSwitch(true);
+  const kid = await join(page, "swage");
+  // the age field is locked for members; triggers off for this one test update
+  await sql(`set session_replication_role = replica;
+    update horsegpt.accounts set adult_on = current_date + 400 where user_id = '${kid.id}';
+    set session_replication_role = origin;`);
+  await meetSwitch(false);
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Tu tarjeta de perfil" })).toBeVisible();
+  await expect(page.getByText("Los demás miembros no pueden verla. Puedes eliminarla aquí.")).toBeVisible();
+  await context.addCookies([{ name: "hg_lang", value: "en", url: baseURL! }]);
+  await page.goto("/settings");
+  const saved = page.getByRole("region", { name: "Your profile card" });
+  await expect(saved.getByRole("button")).toHaveCount(1);
+  await expect(page.locator("main")).not.toContainText("Meet");
+  await saved.scrollIntoViewIfNeeded();
+  await shot(page, "settings-under-18");
+  await saved.getByRole("button", { name: "Delete my card" }).click();
+  await saved.getByRole("button", { name: "Tap again to delete" }).click();
+  await expect(saved).toHaveCount(0);
+  expect(await count(`select count(*) n from horsegpt.meet_profiles where user_id = $1`, [kid.id])).toBe(0);
+});
+
 test("off: calls that skip the screen are refused too, and leaving that way still works", async ({ page, browser, request }) => {
   test.slow();
   const { a, b, close } = await matched(page, browser);

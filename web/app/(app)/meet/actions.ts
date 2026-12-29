@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { call } from "@/lib/data/groups";
 import { isUuid } from "@/lib/social-core";
 import { supabaseServer } from "@core/supabase/server";
+import { myMeetCard } from "@/lib/data/meet";
 import { appSwitch } from "@core/switches/app-switch";
 import { LOOKING_FOR, MEET_ABOUT_MAX, isState } from "@/lib/groups-core";
 import type { FormState } from "../groups/actions";
@@ -34,7 +35,7 @@ export async function meetDeleteAction(): Promise<FormState> {
   const failed = { error: "That didn't delete. Try again." };
   const sb = await supabaseServer();
   const me = (await sb.auth.getUser()).data.user?.id;
-  if (!me) return failed;
+  if (!me || !(await myMeetCard())) return failed; // no card, or staff hid it: nothing is touched
   const choices = await sb.from("meet_choices").delete().eq("chooser", me); // first, so a failed try can be tapped again
   if (choices.error) return failed;
   const card = await sb.from("meet_profiles").delete().eq("user_id", me).is("hidden_at", null).select("user_id");

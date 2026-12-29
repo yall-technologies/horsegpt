@@ -5,6 +5,6 @@ branch: claude/project-thread-7u8qjd
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226151000_horsegpt_meet_switch.sql
-    does: "While Admin has Meet turned off, the database refuses joining, browsing, choosing, matches and new messages through Meet. Leaving, blocking, reporting and deleting keep working. Changes six functions and adds one read rule. Changes no saved row and not the switch."
+    does: "While Admin has Meet turned off, the database refuses joining, browsing, choosing, matches and new messages through Meet. Leaving, blocking, reporting and deleting keep working. Changes seven functions and adds one read rule. Changes no saved row and not the switch."
     undo: undo/UNDO_20261226151000_horsegpt_meet_switch.sql
 undo_in_order: [20261226151000]
