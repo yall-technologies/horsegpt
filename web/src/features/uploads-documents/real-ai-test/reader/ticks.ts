@@ -11,6 +11,12 @@ function boxIn(g: Grey, z: Zone, size: number): { ink: number; box: Box } | null
   // A form's writing line runs on past the box; it is no part of it.
   for (let y = z.y0; y < z.y1; y++) for (let x = z.x0, run = 0; x < z.x1; x++) { run = ink(x, y) ? run + 1 : 0; if (run >= size * 2.2) line.add(y); }
   const dark = (x: number, y: number) => !line.has(y) && ink(x, y), seen = new Set<number>();
+  // A box has four straight sides; a letter doesn't.
+  const drawn = (x: number, y: number, w: number, h: number) => {
+    const m = Math.max(1, Math.round(Math.min(w, h) * 0.14)), side = (n: number, at: (i: number, j: number) => boolean) => { let on = 0; for (let i = 0; i < n; i++) { for (let j = 0; j <= m; j++) if (at(i, j)) { on++; break; } } return on / n; };
+    const sides = [side(w, (i, j) => dark(x + i, y + j)), side(w, (i, j) => dark(x + i, y + h - 1 - j)), side(h, (i, j) => dark(x + j, y + i)), side(h, (i, j) => dark(x + w - 1 - j, y + i))].sort((p, q) => p - q);
+    return sides[0]! >= 0.8;
+  };
   let best: { w: number; h: number; x: number; y: number } | null = null;
   for (let y = z.y0; y < z.y1; y++) for (let x = z.x0; x < z.x1; x++) {
     if (!dark(x, y) || seen.has(y * g.width + x)) continue;
@@ -22,7 +28,7 @@ function boxIn(g: Grey, z: Zone, size: number): { ink: number; box: Box } | null
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const u = p + i, v = q + j, k = v * g.width + u; if (u >= z.x0 && u < z.x1 && v >= z.y0 && v < z.y1 && !seen.has(k) && dark(u, v)) { seen.add(k); todo.push([u, v]); } }
     }
     const w = b - a + 1, h = d - c + 1;
-    if (w >= size * 0.45 && h >= size * 0.45 && w <= size * 2 && h <= size * 2 && Math.max(w, h) / Math.min(w, h) < 1.7 && (!best || w * h > best.w * best.h)) best = { w, h, x: a, y: c };
+    if (w >= size * 0.45 && h >= size * 0.45 && w <= size * 2 && h <= size * 2 && Math.max(w, h) / Math.min(w, h) < 1.5 && drawn(a, c, w, h) && (!best || w * h > best.w * best.h)) best = { w, h, x: a, y: c };
   }
   if (!best) return null;
   let on = 0, all = 0; const m = 0.24;
