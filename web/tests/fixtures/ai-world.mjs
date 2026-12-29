@@ -15,7 +15,7 @@ const started = { research_cost_per_search_usd: 0.005, ...Object.fromEntries(rea
 export const world = {};
 /** Back to how the app starts: cloud off, no account added. `how` changes any part. */
 export function setWorld(how = {}) {
-  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", settings: { ...started }, jobs: [], asked: [], rpc: [], ...how });
+  Object.assign(world, { cloud: false, own: false, ownAnswers: true, cloudAnswers: true, say: "Sample answer.", file: "Sample paper", settings: { ...started }, jobs: [], asked: [], rpc: [], ...how });
   if (how.settings) world.settings = { ...started, ...how.settings };
   skew += 10 * 60_000; // past every short memory the app keeps of its settings
 }
@@ -38,7 +38,7 @@ const one = (row, headers) => (String(new Headers(headers).get("accept")).includ
 
 function database(url, init) {
   const name = url.pathname.split("/").pop();
-  if (url.pathname.startsWith("/storage/")) return new Response("Sample paper");
+  if (url.pathname.startsWith("/storage/")) return new Response(world.file);
   if (url.pathname.includes("/rpc/")) {
     const body = JSON.parse(init.body ?? "{}");
     world.rpc.push([name, body]);

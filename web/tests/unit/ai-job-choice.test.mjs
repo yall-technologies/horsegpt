@@ -117,6 +117,19 @@ test("a paper an AI looked at and couldn't make sense of still uses a try", asyn
   assert.deepEqual(kept(), ["extraction_fail job-1"]);
 });
 
+test("a long paper read in parts waits when nobody was there, and uses a try when an AI answered and no part made sense", async () => {
+  const long = { ...paper(1), mime_type: "application/pdf", file_path: "me/1/paper.pdf" };
+  // One page of plain printed words, long enough to be read in parts.
+  const file = `%PDF-1.4\n1 0 obj<</Type /Page >>endobj\n2 0 obj<<>>stream\nBT ${"(Sample placing row) Tj T*\n".repeat(3000)}ET\nendstream\nendobj`;
+  setWorld({ own: true, ownAnswers: false, file, jobs: [long] });
+  await drainReadQueue();
+  assert.ok(world.asked.length > 1, "it was read in parts");
+  assert.deepEqual(kept(), ["extraction_wait job-1"]);
+  setWorld({ own: true, say: "no idea", file, jobs: [long] });
+  await drainReadQueue();
+  assert.deepEqual(kept(), ["extraction_fail job-1"]);
+});
+
 test("a missing setting stops the run before any paper is taken", async () => {
   setWorld({ jobs: [paper(1)] });
   delete world.settings.ai_use_papers;

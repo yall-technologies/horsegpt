@@ -1,6 +1,6 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
-import { NoModelAvailable, noAiNow, readStructured } from "@core/ai";
+import { NoModelAvailable, readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
 import { pdfWords } from "./pdf-words";
@@ -9,13 +9,14 @@ import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
 import { emptyPdfRead } from "./empty-pdf-read";
 import { FILE } from "../config/limits";
 import { heicAsJpeg } from "./heic-as-jpeg";
+import type { WhoWasAsked } from "./who-was-asked";
 
-// aiDown: no AI account could take the job, so the file itself was never judged. noAi: none was allowed or reachable, so nobody was even asked.
+// True when no AI account could take the job, so the file itself was never judged.
 const aiDown = (e: unknown): boolean => e instanceof NoModelAvailable && e.down;
 
 // Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
 // have a text layer (otherwise the PDF itself), spreadsheets as text. Videos are kept, not read.
-export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | null): Promise<{ read: FileRead | null; model: string | null; error: string | null; ms: number; pages: number | null; aiDown?: boolean; noAi?: boolean }> {
+export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | null, who: WhoWasAsked): Promise<{ read: FileRead | null; model: string | null; error: string | null; ms: number; pages: number | null; aiDown?: boolean }> {
   const t0 = Date.now();
   if (file.kind === "video") return { read: mediaOnly("run_video", "Video"), model: null, error: null, ms: 0, pages: null };
   if (!bytes) return { read: null, model: null, error: "File not readable", ms: 0, pages: null };
@@ -40,7 +41,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     pages = n || null;
     // A long report is read in pieces side by side (one model answer can't hold hundreds of rows), then joined.
     const chunks = textChunks(text);
-    if (chunks.length > 1) return readInPieces(file, chunks, n, t0);
+    if (chunks.length > 1) return readInPieces(file, chunks, n, t0, who);
     // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
     if (!text.trim() && bytes.length < FILE.emptyPdfMaxBytes) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
     if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
@@ -51,39 +52,39 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, FILE.plainTextMaxBytes)) }];
   }
   const attempt = async (c: typeof content) => {
-    const { output, model } = await readStructured({ job: "papers", system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead });
+    const { output, model } = await who.watch(readStructured({ job: "papers", system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead }));
     return { read: parseFileRead(output), model };
   };
   try {
-    let r = await attempt(content).catch((e: Error) => ({ read: null, model: null, err: e.message, aiDown: aiDown(e), noAi: noAiNow(e) }));
+    let r = await attempt(content).catch((e: Error) => ({ read: null, model: null, err: e.message, aiDown: aiDown(e) }));
     // Some reading models refuse a PDF file (or a damaged one): a PDF with any text layer is then read from its text.
     if (!r.read && pdfTextOnly && content !== pdfTextOnly) r = await attempt(pdfTextOnly);
-    if ("err" in r) return { read: null, model: null, error: String(r.err), ms: Date.now() - t0, pages, aiDown: r.aiDown, noAi: r.noAi };
+    if ("err" in r) return { read: null, model: null, error: String(r.err), ms: Date.now() - t0, pages, aiDown: r.aiDown };
     return { read: r.read, model: r.model, error: r.read ? null : "The model's answer didn't fit the form", ms: Date.now() - t0, pages };
   } catch (e) {
-    return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages, aiDown: aiDown(e), noAi: noAiNow(e) };
+    return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages, aiDown: aiDown(e) };
   }
 }
 
 
-async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: number) {
+async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: number, who: WhoWasAsked) {
   const reads: (FileRead | null)[] = new Array(chunks.length).fill(null);
   let model: string | null = null;
   let error: string | null = null;
-  let down = true, none = true;
+  let down = true;
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < chunks.length; i = next++) {
       const text = `File name: ${file.name}, part ${i + 1} of ${chunks.length} of a ${n || "?"}-page PDF. Read this part and fill the schema; list every placing row in this part.`;
       try {
-        const r = await readStructured({ job: "papers", system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] ?? "" }] }], schema: FileReadSchema, repair: repairFileRead });
+        const r = await who.watch(readStructured({ job: "papers", system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] ?? "" }] }], schema: FileReadSchema, repair: repairFileRead }));
         reads[i] = parseFileRead(r.output); model = r.model;
-      } catch (e) { error = (e as Error).message; if (!aiDown(e)) down = false; if (!noAiNow(e)) none = false; }
+      } catch (e) { error = (e as Error).message; if (!aiDown(e)) down = false; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(FILE.readWorkers, chunks.length) }, worker));
   const got = reads.filter((r): r is FileRead => !!r);
   if (got.length < chunks.length) console.error(`[uploads] ${file.name}: read ${got.length} of ${chunks.length} parts${error ? ` (${error})` : ""}`);
   const read = got.length ? mergeReads(got) : null;
-  return { read, model, error: read ? null : error ?? "No part could be read", ms: Date.now() - t0, pages: n || null, aiDown: !read && down, noAi: !read && none };
+  return { read, model, error: read ? null : error ?? "No part could be read", ms: Date.now() - t0, pages: n || null, aiDown: !read && down };
 }

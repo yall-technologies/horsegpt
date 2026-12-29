@@ -7,7 +7,7 @@ import type { Extraction, FileRead } from "../domain/extract-core";
 import { readResult } from "../domain/fields-from-read";
 import { BUCKET } from "../domain/uploads-data-shared";
 import { kindOf } from "./kind-of";
-import { readUploadedFile } from "./read-uploaded-file";
+import { readIfAi } from "./read-if-ai";
 
 type Service = NonNullable<ReturnType<typeof supabaseService>>;
 type Job = { job_id: string; upload_id: string; file_path: string; mime_type: string; size_bytes: number };
@@ -37,7 +37,7 @@ async function readJob(sb: Service, job: Job, known: KnownReads, ready: Ask): Pr
     if (error || !data) return { error: `file not downloaded: ${error?.message ?? "empty"}`, retry: !/not found/i.test(error?.message ?? "") };
     bytes = new Uint8Array(await data.arrayBuffer());
   }
-  const r = await readUploadedFile({ name, kind, size: Number(job.size_bytes), path: job.file_path, type: job.mime_type, sha256: file_sha256 }, bytes);
+  const r = await readIfAi({ name, kind, size: Number(job.size_bytes), path: job.file_path, type: job.mime_type, sha256: file_sha256 }, bytes);
   return r.read ? { read: r.read, model: r.model, ms: r.ms } : { error: r.error ?? "not read", retry: true, aiDown: r.aiDown, noAi: r.noAi };
 }
 

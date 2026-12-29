@@ -11,7 +11,7 @@ import { saveReview } from "./save-review";
 import { sha256Of } from "./sha256-of";
 import { storeFile } from "./store-file";
 import { matchContext } from "./match-context";
-import { readUploadedFile } from "./read-uploaded-file";
+import { readIfAi } from "./read-if-ai";
 import { unreadableRead } from "./unreadable-read";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
@@ -77,7 +77,7 @@ export async function uploadsPost(req: Request) {
   const seenBefore = created.data.filter((r) => r.duplicate).map((r) => ({ name: r.name, uploadId: r.uploadId, at: r.firstAddedAt }));
 
   // 2. Read each file.
-  const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readUploadedFile(s.file, s.bytes) })));
+  const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readIfAi(s.file, s.bytes) })));
   await readQueueLater(reads.map((x) => ({ path: x.s.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.s.file.name);
   if (unread.length) console.error("[uploads] not read:", reads.filter((x) => !x.r.read).map((x) => `${x.s.file.name}: ${x.r.error}`).join(" | "));
