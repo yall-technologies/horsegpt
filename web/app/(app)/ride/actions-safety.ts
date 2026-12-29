@@ -26,9 +26,9 @@ export async function safetyStartAction(_: FormResult, f: FormData): Promise<For
     } else return { ok: false, message: "Pick when you expect to be back." };
     const horse = await checkHorse(str(f, "horse", 40));
     if (!horse.ok) return horse;
-    const r = await safetyStart(backAt, watchers, horse.id);
+    const r = await safetyStart(backAt, watchers, horse.id, uuidOrNull(str(f, "key", 40)), Number.parseInt(str(f, "try", 6), 10) || 0);
     if (!r.ok) return { ok: false, message: r.error };
-    (await cookies()).set(CHECKIN_COOKIE, encodeURIComponent(`${r.id}|${backAt}`), { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge: 3 * 24 * 3600 });
+    (await cookies()).set(CHECKIN_COOKIE, encodeURIComponent(`${r.id}|${r.backAt}`), { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge: 3 * 24 * 3600 });
     revalidatePath("/ride/safety");
     revalidatePath("/ride/track");
     return { ok: true, id: r.id, message: `Check-in started. ${watchers.length} ${watchers.length === 1 ? "person is" : "people are"} watching over your ride.` };
