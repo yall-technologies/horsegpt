@@ -11,6 +11,51 @@ markdown_policy:
   rule: Zero .md, .mdx, or .markdown files anywhere in the repo (enforced by scripts/no_md.py).
   replacement: Use typed .yaml or .ts files in git; human docs live in Google Docs and Sheets.
 
+# The owner's six laws, given 2026-12-29. Every AI follows them, whichever company makes it: Claude, Grok Build, Cursor
+# or any other. BL-2, BL-4 and BL-5 are also checked by scripts/playbook/build_laws.py, in preflight and on GitHub.
+universal_build_laws:
+  applies_to: Every AI and every person who changes this repository. No exceptions list and no switch.
+  laws:
+    - id: BL-1
+      name: AI-free core
+      rule: >-
+        Standard lookups, pedigrees, directories, forms and Coggins date checks use direct database logic, with zero
+        AI calls.
+    - id: BL-2
+      name: Adapter-only outside calls
+      rule: >-
+        All AI calls go through web/src/core/ai, the one OpenAI-compatible gateway whose providers can be swapped.
+        Payments, storage and notifications go through their own adapters in web/src/core/ the same way. Calling an
+        outside company's package from a feature or app folder is forbidden.
+      machine_check: >-
+        Outside web/src/core/, a new import of an AI, payment, storage or message company's package fails the build, and
+        so does a new call to one by its web address. So does a new payment, storage or message adapter there, seen by its
+        name (PaymentProvider, fileAdapter and so on) or by reading the company's secret key. Old cases stay until they
+        are moved, but may not grow. Files reached through the database client (storage.from) are not counted yet.
+    - id: BL-3
+      name: Shared files only grow at the bottom
+      rule: >-
+        New keys in the shared translation files (Spanish and English) and settings files are added at the very bottom,
+        never reordered. How to join two branches is in SR-2.
+    - id: BL-4
+      name: Database and Stripe safety
+      rule: >-
+        Never drop a live database function or table in a feature deploy. Always run a backup first. Stripe stays in
+        test mode, open, unless the owner says otherwise by name.
+      machine_check: A new DROP FUNCTION or DROP TABLE in a database file fails the build. Undo files may drop.
+      changing_a_function: >-
+        To change a function's inputs, add the new version beside the old one with one more input that has no default,
+        so a call can only mean one of them. To change what it gives back, use a new name. Leave the old one in place.
+    - id: BL-5
+      name: No .md files, ever
+      rule: All documentation, specs and plans are .yaml, .json or .py.
+      machine_check: A new .md file anywhere fails the build.
+    - id: BL-6
+      name: Merge train and two strikes
+      rule: >-
+        Never merge alone what can go in a batch. A pull request that fails outside review twice is taken out, so clean
+        work ships on time. How is in SR-1 and SR-4.
+
 # Kinnon approved these six rules on 2026-12-23, after AIs taking over from each other kept undoing finished work.
 handover:
   applies_to: Every AI on this project, whichever company makes it. Read this section before touching anything.
@@ -50,8 +95,52 @@ handover:
         Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
         rebuilding finished work needs a reason and Kinnon's yes.
 
+# The owner's rules for finishing and releasing work, given 2026-12-29. They add to stage_0 and stage_5 below; nothing
+# here replaces a check, and nothing goes live without the owner's yes.
+saas_release_sop:
+  time_caps:  # over a cap means broken: find the slow step and fix it, never skip a test to fit
+    github_ci_max_minutes: 5  # a slower workflow is a broken build: deal its tests out over more parts or speed it up
+    github_fast_checks_max_minutes: 2  # lint, types, unit tests and build
+    github_click_part_max_minutes: 4  # each part of the click tests; a slower one means more parts
+    builder_turn_max_minutes: 3  # then stop, split what is left and hand it to a fresh thread
+    reviewer_pass_max_minutes: 2  # one pass, on one locked commit
+    release_merge_max_seconds: 60  # from the last green check to the merge into main, once the owner's yes is given
+  rules:
+    - id: SR-1
+      name: One merge train
+      rule: >-
+        Never merge features into main one by one. Group finished, reviewed pull requests that share no file into one
+        batch-train branch, up to 6 at a time, so main runs the full checks once for the whole batch.
+    - id: SR-2
+      name: Shared files only grow at the bottom
+      rule: >-
+        In the shared translation files (Spanish and English) and the global settings files, add new keys at the very
+        bottom and never reorder the ones that are there. Two branches that both add at the bottom still clash in git,
+        so the train joins the Spanish words by key: when git stops on es-ui.json, run the join command.
+      file: web/src/core/i18n/es-ui.json
+      join_command: node web/scripts/join-words.mjs
+    - id: SR-3
+      name: Green on this machine first
+      rule: >-
+        Lint, types, unit tests, the scripts' own tests and the no .md check pass on the builder's own machine before
+        anything is pushed. GitHub's machines never run work that is known to fail or has not been checked here.
+      command: python3 scripts/local_check.py
+    - id: SR-4
+      name: Two strikes
+      rule: >-
+        A review is one pass on a locked commit id. A feature that fails review twice leaves the batch at once, so the
+        clean ones ship on time. It comes back in a later batch.
+    - id: SR-5
+      name: The database never breaks the running app
+      rule: >-
+        Take a backup and check it first. Every live migration must work with the app that is running while the new one
+        goes out. Never drop a live column or function in the same release as the code that stops using it.
+    - id: SR-6
+      name: Stripe stays in test mode
+      rule: Test mode checkouts stay open until the owner turns live billing on by name. No AI switches it.
+
 stage_0_preflight:
-  description: Run all 10 deterministic checks before committing or pushing any PR.
+  description: Run all 11 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
   checks:
     - id: PF-1
@@ -94,6 +183,10 @@ stage_0_preflight:
       name: No stale overwrites
       command: python3 scripts/bloat_guard.py --stale-base origin/main
       rule: A branch may not wipe out most of what a main commit from the last 14 days added to a file, unless a commit message says why with Replaces-Work.
+    - id: PF-11
+      name: The build laws
+      command: python3 scripts/playbook/build_laws.py --base origin/main
+      rule: The machine checks of universal_build_laws. Only what a branch adds counts, so old cases never block it.
 
 living_saas_operating_loop:
   description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/playbook/saas_departments.yaml, never fixed at 15.
