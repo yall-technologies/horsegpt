@@ -179,8 +179,8 @@ test("what a horse is on means medicine or feed, never the first subject on the 
   for (const m of ["what's copper on right now and how much", "what is Copper on", "is Copper taking anything", "what tablets does Copper get"]) {
     assert.match((await answerOwn(top(), m, "", barn(), context)).text, /^I read that as "When was the last medication record for Copper\?" .*Gastro paste/, m);
   }
-  const feed = await ask("what is Copper on right now", [/^Feed/, /last feed/]);
-  assert.match(feed, /feed or supplement note/);
+  // The one line offered holds every side with something on it, so there is no wrong side to pick.
+  assert.match(await ask("what is Copper on right now", [/last medication/]), /Gastro paste/);
 });
 
 test("insurance has no place in the records, so only its own word can answer", async () => {
@@ -193,18 +193,18 @@ test("insurance has no place in the records, so only its own word can answer", a
 
 test("a subject only the AI named is asked back, and a yes answers it", async () => {
   const message = "what gizmo does Copper need";
-  const asked = await answerOwn(keyed(CARE, /^Feet/, /last farrier/), message, "", barn(), context);
+  const asked = await answerOwn(keyed(CARE, /^Feet/, /next farrier/), message, "", barn(), context);
   assert.equal(asked.text, askBack(THEMES[0].parts.find((t) => t.id === "feet")));
   const flow = { act: { today: TODAY, allowed: new Set(), horses: HORSES, load: {}, words: context.words, questionWords: { questionStarts: "what", orderStarts: "log", orderWords: "log", hellos: "hi" }, limits: { most: 8, reply: 20 } }, question: context };
   const read = [], deps = { ...flow, records: async (m, b, extra) => { read.push([m, b, extra]); return barn(); } };
   const before = [{ role: "user", content: message }, { role: "assistant", content: asked.text }];
-  const yes = await guidedFlow(keyed(/last farrier/), "yes", before, deps);
+  const yes = await guidedFlow(keyed(/next farrier/), "yes", before, deps);
   assert.match(yes.answer.text, /^I read that as .*Copper.*Feb 10, 2027/);
   assert.equal(read[0][0], message);
-  const no = await guidedFlow(keyed(/last farrier/), "no", before, deps);
+  const no = await guidedFlow(keyed(/next farrier/), "no", before, deps);
   assert.equal(no, "not mine");
   // The same yes after any other line is no agreement to a subject.
-  assert.equal(await guidedFlow(keyed(/last farrier/), "yes", [before[0], { role: "assistant", content: "Okay." }], deps), "not mine");
+  assert.equal(await guidedFlow(keyed(/next farrier/), "yes", [before[0], { role: "assistant", content: "Okay." }], deps), "not mine");
   // Half a hint is not enough: the other word stays unexplained.
   assert.match((await answerOwn(top(), "what gizmo pills does Copper take", "", barn(), context)).text, /^I'm not sure I follow/);
 });

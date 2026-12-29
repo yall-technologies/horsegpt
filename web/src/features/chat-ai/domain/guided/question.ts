@@ -1,9 +1,11 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
-import { pick, rank, type GuidedWords, type Say } from "./pieces/index.ts";
+import { pick, rank, tokens, type GuidedWords, type Say, type Span } from "./pieces/index.ts";
 import { followsOn, readAsk } from "./cards/ask.ts";
 import { cardsFor, namedIn, noMentionCard, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
 import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
+import { fitting, isEmpty, partWords, together } from "./cards/part.ts";
+import { sameWord } from "./cards/same-word.ts";
 import { partsFor, THEMES, type Theme } from "./cards/subjects.ts";
 import { tidy } from "./cards/tidy.ts";
 import { unknownWords } from "./cards/unknown.ts";
@@ -32,6 +34,8 @@ const SHORT_WORDS = 7, TOLD = /\b(?:was|were|is|are|am|be|felt|got|had|did|went|
 const isShort = (message: string) => message.trim().split(/\s+/).length <= SHORT_WORDS && !TOLD.test(message);
 const SHOWS = /\b(?:tell|show|give|list|find|pull|look)\b/i;
 
+/** The message without its days and the horses' names, which may hold words like "last" of their own. */
+const without = (message: string, spans: readonly Span[]) => [...spans].sort((a, b) => b.from - a.from).reduce((text, s) => `${text.slice(0, s.from)} ${text.slice(s.to)}`, message);
 const answer = (card: Card, text = card.text): Answer => ({ text, links: [{ label: card.about, href: card.href }] });
 /** An answer found past unknown words says how it was read. The search card already says what it looked for. */
 const through = (card: Card) => (card.id.startsWith("search") ? answer(card) : answer(card, readAs(card.asks, card.text)));
@@ -42,10 +46,17 @@ export async function answerOwn(say: Say, raw: string, before: string, first: My
   let records = first;
   const message = tidy(raw, first.horses.rows);
   const limits = { most: context.most, reply: context.reply };
-  const cardsOf = (net?: Net) => cardsFor(raw, records, context.today, context.tz, before, context.emergency, net);
+  const found = namedIn(message, records), asked = readAsk(message, context.today);
+  const earlier = tidy(before, first.horses.rows), earlierAsk = readAsk(earlier, context.today), earlierFound = namedIn(earlier, first);
+  const follows = before !== "" && followsOn(message, asked, found.horses.length > 0 || found.which !== undefined || found.doubt);
+  const part = { compares: asked.compares, future: (asked.period?.start ?? "") > context.today,
+    said: partWords(without(message, [...asked.spans, ...found.spans]), follows ? without(earlier, [...earlierAsk.spans, ...earlierFound.spans]) : "") };
+  const cardsOf = (net?: Net) => {
+    const all = cardsFor(raw, records, context.today, context.tz, before, context.emergency, net);
+    return all && (all[0]?.id === WHICH ? all : fitting(all, { ...part, guessed: net?.subjects !== undefined }));
+  };
   const cards = cardsOf();
   if (cards === null) return "not mine";
-  const found = namedIn(message, records), asked = readAsk(message, context.today);
   const named = found.horses.length > 0 || found.which !== undefined || found.doubt;
   const followed = before !== "" && followsOn(message, asked, named);
   const own = named || isOwn(message), asks = ASKS.test(raw) || followed || (own && asked.subjects.length > 0 && isShort(message));
@@ -89,21 +100,32 @@ export async function answerOwn(say: Say, raw: string, before: string, first: My
   // The word lists knew the subject but not every word: the same cards, read past those words.
   // Insurance has no place in the records, so no subject the AI could name would answer it.
   if (noPlace(message)) return nowhere();
-  if (!cards.length && !agreed) {
-    const near = await choose(cardsOf({}) ?? [], true);
+  const hint = hinted(message, found.spans);
+  const strange = [...unknownWords(message, found.spans, asked, records).words, ...(follows ? unknownWords(earlier, earlierFound.spans, earlierAsk, records).words : [])];
+  /** Every word we do not know has to stand in the answer itself, or the answer may be about something else. */
+  const explained = (card: Card) => strange.every((w) => hint.words.has(w) || tokens(`${card.asks} ${card.text}`).some((t) => sameWord(t.w, w)));
+  if (!cards.length && !agreed && !hint.themes.length) {
+    const near = await choose((cardsOf({}) ?? []).filter(explained), true);
     if (near) return through(near);
   }
   // Nothing can be built for a day, a number or a word that changes the question, whatever the subject.
   if (!cardsOf({ probe: true })?.length) return missing;
-  const hint = hinted(message, found.spans);
   // Every unknown word has to be one the hint explains, or the hint may be about only half of the question.
-  const clear = hint.themes.length > 0 && unknownWords(message, found.spans, asked, records).words.every((w) => hint.words.has(w));
-  const about = agreed ?? await theme(clear ? hint.themes : THEMES);
+  const clear = hint.themes.length > 0 && strange.every((w) => hint.words.has(w));
+  if (clear && !agreed) {
+    const wanted = hint.themes.flatMap((t) => t.net?.subjects ?? []);
+    if (more && partsFor(wanted).some((p) => records[p] === undefined)) records = await more(wanted);
+    // "What's Boots on" is medicine or feed. Code looks in both, so there is nothing for the AI to guess.
+    const sides = hint.themes.map((t) => (t.net ? cardsOf(t.net) ?? [] : [])), all = sides.flat(), full = all.filter((c) => !isEmpty(c));
+    const one = sides.every((s) => s.length === 1) ? await choose([together(full.length ? full : all)], true) : null;
+    return one ? through(one) : nowhere();
+  }
+  const about = agreed ?? await theme(THEMES);
   if (about?.net?.subjects) {
     if (more && partsFor(about.net.subjects).some((p) => records[p] === undefined)) records = await more(about.net.subjects);
     const last = await choose(cardsOf(about.net) ?? [], true);
     // The AI's word alone does not settle the subject: a true card about something else is still a wrong answer.
-    if (last) return clear || agreed ? through(last) : { text: askBack(about), links: [] };
+    if (last) return agreed ? through(last) : { text: askBack(about), links: [] };
   }
   return nowhere();
 }
