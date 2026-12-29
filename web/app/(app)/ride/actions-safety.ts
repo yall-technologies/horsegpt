@@ -22,6 +22,8 @@ export async function safetyStartAction(_: FormResult, f: FormData): Promise<For
     if (inH > 0 && inH <= 48) backAt = new Date(Date.now() + inH * 3600_000).toISOString();
     else if (/^\d{2}:\d{2}$/.test(time)) {
       backAt = zonedToUtc(today, time, tz);
+      // The night the clocks go back, 1:50 comes twice. If the first has passed, they mean the second, not tomorrow.
+      if (Date.parse(backAt) <= Date.now()) backAt = zonedToUtc(today, time, tz, "second");
       if (Date.parse(backAt) <= Date.now()) backAt = zonedToUtc(addDays(today, 1), time, tz);
     } else return { ok: false, message: "Pick when you expect to be back." };
     const horse = await checkHorse(str(f, "horse", 40));
