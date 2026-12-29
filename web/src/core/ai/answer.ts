@@ -19,7 +19,7 @@ export async function answer(opts: AnswerOpts) {
   const dials = await liveDials();
   const route = routeOf(opts, dials);
   let failedProvider: string | null = null;
-  for await (const { slot, labels } of trySlots(route)) {
+  for await (const { slot, labels } of trySlots(route, opts.job)) {
     const kind = providerOf(slot.label);
     const otherProvider = hasOtherProvider(labels, failedProvider);
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;

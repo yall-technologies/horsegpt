@@ -3,15 +3,16 @@ import { generateText } from "ai";
 import type { Route } from "./model-route";
 import { recordUsage, type UsageCtx } from "./usage";
 import { NoModelAvailable, charsIn } from "./models";
+import type { AiJob } from "./pool";
 import { trySlots } from "./try-slots";
 
 // Asks for JSON and returns the parsed object, with the quick model first (then the others). Ollama's OpenAI-style
 // door ignores JSON schemas, so the shape goes in the instructions and the reply is parsed here. Used by the horse
 // wiki to pull facts out of web pages after an answer. A reply that is not JSON moves on to the next model.
-export async function extractJson(opts: { system: string; prompt: string; route?: Route; parse: (text: string) => unknown | null; usage?: UsageCtx }) {
+export async function extractJson(opts: { job: AiJob; system: string; prompt: string; route?: Route; parse: (text: string) => unknown | null; usage?: UsageCtx }) {
   const errors: string[] = [];
   const route = opts.route ?? "fast";
-  for await (const { slot } of trySlots(route)) {
+  for await (const { slot } of trySlots(route, opts.job)) {
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: 60_000 });

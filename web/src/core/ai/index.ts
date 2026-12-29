@@ -4,6 +4,8 @@ import "server-only";
 
 export { pickRoute, type ModelChoice, type Route } from "./model-route";
 export { NoModelAvailable } from "./models";
+export { AI_NOT_NOW } from "./plain-off";
+export { aiReady, noAiNow, type AiJob } from "./pool";
 export { presetLabels, listAccountModels, orderPool, checkPlatformKeys, type PresetLabels, type ModelList } from "./pool";
 export { makeProvider, ProviderRefused, capabilitiesSchema, fitsContext, type Capabilities, type LLMProviderPort, type ProviderConfig, type ProviderKind, type BillingSource } from "./port";
 export { monthlyCap, type CapState } from "./month-cost";

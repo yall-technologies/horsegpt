@@ -5,7 +5,7 @@ import { liveNumbers } from "@core/policy/live";
 import { keyRests, restKey } from "./key-health";
 import { orderedKeys } from "./platform-default";
 
-// Ollama web search keys, from the admin AI accounts pool (horsegpt.ai_search_accounts): healthy ollama.com accounts
+// Called only when Admin allows cloud AI for web search (web-search.ts). Ollama web search keys, from the admin AI accounts pool (horsegpt.ai_search_accounts): healthy ollama.com accounts
 // only, keys from Vault through the service role. Order follows share of traffic, like model tries. When the pool has no
 // usable account, the platform default keys search instead (in the order Admin picked), the same as chat; those have no account.
 export type SearchAccount = { account?: string; apiKey: string; failed?: (e: unknown) => void };

@@ -1,0 +1,10 @@
+# Admin says which AI may do each kind of job. Not run live. Waits for the owner's go by name.
+# Goes before the code of the same pull request: the new code needs these settings.
+bundle: 20261226_ai_choice
+branch: claude/project-thread-a5mlut
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226155500_horsegpt_ai_choice.sql
+    does: "Adds one switch that starts off (cloud AI), a setting for each kind of AI job, the names of the built-in cloud models as settings, where each AI account runs, one admin function and one function that puts a paper back in line without using a try. Changes no saved row."
+    undo: undo/UNDO_20261226155500_horsegpt_ai_choice.sql
+undo_in_order: [20261226155500]
