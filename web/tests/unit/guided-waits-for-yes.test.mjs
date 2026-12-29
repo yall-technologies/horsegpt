@@ -2,7 +2,7 @@
 //   node --test tests/unit/guided-waits-for-yes.test.mjs
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { barn, CLASS, TODAY } from "./fixtures/agent-world.mjs";
+import { barn, CLASS, LOST, TODAY } from "./fixtures/agent-world.mjs";
 
 const HOME = "../../src/features/chat-ai/";
 const { AGENT_ACTIONS } = await import(`${HOME}config/agent-actions/index.ts`);
@@ -10,6 +10,7 @@ const { SPECS } = await import(`${HOME}domain/guided/actions/specs/index.ts`);
 const { propose } = await import(`${HOME}services/propose.ts`);
 const { confirmAction } = await import(`${HOME}services/confirm-action.ts`);
 const { cancelAction } = await import(`${HOME}services/cancel-action.ts`);
+const { UNSURE } = await import(`${HOME}domain/agent-engine-shared.ts`);
 
 // [what it was asked to do, what a yes saves]
 const ASKED = {
@@ -78,6 +79,12 @@ for (const key of keys) {
     mock.timers.tick(DAY_MS + 1);
     assert.equal((await confirmAction(late.id)).ok, false);
     assert.deepEqual([late.writes, late.cards[0].status], [[], "cancelled"]);
+  });
+
+  test(`${key}: the connection drops during the save, so the member is told to look first`, async () => {
+    const { cards, id } = await waiting(key, { onWrite: () => LOST });
+    assert.deepEqual(await confirmAction(id), { ok: false, message: UNSURE });
+    assert.deepEqual([cards[0].status, cards[0].error], ["failed", UNSURE]);
   });
 
   test(`${key}: two taps at the same moment save once`, async () => {

@@ -2,13 +2,14 @@
 //   node --test tests/unit/agent-confirm.test.mjs
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { barn, CLASS, TODAY } from "./fixtures/agent-world.mjs";
+import { barn, CLASS, LOST, TODAY } from "./fixtures/agent-world.mjs";
 
 const HOME = "../../src/features/chat-ai/";
 const { AGENT_ACTIONS } = await import(`${HOME}config/agent-actions/index.ts`);
 const { propose } = await import(`${HOME}services/propose.ts`);
 const { confirmAction } = await import(`${HOME}services/confirm-action.ts`);
 const { cancelAction } = await import(`${HOME}services/cancel-action.ts`);
+const { claim } = await import(`${HOME}services/claim.ts`);
 const { UNSURE } = await import(`${HOME}domain/agent-engine-shared.ts`);
 console.error = () => {};
 
@@ -20,7 +21,7 @@ const WAITS = {
   share_horse_card: [{ horse: "Dusty", for: "Ann" }, ["horse_card_make"]],
   report_horse_missing: [{ horse: "Dusty", last_seen_at: "Smith Arena" }, ["horse_alert_post"]],
 };
-const SHOW = "enter_show", MINUTE = 60_000, DAY = 86_400_000;
+const SHOW = "enter_show", MINUTE = 60_000, STILL_WORKING = 15 * MINUTE;
 beforeEach(() => { mock.timers.reset(); mock.timers.enable({ apis: ["Date"], now: new Date(`${TODAY}T18:00:00Z`) }); });
 
 async function waiting(key, home) {
@@ -56,10 +57,26 @@ for (const [key, [, saves]] of Object.entries(WAITS)) {
   });
 }
 
+for (const key of Object.keys(WAITS)) {
+  test(`${key}: a Cancel while the save is running doesn't count`, async () => {
+    let cancel;
+    const { writes, cards, id } = await waiting(key, { onWrite: async () => { cancel = await cancelAction(id); return null; } });
+    assert.equal((await confirmAction(id)).ok, true);
+    assert.equal(cancel.ok, false);
+    assert.deepEqual([writes, cards[0].status], [WAITS[key][1], "done"]);
+  });
+
+  test(`${key}: the connection drops during the save, so the member is told to look first`, async () => {
+    const { cards, id } = await waiting(key, { onWrite: () => LOST });
+    assert.deepEqual(await confirmAction(id), { ok: false, message: UNSURE });
+    assert.deepEqual([cards[0].status, cards[0].error], ["failed", UNSURE]);
+  });
+}
+
 test("a save that is refused closes the card with the reason, and asking again makes a new one", async () => {
-  const { cards, id } = await waiting(SHOW, { onWrite: () => ({ message: "connection failure" }) });
+  const { cards, id } = await waiting(SHOW, { onWrite: () => ({ message: "HG_ENTRIES_CLOSED" }) });
   const tap = await confirmAction(id);
-  assert.equal(tap.ok, false);
+  assert.deepEqual(tap, { ok: false, message: "Entries aren't open for that class right now." });
   assert.deepEqual([cards[0].status, cards[0].error], ["failed", tap.message]);
   assert.equal((await propose(SHOW, WAITS[SHOW][0], null)).state, "waiting");
 });
@@ -74,11 +91,42 @@ test("the server stopped after the tap: nothing runs twice, and later the member
   for (const tap of [confirmAction, cancelAction]) {
     const { cards, writes, id } = await waiting(SHOW);
     cards[0].decided_at = new Date().toISOString();
-    mock.timers.tick(MINUTE);
+    mock.timers.tick(STILL_WORKING - MINUTE);
     assert.match((await tap(id)).message, /still being worked on/);
     assert.equal(cards[0].status, "pending");
-    mock.timers.tick(DAY + MINUTE);
+    mock.timers.tick(MINUTE);
     assert.deepEqual(await tap(id), { ok: false, message: UNSURE });
     assert.deepEqual([cards[0].status, cards[0].error, writes], ["failed", UNSURE, []]);
   }
+});
+
+test("the save works but closing the card fails once: it is tried again", async () => {
+  let tries = 0;
+  const { cards, writes, id } = await waiting(SHOW, { onCard: (c) => (c.status === "done" && ++tries === 1 ? "before" : null) });
+  assert.equal((await confirmAction(id)).ok, true);
+  assert.deepEqual([cards[0].status, tries, writes], ["done", 2, WAITS[SHOW][1]]);
+});
+
+test("the tap lands but its answer is lost: the card is read again and the tap goes on", async () => {
+  for (const [tap, end, saved] of [[confirmAction, "done", WAITS[SHOW][1]], [cancelAction, "cancelled", []]]) {
+    let lost = 0;
+    const { cards, writes, id } = await waiting(SHOW, { onCard: () => (lost++ ? null : "after") });
+    assert.equal((await tap(id)).ok, true);
+    assert.deepEqual([cards[0].status, writes], [end, saved]);
+  }
+});
+
+test("the tap never lands: nothing is saved and the next tap works", async () => {
+  let lost = 0;
+  const { writes, id } = await waiting(SHOW, { onCard: () => (lost++ ? null : "before") });
+  assert.match((await confirmAction(id)).message, /Nothing was saved/);
+  assert.deepEqual(writes, []);
+  assert.equal((await confirmAction(id)).ok, true);
+});
+
+test("a tap can't take a card that is closed, and one that loses to Cancel is told so", async () => {
+  const { cards, id } = await waiting(SHOW);
+  Object.assign(cards[0], { status: "cancelled" });
+  assert.match((await claim(id)).message, /was cancelled/);
+  assert.equal(cards[0].decided_at, null);
 });

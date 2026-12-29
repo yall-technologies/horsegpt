@@ -1,7 +1,7 @@
 import "server-only";
 import { normalizeBreed, splitBarnName } from "@/lib/horse-names";
 import { z } from "zod";
-import { db } from "@core/data/db";
+import { db, SAVE_FAILED } from "@core/data/db";
 import { callName } from "@/lib/data/care";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
@@ -33,7 +33,8 @@ export const updateHorseAction = define({
     const { data: before } = await sb.from("animals").select(Object.keys(patch).join(",")).eq("id", h.id).maybeSingle();
     const { data, error } = await sb.from("animals").update(patch).eq("id", h.id).eq("owner_id", userId).select("id");
     if (error?.message.includes("HG_LOCKED")) return { ok: false, error: "That fact is locked because the horse is tied to its registry record. Ask for a fix on the horse's Edit page, with proof." };
-    if (error || !data?.length) return { ok: false, error: "Only the horse's owner can change its details." };
+    if (error) return { ok: false, error: SAVE_FAILED };
+    if (!data?.length) return { ok: false, error: "Only the horse's owner can change its details." };
     const said = Object.entries(patch).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(", ");
     return { ok: true, summary: `Updated ${callName(h)}: ${said}`, result: { id: h.id, before: before ?? {} }, link: `/horses/a-${h.id}` };
   },

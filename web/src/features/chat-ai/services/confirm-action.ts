@@ -1,7 +1,7 @@
 import "server-only";
 import { AGENT_ACTIONS, isAgentKey, type AnyAgentAction } from "../config/agent-actions";
 import { canMove, decide, expired, quotaLeft, QUOTA_MSG } from "../domain/agent-policy";
-import { UNSURE, type Outcome } from "../domain/agent-engine-shared";
+import { noClearAnswer, UNSURE, type Outcome } from "../domain/agent-engine-shared";
 import { agentContext } from "./agent-context";
 import { claim } from "./claim";
 import { ctxNow } from "./ctx-now";
@@ -34,7 +34,11 @@ export async function confirmAction(id: string): Promise<Outcome> {
     console.error("[agent] run:", e instanceof Error ? e.message : e);
     return { ok: false as const, error: UNSURE };
   });
-  if (!out.ok) { await move(id, "failed", { error: out.error.slice(0, BARE_300) }); return { ok: false, message: out.error }; }
+  if (!out.ok) {
+    const why = noClearAnswer(out.error) ? UNSURE : out.error;
+    await move(id, "failed", { error: why.slice(0, BARE_300) });
+    return { ok: false, message: why };
+  }
   await move(id, "done", { summary: out.summary.slice(0, BARE_300), result: { ...out.result, link: out.link ?? null } });
   return { ok: true, message: out.summary, link: out.link };
 }

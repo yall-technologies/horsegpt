@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { db } from "@core/data/db";
+import { db, SAVE_FAILED } from "@core/data/db";
 import { getCalendarItem } from "@/lib/data/calendar";
 import { str, opt, isErr, deleteRow, itemFor } from "./kit";
 import { define, type Done } from "./types";
@@ -19,7 +19,7 @@ export const markItemDoneAction = define({
     if (!item) return { ok: false, error: "That item is already done." };
     const { sb } = await db();
     const { data, error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "done" });
-    if (error) return { ok: false, error: "That didn't save. Try again, or tap Done on the calendar." };
+    if (error) return { ok: false, error: SAVE_FAILED };
     const out = (data ?? {}) as { record_id?: string | null; next_event_id?: string | null };
     return { ok: true, summary: `Marked "${item.title}" (${hit.on}) done${out.record_id ? " and logged it on the record" : ""}`,
       result: { event: item.id, occurs_at: item.occursAt, record_id: out.record_id ?? null, next_event_id: out.next_event_id ?? null }, link: "/calendar" };

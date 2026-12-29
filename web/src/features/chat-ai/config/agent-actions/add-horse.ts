@@ -1,7 +1,7 @@
 import "server-only";
 import { findDuplicate, normalizeBreed, splitBarnName } from "@/lib/horse-names";
 import { z } from "zod";
-import { db } from "@core/data/db";
+import { db, SAVE_FAILED } from "@core/data/db";
 import { listHorses } from "@/lib/data/care";
 import { str, opt, deleteRow } from "./kit";
 import { define } from "./types";
@@ -34,7 +34,7 @@ export const addHorseAction = define({
       foal_year: year, sire: a.sire || null, dam: a.dam || null,
     }).select("id").single();
     if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've added 50 horses today. You can add more tomorrow." };
-    if (error || !data) return { ok: false, error: "The horse didn't save. Try again." };
+    if (error || !data) return { ok: false, error: SAVE_FAILED };
     const id = (data as { id: string }).id;
     return { ok: true, summary: `Added ${a.name} to your horses`, result: { table: "animals", id }, link: `/care/${id}` };
   },
