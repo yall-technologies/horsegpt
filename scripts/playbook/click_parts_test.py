@@ -5,7 +5,9 @@ Usage: python3 scripts/playbook/click_parts_test.py"""
 import contextlib
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,9 +17,11 @@ import click_parts as cp
 from common import ROOT, load_yaml
 from saas_screens import JOBS
 
-FAST = ("lint-src", "lint-rest", "types", "app")
+FAST = ("lint-src", "lint-rest", "types", "app", "database")
 GREEN = " ".join(["success"] * len(FAST))
+SIDE = Path(__file__).with_name("side.sh")
 SIZES = ("phone", "laptop")
+SAVERS = ("next-cache", "click-images")  # jobs that only save something for later runs
 TIMES = {"a.spec.ts": 90, "c.spec.ts": 9}
 COUNTS = {"a.spec.ts": 8, "b.spec.ts": 3, "flows/a.spec.ts": 1, "c.spec.ts": 5, cp.PICTURES: 30}
 
@@ -177,6 +181,46 @@ class Workflow(unittest.TestCase):
         self.assertEqual(saves, ["next-cache"])
         self.assertFalse([n for n, j in self.jobs.items() if "next-cache" in j.get("needs", [])])
 
+    def test_nobody_waits_for_a_job_that_only_saves(self) -> None:
+        self.assertFalse([n for n, j in self.jobs.items() if set(SAVERS) & set(j.get("needs", []))])
+
+    def test_every_piece_run_beside_the_steps_is_waited_for(self) -> None:
+        for name, job in self.jobs.items():
+            said = [s.get("run", "") for s in job.get("steps", [])]
+            begun, waited = ([(m[1], i) for i, run in enumerate(said)
+                              for m in re.finditer(rf"side\.sh {word} (\w+)", run)] for word in ("start", "wait"))
+            self.assertEqual(sorted(n for n, _ in begun), sorted(n for n, _ in waited), name)
+            tests = [i for i, run in enumerate(said) if "npx playwright test" in run] or [len(said)]
+            for piece, at in waited:
+                self.assertLess(dict(begun)[piece], at)
+                self.assertLess(at, tests[0])
+
+    def test_a_piece_that_fails_turns_the_waiting_step_red(self) -> None:
+        for want in (0, 3):
+            name = f"test-{os.getpid()}-{want}"
+            subprocess.run([SIDE, "start", name, "sh", "-c", f"echo said; exit {want}"], check=True)
+            done = subprocess.run([SIDE, "wait", name], capture_output=True, text=True, timeout=20)
+            self.assertEqual((done.returncode, done.stdout.split()[0]), (want, "said"))
+            for made in Path(tempfile.gettempdir()).glob(f"side-{name}.*"):
+                made.unlink()
+
+    def test_the_packed_app_has_every_package_the_app_and_the_tests_use(self) -> None:
+        pack = next(s["run"] for s in self.jobs["app"]["steps"] if "packages.tar.zst" in s.get("run", ""))
+        left_out = re.search(r"--exclude=node_modules/\{(.+?)\}", pack)[1].split(",")
+        package = json.loads((ROOT / "web/package.json").read_text())
+        used = {*package["dependencies"], "@axe-core/playwright", "@playwright/test", "playwright", "pg"}
+        self.assertFalse([n for n in used if n in left_out or n.split("/")[0] in left_out])
+
+    def test_both_sizes_have_measured_times(self) -> None:
+        self.assertEqual(sorted(load_yaml(cp.TIMES)), sorted(SIZES))
+
+    def test_every_part_starts_with_the_database_jobs_data(self) -> None:
+        runs = {n: " ".join(s.get("run", "") for s in self.jobs[n]["steps"]) for n in ("database", "clicks-phone")}
+        self.assertIn("click_database.py start ", runs["database"])
+        self.assertIn("click_database.py save-data /tmp/db/data.tar.zst", runs["database"])
+        self.assertIn("click_database.py start /tmp/db/data.tar.zst", runs["clicks-phone"])
+        self.assertIn("diff /tmp/db/settings.env /tmp/sb.env", runs["clicks-phone"])
+
     def test_the_two_halves_of_lint_leave_nothing_out(self) -> None:
         half, rest = ([s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
                       for n in ("lint-src", "lint-rest"))
@@ -208,7 +252,7 @@ class Workflow(unittest.TestCase):
 
     def test_no_job_can_run_long(self) -> None:
         for name, job in self.jobs.items():
-            most = 4 if name.startswith("clicks-") or name in ("rls", "next-cache") else 2
+            most = 4 if name.startswith("clicks-") or name in ("rls", *SAVERS) else 2
             self.assertLessEqual(job["timeout-minutes"], most, name)
 
     def test_nothing_in_the_file_lets_a_red_step_pass(self) -> None:

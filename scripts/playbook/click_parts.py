@@ -4,7 +4,7 @@ every test ran. Used by .github/workflows/web-ci.yml, which stops a part at 4 mi
 A test file always stays whole, since the tests in one file may build on each other; only the pictures of changed
 screens, which stand alone, are dealt out one by one. Each part has its own database and app: two parts on one database
 would trip over each other. To add parts, change PARTS and both lists in web-ci.yml.
-Usage: click_parts.py plan --of 18 all.json plan/        plan/N.files and plan/N.screens for every part N
+Usage: click_parts.py plan --of 18 --size phone all.json plan/    plan/N.files and plan/N.screens for every part N
        click_parts.py check --result success all.json reports/      red unless each test in all.json ran in one part
 all.json is playwright's own list (--list --reporter=json); reports/ holds the json report of each part."""
 
@@ -20,10 +20,11 @@ from common import load_yaml
 PICTURES = "screens/changed.spec.ts"
 PICTURE_TITLE = "picture of "
 PICTURE_SEC, TEST_SEC = 2, 4  # one picture, and one test of a file with no measured time; measured 2026-12-29
+FIRST = 1.5
 TIMES = Path(__file__).with_name("click_times.yaml")
 RAN = ("expected", "flaky")  # flaky: green on its second try, which also passed when one machine ran them all
 MS_PER_MIN = 60_000
-NEAR_LIMIT_MIN = 2.75  # a part is stopped at 4, and setting up takes about one
+NEAR_LIMIT_MIN = 2.75  # a part is stopped at 4, and setting up takes under one
 SHOWN = 20
 
 
@@ -45,14 +46,14 @@ def tests(report: dict) -> list[dict]:
 
 def split(listed: list[dict], of: int, times: dict[str, float]) -> list[list[tuple[str, str]]]:
     """The work of each part, as (file, screen): the longest first, always to the part with the least to do. The first
-    one counts twice, which leaves the part time to run its longest file again inside the limit."""
+    one counts half as much again, which with a quick set-up leaves time to run a file of a minute again."""
     counts = Counter((t["file"], t["title"] if t["file"] == PICTURES else "") for t in listed)
     cost = {w: PICTURE_SEC if w[1] else times.get(w[0], n * TEST_SEC) for w, n in counts.items()}
     parts, load = [[] for _ in range(of)], [0.0] * of
     for work in sorted(cost, key=lambda w: (-cost[w], w)):
         least = load.index(min(load))
         parts[least].append(work)
-        load[least] += cost[work] * (1 if load[least] else 2)
+        load[least] += cost[work] * (1 if load[least] else FIRST)
     return [sorted(p) for p in parts]
 
 
@@ -115,6 +116,7 @@ def main() -> int:
     todo = ap.add_subparsers(dest="todo", required=True)
     deal = todo.add_parser("plan")
     deal.add_argument("--of", type=int, required=True)
+    deal.add_argument("--size", required=True)
     whole = todo.add_parser("check")
     whole.add_argument("--result", required=True)
     for p in (deal, whole):
@@ -125,7 +127,7 @@ def main() -> int:
     if a.todo == "check":
         return check(a.result, listed, a.folder)
     a.folder.mkdir(parents=True, exist_ok=True)
-    for part, (files, screens) in enumerate(plan(listed, a.of, load_yaml(TIMES)), 1):
+    for part, (files, screens) in enumerate(plan(listed, a.of, load_yaml(TIMES)[a.size]), 1):
         (a.folder / f"{part}.files").write_text("\n".join(files) + "\n")
         (a.folder / f"{part}.screens").write_text(json.dumps(screens))
     return 0
