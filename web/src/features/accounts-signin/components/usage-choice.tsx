@@ -28,7 +28,7 @@ export function UsageChoice() {
       </label>
       <p role="status">{WORDS[now]}</p>
       <p className="text-[15px] text-muted">
-        <span>Each phone or computer you use keeps its own choice.</span> <Link href="/legal/cookies">Cookie Policy</Link>
+        <span>Each browser you use keeps its own choice.</span> <Link href="/legal/cookies">Cookie Policy</Link>
       </p>
     </div>
   );

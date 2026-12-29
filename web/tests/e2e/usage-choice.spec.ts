@@ -37,6 +37,21 @@ async function watchUsage(context: BrowserContext, setup: Setup = {}) {
   return sent;
 }
 
+/** Switches error reports on for this browser and lists each thing it sends: its kind and its text. */
+async function watchReports(context: BrowserContext) {
+  const sent: { kind: string; text: string }[] = [];
+  await context.route("https://errors.test/**", async (route) => {
+    const text = route.request().postData() ?? "";
+    sent.push(...[...text.matchAll(/^\{"type":"([^"]+)"/gm)].map((m) => ({ kind: m[1], text })));
+    await route.fulfill({ status: 200, contentType: "application/json", body: "{}", headers: { "access-control-allow-origin": "*" } });
+  });
+  await context.addInitScript(() => {
+    Object.assign(window, { process: { env: { NEXT_PUBLIC_SENTRY_DSN: "https://test@errors.test/1" } }, SENTRY_RELEASE: { id: "test" } });
+    Math.random = () => 0.01; // a report sent for 1 page in 10 would be sent for every page
+  });
+  return sent;
+}
+
 const leftBehind = async (page: Page) => [
   ...(await page.context().cookies()).map((c) => c.name),
   ...(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)])),
@@ -168,3 +183,24 @@ test("Settings: a browser that asks not to be tracked is never counted, and Span
   expect(sent).toEqual([]);
   expect(await leftBehind(page)).toEqual([]);
 });
+
+for (const [who, says] of [["after Decline", false], ["when the browser asks not to be tracked", true]] as const) {
+  test(`the error service hears about errors only ${who}`, async ({ page, context }) => {
+    const sent = await watchReports(context);
+    if (says) await context.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { get: () => true }));
+    await page.goto("/legal");
+    if (!says) await notice(page).getByRole("button", { name: "Decline" }).click();
+    await page.getByRole("contentinfo").getByRole("link").first().click();
+    await page.waitForTimeout(2500); // page speed goes out about a second after a page settles
+    for (const path of ["/legal/terms", "/legal/privacy", "/join/s3cretcode?email=s3cret%40example.com"]) {
+      await page.goto(path);
+      await page.waitForTimeout(2500);
+    }
+    expect(sent.map((r) => r.kind)).toEqual([]);
+
+    await page.evaluate(() => { setTimeout(() => { throw new Error("broke at /join/s3cretcode"); }, 0); });
+    await expect.poll(() => sent.map((r) => r.kind)).toEqual(["event"]);
+    expect(sent[0].text).toContain("broke at /join/[code]");
+    expect(sent[0].text).not.toContain("s3cret");
+  });
+}
