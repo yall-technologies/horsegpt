@@ -1,7 +1,7 @@
 # Admin says which AI may do each kind of job. Not run live. Waits for the owner's go by name.
 # Goes before the code of the same pull request: the new code needs these settings.
 bundle: 20261226_ai_choice
-branch: claude/project-thread-jgqdm2
+branch: claude/project-thread-l8d3kp
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226155500_horsegpt_ai_choice.sql
