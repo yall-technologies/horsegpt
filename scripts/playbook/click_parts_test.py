@@ -256,11 +256,17 @@ class Workflow(unittest.TestCase):
             job = self.jobs[f"e2e-{size}"]
             plain = ("steps", "name", "runs-on", "timeout-minutes")
             self.assertEqual({k: v for k, v in job.items() if k not in plain}, {
-                "needs": [f"clicks-{size}"], "if": "always()",
-                "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}"}})
-            last = job["steps"][-1]
-            self.assertEqual(set(last), {"name", "run"})
-            self.assertIn('click_parts.py check --result "$RESULT" "/tmp/plan/$SIZE/all.json" /tmp/clicks', last["run"])
+                "needs": ["checks", f"clicks-{size}", "passed"], "if": "always()",
+                "permissions": {"contents": "read", "actions": "read", "pull-requests": "read"},
+                "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}",
+                        "EARLIER": f"${{{{ needs.passed.outputs.{size} }}}}", "CHECKS": "${{ needs.checks.result }}"}})
+            *_, judge, name, leave = job["steps"]
+            self.assertEqual(set(judge), {"name", "run", "env"})
+            self.assertEqual(judge["env"], {"GITHUB_TOKEN": "${{ github.token }}"})
+            self.assertTrue(judge["run"].strip().endswith(
+                'click_parts.py check --result "$RESULT" "/tmp/plan/$SIZE/all.json" /tmp/clicks'))
+            for after in (name, leave):  # they run only when the check above passed, and only name what passed
+                self.assertTrue(after["if"].startswith("env.EARLIER == ''"))
 
     def test_both_sizes_run_the_same_parts(self) -> None:
         phone, laptop = (self.jobs[f"clicks-{size}"] for size in SIZES)
@@ -270,9 +276,9 @@ class Workflow(unittest.TestCase):
             self.assertEqual(parts, list(range(1, int(self.file["env"][f"{size.upper()}_PARTS"]) + 1)))
             self.assertEqual(set(job["strategy"]["matrix"]), {"part"})
             self.assertIs(job["strategy"]["fail-fast"], False)
-            self.assertEqual(job["needs"], list(FAST))  # a red fast check stops every part before it starts
+            self.assertEqual(job["needs"], [*FAST, "passed"])  # a red fast check stops every part before it starts
             self.assertEqual(job["env"]["SIZE"], size)
-            self.assertNotIn("if", job)
+            self.assertEqual(job["if"], f"needs.passed.outputs.{size} == ''")
 
     def test_a_run_on_main_is_never_cancelled(self) -> None:
         self.assertEqual(self.file["concurrency"]["cancel-in-progress"], "${{ github.ref != 'refs/heads/main' }}")

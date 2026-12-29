@@ -7,7 +7,9 @@ tools="$(dirname "$0")"
 python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
 CHANGED_SCREENS="$(python3 "$tools/changed_screens.py" --base "$2")"
 export CHANGED_SCREENS
-echo "$CHANGED_SCREENS"
+mkdir -p "$1"
+echo "$CHANGED_SCREENS" | tee "$1/screens.json"
+echo "${ImageOS:+${ImageVersion:+$ImageOS-$ImageVersion}}" > "$1/made-on.machine"  # for click_reuse.py
 for size in phone laptop; do
   parts="${size^^}_PARTS"
   mkdir -p "$1/$size"
