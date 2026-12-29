@@ -186,7 +186,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const lang = isLang(savedLang) ? savedLang : deviceLang;
   const actionKeys = Object.keys(AGENT_ACTIONS);
   // `actionsOff`: the message asks for nothing to be done, so the AI gets no action to run by mistake.
-  const systemFor = async (actionsOff: boolean) => (await systemPrompt(lang, actionsOff ? new Set(actionKeys) : routed?.off, guided)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+  const systemFor = async (actionsOff: boolean) => (actionsOff ? await systemPrompt(lang, guided, new Set(actionKeys)) : await systemPrompt(lang, guided, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {

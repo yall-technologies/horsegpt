@@ -13,7 +13,7 @@ const ALL_WAIT = "\nRight now every action, private records too, only makes a Co
 
 // The chat's instructions come from horsegpt.prompts (chat.system, chat.shortcuts, chat.agent, chat.lang_es).
 // Code fills only what code owns: today's date, the names of the actions Admin has on, and the things the AI can't do. Last come the member's own notes.
-export async function systemPrompt(lang: "en" | "es" = "en", off: ReadonlySet<string> = switchedOffNames([], STARTS_OFF), allWait = false) {
+export async function systemPrompt(lang: "en" | "es" = "en", allWait = false, off: ReadonlySet<string> = switchedOffNames([], STARTS_OFF)) {
   const today = new Date().toISOString().slice(0, "YYYY-MM-DD".length);
   const doing = Object.keys(AGENT_ACTIONS).filter((key) => !off.has(key));
   const [shortcuts, agent, es, notes] = await Promise.all([

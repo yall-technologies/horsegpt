@@ -46,6 +46,7 @@ const TABLES = {
 const READS = {
   my_care_horses: () => [{ animal_id: HORSE }],
   calendar_stamp: () => null, calendar_range: ({ p_from, p_to }) => TABLES.calendar_events.filter((e) => Date.parse(e.starts_at) >= Date.parse(p_from) && Date.parse(e.starts_at) < Date.parse(p_to)).map((e) => ({ ...e, event_id: e.id, occurs_at: e.starts_at, original_at: e.starts_at })),
+  animal_identifiers: () => [],
   can_edit_animal: () => true, can_manage_animal: () => true,
   settings_get: () => null, my_event_total: () => null, event_draw_list: () => [], live_class_board: () => null,
 };
