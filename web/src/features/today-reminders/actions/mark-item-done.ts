@@ -1,6 +1,7 @@
 "use server";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { closeItemAction } from "./close-item";
 import { completeItem } from "../data/item-done";
 import { clip, isUuid } from "../domain/reminder-parse";
 import { GONE, targetOf, type DoneResult } from "../domain/action-result";
@@ -14,6 +15,11 @@ const DATE_LEN = 10;
 /** Done from any screen. A bare tap is enough; the item's own page adds the day, horses, note, product and next date. */
 export async function doneAction(f: FormData): Promise<DoneResult> {
   return runAction(async () => {
+    if (String(f.get("status") ?? "") === "done" && !String(f.get("at") ?? "").trim()) {
+      await closeItemAction(f);
+      refreshDay();
+      return { ok: true, message: "Done." };
+    }
     const t = targetOf(f);
     if (!t) return GONE;
     const today = todayIn(await getTz());
