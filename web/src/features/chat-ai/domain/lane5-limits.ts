@@ -13,5 +13,4 @@ export const TIER_READ = "read";
 export const TIER_NAVIGATE = "navigate";
 export const TIER_SAFE_WRITE = "safe_write";
 export const TIER_HIGH_RISK = "high_risk_write";
-export const STOP_AI_NOTE = "HorseGPT's AI is paused right now. Your chats and records are still here.";
 export const BL12_BLOCKED = ["messages", "lockbox", "vetvault"] as const;

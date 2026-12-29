@@ -1,3 +1,4 @@
+import { memberLine } from "@core/policy/member-lines";
 import { NextResponse } from "next/server";
 import { getMe } from "@core/supabase/server";
 import { buildProposal, type Extraction } from "../domain/extract-core";
@@ -18,7 +19,7 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
   if (!me) return NextResponse.json({ error: "Sign in to read your files." }, { status: 401 });
   const { id } = await params;
   const sw = await getSwitches();
-  if (sw.stopAi) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
+  if (sw.stopAi) return NextResponse.json({ error: await memberLine("upload_line_ai_paused") }, { status: 503 });
   const up = await getUpload(id);
   if (!up.ok) return NextResponse.json({ error: up.error, missing: up.missing }, { status: up.missing ? 503 : 502 });
   if (!up.data) return NextResponse.json({ error: "That upload wasn't found." }, { status: 404 });

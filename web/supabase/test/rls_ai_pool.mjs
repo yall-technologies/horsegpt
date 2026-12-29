@@ -179,16 +179,17 @@ await check("success resets the failure count; off accounts and presets drop out
   expect((await db.query(`select * from horsegpt.ai_pool('fast')`)).rows.length === 0, "off preset still served");
 });
 
-await check("web search reads healthy ollama.com accounts and their keys only", async () => {
+await check("web search reads healthy accounts and their keys only, and a resting account is left out", async () => {
   const a = await admin(); await vaultStub();
   const s = await account(a, "Search S", 50, "https://ollama.com"); await account(a, "Other O", 50);
   await asOwner();
   await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = 'ai_account_failures_to_trip'`);
   await as("service_role", null);
   const rows = (await db.query(`select account_label, api_key from horsegpt.ai_search_accounts()`)).rows;
-  expect(rows.length === 1 && rows[0].account_label === "Search S" && rows[0].api_key === FAKE_KEY, "wrong search accounts");
+  expect(rows.map((r) => r.account_label).join() === "Other O,Search S" && rows.every((r) => r.api_key === FAKE_KEY), "wrong search accounts");
   await db.query(`select horsegpt.ai_account_report($1, false, 'timeout')`, [s]);
-  expect((await db.query(`select * from horsegpt.ai_search_accounts()`)).rows.length === 0, "cooling account still searched");
+  const left = (await db.query(`select account_label from horsegpt.ai_search_accounts()`)).rows;
+  expect(left.length === 1 && left[0].account_label === "Other O", "cooling account still searched");
 });
 
 await check("cool-down and trip count are bounded admin settings", async () => {
