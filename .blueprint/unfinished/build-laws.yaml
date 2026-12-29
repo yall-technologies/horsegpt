@@ -1,0 +1,7 @@
+# Saved work, not finished. Don't merge, build on or change this branch. Claude finishes it.
+piece: build-laws
+saved_commit: 3c685d449f9c069fd22dc91b7bfeca27c9fa55b3
+base: 59e7c94bceae7d3bdee682987acea711fb546ed7
+state: "Passed its second outside review. Not joined."
+left: "Join with PR 362, checks and rules in separate pull requests"
+read_it: "git diff origin/main...origin/claude/unfinished-build-laws"
