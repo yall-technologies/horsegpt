@@ -5,14 +5,16 @@ import { cookieDomains, isLeftover } from "../../src/features/admin-support/doma
 let calls = [];
 const store = new Map();
 let blocked = false;
+let full = false;
 globalThis.localStorage = {
   getItem: (k) => { if (blocked) throw new Error("blocked"); return store.get(k) ?? null; },
-  setItem: (k, v) => { if (blocked) throw new Error("blocked"); store.set(k, v); },
+  setItem: (k, v) => { if (blocked || full) throw new Error("blocked"); store.set(k, v); },
+  removeItem: (k) => { if (blocked) throw new Error("blocked"); store.delete(k); },
 };
 const tabs = new Set();
 globalThis.window = { addEventListener: (_, fn) => tabs.add(fn), removeEventListener: (_, fn) => tabs.delete(fn) };
-const { analyticsAllowed, analyticsChoice, browserSaysNo, onAnalyticsChoice, saveAnalyticsChoice } = await import("../../src/core/privacy/analytics-choice.ts");
-beforeEach(() => { store.clear(); blocked = false; calls = []; });
+const { analyticsAllowed, analyticsChoice, answerCanBeKept, browserSaysNo, onAnalyticsChoice, saveAnalyticsChoice } = await import("../../src/core/privacy/analytics-choice.ts");
+beforeEach(() => { store.clear(); blocked = full = false; saveAnalyticsChoice("on"); store.clear(); calls = []; });
 
 test("on until the person says no, and the notice's old answers still count", () => {
   assert.equal(analyticsChoice(), null);
@@ -36,13 +38,42 @@ test("everyone listening hears a change here and in another tab, until they stop
   assert.equal(tabs.size, 0);
 });
 
-test("storage blocked: a no still counts for this visit", () => {
-  blocked = true;
-  assert.equal(analyticsChoice(), null);
+test("a browser that can't keep a no is never counted, before or after an answer", () => {
+  for (const how of ["blocked", "full"]) {
+    blocked = how === "blocked"; full = how === "full";
+    assert.equal(answerCanBeKept(), false, how);
+    assert.equal(analyticsAllowed(), false, how);
+    for (const pick of ["off", "on"]) {
+      saveAnalyticsChoice(pick);
+      assert.equal(analyticsChoice(), pick, "the notice still goes away");
+      assert.equal(analyticsAllowed(), false, how);
+    }
+  }
+});
+
+test("asking whether an answer can be kept leaves nothing behind", () => {
+  assert.equal(answerCanBeKept(), true);
+  assert.equal(store.size, 0);
+});
+
+test("an earlier yes doesn't outlive a no that couldn't be saved, not even after a reload", async () => {
+  saveAnalyticsChoice("on");
+  full = true;
   saveAnalyticsChoice("off");
   assert.equal(analyticsAllowed(), false);
-  saveAnalyticsChoice("on");
-  assert.equal(analyticsAllowed(), true);
+  const afterReload = await import("../../src/core/privacy/analytics-choice.ts?reload");
+  assert.equal(afterReload.analyticsAllowed(), false);
+});
+
+test("a newer answer saved in another tab replaces one held only here", () => {
+  const stop = onAnalyticsChoice(() => calls.push(analyticsChoice()));
+  full = true;
+  saveAnalyticsChoice("off");
+  full = false;
+  store.set("hg-cookie-notice-ok", "1");
+  tabs.forEach((fn) => fn({ key: "hg-cookie-notice-ok" }));
+  assert.deepEqual(calls, ["off", "on"]);
+  stop();
 });
 
 test("the browser's own no wins", () => {

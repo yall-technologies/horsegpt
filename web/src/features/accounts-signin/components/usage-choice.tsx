@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { analyticsChoice, browserSaysNo, onAnalyticsChoice, saveAnalyticsChoice } from "@core/privacy/analytics-choice";
+import { analyticsChoice, answerCanBeKept, browserSaysNo, onAnalyticsChoice, saveAnalyticsChoice } from "@core/privacy/analytics-choice";
 
-type Shown = "wait" | "browser" | "on" | "off";
-const shown = (): Shown => (browserSaysNo() ? "browser" : analyticsChoice() === "off" ? "off" : "on");
+type Shown = "wait" | "browser" | "forgets" | "on" | "off";
+const shown = (): Shown => (browserSaysNo() ? "browser" : !answerCanBeKept() ? "forgets" : analyticsChoice() === "off" ? "off" : "on");
 const WORDS: Record<Shown, string> = {
   wait: "",
   browser: "Your browser asks sites not to track you, so this stays off.",
+  forgets: "Your browser won't remember this choice, so usage tracking stays off here.",
   on: "Usage tracking is on in this browser.",
   off: "Usage tracking is off in this browser.",
 };
@@ -19,7 +20,7 @@ export function UsageChoice() {
   return (
     <div className="grid gap-3">
       <label className="flex min-h-11 items-start gap-3">
-        <input type="checkbox" checked={now === "on"} disabled={now === "wait" || now === "browser"} className="mt-1 h-5 w-5 shrink-0 accent-teal"
+        <input type="checkbox" checked={now === "on"} disabled={now !== "on" && now !== "off"} className="mt-1 h-5 w-5 shrink-0 accent-teal"
           onChange={(e) => saveAnalyticsChoice(e.target.checked ? "on" : "off")} />
         <span>
           <span className="block font-semibold">Let HorseGPT count which features I use</span>
@@ -28,7 +29,7 @@ export function UsageChoice() {
       </label>
       <p role="status">{WORDS[now]}</p>
       <p className="text-[15px] text-muted">
-        <span>Each browser you use keeps its own choice.</span> <Link href="/legal/cookies">Cookie Policy</Link>
+        <span>Each browser you use keeps its own choice.</span> <span>Error reports are separate: we still get one when something breaks, whatever you pick here.</span> <Link href="/legal/cookies">Cookie Policy</Link>
       </p>
     </div>
   );

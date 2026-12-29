@@ -142,6 +142,55 @@ try {
   const opens = async (role, id, form) => { await as(role, id); const r = await tryRows(`select 1 from horsegpt.waiver_forms where id = $1`, [form]); return Array.isArray(r) ? r.length : 0; };
   check("a real barn's waiver written by a test account opens for the barn's owner and for a member", (await opens("authenticated", real, realBarn)) === 1 && (await opens("authenticated", viewer, realBarn)) === 1);
   check("a test account's barn waiver stays hidden, whoever wrote it, and opens for its owner", (await opens("authenticated", viewer, fakeBarn)) === 0 && (await opens("anon", null, fakeBarn)) === 0 && (await opens("authenticated", fake, fakeBarn)) === 1);
+
+  // A real member's group with a test account in it, active and busy, and another one asking to join.
+  await as(null);
+  const g = await one(`select id, slug from horsegpt.groups where owner_id = $1`, [real]);
+  await db.query(`update horsegpt.groups set visibility = 'members' where id = $1`, [g.id]);
+  await db.query(`insert into horsegpt.group_members (group_id, user_id, role, status, joined_at) values ($1, $2, 'member', 'active', now()), ($1, $3, 'member', 'active', now()), ($1, $4, 'member', 'requested', null), ($1, $5, 'owner', 'active', now())`, [g.id, fake, viewer, tester, real]);
+  const write = async (who, times) => {
+    await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who, role: "authenticated" })]);
+    for (let i = 0; i < times; i++) {
+      const id = randomUUID();
+      await db.query(`select horsegpt.post_write($1)`, [{ id, body: "Trail ride notes", audience: "group", ref: g.id }]);
+      await db.query(`insert into horsegpt.post_comments (post_id, author, body) values ($1, $2, 'Good ride')`, [id, who]);
+    }
+    await as(null);
+  };
+  await write(fake, 6); await write(viewer, 3);
+  await db.query(`insert into horsegpt.group_posts (group_id, author, body) values ($1, $2, 'Old board note')`, [g.id, fake]);
+  await db.query(`update horsegpt.posts set state = 'live' where group_id = $1`, [g.id]);
+  await db.query(`update horsegpt.system_settings set value = '1' where key = 'group_top_shown'`);
+  const groupSeen = async (who) => {
+    await as("authenticated", who);
+    const { member_count: page, pending_requests: asking } = await one(`select * from horsegpt.group_page($1)`, [g.slug]);
+    const found = (await one(`select member_count n from horsegpt.group_search($1) where id = $2`, [REAL, g.id])).n;
+    const mine = (await one(`select member_count n from horsegpt.my_groups() where id = $1`, [g.id]))?.n;
+    const badges = (await db.query(`select user_id, badge from horsegpt.group_badges($1)`, [g.id])).rows;
+    const rows = (await db.query(`select user_id from horsegpt.group_members where group_id = $1`, [g.id])).rows.map((r) => r.user_id);
+    const n = (await tryRows(`select horsegpt.group_numbers($1) n`, [g.id]))[0]?.n;
+    return { page, asking, found, mine, top: badges.filter((b) => b.badge === "top").map((b) => b.user_id).join(), fakeBadges: badges.filter((b) => b.user_id === fake).length, fakeRows: rows.filter((u) => u === fake || u === tester).length, rows: rows.length, n };
+  };
+  const [boss, plain, inside] = [await groupSeen(real), await groupSeen(viewer), await groupSeen(fake)];
+  check("a group's member count skips a test account on its page, in the search and in My groups", [boss, plain].every((s) => s.page === 2 && s.found === 2 && s.mine === 2), JSON.stringify([boss, plain]));
+  check("a test account's wish to join isn't counted for the group's owner", boss.asking === 0, String(boss.asking));
+  check("a test account has no badge and takes nobody's Posts a lot place", [boss, plain].every((s) => s.fakeBadges === 0 && s.top === viewer), JSON.stringify([boss, plain]));
+  check("the owner's numbers leave out what a test account did", Object.entries({ members: 2, joined: 2, posts: 3, comments: 3, active: 1 }).every(([k, v]) => boss.n?.[k] === v), JSON.stringify(boss.n));
+  check("the owner can't read a test account's membership from the table either, and still reads the real ones", boss.fakeRows === 0 && boss.rows === 2 && plain.fakeRows === 0 && plain.rows === 2, JSON.stringify([boss, plain]));
+  check("the test account itself still sees itself counted", inside.page === 3 && inside.found === 3 && inside.mine === 3 && inside.top === fake && inside.rows === 3, JSON.stringify(inside));
+  await as("authenticated", admin);
+  const asAdmin = [(await one(`select member_count n from horsegpt.group_page($1)`, [g.slug]))?.n, (await db.query(`select 1 from horsegpt.group_members where group_id = $1`, [g.id])).rows.length];
+  check("an admin still sees them all", asAdmin.join() === "3,4", asAdmin.join());
+  await as(null);
+  const other = (await one(`insert into horsegpt.groups (owner_id, name, slug) values ($1, $2, $3) returning id`, [real, `${REAL} Quiet Group`, `quiet-${randomUUID().slice(0, 8)}`])).id;
+  await db.query(`update horsegpt.groups set visibility = 'members' where id = $1`, [other]);
+  const crowd = []; for (let i = 0; i < 4; i++) crowd.push(await member("Crowd"));
+  await as(null);
+  await db.query(`update horsegpt.accounts set is_test = true where user_id = any($1)`, [crowd]);
+  await db.query(`insert into horsegpt.group_members (group_id, user_id, role, status, joined_at) select $1, u, 'member', 'active', now() from unnest($2::uuid[]) u`, [other, crowd]);
+  await as("authenticated", viewer);
+  const order = (await db.query(`select id from horsegpt.group_search($1)`, [REAL])).rows.map((r) => r.id);
+  check("test accounts don't lift a group in the search", order.indexOf(g.id) === 0 && order.includes(other), order.join());
 } catch (e) { failures.push("crashed"); console.log("FAIL -", e.message); } finally { await db.query("rollback"); }
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);

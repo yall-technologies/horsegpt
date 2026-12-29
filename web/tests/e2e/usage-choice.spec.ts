@@ -8,7 +8,7 @@ const COUNTER = "https://usage.test";
 const KEY = "phc_usage_choice_test";
 const LONGER_THAN_POSTHOG_WAITS = 4500; // it holds events for 3 seconds before sending them
 
-type Setup = { asksNotToTrack?: boolean; blockStorage?: boolean };
+type Setup = { asksNotToTrack?: boolean; storage?: "blocked" | "full" };
 
 /** Switches usage tracking on for this browser (the test build has no key) and lists each event it sends. */
 async function watchUsage(context: BrowserContext, setup: Setup = {}) {
@@ -28,10 +28,10 @@ async function watchUsage(context: BrowserContext, setup: Setup = {}) {
     Object.defineProperty(navigator, "webdriver", { get: () => false });
     Object.defineProperty(navigator, "userAgentData", { get: () => undefined });
     if (s.asksNotToTrack) Object.defineProperty(navigator, "globalPrivacyControl", { get: () => true });
-    if (s.blockStorage) {
-      const no = () => { throw new DOMException("blocked", "SecurityError"); };
-      Storage.prototype.getItem = no;
+    if (s.storage) {
+      const no = () => { throw new DOMException("can't keep it", s.storage === "full" ? "QuotaExceededError" : "SecurityError"); };
       Storage.prototype.setItem = no;
+      if (s.storage === "blocked") Storage.prototype.getItem = no;
     }
   }, { key: KEY, host: COUNTER, s: setup });
   return sent;
@@ -127,16 +127,68 @@ test("a no from before this fix is cleaned up on the next visit", async ({ page,
   expect(sent).toEqual([]);
 });
 
-test("a browser that keeps nothing: Decline still counts for the visit", async ({ page, context }) => {
-  const sent = await watchUsage(context, { blockStorage: true });
+// It would forget a no on the next page, so it is never counted: not before an answer, not after one, not after a reload.
+for (const storage of ["blocked", "full"] as const) {
+  test(`a browser whose storage is ${storage} is never counted`, async ({ page, context }) => {
+    const sent = await watchUsage(context, { storage });
+    await page.goto("/legal");
+    await page.locator("h1").first().click();
+    await page.waitForTimeout(LONGER_THAN_POSTHOG_WAITS);
+    await notice(page).getByRole("button", { name: "Decline" }).click();
+    await expect(notice(page)).toHaveCount(0);
+    await useTheSite(page);
+    expect(sent).toEqual([]);
+    expect(await leftBehind(page)).toEqual([]);
+  });
+}
+
+test("the notice says error reports go on after Decline", async ({ page }) => {
   await page.goto("/legal");
-  await expect.poll(() => sent.length).toBeGreaterThan(0);
-  await notice(page).getByRole("button", { name: "Decline" }).click();
-  await expect(notice(page)).toHaveCount(0);
-  const before = sent.length;
-  await page.locator("h1").first().click();
-  await page.waitForTimeout(LONGER_THAN_POSTHOG_WAITS);
-  expect(sent.slice(before)).toEqual([]);
+  await expect(notice(page)).toContainText("If you decline, we still get an error report when something breaks.");
+});
+
+// "Page not found" is the one screen with both the notice and the Ask AI button, which floats over the page on a laptop.
+test("neither cookie button is ever under the Ask AI button", async ({ page, context, baseURL }) => {
+  await signUpMember(page, "usagecovered");
+  for (const lang of ["en", "es"]) {
+    await context.addCookies([{ name: "hg_lang", value: lang, url: baseURL! }]);
+    for (const width of [page.viewportSize()!.width, 360, 768, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/events/nothing-here");
+      await expect(page.getByTestId("page-helper-open")).toBeVisible();
+      const buttons = page.locator("section").filter({ has: page.locator('a[href="/legal/cookies"]') }).getByRole("button");
+      await expect(buttons).toHaveCount(2);
+      await expect(page.getByText(lang === "es" ? "Si rechazas, igual recibimos un informe de error cuando algo falla." : "If you decline, we still get an error report when something breaks.")).toBeAttached();
+      // Every place a scroll can stop, a little at a time: whenever a button's middle and ends show, a tap there reaches it.
+      const covered = await buttons.evaluateAll((all) => {
+        const main = document.getElementById("main")!, bad: string[] = [];
+        let looked = 0;
+        for (let top = 0; top <= main.scrollHeight - main.clientHeight; top += 8) {
+          main.scrollTop = top;
+          const view = main.getBoundingClientRect();
+          for (const b of all) {
+            const r = b.getBoundingClientRect(), y = r.top + r.height / 2;
+            if (r.top < view.top || r.bottom > view.bottom) continue;
+            looked++;
+            for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) if (!b.contains(document.elementFromPoint(x, y))) bad.push(`${b.textContent} at ${top}`);
+          }
+        }
+        return looked ? bad : ["never in view"];
+      });
+      expect(covered, `${lang}, ${width} wide`).toEqual([]);
+    }
+  }
+});
+
+test("Settings: a browser that forgets the choice says so, and error reports are named", async ({ page, context }) => {
+  await signUpMember(page, "usageforgets");
+  const sent = await watchUsage(context, { storage: "full" });
+  await page.goto("/settings");
+  await expect(page.getByText("Your browser won't remember this choice, so usage tracking stays off here.")).toBeVisible();
+  await expect(box(page)).toBeDisabled();
+  await expect(box(page)).not.toBeChecked();
+  await expect(page.getByText("Error reports are separate: we still get one when something breaks, whatever you pick here.")).toBeVisible();
+  expect(sent).toEqual([]);
 });
 
 test("Settings: a member sees the choice, turns it off, and can turn it back on", async ({ page, context }) => {

@@ -2,11 +2,11 @@
 # One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Waits for the owner's go by name.
 # Goes before the code of the same pull request.
 bundle: 20261226_test_rows_and_my_pages
-branch: claude/project-thread-3ba6dr
+branch: claude/project-thread-2ddm50
 after_live_entry: "20261226150000"
 apply_in_order:
   - file: migrations/20261226152000_horsegpt_hide_test_rows.sql
-    does: Finishes the rule that hides test accounts' rows. Replaces nine functions, adds one function and eight policies. Races typed by a test account stay visible. Deletes nothing and changes no saved row.
+    does: Finishes the rule that hides test accounts' rows. Replaces fourteen functions, adds one function and nine policies. A group's member counts, numbers and badges leave test accounts out. Races typed by a test account stay visible. Deletes nothing and changes no saved row.
     undo: undo/UNDO_20261226152000_horsegpt_hide_test_rows.sql
   - file: migrations/20261226152010_horsegpt_mark_test_account.sql
     does: Marks one more account as a test account. Changes that one saved row and nothing else.
