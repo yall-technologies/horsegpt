@@ -1,6 +1,6 @@
 -- Race picks: points are worked out once in the database when a race is official, again after a correction, and every leaderboard reads the same rows.
 -- Results typed by a member can be confirmed by others. A show's own results score its races by themselves.
--- Undo: web/supabase/undo/UNDO_20261226156020_horsegpt_race_scoring.sql
+-- Undo: web/supabase/undo/UNDO_20261226157020_horsegpt_race_scoring.sql
 create table horsegpt.race_scores (
   id uuid primary key default gen_random_uuid(),
   card_id uuid not null references horsegpt.race_cards (id) on delete cascade,
@@ -281,6 +281,7 @@ create trigger classes_race_change after update on horsegpt.classes referencing 
 
 -- May this member be told this name? Yes when any member could see the class and the line, and nobody involved has blocked the other.
 -- Stricter than the race page (staff, teams and admins see more there), so a notice never gives away what the race hides.
+-- The last condition asks about p_user, not the caller: this runs while somebody else is saving.
 create or replace function horsegpt.race_line_seen_by(p_user uuid, p_entry uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.account_active(p_user) and exists (
@@ -297,7 +298,9 @@ returns boolean language sql stable security definer set search_path = '' as $$
                   or (x.target_kind = 'rider_name' and lower(x.value) in (lower(en.rider_name), lower(e.jockey)))
                   or (x.target_kind = 'rider_profile' and lower(x.value) = pr.id::text) or (x.target_kind = 'animal' and lower(x.value) = a.id::text))
             and not exists (select 1 from horsegpt.blocks b where (b.blocker = p_user and b.blocked in (ev.owner_id, pr.owner_id, a.owner_id))
-                  or (b.blocked = p_user and b.blocker in (ev.owner_id, pr.owner_id, a.owner_id))) end);
+                  or (b.blocked = p_user and b.blocker in (ev.owner_id, pr.owner_id, a.owner_id)))
+            and (horsegpt.is_test_account(p_user) or exists (select 1 from horsegpt.admins ad where ad.user_id = p_user)
+                  or not exists (select 1 from unnest(array[ev.owner_id, pr.owner_id, a.owner_id]) o(id) where horsegpt.is_test_account(o.id))) end);
 $$;
 revoke all on function horsegpt.race_line_seen_by(uuid, uuid) from public, anon, authenticated;
 

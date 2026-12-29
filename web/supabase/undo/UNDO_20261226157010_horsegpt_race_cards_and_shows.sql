@@ -1,4 +1,4 @@
--- Undo of 20261226156010_horsegpt_race_cards_and_shows.sql. Put the older web version back first. Races made from shows go, with their picks; races members typed stay.
+-- Undo of 20261226157010_horsegpt_race_cards_and_shows.sql. Put the older web version back first. Races made from shows go, with their picks; races members typed stay.
 drop trigger if exists race_cards_guard on horsegpt.race_cards;
 drop trigger if exists race_cards_keep on horsegpt.race_cards;
 drop trigger if exists race_entries_guard on horsegpt.race_entries;

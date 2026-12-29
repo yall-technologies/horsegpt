@@ -6,7 +6,7 @@ import { twoStepLoad } from "../../src/features/chat-ai/domain/tool-loader.ts";
 import { scopedToolNames } from "../../src/features/chat-ai/domain/tool-scope.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const m = /\('(\w+)', '([\w-]+)', 'read', (true|false), (true|false), '\{(.*?)\}'/.exec(read("supabase/migrations/20261226156040_horsegpt_race_ai_lookups.sql"));
+const m = /\('(\w+)', '([\w-]+)', 'read', (true|false), (true|false), '\{(.*?)\}'/.exec(read("supabase/migrations/20261226157040_horsegpt_race_ai_lookups.sql"));
 const row = { tool_key: m[1], app_id: m[2], risk_tier: "read", enabled: m[3] === "true", always_on: m[4] === "true", ai_tools: m[5].split(","), words: [], pages: [] };
 const names = (r) => [...scopedToolNames(twoStepLoad("what races can I pick today", [r]).tools)];
 const code = read("src/features/racing-fan/services/ai-tools.ts");

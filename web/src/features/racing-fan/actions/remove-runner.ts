@@ -12,7 +12,8 @@ export async function removeRunner(_: ActionResult, f: FormData): Promise<Action
   const { sb } = await db();
   const { data, error } = await sb.from("race_entries").delete().eq("id", id).select("id");
   if (error) return sorry("remove horse", error);
-  revalidatePath(`/race-picks/${card}`);
+  // The page stays as it is, so the reason can be read.
   if (!data?.length) return { ok: false, message: "Nothing was taken out. This race is closed, or the horse was already gone." };
+  revalidatePath(`/race-picks/${card}`);
   return { ok: true, message: "Taken out." };
 }

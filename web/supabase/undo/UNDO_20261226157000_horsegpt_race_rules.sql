@@ -1,4 +1,4 @@
--- Undo of 20261226156000_horsegpt_race_rules.sql. Put the older web version back first.
+-- Undo of 20261226157000_horsegpt_race_rules.sql. Put the older web version back first.
 CREATE OR REPLACE FUNCTION horsegpt.fantasy_points(p_place integer, p_no_time text)
  RETURNS integer
  LANGUAGE sql

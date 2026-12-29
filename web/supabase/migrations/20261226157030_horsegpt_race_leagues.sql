@@ -1,5 +1,5 @@
 -- Leagues, fan clubs and watch parties for race picks. Each one is a group with a few lines about the game, so members, chat, invites, reports and the rules for young riders are the group's own.
--- Undo: web/supabase/undo/UNDO_20261226156030_horsegpt_race_leagues.sql
+-- Undo: web/supabase/undo/UNDO_20261226157030_horsegpt_race_leagues.sql
 create table horsegpt.race_leagues (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null unique references horsegpt.groups (id) on delete cascade,

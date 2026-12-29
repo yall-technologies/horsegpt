@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
+import { getLang } from "@core/i18n/server";
 import { PICK_WORDS } from "../domain/pick-words";
 import { racingWords } from "../data/words";
 import { RaceFrame } from "./race-frame";
 
 export async function WordsPage() {
-  const r = await racingWords();
+  const [r, lang] = await Promise.all([racingWords(), getLang()]);
   return (
     <RaceFrame tab="races" title="Racing words" sub="Plain meanings for the words you hear at the races.">
       <section aria-labelledby="form-words" className="grid gap-2">
@@ -14,7 +15,7 @@ export async function WordsPage() {
         <dl className="grid gap-2 md:grid-cols-2">
           {PICK_WORDS.map((w) => (
             <div key={w.term} className="rounded-[16px] border border-line bg-card p-4">
-              <dt className="font-bold">{w.term}</dt>
+              <dt className="font-bold" data-no-translate>{lang === "es" ? w.es : w.term}</dt>
               <dd className="text-muted">{w.meaning}</dd>
             </div>
           ))}

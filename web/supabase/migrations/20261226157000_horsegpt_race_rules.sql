@@ -1,5 +1,5 @@
 -- Race picks: every number and switch the app goes by becomes an Admin setting. Points start at the numbers that were fixed in the code. Changes no saved row.
--- Undo: web/supabase/undo/UNDO_20261226156000_horsegpt_race_rules.sql
+-- Undo: web/supabase/undo/UNDO_20261226157000_horsegpt_race_rules.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('race_points_win', '5'::jsonb, false, false, 'Points for a win pick that finishes first. Races already on the list keep the points they started with.', 'integer', 0, 1000, null, false, 'Points for a winner', 'Race picks', 'points'),
   ('race_points_place', '3'::jsonb, false, false, 'Points for a place pick that finishes first or second.', 'integer', 0, 1000, null, false, 'Points for a place pick', 'Race picks', 'points'),
@@ -51,7 +51,7 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
 on conflict (key) do nothing;
 
 -- Is Race picks on? Admin's app_racing_fan switch. Only a row that says off turns it off, the same rule the screens go by.
--- Every function here that reads past the row rules asks this itself; 20261226156060 puts it on the tables and on the older fan games.
+-- Every function here that reads past the row rules asks this itself; 20261226157060 puts it on the tables and on the older fan games.
 create or replace function horsegpt.race_on()
 returns boolean language sql stable security definer set search_path = '' as $$
   select not exists (select 1 from horsegpt.feature_flags f where f.key = 'app_racing_fan' and not f.enabled);

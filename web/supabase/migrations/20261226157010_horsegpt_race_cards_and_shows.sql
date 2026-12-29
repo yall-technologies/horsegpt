@@ -1,6 +1,6 @@
 -- Race picks: post times, picks that really close at post time, other members' picks hidden until then, and races made from the classes of real shows.
 -- Adds columns and tables. Changes no saved race and no saved pick.
--- Undo: web/supabase/undo/UNDO_20261226156010_horsegpt_race_cards_and_shows.sql
+-- Undo: web/supabase/undo/UNDO_20261226157010_horsegpt_race_cards_and_shows.sql
 alter table horsegpt.race_cards
   add column discipline text not null default 'racing' check (char_length(discipline) between 2 and 60),
   add column starts_at timestamptz,
@@ -87,7 +87,7 @@ $$;
 create or replace function horsegpt.race_player_open(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select p_user = (select auth.uid()) or horsegpt.race_parent_of(p_user)
-    or (horsegpt.is_member() and horsegpt.account_active(p_user) and not horsegpt.blocked_either(p_user)
+    or (horsegpt.is_member() and horsegpt.account_active(p_user) and not horsegpt.blocked_either(p_user) and horsegpt.test_row_visible(p_user)
         and case coalesce((select rp.shows from horsegpt.race_players rp where rp.user_id = p_user), 'members')
               when 'members' then true when 'friends' then horsegpt.are_friends((select auth.uid()), p_user) else false end);
 $$;
@@ -293,8 +293,9 @@ create trigger race_picks_leave before delete on horsegpt.race_picks for each ro
 create or replace function horsegpt.race_pick_shares(p_card uuid)
 returns table (entry_id uuid, picks integer, total integer) language sql stable security definer set search_path = '' as $$
   with ok as (select c.id from horsegpt.race_cards c where c.id = p_card and horsegpt.is_member() and horsegpt.race_on() and (c.class_id is null or horsegpt.race_class_ok(c.class_id))),
-  t as (select count(*)::int n from horsegpt.race_picks p join ok on ok.id = p.card_id),
-  w as (select p.win_entry e, count(*)::int n from horsegpt.race_picks p join ok on ok.id = p.card_id where p.win_entry is not null group by p.win_entry)
+  shown as (select p.win_entry from horsegpt.race_picks p join ok on ok.id = p.card_id where horsegpt.test_row_visible(p.user_id)),
+  t as (select count(*)::int n from shown),
+  w as (select m.win_entry e, count(*)::int n from shown m where m.win_entry is not null group by m.win_entry)
   select null::uuid, null::int, t.n from t
   union all
   select w.e, w.n, (select sum(x.n)::int from w x) from w where horsegpt.race_closed(p_card);

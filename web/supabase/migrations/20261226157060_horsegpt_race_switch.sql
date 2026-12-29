@@ -1,5 +1,5 @@
 -- The off switch of Race picks (app_racing_fan in Admin) really closes it in the database. Changes no saved row.
--- Undo: web/supabase/undo/UNDO_20261226156060_horsegpt_race_switch.sql
+-- Undo: web/supabase/undo/UNDO_20261226157060_horsegpt_race_switch.sql
 -- Off: no member reads or writes a race, a pick, points, a league or a fan game, by any road. Everything saved is kept and comes back when it is on again.
 -- Still working while it is off, on purpose: a show saving its entries and results, "Download my data", and deleting an account.
 create policy race_cards_switch on horsegpt.race_cards as restrictive for all to authenticated using ((select horsegpt.race_on())) with check ((select horsegpt.race_on()));
@@ -15,6 +15,7 @@ create policy fan_scores_switch on horsegpt.fan_scores as restrictive for all to
 -- race_league_seats needs none: no member can reach it.
 
 -- The older fan games read past the row rules, so each one asks for itself. Word for word as they were, with the switch added.
+-- One more change: the stable board asks race_player_open, like every other board, so "Only me" and "Friends" count there too.
 CREATE OR REPLACE FUNCTION horsegpt.fan_score_set(p_result uuid, p_score numeric)
  RETURNS void
  LANGUAGE plpgsql
@@ -78,8 +79,7 @@ CREATE OR REPLACE FUNCTION horsegpt.fantasy_leaderboard(p_event uuid, p_limit in
 AS $function$
   with players as (
     select f.user_id, count(*)::int n from horsegpt.fantasy_picks f
-    where f.event_id = p_event and horsegpt.race_on() and horsegpt.can_view_event(p_event) and horsegpt.account_active(f.user_id)
-      and not horsegpt.blocked_either(f.user_id)
+    where f.event_id = p_event and horsegpt.race_on() and horsegpt.can_view_event(p_event) and horsegpt.race_player_open(f.user_id)
     group by f.user_id),
   scored as (select p.user_id, p.n, horsegpt._fantasy_total(p.user_id, p_event) pts from players p)
   select (rank() over (order by s.pts desc))::int, horsegpt.safe_name(s.user_id), s.pts, s.n, s.user_id = (select auth.uid())

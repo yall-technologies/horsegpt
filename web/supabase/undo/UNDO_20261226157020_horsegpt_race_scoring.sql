@@ -1,4 +1,4 @@
--- Undo of 20261226156020_horsegpt_race_scoring.sql. Put the older web version back first. Saved points, confirmations and votes go with it; races and picks stay.
+-- Undo of 20261226157020_horsegpt_race_scoring.sql. Put the older web version back first. Saved points, confirmations and votes go with it; races and picks stay.
 drop trigger if exists entries_race_new on horsegpt.entries;
 drop trigger if exists entries_race_change on horsegpt.entries;
 drop trigger if exists results_race_new on horsegpt.results;

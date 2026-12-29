@@ -165,7 +165,9 @@ test("my game: points, level, streaks, badges, a file to keep, and results that 
   for (const path of ["/race-picks/leaders", `/race-picks/day?${new URLSearchParams({ track, date: CHICAGO(0) })}`]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: "Show results" })).toBeVisible();
-    await expect(page.getByRole("main").getByText("10", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText(/\b10 points\b/)).toHaveCount(0);
+    await page.getByRole("link", { name: "Show results" }).click();
+    await expect(page.getByRole("main").getByText(/\b10 points\b/).first(), "what was hidden is really there").toBeVisible();
   }
   // Only me: nobody else finds my points or my pick.
   await pal.page.goto(`/race-picks/${id}`);
@@ -210,7 +212,8 @@ test("a league: start it, a friend finds and joins it, and the table counts its 
 
 test("a fan club shows where its horse runs next, a watch party opens that day's races, and an invite-only one stays out of sight", async ({ page, browser }) => {
   const track = newTrack(), horse = `Sample Star ${randomUUID().slice(0, 5)}`;
-  const me = await signUp(page, "race-a"), pal = await another(browser, "race-b");
+  await signUp(page, "race-a");
+  const pal = await another(browser, "race-b");
   const id = await addRace(page, track);
   await sql(`insert into horsegpt.race_entries (card_id, program_no, horse_name) values ($1, '9', $2)`, [id, horse]);
   await page.goto("/race-picks/leagues/new?kind=club");
@@ -232,7 +235,6 @@ test("a fan club shows where its horse runs next, a watch party opens that day's
   await good(page, "watch-party");
   await page.getByRole("link", { name: "See that day’s races" }).click();
   await expect(page.getByRole("link", { name: new RegExp(`${track}, race 4`) })).toBeVisible();
-  expect(me.id).not.toBe(pal.id);
   await pal.close();
 });
 

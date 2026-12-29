@@ -1,4 +1,4 @@
--- Undo of 20261226156060_horsegpt_race_switch.sql: the tables lose the switch rule and the older fan games go back word for word. No saved row changes.
+-- Undo of 20261226157060_horsegpt_race_switch.sql: the tables lose the switch rule and the older fan games go back word for word. No saved row changes.
 drop policy if exists race_cards_switch on horsegpt.race_cards;
 drop policy if exists race_entries_switch on horsegpt.race_entries;
 drop policy if exists race_picks_switch on horsegpt.race_picks;
