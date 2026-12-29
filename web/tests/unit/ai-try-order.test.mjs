@@ -8,11 +8,12 @@ import { orderedKeys, platformPicks } from "../../src/core/ai/pool/platform-defa
 import { keyRests, restKey } from "../../src/core/ai/pool/key-health.ts";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 
-const env = { OLLAMA_API_KEY: "main-k", OLLAMA_API_KEY_BACKUP: "backup-k", OLLAMA_MODEL_FAST: "a", OLLAMA_MODEL_TOOLS: "b" };
+const env = { OLLAMA_API_KEY: "main-k", OLLAMA_API_KEY_BACKUP: "backup-k" };
+const models = { fast: "a", tools: "b", deep: "c", vision: "d" };
 
 test("Admin's choice of account goes first, on every model", () => {
   assert.deepEqual(orderedKeys(env, 2).map((k) => k.apiKey), ["backup-k", "main-k"]);
-  assert.deepEqual(platformPicks("fast", env, 3, 2).map((p) => [p.model, p.keyIndex]), [["a", 1], ["a", 0], ["b", 1]]);
+  assert.deepEqual(platformPicks("fast", models, env, 3, 2).map((p) => [p.model, p.keyIndex]), [["a", 1], ["a", 0], ["b", 1]]);
   assert.deepEqual(orderedKeys({ OLLAMA_API_KEY: "main-k" }, 2).map((k) => k.keyIndex), [0]);
 });
 

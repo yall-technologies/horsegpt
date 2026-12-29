@@ -14,7 +14,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { SCHEMA, hasFunction, hasTable, rows, setRows, store, tableRequest, emptyAnswer, calendarRange } from "./mock-real.mjs";
 import { rpcR2, seedR2 } from "./mock-data-r2.mjs";
-import { rpcAiPool } from "./mock-ai-pool.mjs"; // fake AI accounts pool
+import { mockAccounts, rpcAiPool } from "./mock-ai-pool.mjs"; // fake AI accounts pool
 import { careTables } from "./mock-care.mjs";
 import { controlR5, seedR5, r5Fails } from "./mock-data-r5.mjs";
 import { r6Mode, r6Gate, rpcR6 } from "./mock-data-r6.mjs";
@@ -103,6 +103,7 @@ function seedAll() {
   seedPlans();
   seedR8();
   seedHeld();
+  setRows("ai_accounts", mockAccounts);
   r6Mode("normal");
 }
 seedAll();

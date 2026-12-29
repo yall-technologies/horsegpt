@@ -170,7 +170,8 @@
    "last_error",
    "updated_by",
    "updated_at",
-   "provider_kind"
+   "provider_kind",
+   "runs_on"
   ],
   "ai_alerts": [
    "id",
@@ -8279,6 +8280,22 @@
     "type": "void"
    }
   ],
+  "admin_set_ai_account_place": [
+   {
+    "args": [
+     "p_id",
+     "p_runs_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_runs_on",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_feature_status": [
    {
     "args": [
@@ -13418,6 +13435,18 @@
    }
   ],
   "extraction_put_back": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "extraction_wait": [
    {
     "args": [
      "p_job"

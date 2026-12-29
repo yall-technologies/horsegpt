@@ -3,7 +3,8 @@ const OUT_OF_CREDITS = 402;
 // Not signed in, out of credits, not allowed, too many at once.
 const ACCOUNT_TROUBLE: ReadonlySet<number> = new Set([401, OUT_OF_CREDITS, 403, 429]);
 // What a doorway in front of our own computer answers when the computer behind it is off.
-const NOBODY_HOME: ReadonlySet<number> = new Set([502, 503, 521, 522, 523, 530]);
+const BAD_GATEWAY = 502, UNAVAILABLE = 503, WEB_SERVER_DOWN = 521, TIMED_OUT_CONNECTING = 522, UNREACHABLE = 523, TUNNEL_DOWN = 530;
+const NOBODY_HOME: ReadonlySet<number> = new Set([BAD_GATEWAY, UNAVAILABLE, WEB_SERVER_DOWN, TIMED_OUT_CONNECTING, UNREACHABLE, TUNNEL_DOWN]);
 
 const statusOf = (e: unknown) => (e as { statusCode?: unknown } | null)?.statusCode;
 
