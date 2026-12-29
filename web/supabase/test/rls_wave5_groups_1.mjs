@@ -262,6 +262,7 @@ await check("barn announcement: blocked client sees nothing from the blocked sen
 // meet
 // ---------------------------------------------------------------------------
 await check("meet: off by default; 18+ only in the database; minors and unknown-age can't switch on or see cards", async () => {
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'app_meet'`); // Meet starts off; undone with the check
   const a = await member(); const kid = await minor(); const noAge = await member({ is_18_plus: undefined });
   await as("authenticated", a);
   assert((await one(`select * from horsegpt.meet_status()`)).status === "off", "default off");
