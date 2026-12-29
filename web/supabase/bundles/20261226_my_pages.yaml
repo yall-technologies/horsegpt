@@ -1,0 +1,11 @@
+# HorsePages, the first part of Directory and Services: every page a member runs in one list, a short address for each, and finding a page by name.
+# Not run live. Waits for the owner's go by name. Run it from the collecting branch, after 20261226_coggins_and_safety is on live:
+# the live step refuses a list that leaves a waiting file out.
+bundle: 20261226_my_pages
+branch: claude/project-thread-7u8qjd
+after_live_entry: "20261226150000"
+apply_in_order:
+  - file: migrations/20261226155000_horsegpt_page_addresses.sql
+    does: Adds twelve functions and three Admin settings. A member picks a short address for a page or horse they run, and an old address keeps working. Staff can take an address away. Owners can no longer write in the address book by hand. Nobody can call the old horsepages_publish any more. Changes no saved row.
+    undo: undo/UNDO_20261226155000_horsegpt_page_addresses.sql
+undo_in_order: [20261226155000]
