@@ -28,7 +28,7 @@ export const SWITCHES = {
   app_horse_health: { table: F, kind: B, owner: "horse-health", whenOff: "VetVault is hidden" },
   app_uploads_documents: { table: F, kind: B, owner: "uploads-documents", whenOff: "Uploads is hidden" },
   app_barn_manager: { table: F, kind: B, owner: "barn-manager", whenOff: "Barn manager is hidden" },
-  app_today_reminders: { table: F, kind: B, owner: "today-reminders", whenOff: "DaySheet is hidden" },
+  app_today_reminders: { table: F, kind: B, owner: "today-reminders", whenOff: "Today, Calendar and Reminders show a short switched-off note; dates and reminders are kept" },
   app_results_standings: { table: F, kind: B, owner: "results-standings", whenOff: "Results is hidden" },
   app_events_entries: { table: F, kind: B, owner: "events-entries", whenOff: "Events is hidden" },
   app_producer_office: { table: F, kind: B, owner: "producer-office", whenOff: "Show office is hidden" },
