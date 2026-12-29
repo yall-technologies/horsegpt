@@ -1,17 +1,15 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
-import { NoModelAvailable, readStructured } from "@core/ai";
+import { readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
+import { aiDown } from "./ai-down";
 import { pdfWords } from "./pdf-words";
 import type { UploadFile } from "../domain/uploads-data-shared";
 import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
 import { emptyPdfRead } from "./empty-pdf-read";
 import { FILE } from "../config/limits";
 import { heicAsJpeg } from "./heic-as-jpeg";
-
-// True when no AI account could take the job, so the file itself was never judged.
-const aiDown = (e: unknown): boolean => e instanceof NoModelAvailable && e.down;
 
 // Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
 // have a text layer (otherwise the PDF itself), spreadsheets as text. Videos are kept, not read.

@@ -20,7 +20,7 @@ export const CogginsReading = z.object({
   horse_name: s(FIELD.line),
   test_date: s(FIELD.short),
   expires_on: s(FIELD.short),
-  result: s(FIELD.short),
+  result: s(FIELD.para), // long enough for a whole sentence: one cut off would lose its "positive"
   lab: s(FIELD.place),
   accession_no: s(FIELD.label),
   vet_name: s(FIELD.line),
@@ -44,11 +44,25 @@ export function cleanDate(v: string | null | undefined): string | null {
 }
 
 export type CogginsResult = "negative" | "positive" | "";
+/** Lower case with the accents off, so "salió" and "salio" read the same however they were typed. */
+const flat = (v: string | null | undefined) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'");
+/** "Not negative" and "no salió positivo" only say what it isn't, so they count for neither. */
+const TURNED_ROUND = /\b(not|non|no|never|nunca|(is|are|was|were|has|have|had|do|does|did|ca|could|would|should|wo|ai)n'?t)[\s-]+((a|as|really|es|fue|esta|era|ha|sale|salio|salido|da|dio|dado|resulto|resultado|sido|be|been|come|came|back|test|tested)\s+){0,3}(neg|pos)[a-z]*/g;
+const NON_REACTIVE = /\b(non|not|no|un)[\s-]*((es|fue|esta)\s+)?reactiv[eoa]s?\b/g;
+const SAYS_POSITIVE = /\bpos\b|\bposit|\bpos[aeo]?tiv|positiv[eoa]|\breactiv[eoa]s?\b/;
+const NEGATIVE = "(?:neg|negativ[eoa])", TEST_NAME = "(?:agid|elisa|eia|coggins)";
+const LEAD = `(?:patient|current|came|back|salio|dio|resulto|resultado|prueba|tests?|tested|results?|${TEST_NAME}|${NEGATIVE})`;
+/** The only ways to say negative, word for word: "AGID: neg", "Patient tested negative", "Negative for EIA antibodies". One word more, such as "preliminary", and it isn't plain. */
+const PLAIN_NEGATIVE = new RegExp(`^(?:(?:${LEAD} )*${NEGATIVE}|(?:${NEGATIVE} ${TEST_NAME} )*${NEGATIVE}(?: for)? ${TEST_NAME}(?: antibod(?:y|ies))?(?: test| result)?|${NEGATIVE} (?:test|result))$`);
+/** Letters and plain punctuation, not trailing off and with no empty box: a "+", "?" or "*" always leaves a result open. */
+const PLAIN_MARKS = /^(?!.*\(\s*\))[a-z\s.,:;()/-]*[a-z)]\.?$/;
+const isPlainNegative = (said: string) => PLAIN_MARKS.test(said) && PLAIN_NEGATIVE.test(said.replace(/[^a-z]+/g, " ").trim());
+/** The result a paper's words give, in English or Spanish. Negative only for the plain, final wordings above, so an odd wording is no result and the paper gets looked at. A slip such as "positve" or "posative" still counts as positive, and so does an unsure positive: the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
-  const t = String(v ?? "").trim().toLowerCase();
-  if (/^neg|negative|^-$|non[\s-]?reactive|unreactive/.test(t)) return "negative";
-  if (/^pos|positive|^\+$|reactive/.test(t)) return "positive";
-  return "";
+  const said = flat(v).replace(NON_REACTIVE, "negative"), t = said.replace(TURNED_ROUND, "");
+  if (t === "+") return "positive";
+  if (SAYS_POSITIVE.test(t)) return /\bneg\b|negativ[eoa]/.test(t) ? "" : "positive";
+  return isPlainNegative(said) ? "negative" : "";
 };
 
 export type CogginsForm = { testDate: string; expiresOn: string; result: CogginsResult; lab: string; accessionNo: string; vetName: string; horseName: string };
@@ -78,12 +92,16 @@ export function checkCoggins(f: { testDate: string; expiresOn: string; result: s
 const UNSETTLED = /\b(not|suspect|inconclusive|pending|waiting|retest)\b|\b(possib|presum)|\bnon[\s-]?(neg|pos)|neg.*pos|pos.*neg/i;
 /** gate_coggins hands over this many letters of a result at most, so one this long may have lost its end. */
 const RESULT_CUT = 20;
-/** The gate's stricter reading: positive first, and negative only when nothing in it, or cut off it, could say otherwise. */
+/** The gate's own short list of words, kept apart from cleanResult so that reading more wordings off a paper never opens the gate. */
+const GATE_NEGATIVE = /^neg|negative/, GATE_POSITIVE = /^pos|positive|^\+$|reactive/;
+/** The gate's stricter reading. Positive when either reading says so. Negative only when both do, and nothing in it, or cut off it, could say otherwise. */
 function gateResult(v: string | null): CogginsResult {
-  const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive");
-  if (/^\s*(positive|pos\b|\+)/i.test(text)) return "positive";
-  const result = UNSETTLED.test(text) ? "" : cleanResult(text);
-  return result === "negative" && (v ?? "").length >= RESULT_CUT ? "" : result;
+  const text = (v ?? "").replace(/\b(non[\s-]?|un)reactive/gi, "negative").replace(/\breactive/gi, "positive").trim().toLowerCase();
+  if (/^(positive|pos\b|\+)/.test(text)) return "positive";
+  if (UNSETTLED.test(text)) return "";
+  const read = cleanResult(text), negative = GATE_NEGATIVE.test(text);
+  if (read === "positive" || (!negative && GATE_POSITIVE.test(text))) return "positive";
+  return negative && read === "negative" && (v ?? "").length < RESULT_CUT ? "negative" : "";
 }
 
 /** Coggins state for a gate or a horse page. Only a negative result still in date is good; note: what the gate staff do about anything else. */
