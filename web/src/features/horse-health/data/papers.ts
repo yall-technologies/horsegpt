@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
+import { cogginsAnswer } from "@features/uploads-documents";
 import { newestPapers, type HealthPaper } from "../domain/papers";
 
 type Raw = { id: string; animal_id: string; kind: string; occurred_on: string; expires_on: string | null; details: Record<string, unknown> | null; file_paths: string[] | null };
@@ -8,6 +9,7 @@ const KINDS = ["coggins", "health_certificate", "equine_passport"], ROWS = 1000;
 const text = (v: unknown) => (typeof v === "string" && v ? v : null);
 const toPaper = (r: Raw): HealthPaper => ({
   id: r.id, animalId: r.animal_id, kind: r.kind === "equine_passport" ? "passport" : (r.kind as "coggins" | "health_certificate"), date: r.occurred_on, expiresOn: r.expires_on,
+  ...(r.kind === "coggins" ? { answer: cogginsAnswer(r.details?.result) } : {}),
   result: text(r.details?.result), lab: text(r.details?.lab), number: text(r.details?.accession_no), filePaths: [...(r.file_paths ?? []), ...(text(r.details?.filePath) ? [String(r.details?.filePath)] : [])],
 });
 

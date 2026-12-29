@@ -66,7 +66,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Older than 12 months/)).toHaveCount(0);
-  await expect(page.getByText("No clear result")).toBeVisible();
+  await expect(page.getByText("No negative result")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add the Coggins result" })).toHaveAttribute("href", `/health/coggins?horse=${horse}`);
   await expect(page.getByText(/^Ran out /)).toHaveCount(0);
 

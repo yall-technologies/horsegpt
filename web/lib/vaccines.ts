@@ -81,9 +81,9 @@ const plain = (result: unknown) => String(result ?? "").replace(/\b(non[\s-]?|un
 /** A result that says the horse has the disease. It never counts as a good paper, however new it is. "Positivo" and "Positiva" count too. */
 export const isPositive = (result: unknown) => cleanResult(String(result ?? "")) === "positive" || (/\bpos(itive)?\b/i.test(plain(result)) && !/\b(not|non)[ -]?pos/i.test(plain(result)));
 
-/** Words that only say a test isn't back yet. The database's badge has the same list: change both together. */
+/** Words that only say a test isn't back yet. */
 const STILL_OUT = /\b(wait(ing)?|pending|await(ing)?|still|yet|on|for|from|at|to|in|by|the|a|is|are|it|come|back|sent|drawn|blood|state|vet|labs?|laboratory|results?|tests?|coggins|eia|agid|elisa)\b/gi;
-/** A test the lab still has. The answer before it stands until this one comes back, but only when this one says nothing else: "Positive, confirmation pending", "+, pending" and "Suspect, pending" are never passed over for an older negative. */
+/** A test the lab still has, and nothing else: "Positive, confirmation pending", "+, pending" and "Suspect, pending" say more, so they aren't just waiting. */
 export const isWaiting = (result: unknown) => {
   const said = String(result ?? "");
   return /\b(wait(ing)?|pending)\b/i.test(said) && !/[^\s.,;:()/-]/.test(said.replace(STILL_OUT, ""));
@@ -91,7 +91,7 @@ export const isWaiting = (result: unknown) => {
 
 /** Only a plain negative makes a good paper: the one list in coggins-plain.ts, the same as the database's. Blank, suspect, possible, hoped-for, retest and rejected ones don't. */
 export const isNegative = (result: unknown) => plainNegative(result) && !isPositive(result);
-export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative. Check the paper." : "No result written down. Check the paper.");
+export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative, so it doesn't count yet. Look at the paper and add it again with its result." : "No result written down, so it doesn't count yet. Look at the paper and add it again with its result.");
 
 export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };
 export function cogginsStatus(testedOn: string, today: string, soonDays = 45, o: { result?: unknown; months?: number; expiresOn?: string | null } = {}): CogginsStatus {
