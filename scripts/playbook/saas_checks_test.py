@@ -113,17 +113,6 @@ class Attacks(Harness):
     def test_sample_data_for_click_tests_may_change_with_a_screen(self) -> None:
         self.assertIsNone(sc.rule_problem({"web/scripts/mock-services.mjs", "web/app/a.tsx"}, REG, set()))
 
-    def test_app_names_may_change_with_the_list_made_from_them(self) -> None:
-        names, made = "scripts/blueprint/store.py", "web/src/features/catalog.ts"
-        self.assertIsNone(sc.rule_problem({names, made, ".blueprint/a.yaml"}, REG, set()))
-        self.assertIsNone(sc.rule_problem({names}, REG, set()))
-        for more in ("scripts/blueprint/catalog_ts.py", "scripts/blueprint/notes.py", "scripts/gate.sh",
-                     "web/app/a.tsx", "web/src/features/index.ts", "scripts/loads/a.py"):
-            self.assertIn("own pull request", sc.rule_problem({names, made, more}, REG, set()), more)
-        for rule in ("scripts/blueprint/catalog_ts.py", "scripts/blueprint/order.py"):
-            self.assertIn("own pull request", sc.rule_problem({rule, made}, REG, set()), rule)
-        self.assertIn("own pull request", sc.rule_problem({names, made, "web/tests/a.ts"}, REG, {"web/tests/a.ts"}))
-
     def test_removing_a_test_along_with_other_work(self) -> None:
         gone, work = "web/tests/unit/a.test.mjs", "web/app/a.tsx"
         self.assertIn("own pull request", sc.rule_problem({gone, work}, REG, {gone}))

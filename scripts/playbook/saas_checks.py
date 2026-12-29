@@ -30,7 +30,8 @@ import yaml
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
 from saas_look import bare, is_open, read_look
-from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
+from saas_loosen import (
+    MADE_FILE, NAMES_FILE, only_names, package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned)
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
 from saas_reuse import (
     RULES_NAME, added_problems, kept_edits, kept_ids, kept_looks, kept_problem, reuse_problem, rule_problems, rules,
@@ -47,7 +48,6 @@ STEPS = "STEPS"
 STATUSES = ("tested", "looked", "reused", "untouched", "fail")
 STATES = ("proven", "unfinished")
 MIN_WHY = 20
-NAMED, MADE = {"scripts/blueprint/store.py"}, {"web/src/features/catalog.ts"}
 
 
 def kind_of(check: dict, registry: dict) -> dict:
@@ -147,12 +147,12 @@ def added_files(base: str) -> set[str]:
     return names("--diff-filter=A", f"{base}...HEAD") or set()
 
 
-def rule_problem(changed: set[str], registry: dict, also: set[str]) -> str | None:
+def rule_problem(changed: set[str], registry: dict, also: set[str], base: str = "origin/main") -> str | None:
     """The checks can't be edited in the same pull request as the work they judge."""
     ours = {f for f in changed if f.startswith(tuple(registry["rule_files"]))} | also
     other = {f for f in changed - ours if not f.startswith(".blueprint/")}
-    if ours == NAMED:  # app names and tile links, with the list made from them; the tool that makes it hasn't changed
-        other -= MADE
+    if ours == {NAMES_FILE} and other == {MADE_FILE} and only_names(base):
+        return None  # app names and tile links, with the list made from them; the tool that makes it hasn't changed
     return f"{', '.join(sorted(ours))}: a change to these checks needs its own pull request" if ours and other else None
 
 
@@ -191,7 +191,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
     cuts, ok = test_cuts(changed, registry, base), signed(record, base)
     rows = rule_rows(changed, base)
     also = (set(cuts) - ok) | package_changes(changed, base) | settings(changed, registry)
-    rules = rule_problem(changed, registry, also)
+    rules = rule_problem(changed, registry, also, base)
     out = state_problems(registry, tracked()) + unsigned({**cuts, **rows}, ok)
     out += signoff_problems(record, base) + kept_edits(base)
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
