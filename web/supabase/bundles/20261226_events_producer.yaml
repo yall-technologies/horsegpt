@@ -1,0 +1,72 @@
+# Events and Entries, then Producer Office, then the join of the two. Each file below says what it does.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Goes before the code of the same pull request.
+# Events files come first: 20261226203600 reads event_payments, which 20261226202400 creates.
+# Undoing a part takes away what members saved in their new parts since.
+bundle: 20261226_events_producer
+branch: cursor/events-producer-combined
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226202000_horsegpt_events_rules.sql
+    does: "Adds the Events and Entries numbers, lists and switches as Admin settings at their starting values. Adds rows only."
+    undo: undo/UNDO_20261226202000_horsegpt_events_rules.sql
+  - file: migrations/20261226202100_horsegpt_events_outside.sql
+    does: "Adds outside event sources and listings, each naming its source, so following, saving, planning and claiming work for them too."
+    undo: undo/UNDO_20261226202100_horsegpt_events_outside.sql
+  - file: migrations/20261226202200_horsegpt_events_people.sql
+    does: "Adds questions to the office, corrections, arena reviews, invites, who is going, rides to the show, and entries made somewhere else."
+    undo: undo/UNDO_20261226202200_horsegpt_events_people.sql
+  - file: migrations/20261226202300_horsegpt_events_entering.sql
+    does: "Adds class entry limits with a waiting list, age ranges, rules the rider agrees to, several entries at once, and a team partner who says yes first."
+    undo: undo/UNDO_20261226202300_horsegpt_events_entering.sql
+  - file: migrations/20261226202400_horsegpt_events_pay_alerts.sql
+    does: "Adds paying the office by card, saved searches, and the notices the timed job sends. Card pay and the notices start switched off. This file creates event_payments."
+    undo: undo/UNDO_20261226202400_horsegpt_events_pay_alerts.sql
+  - file: migrations/20261226202460_horsegpt_events_finder_more.sql
+    does: "Adds indoor or outdoor, ground and association to the finder and saved searches, handing an entry over, and four more kinds of notice."
+    undo: undo/UNDO_20261226202460_horsegpt_events_finder_more.sql
+  - file: migrations/20261226202500_horsegpt_events_who_can_enter.sql
+    does: "Adds who can enter a class, the words a member agrees to, and the later Events numbers, lists and switches as Admin settings."
+    undo: undo/UNDO_20261226202500_horsegpt_events_who_can_enter.sql
+  - file: migrations/20261226202600_horsegpt_events_requests_money.sql
+    does: "Adds another horse, handing an entry over, credit or a refund after a scratch, the office charge, and money taken at the office."
+    undo: undo/UNDO_20261226202600_horsegpt_events_requests_money.sql
+  - file: migrations/20261226202700_horsegpt_events_finds.sql
+    does: "Adds events the AI read about on the web, waiting with their source until staff add them or say no. Seeds the events.extract_finds prompt."
+    undo: undo/UNDO_20261226202700_horsegpt_events_finds.sql
+  - file: migrations/20261226202800_horsegpt_events_timers_clips.sql
+    does: "Adds laser timers an office can pair, and run videos from a video partner matched to entries by back number."
+    undo: undo/UNDO_20261226202800_horsegpt_events_timers_clips.sql
+  - file: migrations/20261226202900_horsegpt_events_follow_day.sql
+    does: "Adds following an arena or a yearly show, draw and up-soon notices, friends' stalls, a season budget, and shows in a private calendar link."
+    undo: undo/UNDO_20261226202900_horsegpt_events_follow_day.sql
+  - file: migrations/20261226202950_horsegpt_events_joined.sql
+    does: "Puts what Events and Entries keeps about a member into Download my data."
+    undo: undo/UNDO_20261226202950_horsegpt_events_joined.sql
+  - file: migrations/20261226203000_horsegpt_producer_rules.sql
+    does: "Adds the Producer Office numbers, lists and switches as Admin settings at their starting values. Adds rows only."
+    undo: undo/UNDO_20261226203000_horsegpt_producer_rules.sql
+  - file: migrations/20261226203100_horsegpt_payout_rules.sql
+    does: "Adds payout rules as rows: which places are paid, how a purse is split, division gaps, office-charge limits, side pots and rounds."
+    undo: undo/UNDO_20261226203100_horsegpt_payout_rules.sql
+  - file: migrations/20261226203200_horsegpt_draw_day.sql
+    does: "Adds the draw and the day of the show: a draw that can be proven fair, ride times, back numbers, scratch reasons, judges, on-deck notices and the announcer's list."
+    undo: undo/UNDO_20261226203200_horsegpt_draw_day.sql
+  - file: migrations/20261226203300_horsegpt_office_money.sql
+    does: "Adds paying riders and closing the books: one check per person, claimed or voided amounts, a settlement to the cent, and tax paperwork marks. Records only. No money moves in the app."
+    undo: undo/UNDO_20261226203300_horsegpt_office_money.sql
+  - file: migrations/20261226203400_horsegpt_producer_season.sql
+    does: "Adds copying an event, class lists to start from, a points series with its own standings, and awards."
+    undo: undo/UNDO_20261226203400_horsegpt_producer_season.sql
+  - file: migrations/20261226203500_horsegpt_event_sponsors.sql
+    does: "Adds sponsor spots, members asking for one, offers people at the show can claim, view counts, and thank-you notes. No money moves in the app."
+    undo: undo/UNDO_20261226203500_horsegpt_event_sponsors.sql
+  - file: migrations/20261226203600_horsegpt_event_notices.sql
+    does: "Adds one notice to everyone entered, a copy to the parent of a child, and a day's summary for the office. Reads event_payments, which 20261226202400 created."
+    undo: undo/UNDO_20261226203600_horsegpt_event_notices.sql
+  - file: migrations/20261226203900_horsegpt_producer_joined.sql
+    does: "Joins Producer Office with Events and Entries where the two touch the same money, copied shows, notices, timers and entry changes."
+    undo: undo/UNDO_20261226203900_horsegpt_producer_joined.sql
+  - file: migrations/20261226204000_horsegpt_events_producer_joined.sql
+    does: "Puts Events and Producer rows on horse merges, and puts what each app keeps about a member into Download my data. Changes no saved row."
+    undo: undo/UNDO_20261226204000_horsegpt_events_producer_joined.sql
+undo_in_order: [20261226204000, 20261226203900, 20261226203600, 20261226203500, 20261226203400, 20261226203300, 20261226203200, 20261226203100, 20261226203000, 20261226202950, 20261226202900, 20261226202800, 20261226202700, 20261226202600, 20261226202500, 20261226202460, 20261226202400, 20261226202300, 20261226202200, 20261226202100, 20261226202000]
