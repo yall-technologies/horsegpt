@@ -23,6 +23,28 @@ copy:
   - web/src/features/admin-studio
   - scripts/starter/new_table_guard.py
   - scripts/starter/policy_db.py
+checks:  # what an app must pass; scripts/playbook/saas_new_app.py copies these and makes the new app's own list
+  - scripts/playbook/common.py
+  - scripts/playbook/order.py
+  - scripts/playbook/proof_check.py
+  - scripts/playbook/web_files.py
+  - scripts/deadends/files.py
+  - scripts/playbook/changed_screens.py
+  - scripts/playbook/saas_checks.py
+  - scripts/playbook/saas_groups.py
+  - scripts/playbook/saas_claims.py
+  - scripts/playbook/saas_look.py
+  - scripts/playbook/saas_loosen.py
+  - scripts/playbook/saas_proof.py
+  - scripts/playbook/saas_screens.py
+  - scripts/playbook/saas_signoff.py
+  - scripts/playbook/saas_urgent.py
+  - scripts/playbook/saas_test_base.py
+  - scripts/playbook/saas_groups_test.py
+  - scripts/playbook/saas_claims_test.py
+  - scripts/saas_dept_gate.py
+  - .blueprint/playbooks/_template.yaml
+checks_gate: .blueprint/starter/checks-gate.yml  # becomes the new app's .github/workflows/gate.yml
 rewire:
   admin_check: horsegpt.is_admin()
   schema: horsegpt

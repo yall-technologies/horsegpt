@@ -1,0 +1,88 @@
+"""Which checks does this app have to answer? Used by saas_checks.py.
+The list is saas_departments.yaml, for every app. saas_kit.yaml sorts it into groups, each with one plain question, and
+saas_setup.yaml holds this app's answers. A check in no group is asked of every app. A group is left out only when its
+question is answered no or undecided, so a missing file, group or answer always means the check is asked."""
+
+from pathlib import Path
+
+import yaml
+
+from common import ROOT, load_yaml
+from proof_check import git
+
+HERE = Path(__file__).parent  # main's copies judge, never the ones being checked
+LIST, KIT, SETUP = "saas_departments.yaml", "saas_kit.yaml", "saas_setup.yaml"
+FOLDER = "scripts/playbook"
+YES, NO, UNDECIDED = True, False, "undecided"  # yaml reads yes and no as true and false
+STEPS = "STEPS"
+
+
+def left_out(kit: dict, setup: dict) -> dict[str, str]:
+    """Each check that isn't asked, and the group that leaves it out."""
+    answers = setup.get("answers") or {}
+    off = [g for g in kit.get("groups") or {} if answers.get(g, YES) in (NO, UNDECIDED)]
+    return {cid: g for g in off for cid in kit["groups"][g]["checks"]}
+
+
+def asked(registry: dict, kit: dict, setup: dict) -> dict:
+    """The list with only the checks this app must answer, and its other settings beside it."""
+    out = left_out(kit, setup)
+    return {**registry, "checks": [c for c in registry["checks"] if c["id"] not in out],
+            "pictures": setup.get("pictures") is not False}
+
+
+def load(folder: Path = HERE) -> tuple[dict, dict]:
+    return tuple(load_yaml(p) if (p := folder / name).exists() else {} for name in (KIT, SETUP))
+
+
+def sorting_problems(registry: dict, kit: dict, setup: dict) -> list[str]:
+    """Is every question answered, and does the sorting name only real checks, each once?"""
+    groups, answers = kit.get("groups") or {}, setup.get("answers") or {}
+    ids, seen, out = {c["id"] for c in registry["checks"]}, set(kit.get("own") or []), []
+    for g, group in groups.items():
+        if answers.get(g) not in (YES, NO, UNDECIDED):
+            out.append(f"{SETUP}: '{group['ask']}' ({g}) needs yes, no or undecided")
+        for cid in group["checks"]:
+            if cid not in ids or cid in seen:
+                out.append(f"{KIT}: {cid} in {g} is {'sorted twice' if cid in seen else 'not a check'}")
+            seen.add(cid)
+    out += [f"{SETUP}: {g} is not a question in {KIT}" for g in answers if g not in groups]
+    shared = {c["id"] for c in registry["checks"] if c["dept"] != STEPS} - set(kit.get("own") or [])
+    out += [f"{KIT}: means doesn't say what {cid} asks for" for cid in sorted(shared - set(kit.get("means") or {}))]
+    return out
+
+
+def read_at(ref: str, name: str) -> dict:
+    got = git("show", f"{ref}:{FOLDER}/{name}")
+    data = {} if got.returncode else yaml.safe_load(got.stdout)
+    return data if isinstance(data, dict) else {}
+
+
+def setup_cuts(old: tuple[dict, dict, dict], new: tuple[dict, dict, dict]) -> dict[str, str]:
+    """Whatever this change stops asking, however it does it. Each is (list, kit, setup)."""
+    if not old[0].get("checks") or not new[0].get("checks"):
+        return {}
+    before, now = ({c["id"] for c in asked(*side)["checks"]} for side in (old, new))
+    gone, was, will = left_out(new[1], new[2]), old[2], new[2]
+    out = {cid: f"is no longer asked ({gone.get(cid, 'taken off the list')})" for cid in sorted(before - now)}
+    if was.get("pictures", True) and will.get("pictures") is False:
+        out["pictures"] = "changed screens would no longer need pictures"
+    if more := set(will.get("certificates_held") or []) - set(was.get("certificates_held") or []):
+        out["certificates_held"] = f"now says the company holds {', '.join(sorted(more))}"
+    if lost := set(was.get("app_folders") or []) - set(will.get("app_folders") or []):
+        out["app_folders"] = f"no longer lists {', '.join(sorted(lost))}"
+    return out
+
+
+def branch_problems(base: str) -> tuple[list[str], dict[str, str]]:
+    """What is wrong with this branch's own sorting, and what it stops asking compared with the base branch."""
+    here = ROOT / FOLDER
+    mine = (load_yaml(here / LIST), *load(here))
+    if not mine[1] and not read_at(base, KIT):
+        return [], {}  # a branch from before the sorting came to main
+    return sorting_problems(*mine), setup_cuts(tuple(read_at(base, n) for n in (LIST, KIT, SETUP)), mine)
+
+
+def undecided(kit: dict, setup: dict) -> list[str]:
+    answers = setup.get("answers") or {}
+    return [group["ask"] for g, group in (kit.get("groups") or {}).items() if answers.get(g) == UNDECIDED]

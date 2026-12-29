@@ -26,6 +26,7 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
+from saas_groups import asked, branch_problems, load, undecided
 from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
@@ -165,7 +166,8 @@ def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) 
     out += [w for w in whole if w]
     if stale := on_branch(str(record.get("saas_commit") or "")):
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
-    out += screen_problems(record, changed, base, on_branch, cache(get), grab)
+    if registry.get("pictures", True):
+        out += screen_problems(record, changed, base, on_branch, cache(get), grab)
     ctx = {"registry": registry, "changed": changed, "mixed": bool(rules),
            "added": added_files(base), "files": tracked(),
            "on_branch": on_branch, "get": cache(get)}  # many checks share one job: ask GitHub once
@@ -192,10 +194,11 @@ def main() -> int:
     ap.add_argument("--branch", default=git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
     ap.add_argument("--list", action="store_true", help="print every check and what enforces it")
     a = ap.parse_args()
-    registry = load_yaml(REGISTRY)
-    checks = registry["checks"]
-    if len({c["id"] for c in checks}) != len(checks):
+    whole_list, sorting = load_yaml(REGISTRY), load()
+    if len({c["id"] for c in whole_list["checks"]}) != len(whole_list["checks"]):
         sys.exit("saas-checks: an id is listed twice")
+    registry = asked(whole_list, *sorting)
+    checks = registry["checks"]
     ours = load_yaml(ROOT / "scripts" / "playbook" / REGISTRY.name)
     here = ours.get("checks") or []
     old = git("show", f"{a.base}:scripts/playbook/{REGISTRY.name}").stdout
@@ -205,12 +208,16 @@ def main() -> int:
     if a.list:
         for c in checks:
             print(f"{c['id']}  {c.get('state', 'step'):<10} {c['enforced']:<5} {c['name']}  [{c.get('by') or '-'}]")
+            for word in (k for k in ("means", "proof") if c["id"] in sorting[0].get(k, {})):
+                print(f"          {word}: {sorting[0][word][c['id']]}")
         print(dict(Counter(c["enforced"] for c in checks)))
         return 0
     record, why = own_record(a.branch, a.base)
     answers, people = record.get("saas_checks") or {}, record.get("saas_people") or {}
     probs = [why] if why else problems(registry, record, a.base)
     probs += merge_problems(a.branch, sorted(names(f"{a.base}...HEAD") or ()), a.base)
+    wrong, no_longer = branch_problems(a.base)
+    probs += wrong + unsigned(no_longer, signed(record, a.base))
     if ours != (before := yaml.safe_load(old) if old else {}):
         probs += unsigned(registry_cuts(before, ours), signed(record, a.base))
     for p in probs:
@@ -219,6 +226,10 @@ def main() -> int:
     print("still owed after the merge: " + "; ".join(owed))
     tally = Counter(v.get("status") for v in answers.values() if isinstance(v, dict))
     whole = Counter(c["state"] for c in checks if c["dept"] != STEPS)
+    for question in undecided(*sorting):
+        print(f"NOT DECIDED, so its checks are not asked: {question}")
+    if not registry["pictures"]:
+        print("PICTURES ARE OFF for this app: a changed screen is covered only by the look in STEP-12")
     print(f"WHOLE APP: {whole['proven']} of {sum(whole.values())} checks proven working end to end")
     who = [people.get(k) or "UNKNOWN" for k in ("built_by", "reviewed_by")]
     print(f"built by {who[0]}, reviewed by {who[1]}. "

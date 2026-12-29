@@ -252,7 +252,8 @@ departments:
         case_insensitive_import: true
         rationale: Customer telemetry and feedback capture must respect consent flags and scrub PII before dispatch.
 
-# The 216 checks of the tracker tab "SaaS Dept Audit" (same ids; the full wording and how to prove each live there).
+# The checks of the tracker tab "SaaS Dept Audit" (same ids; the full wording and how to prove each live there). Which of
+# them an app is asked depends on what it does: saas_kit.yaml sorts them, saas_setup.yaml holds this app's answers.
 # state is about the whole app, never about one pull request: proven = fully wired and working end to end, with a proof
 # link; unfinished = anything else. What is missing on each one is in the tracker only: this repository is public.
 # A pull request says separately, with evidence, which checks it touches (scripts/playbook/saas_checks.py).
@@ -522,6 +523,35 @@ checks:
   - { id: SAAS-214, dept: DEPT-02, state: unfinished, enforced: read, name: "Offline double-dose warning" }
   - { id: SAAS-215, dept: DEPT-12, state: unfinished, enforced: read, name: "Sitemap and search data" }
   - { id: SAAS-216, dept: DEPT-03, state: unfinished, enforced: read, name: "Typo-proof search and plan picker" }
+  # 217 to 242: from the security and privacy standards (SOC 2, ISO 27001, ISO 42001, PCI DSS, HIPAA, GDPR, CCPA/CPRA).
+  # Passing them all is not a certificate: SOC 2 and ISO need an outside auditor. What counts as proof is in saas_kit.yaml.
+  # covers: the code that makes a new look necessary. A change to anything else may answer untouched, with its reason.
+  - { id: SAAS-217, dept: DEPT-07, state: unfinished, enforced: owner, covers: [AGENTS.yaml, .github/, .blueprint/starter/], name: "Written security rules, reviewed once a year" }
+  - { id: SAAS-218, dept: DEPT-07, state: unfinished, enforced: read, covers: [web/package.json, web/.env.example, web/next.config.ts], name: "Risk list with an owner and a date on each risk" }
+  - { id: SAAS-219, dept: DEPT-07, state: unfinished, enforced: read, covers: [web/supabase/migrations/, web/package.json, web/.env.example], name: "List of every system and what private data it holds" }
+  - { id: SAAS-220, dept: DEPT-07, state: unfinished, enforced: read, covers: [.github/, web/.env.example], name: "Access given and taken away as people, contractors and AI tools come and go" }
+  - { id: SAAS-221, dept: DEPT-08, state: unfinished, enforced: read, covers: [web/package.json, web/.env.example, web/next.config.ts], name: "Outside services checked before use and once a year" }
+  - { id: SAAS-222, dept: DEPT-15, state: unfinished, enforced: read, covers: [.github/workflows/], name: "Proof collected on a schedule and kept in one place" }
+  - { id: SAAS-223, dept: DEPT-08, state: unfinished, enforced: part, by: "gate: claims", name: "No page, badge or ad claims a certificate the company doesn't hold" }
+  - { id: SAAS-224, dept: DEPT-08, state: unfinished, enforced: read, covers: [web/app/legal/, web/src/features/trust-safety/, web/src/features/accounts-signin/], name: "Privacy requests answered on time" }
+  - { id: SAAS-225, dept: DEPT-08, state: unfinished, enforced: owner, covers: [web/src/features/trust-safety/], name: "Breach notices: who must be told, and how fast" }
+  - { id: SAAS-226, dept: DEPT-08, state: unfinished, enforced: read, covers: [web/src/features/admin-support/, web/src/features/app-shell/components/cookie-notice.tsx, web/src/features/accounts-signin/, web/instrumentation-client.ts, web/app/layout.tsx, web/app/global-error.tsx, web/package.json], name: "Decline and the browser's opt-out signal both stop tracking" }
+  - { id: SAAS-227, dept: DEPT-08, state: unfinished, enforced: owner, covers: [scripts/playbook/saas_setup.yaml, web/src/features/trust-safety/, web/app/legal/], name: "Which laws apply, answered at setup and again each year" }
+  - { id: SAAS-228, dept: DEPT-05, state: unfinished, enforced: part, by: "gate: claims", name: "Card numbers never touch the app" }
+  - { id: SAAS-229, dept: DEPT-05, state: unfinished, enforced: owner, covers: [web/src/features/plans-billing/, web/app/api/], name: "Yearly card security form filled in by a named person" }
+  - { id: SAAS-230, dept: DEPT-03, state: unfinished, enforced: read, covers: [web/src/core/ai/, web/src/features/chat-ai/, web/src/features/video-ai/, web/src/features/proactive-ai/, web/package.json, web/.env.example], name: "List of every AI model, its job and what data it sees" }
+  - { id: SAAS-231, dept: DEPT-03, state: unfinished, enforced: read, name: "Written look at who an AI feature could hurt, before it ships" }
+  - { id: SAAS-232, dept: DEPT-03, state: unfinished, enforced: owner, covers: [web/src/core/ai/], name: "AI rules with a named owner, reviewed once a year" }
+  - { id: SAAS-233, dept: DEPT-08, state: unfinished, enforced: owner, name: "Signed HIPAA agreements and safeguards before any clinic or insurer data" }
+  - { id: SAAS-234, dept: DEPT-08, state: unfinished, enforced: owner, name: "Health breach notice plan under the FTC rule" }
+  - { id: SAAS-235, dept: DEPT-08, state: unfinished, enforced: owner, name: "Lawful reason and a record for each use of personal data" }
+  - { id: SAAS-236, dept: DEPT-08, state: unfinished, enforced: owner, name: "European representative and data transfer terms in place" }
+  - { id: SAAS-237, dept: DEPT-08, state: unfinished, enforced: read, name: "Privacy impact review for risky uses" }
+  - { id: SAAS-238, dept: DEPT-08, state: unfinished, enforced: read, name: "Notice when collecting data, and a do not sell or share link that works" }
+  - { id: SAAS-239, dept: DEPT-08, state: unfinished, enforced: owner, name: "Risk review and the state filing dates" }
+  - { id: SAAS-240, dept: DEPT-08, state: unfinished, enforced: owner, name: "Outside auditor picked, and what is covered written down" }
+  - { id: SAAS-241, dept: DEPT-15, state: unfinished, enforced: owner, name: "Yearly self-audit and owner review" }
+  - { id: SAAS-242, dept: DEPT-15, state: unfinished, enforced: read, name: "Practice run before the auditor comes" }
   # The 19 steps, joined with the handover rules (HO), pre-checks (PF), playbook steps and GitHub workflows they repeat.
   # enforced: after = owed after the merge, so it is listed as still to do and never blocks the pull request.
   - { id: STEP-01, dept: STEPS, enforced: read, also: "HO-2", name: "Newest words from Kinnon, corrections, decisions and handoffs read" }

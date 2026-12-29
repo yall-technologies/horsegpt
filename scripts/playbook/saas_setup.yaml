@@ -1,0 +1,29 @@
+# This app's own answers to the questions in saas_kit.yaml. A new project gets its own copy of this file.
+# yes: the group's checks are asked on every pull request. no: they aren't. undecided: they aren't, and the gate says so
+# every time until somebody answers. Why each one stands as it does is in the tracker, as this repository is public.
+# A change that makes any check stop being asked needs the inspector's signature by name (saas_groups.py).
+project: HorseGPT
+repo: yall-technologies/horsegpt
+site: horsegpt.com
+app_folders: [web/]  # where the app's own code and words are
+pictures: true  # a changed screen needs its phone and laptop pictures (saas_screens.py)
+certificates_held: []  # by its name in saas_claims.py, only with the auditor's paper in hand; saying one is held is signed for
+answers:
+  PAY: yes
+  MKT: yes
+  OUT: yes
+  REF: yes
+  AI: yes
+  KIDS: yes
+  MSG: yes
+  POST: yes
+  FIELD: yes
+  DATA: yes
+  API: yes
+  STORE: yes
+  PUB: yes
+  LANG: yes
+  HEALTH: undecided
+  EU: undecided
+  CA: undecided
+  CERT: no
