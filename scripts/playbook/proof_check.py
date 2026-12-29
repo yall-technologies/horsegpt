@@ -40,6 +40,7 @@ def triggered(files: list[str]) -> list[str]:
 
 
 PROOF_ONLY = (".blueprint/proof/", ".blueprint/lessons/")
+VERDICT = re.compile(r"^VERIFIED for commit ([0-9a-f]{7,40})\b")
 NA_FACTS = {  # skip reasons the machine can check against the PR's files
     "the PR has no database change file":
         lambda files: not any(f.startswith("web/supabase/migrations/") for f in files),
@@ -68,7 +69,7 @@ def verdict_problem(text: str, base: str = "origin/main") -> str | None:
     (or CI's merge commit) keeps the verdict, while an edit, add, delete or revert of the PR's own files voids it,
     and so does a merge that keeps old copies of files main changed, including the PR's own files (main changed one
     of them, yet HEAD still holds the inspected copy: main's change was dropped, by -s ours or a one-sided conflict)."""
-    m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
+    m = VERDICT.match(text.strip())
     if not m:
         return "inspector verdict must start with 'VERIFIED for commit <sha>'"
     sha = m[1]

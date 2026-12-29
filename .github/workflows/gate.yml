@@ -75,7 +75,7 @@ jobs:
         if: ${{ success() || steps.answers.outcome == 'failure' }}  # missing answers must not hide the checks below
         run: |
           python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py && python3 scripts/playbook/saas_screens_test.py && python3 scripts/playbook/changed_screens_test.py && python3 scripts/playbook/saas_urgent_test.py && python3 scripts/playbook/click_parts_test.py
+          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py && python3 scripts/playbook/saas_screens_test.py && python3 scripts/playbook/changed_screens_test.py && python3 scripts/playbook/saas_urgent_test.py && python3 scripts/playbook/click_parts_test.py && python3 scripts/playbook/saas_reuse_test.py && python3 scripts/playbook/saas_reuse_gaps_test.py && python3 scripts/playbook/saas_names_test.py
       - name: No newer work is wiped out by an old copy
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
@@ -83,6 +83,9 @@ jobs:
         run: |
           python3 scripts/bloat_guard_test.py
           python3 scripts/bloat_guard.py --stale-base "origin/${{ github.base_ref || 'main' }}"
+      - name: The check that keeps stray branches out of main still works
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: python3 .github/into-main/check_test.py
       - name: "Run the gate: code checks"
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:

@@ -1,6 +1,7 @@
 """Was a check made easier to pass? Compares tests, settings and the registry with the base branch, for saas_checks.py.
 Each one found blocks unless the inspector's verdict signs for it by name (saas_signoff.py)."""
 
+import ast
 import json
 import re
 import sys
@@ -22,6 +23,12 @@ RULE_ROWS = re.compile(  # names a check's row or its reader, or changes those t
     + r"|\binsert\s+into" + ROWS + r"[^;]*\bdo\s+update\b", re.IGNORECASE)
 APP_PART = "dependencies"  # the one part of package.json that is plain app work; the rest steers the checks
 IMPORTED = sys.stdlib_module_names | {"yaml"}  # a file of this name in scripts/ would be loaded in its place
+
+
+NAMES_FILE, MADE_FILE = "scripts/blueprint/store.py", "web/src/features/catalog.ts"
+ROWS_OF = {"_VISIBLE": (8, 7), "_HIDDEN": (3, 2)}  # how long a row is, and where its address is; name and tagline lead
+PLAIN = re.compile(rb'"[^"\\\n]*"')
+INSIDE = re.compile(rb'"/(?:[a-z0-9-]+(?:/[a-z0-9-]+)*)?"')
 
 
 def text_at(ref: str, path: str) -> str | None:
@@ -92,3 +99,37 @@ def registry_cuts(old: dict, new: dict) -> dict[str, str]:
 def unsigned(cuts: dict[str, str], names: set[str]) -> list[str]:
     must = "the inspector's verdict must sign for it by name"
     return [f"{k}: {why}; {must}" for k, why in cuts.items() if k not in names]
+
+
+def without_names(text: str) -> bytes | None:
+    """The app names file with each app's name, tagline and address cut out; None when one isn't plain text, or an
+    address leaves our own site. The file is read and never run, and every other byte stays, notes included."""
+    raw = text.encode()
+    try:
+        lists = {t.id: a.value for a in ast.parse(raw).body if isinstance(a, ast.Assign)
+                 for t in a.targets if isinstance(t, ast.Name)}
+        rows = [(r, *size) for name, size in ROWS_OF.items() for r in lists[name].values]
+        cells = [(r.elts[i], INSIDE if i == address else PLAIN) for r, _, address in rows for i in (0, 1, address)]
+    except (SyntaxError, ValueError, KeyError, AttributeError, IndexError):
+        return None
+    if any(len(r.elts) != size for r, size, _ in rows):
+        return None
+    cells = [c for c in cells if not (c[1] is INSIDE and ast.unparse(c[0]) == "''")]  # no address: it stays that way
+    starts = [0]
+    for line in raw.split(b"\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    for cell, allowed in sorted(cells, key=lambda c: (c[0].lineno, c[0].col_offset), reverse=True):
+        start, end = starts[cell.lineno - 1] + cell.col_offset, starts[cell.end_lineno - 1] + cell.end_col_offset
+        if not allowed.fullmatch(raw[start:end]):
+            return None
+        raw = raw[:start] + raw[end:]
+    return raw
+
+
+def only_names(base: str) -> bool:
+    """Is every edit to the app names file a name, a tagline or an address inside our own site?"""
+    old, new = (text_at(ref, NAMES_FILE) for ref in (merge_base(base, "HEAD") or base, "HEAD"))
+    if old is None or new is None:
+        return False
+    kept = without_names(new)
+    return kept is not None and kept == without_names(old)
