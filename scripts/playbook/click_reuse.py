@@ -7,12 +7,14 @@ stands in only when all of this holds, in GitHub's own words and never the run's
   - the changed screens and the machine image are the same (the image is GitHub's and changes about once a week)
   - it was web-ci itself, for a pull request in this repository, it is completed, and all of it ended in success
   - it began under MAX_AGE ago and on the same day in every zone in DAYS, as many click tests work with dates
-The closing job then checks that run's own reports against today's full list, test by test (click_parts.py).
+The closing job then checks that run's own reports against today's full list, test by test (click_parts.py). Just before
+that it asks again whether the run may still stand in, as GitHub can start the closing job alone, days later.
 Any doubt, any error and any re-run by hand means: run them all. main never reuses. A run that reused never counts as
 a green run for the next one, so nothing is passed along past MAX_AGE.
 A run of the same files that is still going is waited for, not stopped. A newer push with other files ends this one.
 Usage: click_reuse.py key  --size phone --screens '["/"]' --machines /tmp/clicks   the name a passed run leaves behind
-       click_reuse.py find --screens '["/"]'      phone=<run to reuse, or nothing>, and the same for laptop"""
+       click_reuse.py find --screens '["/"]'      phone=<run to reuse, or nothing>, and the same for laptop
+       click_reuse.py still --size phone --run 7  ends in 1 when that run may no longer stand in"""
 
 import argparse
 import hashlib
@@ -40,8 +42,20 @@ TIMEOUT_SEC = 20
 PAUSE_SEC = 60  # GitHub allows 1,000 questions an hour for the whole repository
 MAX_WAIT_SEC = 45 * 60
 TRIES = 3
+BEAT_SEC = 10  # between two tries of one question
 UNSURE = (OSError, urllib.error.URLError, KeyError, TypeError, ValueError, StopIteration)
 Get = Callable[[str], dict]
+
+
+def steadily[T](look: Callable[[], T], sleep: Callable[[float], None] = time.sleep) -> T:
+    """One failed call must not start every test or stop the run to wait for. TRIES misses in a row is an error."""
+    for _ in range(TRIES - 1):
+        try:
+            return look()
+        except UNSURE as err:
+            say(f"GitHub did not answer ({err!r}); asking again")
+            sleep(BEAT_SEC)
+    return look()
 
 
 def key(size: str, screens: str, listing: str, machines: list[str]) -> str:
@@ -65,12 +79,16 @@ def files(tree: str) -> str:
     return got.stdout
 
 
+def fetch(sha: str) -> None:
+    if git("fetch", "--quiet", "--no-tags", "origin", sha).returncode:
+        raise OSError(f"GitHub does not hand out {sha}")
+
+
 def merged(sha: str) -> str:
     """The files GitHub tests for this commit: the commit merged into today's base (HEAD is that merge for this run)."""
     if git("rev-parse", "--verify", "HEAD^2").returncode:
         raise ValueError("this is not a pull request's merge commit")
-    if git("fetch", "--quiet", "--no-tags", "origin", sha).returncode:
-        raise ValueError(f"GitHub does not hand out {sha}")
+    steadily(lambda: fetch(sha))
     tree = git("merge-tree", "--write-tree", "HEAD^1", sha)
     if tree.returncode:
         raise ValueError(f"{sha} does not merge into the base")
@@ -188,7 +206,7 @@ def answers(screens: str) -> dict[str, int | None]:
         if sha not in known:
             try:
                 known[sha] = key("any", screens, merged(sha), ["any"]) == key("any", screens, here, ["any"])
-            except ValueError as err:
+            except (OSError, ValueError) as err:
                 say(str(err))
                 known[sha] = False
         return known[sha]
@@ -197,18 +215,31 @@ def answers(screens: str) -> dict[str, int | None]:
         return {size: find(name, size, ask, same, datetime.now(UTC)) for size, name in names.items()}
 
     branch, mine = os.environ["GITHUB_HEAD_REF"], int(os.environ["GITHUB_RUN_ID"])
-    found = look()
+    found = steadily(look)
     if all(found.values()):
         return found
     wait(lambda: going(ask, branch, mine, same))
-    return look()
+    return steadily(look)
+
+
+def by_hand() -> bool:
+    return os.environ.get("GITHUB_RUN_ATTEMPT") != "1"
+
+
+def why_no_longer(number: int, size: str) -> str | None:
+    """The files were compared earlier in this same run. The clock, that run and this try can have moved on."""
+    if by_hand():
+        return "this is a re-run by hand, and its answer is from the first try"
+    return steadily(lambda: why_not(ask(f"actions/runs/{number}"), size, ask, lambda _sha: True, datetime.now(UTC)))
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     todo = ap.add_subparsers(dest="todo", required=True)
-    one, two = todo.add_parser("key"), todo.add_parser("find")
-    one.add_argument("--size", choices=tuple(JOBS), required=True)
+    one, two, three = todo.add_parser("key"), todo.add_parser("find"), todo.add_parser("still")
+    for p in (one, three):
+        p.add_argument("--size", choices=tuple(JOBS), required=True)
+    three.add_argument("--run", type=int, required=True)
     one.add_argument("--machines", type=Path, required=True)
     for p in (one, two):
         p.add_argument("--screens", required=True)
@@ -218,8 +249,16 @@ def main() -> int:
         machines = [m.read_text().strip() if (m := p.with_suffix(".machine")).exists() else "" for p in parts]
         print(key(a.size, a.screens, files("HEAD"), machines))
         return 0
+    if a.todo == "still":
+        try:
+            why = why_no_longer(a.run, a.size)
+        except UNSURE as err:
+            why = f"could not tell ({err!r})"
+        if why:
+            say(f"::error::Run {a.run} can't stand in any more: {why}. 'Re-run all jobs' runs every click test")
+        return 1 if why else 0
     found: dict[str, int | None] = {}
-    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
+    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request" or by_hand():
         say("main and a re-run by hand always run every test")
     else:
         try:

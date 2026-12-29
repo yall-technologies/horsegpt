@@ -301,10 +301,13 @@ jobs:
           overwrite: true
           retention-days: 90
       # skipped is the only honest result when an earlier run stands in; its own green was read from GitHub. The parts
-      # are also skipped when lint, types or build is red, and that must stay red.
+      # are also skipped when lint, types or build is red, and that must stay red. EARLIER can be days old here: a re-run
+      # by hand of this job alone keeps the first try's answer. So the clock and the try are asked for again, right here.
       - name: Every part passed, and every test ran in exactly one
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: |
           if [ -n "$EARLIER" ]; then
+            python3 ../scripts/playbook/click_reuse.py still --size "$SIZE" --run "$EARLIER"
             echo "These exact files passed in https://github.com/${{ github.repository }}/actions/runs/$EARLIER"
             [ "$RESULT-$CHECKS" = skipped-success ] && RESULT=success
           fi

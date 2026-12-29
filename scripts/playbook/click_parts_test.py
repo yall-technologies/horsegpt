@@ -120,7 +120,8 @@ class Workflow(unittest.TestCase):
                 "env": {"SIZE": size, "RESULT": f"${{{{ needs.clicks-{size}.result }}}}",
                         "EARLIER": f"${{{{ needs.passed.outputs.{size} }}}}", "CHECKS": "${{ needs.checks.result }}"}})
             *_, judge, name, leave = job["steps"]
-            self.assertEqual(set(judge), {"name", "run"})
+            self.assertEqual(set(judge), {"name", "run", "env"})
+            self.assertEqual(judge["env"], {"GITHUB_TOKEN": "${{ github.token }}"})
             self.assertTrue(judge["run"].strip().endswith(
                 'click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks'))
             for after in (name, leave):  # they run only when the check above passed, and only name what passed

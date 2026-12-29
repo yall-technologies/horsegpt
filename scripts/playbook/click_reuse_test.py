@@ -5,6 +5,7 @@ Usage: python3 scripts/playbook/click_reuse_test.py"""
 
 import contextlib
 import io
+import itertools
 import os
 import re
 import subprocess
@@ -103,6 +104,7 @@ class Earlier(unittest.TestCase):
         for patch in (mock.patch.object(cr, "git", git), mock.patch.object(cr, "ask", self.ask),
                       mock.patch.object(cr, "datetime", clock), mock.patch.dict(os.environ, env),
                       mock.patch.object(cr.wait, "__defaults__", (self.nap,)),
+                      mock.patch.object(cr.steadily, "__defaults__", (lambda _seconds: None,)),
                       contextlib.redirect_stderr(io.StringIO())):
             patch.__enter__()
             self.addCleanup(patch.__exit__, None, None, None)
@@ -265,6 +267,25 @@ class StillGoing(Earlier):
             tries: list[int] = []
             with self.subTest(enough), contextlib.nullcontext() if fine else self.assertRaises(OSError):
                 cr.wait(look, lambda _seconds: None)
+        with self.assertRaises(OSError):  # not a plain "no": only this kind is asked again
+            cr.fetch("0" * 40)
+
+    def test_one_missed_call_does_not_start_the_tests(self) -> None:
+        done = {"status": "completed", "conclusion": "success"}
+        for which, ended, miss in itertools.product(("ask", "git"), (True, False), range(1, 9)):
+            seen: list[bool] = []
+
+            def flaky(*args: str, real: object = getattr(cr, which), miss: int = miss, seen: list = seen) -> object:
+                seen.append(args[0] == "fetch" or real == self.ask)
+                if not seen[-1] or sum(seen) != miss:
+                    return real(*args)
+                if real == self.ask:
+                    raise OSError
+                return mock.Mock(returncode=1)
+            self.runs[7] |= done if ended else {"status": "in_progress", "conclusion": None}
+            self.later = lambda: self.runs[7].update(done)
+            with self.subTest(which=which, ended=ended, miss=miss), mock.patch.object(cr, which, flaky):
+                self.assertEqual(self.answer(), (7, 7))
 
     def test_what_is_said_when_nothing_is_sure(self) -> None:
         def said() -> tuple[int, str]:

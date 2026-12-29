@@ -2,13 +2,19 @@
 """web-ci.yml uses the answer of click_reuse.py the safe way round, and nothing else in it can be left out.
 Usage: python3 scripts/playbook/click_wiring_test.py"""
 
+import contextlib
+import io
+import os
 import re
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 import click_reuse as cr
+import click_reuse_test
 from common import ROOT, load_yaml
 
 ALWAYS = {"checks": ("npm run lint", "npm run typecheck", "npm run test:unit", "npm run build"),
@@ -76,9 +82,13 @@ class Wiring(unittest.TestCase):
             self.assertNotIn("continue-on-error", str(job))
 
     def result(self, **env: str) -> int:
-        """Runs the closing step's own words, with the report check swapped for one that passes only on success."""
+        """Runs the closing step's own words, with the report check swapped for one that passes only on success, and the
+        question whether the earlier run may still stand in answered by STILL."""
         words = next(s["run"] for s in self.jobs["e2e-phone"]["steps"] if "click_parts.py check" in str(s.get("run")))
         head, _, _ = words.replace("${{ github.repository }}", "x/y").rpartition("mkdir -p")
+        asked = "../scripts/playbook/click_reuse.py still --size phone --run 7"
+        head = f'python3() {{ [ "$*" = "{asked}" ] && [ "$STILL" = yes ]; }}\n{head}'
+        env = {"SIZE": "phone", "STILL": "yes"} | env
         done = subprocess.run(["bash", "-e", "-c", head + '[ "$RESULT" = success ]'], capture_output=True, env=env)
         return done.returncode
 
@@ -89,6 +99,12 @@ class Wiring(unittest.TestCase):
                 ("failure", "success", "7", False), ("cancelled", "success", "7", False), ("", "success", "7", False)):
             with self.subTest(result=result, checks=checks, earlier=earlier):
                 self.assertEqual(self.result(RESULT=result, CHECKS=checks, EARLIER=earlier) == 0, green)
+
+    def test_the_closing_step_asks_again_whether_the_run_may_stand_in(self) -> None:
+        good = {"RESULT": "skipped", "CHECKS": "success", "EARLIER": "7"}
+        self.assertEqual(self.result(**good), 0)
+        self.assertNotEqual(self.result(**good, STILL="no"), 0)
+        self.assertEqual(self.result(RESULT="success", CHECKS="success", EARLIER="", STILL="no"), 0)
 
     def test_a_reused_run_leaves_no_name(self) -> None:
         for size in cr.JOBS:
@@ -104,6 +120,41 @@ class Wiring(unittest.TestCase):
                 here = re.sub(r'"/\S+/clicks/', f'"{tmp}/', line)
                 subprocess.run(["bash", "--norc", "-eu", "-c", here], check=True, env=env)
                 self.assertEqual((Path(tmp) / "phone-1.machine").read_text().strip(), noted)
+
+
+class Still(click_reuse_test.Earlier):
+    """What the closing step is told, days or minutes after the earlier run was found."""
+
+    def still(self) -> int:
+        with mock.patch("sys.argv", ["x", "still", "--size", "phone", "--run", "7"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return cr.main()
+
+    def test_a_re_run_of_the_closing_check_alone_is_refused(self) -> None:
+        self.assertEqual(self.still(), 0)
+        for attempt in ("2", "3", ""):
+            with self.subTest(attempt), mock.patch.dict(os.environ, {"GITHUB_RUN_ATTEMPT": attempt}):
+                self.assertEqual(self.still(), 1)
+
+    def test_twelve_hours_or_midnight_passed_since(self) -> None:
+        for began, now, ends in (("2026-12-29T07:00:00Z", "2026-12-29T18:59:00Z", 0),
+                                 ("2026-12-29T07:00:00Z", "2026-12-29T19:00:00Z", 1),
+                                 ("2026-12-29T23:50:00Z", "2026-12-30T00:01:00Z", 1),
+                                 ("2026-12-26T19:00:00Z", "2026-12-29T19:30:00Z", 1)):
+            with self.subTest(now):
+                self.runs[7]["created_at"], self.now = began, datetime.fromisoformat(now)
+                self.assertEqual(self.still(), ends)
+
+    def test_the_earlier_run_was_started_again_or_github_is_silent(self) -> None:
+        good = dict(self.runs[7])
+        for now in ({"status": "in_progress", "conclusion": None}, {"conclusion": "failure"}):
+            with self.subTest(now):
+                self.runs[7] = good | now
+                self.assertEqual(self.still(), 1)
+        self.runs[7] = good
+        for answers, ends in (([OSError, good, {"jobs": self.jobs[7]}], 0), ([OSError] * cr.TRIES, 1)):
+            with self.subTest(ends), mock.patch.object(cr, "ask", side_effect=answers):
+                self.assertEqual(self.still(), ends)
 
 
 if __name__ == "__main__":
