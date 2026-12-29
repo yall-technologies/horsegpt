@@ -1,10 +1,11 @@
 // Every finished answer that could fit one message, built from the member's own records. null = not about their records.
 import { describedHorses, horsesIn, type Span } from "../pieces/index.ts";
 import { nameOf, type Card, type Horse, type MyRecords } from "../records.ts";
-import { FOLLOW_OPEN, followsOn, isFollowUp, ONE_BEFORE, readAsk, withBefore, type Asked } from "./ask.ts";
+import { expenseKinds, FOLLOW_OPEN, followsOn, isFollowUp, ONE_BEFORE, readAsk, withBefore, type Asked } from "./ask.ts";
 import { wantsAdvice } from "./advice.ts";
 import { calendarCards } from "./calendar.ts";
 import { careCards } from "./care.ts";
+import { costOfCare, costOfCareBefore, costOfThat, namesItem, swaps } from "./cost.ts";
 import { joined, unread } from "./format.ts";
 import { breedsIn, detailCards, myHorseCards } from "./horses.ts";
 import { moneyCards, vendorsIn } from "./money.ts";
@@ -85,14 +86,20 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   }
   const message = tidy(raw, records.horses.rows), before = tidy(rawBefore, records.horses.rows);
   if (worried(message, emergency) || wantsAdvice(message)) return null;
-  const now = namedIn(message, records), first = forVendor(readAsk(message, today, net?.subjects), message, records);
+  const now = namedIn(message, records);
+  let first = forVendor(readAsk(message, today, net?.subjects), message, records);
   if (strayTime(message, [...now.spans, ...first.spans], records)) first.unreadable = true;
   const saidHorse = now.horses.length > 0 || now.which !== undefined;
   if (!saidHorse && (THEIRS.test(message) || THEIR_OWN.test(message) || (!isOwn(message) && (GENERAL.test(message) || ANY_HORSE.test(message))))) return null;
-  const follows = before !== "" && followsOn(message, first, saidHorse) && !worried(before, emergency);
+  const follows = before !== "" && (followsOn(message, first, saidHorse) || costOfThat(message, records)) && !worried(before, emergency);
   const prior = follows ? namedIn(before, records) : null;
   const earlier = readAsk(before, today);
   if (prior && strayTime(before, [...prior.spans, ...earlier.spans], records)) earlier.unreadable = true;
+  // "And fuel?" after what was spent on hay asks about money too, so its words are read as kinds of cost.
+  if (follows && !first.subjects.length && earlier.subjects.includes("money")) {
+    const kinds = expenseKinds(message);
+    if (kinds.length) first = { ...first, subjects: ["money"], moneyKind: kinds[0]!, mixed: kinds.length > 1 };
+  }
   const said: Asked = follows ? withBefore(first, earlier, FOLLOW_OPEN.test(message), message, today) : first;
   const asked = net ? widened(said, net) : said;
   // "The year before" what? With no stretch to count back from, nothing is read.
@@ -103,6 +110,7 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   // A word no card knows may be a horse that is not theirs, a detail no card answers, or something their records say.
   const mine = unknownWords(message, now.spans, first, records);
   const theirs = prior && !now.horses.length ? unknownWords(before, prior.spans, readAsk(before, today), records) : null;
+  const theirsUnknown = prior !== null && unknownWords(before, prior.spans, earlier, records).words.length > 0;
   const foal = FOALING.test(message) ? ["foal"] : [];
   const strange = [...new Set([...foal, ...mine.words, ...(theirs && (mine.words.length || isFollowUp(message)) ? theirs.words : [])])];
   // "The month before" was read as days already.
@@ -116,6 +124,19 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   if (!searching && (mine.name || theirs?.name)) return null;
   if ((!searching && !net && (strange.length || theirs?.words.length)) || asked.unreadable || asked.mixed || now.doubt || (prior?.doubt && !now.horses.length)) return [];
   if (asked.numbers.length && !(asked.subjects.includes("stock") && asked.numbers.length <= tagsIn(message, records.stock?.rows ?? []).length)) return [];
+  if (follows && !searching) {
+    // "How much did it cost?" and then "and Pep's?": what "it" was stands further back than can be read here.
+    if (costOfThat(before, records)) return [];
+    const bought = earlier.subjects.includes("money") || (!earlier.topics.length && (namesItem(before, records) || theirsUnknown));
+    if (!bought && costOfCareBefore(message, saidHorse, earlier, records)) {
+      const horses = now.horses.length ? now.horses : prior!.horses.length ? prior!.horses : records.horses.rows;
+      return net || earlier.unreadable || earlier.mixed || prior!.doubt || prior!.which || theirsUnknown ? []
+        : costOfCare({ records, asked: earlier, today, tz, message: before, horses, named: true }, message, first);
+    }
+  }
+  // "And fuel?" after hay is only the fuel.
+  const swapped = follows && asked.subjects.includes("money") && earlier.subjects.includes("money") ? swaps(message, before, records) : null;
+  if (swapped === "either") return [];
   const paidTo = asked.moneyKind ? vendorsIn(message, records.expenses?.rows ?? []) : [];
   // The "&" in a vendor's own name joins nothing.
   if (paidTo.length && KIND_AND_VENDOR.test(withoutVendors(message, paidTo))) return [];
@@ -125,7 +146,7 @@ export function cardsFor(raw: string, read: MyRecords, today: string, tz: string
   const chosen = now.horses.length ? now.horses : group ?? prior?.horses ?? [];
   const named = chosen.length > 0, horses = named ? chosen : records.horses.rows;
   function ctxFor(): Ctx {
-    return { records, asked, today, tz, message: follows ? `${message} ${first.topics.length ? "" : before}` : message, horses, named };
+    return { records, asked, today, tz, message: follows ? `${message} ${first.topics.length || swapped ? "" : before}` : message, horses, named };
   }
   if (!named && horses.length > 1 && PERSON.test(message)) return [];
   if (asked.notStored) return named || isOwn(message) ? [notStored(ctxFor())] : [];

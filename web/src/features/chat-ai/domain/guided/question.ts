@@ -1,6 +1,7 @@
 // A question about the member's own records: code writes the answers, the AI only picks which question was asked.
 import { pick, rank, tokens, type GuidedWords, type Say, type Span } from "./pieces/index.ts";
 import { followsOn, isFollowUp, LAST_ONE, readAsk } from "./cards/ask.ts";
+import { costOfThat } from "./cards/cost.ts";
 import { cardsFor, namedIn, noMentionCard, partlyRead, THEIR_OWN, WHICH } from "./cards/index.ts";
 import { isOwn, toDo, type Net } from "./cards/net.ts";
 import { askBack, hinted, noPlace, readAs } from "./cards/hints.ts";
@@ -77,7 +78,9 @@ export async function answerOwn(say: Say, whole: string, chat: string, first: My
   const named = found.horses.length > 0 || found.which !== undefined || found.doubt;
   const followed = before !== "" && followsOn(message, asked, named);
   const own = named || isOwn(message), asks = ASKS.test(raw) || followed || (own && asked.subjects.length > 0 && isShort(message));
-  const missing = own && (asks || SHOWS.test(message)) ? "don't have it" : "not mine";
+  // "How much did it cost?" after a question about their own horse is about their records too.
+  const theirCost = before !== "" && costOfThat(message, records) && (earlierFound.horses.length > 0 || isOwn(earlier));
+  const missing = (own || theirCost) && (asks || SHOWS.test(message)) ? "don't have it" : "not mine";
   if (cards[0]?.id === WHICH) return answer(cards[0]);
   if (records.horses.failed) return missing === "not mine" ? missing : answer(cards[0]!);
   // "I love my horses" is no question about the list of them.

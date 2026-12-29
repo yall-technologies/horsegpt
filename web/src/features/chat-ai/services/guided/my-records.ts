@@ -9,6 +9,7 @@ import { listGoals, listLogs } from "@/lib/data/ride";
 import { listStock, recentUse } from "@/lib/data/stock";
 import { addDays, ymdIn } from "@/lib/care-dates";
 import { readAsk } from "../../domain/guided/cards/ask";
+import { asksCost } from "../../domain/guided/cards/cost";
 import type { Subject } from "../../domain/guided/cards/words";
 import { horsesMeant, namedIn } from "../../domain/guided/cards/index";
 import { searchable } from "../../domain/guided/cards/search";
@@ -49,7 +50,7 @@ export async function loadMyRecords(message: string, before: string, today: stri
   const search = strange(message, today, mine) || (before !== "" && strange(before, today, mine));
   // The same words the cards read: slang written out, slips put right.
   const asks = [message, before].map((text) => readAsk(tidy(text, mine.rows), today));
-  const subjects = new Set([...asks.flatMap((a) => a.subjects), ...extra]), period = asks[0]!.period;
+  const subjects = new Set([...asks.flatMap((a) => a.subjects), ...extra, ...(asksCost(message) ? ["money" as const] : [])]), period = asks[0]!.period;
   const wants = (...names: typeof asks[number]["subjects"]) => names.some((n) => subjects.has(n));
   /** The horses a per-horse read is for: the ones named or described, or all of them. */
   const named = [message, before].flatMap((text) => horsesMeant(text, { horses: mine }));

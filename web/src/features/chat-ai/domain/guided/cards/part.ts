@@ -49,6 +49,8 @@ const WIDE: Partial<Record<Topic, Topic[]>> = { farrier: ["shoes", "trim"], dent
 const MOST_TOPICS = 3;
 
 function care(cards: readonly Card[], ask: PartAsk): Card[] {
+  const cost = first(cards, ["cost"]);
+  if (cost) return [cost];
   const { said } = ask, by = [...new Set(cards.map((c) => topicOf(c)!))];
   // "Teeth floated" is the floating, not every dental visit.
   const topics = by.filter((t) => !WIDE[t]?.some((n) => by.includes(n)));

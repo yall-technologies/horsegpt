@@ -65,6 +65,9 @@ const LOST_SHOE = /\b(?:threw|throw|thrown|throws|lost|loses?|pull(?:ed|s)?|spru
 const matched = <T extends string>(message: string, lists: Partial<Record<T, string[]>>): T[] =>
   rank(message, (Object.keys(lists) as T[]).map((id) => ({ id, words: lists[id] ?? [] }))).map((r) => r.id as T);
 
+/** The kinds of care a message names. */
+export const topicsIn = (message: string): Topic[] => matched(message, TOPIC_WORDS);
+
 export function expenseKinds(message: string): ExpenseKind[] {
   const words = plainWords(message).replace(/ sho(?:d|eing|ed) /g, " shoe ").trim().split(" ");
   return [...new Set(words.filter((w) => w !== "other").map(guessKind).filter((k) => k !== "other"))];
@@ -74,7 +77,7 @@ export function expenseKinds(message: string): ExpenseKind[] {
 export function readAsk(raw: string, today: string, about: readonly Subject[] = []): Asked {
   const message = blank(raw, AS_OF);
   let subjects: Subject[] = matched(message, SUBJECT_WORDS);
-  let topics = matched(message, TOPIC_WORDS);
+  let topics = topicsIn(message);
   const lean = subjects.includes("calendar") || about.includes("calendar") ? "future" : "past";
   const follow = FOLLOW_OPEN.test(message) && BARE_MONTH.test(message);
   const plan = STILL_GOOD.test(message);
