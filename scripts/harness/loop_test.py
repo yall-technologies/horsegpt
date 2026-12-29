@@ -28,6 +28,24 @@ echo round >> "{seen}/rounds"; env > "{seen}/env"; git remote > "{seen}/remote";
 {does}
 echo '{answer}'
 """
+PROBE = """import socket, sys
+def ask(kind, to):  # a question to a name server, which answers when it is reached
+    with socket.socket(kind, socket.SOCK_DGRAM) as s:
+        s.settimeout(3)
+        s.sendto(bytes.fromhex('000101000001000000000000076578616d706c6503636f6d0000010001'), to)
+        s.recv(99)
+for name, reach in (('here', lambda: socket.create_connection(('127.0.0.1', int(sys.argv[1])), 3)),
+                    ('tcp', lambda: socket.create_connection(('1.1.1.1', 53), 3)),
+                    ('tcp6', lambda: socket.create_connection(('2606:4700:4700::1111', 53), 3)),
+                    ('udp', lambda: ask(socket.AF_INET, ('1.1.1.1', 53))),
+                    ('udp6', lambda: ask(socket.AF_INET6, ('2606:4700:4700::1111', 53))),
+                    ('name', lambda: socket.getaddrinfo('example.com', 80))):
+    try:
+        reach()
+        print(name)
+    except OSError:
+        pass
+"""
 CHEAP = '{"total_cost_usd": 0.10, "is_error": false}'
 TEN = "def build_specs(base): return []\ndef run_check(spec): return spec\n"
 
@@ -157,9 +175,16 @@ class StaysInItsCopy(Case):
     def test_a_tasks_test_sees_no_sign_in_and_no_internet(self) -> None:
         door = socket.create_server(("127.0.0.1", 0))  # always there to be reached, internet or not
         self.addCleanup(door.close)
-        to = ("1.1.1.1", 53) if sys.platform == "darwin" else door.getsockname()  # a Mac's box allows its own database
-        reach = f"python3 -c \"import socket; socket.create_connection({to}, 3)\""
-        prove = f"test -f web/new.txt && ! cat {self.home}/sign-in && test -z \"$A_KEY\" && ! ({reach})"
+        probe = self.dir / "probe.py"
+        probe.write_text(PROBE)
+        ask = [sys.executable, str(probe), str(door.getsockname()[1])]
+        mac = sys.platform == "darwin"
+        outside = subprocess.run(ask, capture_output=True, text=True).stdout.split()
+        self.assertIn("here", outside)
+        if mac:  # Linux takes the whole network away, so there this computer's own door is proof enough
+            self.assertIn("tcp", outside, "no internet on this Mac, so this test would prove nothing")
+        prove = f"test -f web/new.txt && ! cat {self.home}/sign-in && test -z \"$A_KEY\" && " \
+                f"test \"$({' '.join(ask)} | xargs)\" = \"{'here' if mac else ''}\""  # its own test database
         code, out = self.go("echo > web/new.txt", ("a", prove))
         self.assertEqual(code, 0, out)
 
@@ -304,7 +329,10 @@ class MacRules(unittest.TestCase):
         home = Path("/Users/someone")
         with mock.patch.object(box, "tools_at_home", return_value=["/Users/someone/.nvm/v1"]):
             rules = box.mac_rules(Path("/private/w"), Path("/private/s"), home).splitlines()
-        self.assertLess(rules.index("(deny network*)"), 4)
+        out = [r for r in rules if "network" in r]
+        self.assertEqual(out[0], "(deny network*)")
+        for r in out[1:]:  # "local" in a rule for the way out opens the whole internet
+            self.assertTrue(("network-outbound" in r) != ("local ip" in r) and "network*" not in r, r)
         self.assertIn('(deny file-read* (subpath "/Users/someone") (subpath "/Volumes"))', rules)
         write = '(allow file-write* (subpath "/private/w") (subpath "/private/s") (subpath "/dev"))'
         self.assertEqual(rules[-2:], ["(deny file-write*)", write])
