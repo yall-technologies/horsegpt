@@ -26,6 +26,15 @@ SAVERS = ("next-cache", "click-images")  # jobs that only save something for lat
 TIMES = {"a.spec.ts": 90, "c.spec.ts": 9}
 COUNTS = {"a.spec.ts": 8, "b.spec.ts": 3, "flows/a.spec.ts": 1, "c.spec.ts": 5, cp.PICTURES: 30}
 
+FAKE_FILES = 7
+FAKE_TYPESCRIPT = """const bad = %s, files = [...Array(%d).keys()];
+module.exports = { sys: { getCurrentDirectory: () => "" }, sortAndDeduplicateDiagnostics: (d) => d,
+  formatDiagnostics: (d) => String(d), getParsedCommandLineOfConfigFile: () => ({ fileNames: files, errors: [] }),
+  createProgram: () => ({ getSourceFiles: () => files, getConfigFileParsingDiagnostics: () => [],
+    getOptionsDiagnostics: () => (bad === "whole app" ? [bad] : []), getSyntacticDiagnostics: () => [],
+    getGlobalDiagnostics: () => [],
+    getSemanticDiagnostics: (f) => { console.log("checked", f); return f === bad ? [f] : []; } }) };"""
+
 
 def title(file: str, n: int) -> str:
     return f"{cp.PICTURE_TITLE if file == cp.PICTURES else 'test '}/{n}"
@@ -162,12 +171,12 @@ class Workflow(unittest.TestCase):
         self.assertEqual(job["steps"], [{"name": "All of them passed", "env": {"RESULTS": results},
                                          "run": f'test "$RESULTS" = "{GREEN}"'}])
         said = " ".join(str(s.get("run")) for n in FAST for s in self.jobs[n]["steps"])
-        for command in ("npm run typecheck", "npm run test:unit", "npm run build"):
+        for command in ("types_side_by_side.mjs", "npm run test:unit", "npm run build"):
             self.assertIn(command, said)
 
     def test_the_build_leaves_types_to_the_types_job_on_github_only(self) -> None:
         runs = [s.get("run") for s in self.jobs["types"]["steps"]][-2:]
-        self.assertEqual(runs, ["npx next typegen", "npm run typecheck"])
+        self.assertEqual(runs, ["npx next typegen", "node ../scripts/playbook/types_side_by_side.mjs"])
         built = [s for s in self.jobs["app"]["steps"] if s.get("run") == "npm run build"]
         self.assertEqual([s["env"]["TYPES_CHECKED_BESIDE"] for s in built], ["1"])
         config = (ROOT / "web/next.config.ts").read_text()
@@ -175,6 +184,19 @@ class Workflow(unittest.TestCase):
         self.assertIn("ignoreBuildErrors: typesCheckedBeside }", config)
         for only in ('process.env.GITHUB_ACTIONS === "true"', "!process.env.VERCEL;"):
             self.assertIn(only, config)
+
+    def test_the_type_check_reads_every_file_and_a_fault_in_any_turns_it_red(self) -> None:
+        self.assertEqual(json.loads((ROOT / "web/package.json").read_text())["scripts"]["typecheck"], "tsc --noEmit")
+        script = Path(__file__).with_name("types_side_by_side.mjs")
+        for bad in (*range(FAKE_FILES), "whole app", None):
+            with self.subTest(bad), tempfile.TemporaryDirectory() as tmp:
+                fake = Path(tmp) / "node_modules/typescript"
+                fake.mkdir(parents=True)
+                (fake / "index.js").write_text(FAKE_TYPESCRIPT % (json.dumps(bad), FAKE_FILES))
+                done = subprocess.run(["node", script, "3"], cwd=tmp, capture_output=True, text=True, timeout=20)
+                self.assertEqual(done.returncode, 0 if bad is None else 1, done.stderr)
+                checked = [line.split()[1] for line in done.stdout.splitlines() if line.startswith("checked ")]
+                self.assertEqual(sorted(checked), [str(n) for n in range(FAKE_FILES)])
 
     def test_only_a_job_nobody_waits_for_saves_the_build_cache(self) -> None:
         saves = [n for n, j in self.jobs.items() for s in j.get("steps", [])
@@ -225,7 +247,8 @@ class Workflow(unittest.TestCase):
     def test_the_two_halves_of_lint_leave_nothing_out(self) -> None:
         half, rest = ([s["run"] for s in self.jobs[n]["steps"] if "eslint" in s.get("run", "")]
                       for n in ("lint-src", "lint-rest"))
-        self.assertEqual((half, rest), (["npx eslint src"], ["npx eslint . --ignore-pattern 'src/**'"]))
+        self.assertEqual((half, rest), (["npx eslint src --concurrency=4"],
+                                        ["npx eslint . --ignore-pattern 'src/**' --concurrency=4"]))
         self.assertEqual(json.loads((ROOT / "web/package.json").read_text())["scripts"]["lint"], "eslint .")
 
     def test_the_closing_job_always_runs_and_reads_its_own_size(self) -> None:

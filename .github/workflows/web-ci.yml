@@ -38,7 +38,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - &packages
         run: npm ci --no-audit --no-fund --prefer-offline
-      - run: npx eslint src
+      - run: npx eslint src --concurrency=4
       - run: npm run test:unit
 
   lint-rest:  # everything npm run lint covers, except src
@@ -49,7 +49,7 @@ jobs:
       - *code
       - *node
       - *packages
-      - run: npx eslint . --ignore-pattern 'src/**'
+      - run: npx eslint . --ignore-pattern 'src/**' --concurrency=4
 
   types:
     name: fast checks (types)
@@ -60,7 +60,7 @@ jobs:
       - *node
       - *packages
       - run: npx next typegen  # the types of the app's own pages, which next build would make and check
-      - run: npm run typecheck
+      - run: node ../scripts/playbook/types_side_by_side.mjs  # npm run typecheck, in shares that run side by side
 
   # Builds the app once; every click test part starts this same build. It also lists the tests and deals them out.
   app:

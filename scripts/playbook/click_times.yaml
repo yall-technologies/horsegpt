@@ -1,135 +1,136 @@
-# Seconds each click test file took on GitHub at each size, in run 52475249762 on 2026-12-29, without tries that failed.
-# Only used to make the parts about even (click_parts.py). A file that is not here is guessed from its number of tests.
+# Seconds each click test file took on GitHub at each size: the slower of the full runs 52475249762 and 52477520299 on
+# 2026-12-29, without tries that failed, since GitHub's machines vary. Only used to make the parts about even
+# (click_parts.py). A file that is not here is guessed from its number of tests.
 phone:
   admin-phone-menu.spec.ts: 4
   admin-settings-groups.spec.ts: 6
-  admin-site.spec.ts: 6
-  ai-not-there.spec.ts: 10
-  ask-ai-actions.spec.ts: 50
-  best-by-sport.spec.ts: 2
+  admin-site.spec.ts: 7
+  ai-not-there.spec.ts: 15
+  ask-ai-actions.spec.ts: 51
+  best-by-sport.spec.ts: 3
   c.spec.ts: 19
   cash-wallet.spec.ts: 17
   chat-fixes.spec.ts: 24
-  chat-video-switch.spec.ts: 4
-  claim-horse-setup.spec.ts: 7
-  claim-link.spec.ts: 7
-  coggins-one-answer.spec.ts: 7
-  coggins-plain-negative.spec.ts: 16
-  coggins-save-once.spec.ts: 22
-  coggins-scan.spec.ts: 15
-  coggins-title.spec.ts: 5
+  chat-video-switch.spec.ts: 5
+  claim-horse-setup.spec.ts: 12
+  claim-link.spec.ts: 9
+  coggins-one-answer.spec.ts: 8
+  coggins-plain-negative.spec.ts: 24
+  coggins-save-once.spec.ts: 25
+  coggins-scan.spec.ts: 16
+  coggins-title.spec.ts: 7
   community.spec.ts: 8
   d.spec.ts: 30
-  directory-map.spec.ts: 13
-  directory.spec.ts: 9
+  directory-map.spec.ts: 16
+  directory.spec.ts: 10
   division-words.spec.ts: 2
   due-day.spec.ts: 4
   e.spec.ts: 14
-  entities.spec.ts: 10
-  fastest-by-sport.spec.ts: 3
+  entities.spec.ts: 11
+  fastest-by-sport.spec.ts: 4
   first-feed.spec.ts: 3
-  fits-a-phone.spec.ts: 3
-  flows/edit-horse.spec.ts: 3
-  flows/my-horse.spec.ts: 4
-  flows/sign-in.spec.ts: 2
-  flows/vetvault.spec.ts: 4
-  foal-watch.spec.ts: 4
-  follow-suggestions.spec.ts: 2
+  fits-a-phone.spec.ts: 5
+  flows/edit-horse.spec.ts: 4
+  flows/my-horse.spec.ts: 6
+  flows/sign-in.spec.ts: 3
+  flows/vetvault.spec.ts: 5
+  foal-watch.spec.ts: 6
+  follow-suggestions.spec.ts: 4
   gate-papers.spec.ts: 4
   health-empty-words.spec.ts: 6
-  horse-health-asks.spec.ts: 10
+  horse-health-asks.spec.ts: 12
   horse-health-care.spec.ts: 22
-  horse-health-links.spec.ts: 11
-  horse-health-records.spec.ts: 8
-  horse-owners.spec.ts: 29
+  horse-health-links.spec.ts: 12
+  horse-health-records.spec.ts: 11
+  horse-owners.spec.ts: 33
   horsepages.spec.ts: 31
   import-runs.spec.ts: 1
   keyboard-fit.spec.ts: 5
-  laminitis-grazing.spec.ts: 4
+  laminitis-grazing.spec.ts: 5
   laminitis-risks.spec.ts: 5
-  lane4-commerce.spec.ts: 2
-  legal.spec.ts: 9
-  meet-switch.spec.ts: 22
-  my-horses-admin.spec.ts: 19
-  my-horses-dna.spec.ts: 8
+  lane4-commerce.spec.ts: 3
+  legal.spec.ts: 14
+  meet-switch.spec.ts: 31
+  my-horses-admin.spec.ts: 24
+  my-horses-dna.spec.ts: 11
   my-horses-extras.spec.ts: 25
-  my-horses-finding.spec.ts: 13
-  my-horses-merge.spec.ts: 8
-  my-horses-passport.spec.ts: 9
+  my-horses-finding.spec.ts: 15
+  my-horses-merge.spec.ts: 9
+  my-horses-passport.spec.ts: 13
   my-horses-pedigree.spec.ts: 15
   my-horses-safety.spec.ts: 12
-  my-horses-sharing.spec.ts: 14
-  my-horses-video.spec.ts: 5
-  my-horses.spec.ts: 36
-  name-claims.spec.ts: 12
+  my-horses-sharing.spec.ts: 15
+  my-horses-video.spec.ts: 7
+  my-horses.spec.ts: 37
+  name-claims.spec.ts: 18
   name-pages.spec.ts: 12
   oauth.spec.ts: 2
-  page-fixes.spec.ts: 20
+  page-fixes.spec.ts: 24
   page-helper.spec.ts: 4
-  parent-close.spec.ts: 5
+  parent-close.spec.ts: 7
   phone-alerts-off.spec.ts: 2
-  phone-banner.spec.ts: 4
-  prd-gaps.spec.ts: 7
-  racing-app.spec.ts: 41
-  racing-care.spec.ts: 28
+  phone-banner.spec.ts: 5
+  prd-gaps.spec.ts: 9
+  racing-app.spec.ts: 60
+  racing-care.spec.ts: 37
   racing-rest.spec.ts: 21
-  racing-switch.spec.ts: 6
+  racing-switch.spec.ts: 7
   results-added.spec.ts: 17
   results-admin.spec.ts: 6
-  results-extras.spec.ts: 44
-  results-members.spec.ts: 11
+  results-extras.spec.ts: 50
+  results-members.spec.ts: 14
   results-records.spec.ts: 13
-  results-videos.spec.ts: 18
+  results-videos.spec.ts: 23
   ride-safety-banner.spec.ts: 3
-  ride-safety-early-tap.spec.ts: 49
-  ride-safety-last-faults.spec.ts: 54
+  ride-safety-early-tap.spec.ts: 64
+  ride-safety-last-faults.spec.ts: 56
   run-clock.spec.ts: 10
-  runs-and-classes.spec.ts: 12
+  runs-and-classes.spec.ts: 17
   safety-switches.spec.ts: 21
-  scam-check.spec.ts: 3
-  scratched-lines.spec.ts: 2
-  screens/whole-page.spec.ts: 2
+  scam-check.spec.ts: 4
+  scratched-lines.spec.ts: 3
+  screens/whole-page.spec.ts: 3
   second-look.spec.ts: 8
-  sell-owner-on-record.spec.ts: 4
-  social-feed-about.spec.ts: 7
+  sell-owner-on-record.spec.ts: 5
+  social-feed-about.spec.ts: 8
   social-feed-people.spec.ts: 95
   social-feed-posts.spec.ts: 52
   studio-ai-tools.spec.ts: 2
   studio-pathways.spec.ts: 3
   studio-proof.spec.ts: 3
   studio-roadmap-changes.spec.ts: 9
-  studio-roadmap.spec.ts: 11
+  studio-roadmap.spec.ts: 13
   studio-rulebook-rules.spec.ts: 1
   studio-rulebook.spec.ts: 2
-  teen-links.spec.ts: 5
+  teen-links.spec.ts: 6
   usage-choice.spec.ts: 99
-  w2a.spec.ts: 16
-  w2b-db.spec.ts: 17
-  w2b.spec.ts: 27
+  w2a.spec.ts: 19
+  w2b-db.spec.ts: 25
+  w2b.spec.ts: 45
   w2c-alerts.spec.ts: 6
-  w2c.spec.ts: 29
-  wave1.spec.ts: 28
-  wave3-chat.spec.ts: 20
-  wave3-events.spec.ts: 15
-  wave3-producer.spec.ts: 16
-  wave3-results.spec.ts: 26
-  wave3-rules.spec.ts: 21
-  wave4-breeding.spec.ts: 12
+  w2c.spec.ts: 37
+  wave1.spec.ts: 34
+  wave3-chat.spec.ts: 21
+  wave3-events.spec.ts: 20
+  wave3-producer.spec.ts: 20
+  wave3-results.spec.ts: 30
+  wave3-rules.spec.ts: 23
+  wave4-breeding.spec.ts: 16
   wave4-market.spec.ts: 47
   wave4-sales.spec.ts: 32
-  wave4-stallions.spec.ts: 17
-  wave5-content.spec.ts: 24
-  wave5-groups.spec.ts: 27
-  wave5-learn.spec.ts: 13
-  wave5-social.spec.ts: 41
-  wave6-platform.spec.ts: 20
-  wave6-ride-2.spec.ts: 11
-  wave6-ride.spec.ts: 52
-  wave6-spanish-all.spec.ts: 13
-  wave6-tools.spec.ts: 28
-  wave6-travel.spec.ts: 32
-  wave6-video.spec.ts: 14
-  wiki.spec.ts: 3
+  wave4-stallions.spec.ts: 20
+  wave5-content.spec.ts: 32
+  wave5-groups.spec.ts: 29
+  wave5-learn.spec.ts: 18
+  wave5-social.spec.ts: 46
+  wave6-platform.spec.ts: 22
+  wave6-ride-2.spec.ts: 17
+  wave6-ride.spec.ts: 57
+  wave6-spanish-all.spec.ts: 14
+  wave6-tools.spec.ts: 34
+  wave6-travel.spec.ts: 38
+  wave6-video.spec.ts: 20
+  wiki.spec.ts: 4
 laptop:
   admin-phone-menu.spec.ts: 2
   admin-settings-groups.spec.ts: 5
@@ -137,7 +138,7 @@ laptop:
   ai-not-there.spec.ts: 13
   ask-ai-actions.spec.ts: 44
   best-by-sport.spec.ts: 3
-  c.spec.ts: 16
+  c.spec.ts: 23
   cash-wallet.spec.ts: 19
   chat-fixes.spec.ts: 17
   chat-menu.laptop.spec.ts: 4
@@ -146,31 +147,31 @@ laptop:
   claim-link.spec.ts: 9
   coggins-one-answer.spec.ts: 11
   coggins-plain-negative.spec.ts: 22
-  coggins-save-once.spec.ts: 23
+  coggins-save-once.spec.ts: 28
   coggins-scan.spec.ts: 13
   coggins-title.spec.ts: 7
   community.spec.ts: 11
   d.spec.ts: 34
   directory-map.spec.ts: 10
   directory.spec.ts: 10
-  division-words.spec.ts: 2
+  division-words.spec.ts: 3
   due-day.spec.ts: 3
   e.spec.ts: 18
   entities.spec.ts: 11
-  fastest-by-sport.spec.ts: 3
+  fastest-by-sport.spec.ts: 4
   first-feed.spec.ts: 4
   fits-a-phone.spec.ts: 4
-  flows/edit-horse.spec.ts: 3
-  flows/my-horse.spec.ts: 4
+  flows/edit-horse.spec.ts: 4
+  flows/my-horse.spec.ts: 5
   flows/sign-in.spec.ts: 4
-  flows/vetvault.spec.ts: 5
-  foal-watch.spec.ts: 5
+  flows/vetvault.spec.ts: 7
+  foal-watch.spec.ts: 7
   follow-suggestions.spec.ts: 3
   gate-papers.spec.ts: 4
   health-empty-words.spec.ts: 6
   horse-health-asks.spec.ts: 14
-  horse-health-care.spec.ts: 19
-  horse-health-links.spec.ts: 14
+  horse-health-care.spec.ts: 23
+  horse-health-links.spec.ts: 17
   horse-health-records.spec.ts: 9
   horse-owners.spec.ts: 27
   horsepages.spec.ts: 35
@@ -179,84 +180,84 @@ laptop:
   laminitis-grazing.spec.ts: 5
   laminitis-risks.spec.ts: 4
   lane4-commerce.spec.ts: 1
-  legal.spec.ts: 13
+  legal.spec.ts: 15
   meet-switch.spec.ts: 29
-  my-horses-admin.spec.ts: 22
+  my-horses-admin.spec.ts: 27
   my-horses-dna.spec.ts: 12
   my-horses-extras.spec.ts: 21
-  my-horses-finding.spec.ts: 14
+  my-horses-finding.spec.ts: 17
   my-horses-merge.spec.ts: 9
-  my-horses-passport.spec.ts: 10
-  my-horses-pedigree.spec.ts: 13
-  my-horses-safety.spec.ts: 11
+  my-horses-passport.spec.ts: 12
+  my-horses-pedigree.spec.ts: 17
+  my-horses-safety.spec.ts: 12
   my-horses-sharing.spec.ts: 19
   my-horses-video.spec.ts: 7
   my-horses.spec.ts: 38
   name-claims.spec.ts: 15
   name-pages.spec.ts: 14
   oauth.spec.ts: 2
-  page-fixes.spec.ts: 15
-  page-helper.spec.ts: 3
-  parent-close.spec.ts: 5
+  page-fixes.spec.ts: 17
+  page-helper.spec.ts: 4
+  parent-close.spec.ts: 7
   phone-alerts-off.spec.ts: 2
   phone-banner.spec.ts: 5
-  prd-gaps.spec.ts: 7
+  prd-gaps.spec.ts: 8
   racing-app.spec.ts: 62
-  racing-care.spec.ts: 33
-  racing-rest.spec.ts: 18
-  racing-switch.spec.ts: 7
+  racing-care.spec.ts: 39
+  racing-rest.spec.ts: 23
+  racing-switch.spec.ts: 9
   results-added.spec.ts: 20
-  results-admin.spec.ts: 4
-  results-extras.spec.ts: 46
+  results-admin.spec.ts: 7
+  results-extras.spec.ts: 51
   results-members.spec.ts: 16
   results-records.spec.ts: 12
   results-videos.spec.ts: 22
-  ride-safety-banner.spec.ts: 4
-  ride-safety-early-tap.spec.ts: 51
+  ride-safety-banner.spec.ts: 5
+  ride-safety-early-tap.spec.ts: 54
   ride-safety-last-faults.spec.ts: 36
-  run-clock.spec.ts: 9
+  run-clock.spec.ts: 10
   runs-and-classes.spec.ts: 17
-  safety-switches.spec.ts: 19
+  safety-switches.spec.ts: 21
   scam-check.spec.ts: 5
-  scratched-lines.spec.ts: 3
+  scratched-lines.spec.ts: 4
   screens/whole-page.spec.ts: 2
   second-look.spec.ts: 9
-  sell-owner-on-record.spec.ts: 5
-  social-feed-about.spec.ts: 8
-  social-feed-people.spec.ts: 75
+  sell-owner-on-record.spec.ts: 6
+  social-feed-about.spec.ts: 11
+  social-feed-people.spec.ts: 90
   social-feed-posts.spec.ts: 72
   studio-ai-tools.spec.ts: 2
   studio-pathways.spec.ts: 3
-  studio-proof.spec.ts: 3
+  studio-proof.spec.ts: 4
   studio-roadmap-changes.spec.ts: 9
-  studio-roadmap.spec.ts: 7
+  studio-roadmap.spec.ts: 10
   studio-rulebook-rules.spec.ts: 2
   studio-rulebook.spec.ts: 2
   teen-links.spec.ts: 5
   usage-choice.spec.ts: 105
-  w2a.spec.ts: 17
-  w2b-db.spec.ts: 24
-  w2b.spec.ts: 43
+  w2a.spec.ts: 19
+  w2b-db.spec.ts: 27
+  w2b.spec.ts: 46
   w2c-alerts.spec.ts: 7
-  w2c.spec.ts: 22
+  w2c.spec.ts: 33
   wave1.spec.ts: 38
   wave3-chat.spec.ts: 24
   wave3-events.spec.ts: 25
   wave3-producer.spec.ts: 21
   wave3-results.spec.ts: 34
-  wave3-rules.spec.ts: 15
-  wave4-breeding.spec.ts: 15
+  wave3-rules.spec.ts: 17
+  wave4-breeding.spec.ts: 18
   wave4-market.spec.ts: 46
   wave4-sales.spec.ts: 34
   wave4-stallions.spec.ts: 22
-  wave5-content.spec.ts: 29
-  wave5-groups.spec.ts: 30
-  wave5-learn.spec.ts: 16
-  wave5-social.spec.ts: 46
+  wave5-content.spec.ts: 33
+  wave5-groups.spec.ts: 37
+  wave5-learn.spec.ts: 22
+  wave5-social.spec.ts: 57
   wave6-platform.spec.ts: 30
   wave6-ride-2.spec.ts: 13
   wave6-ride.spec.ts: 64
-  wave6-spanish-all.spec.ts: 13
+  wave6-spanish-all.spec.ts: 15
   wave6-tools.spec.ts: 28
   wave6-travel.spec.ts: 34
   wave6-video.spec.ts: 20
