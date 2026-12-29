@@ -13,14 +13,9 @@ export const metadata: Metadata = { title: "Thank you" };
 export default async function ThanksPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ gift?: string; session_id?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const gift = await myDonation(sp.gift ?? "");
   const session = sp.session_id ?? "";
-  let state: "paid" | "waiting" | "unknown" = "unknown";
-  if (gift && gift.fundraiser_id === id && gift.stripe_session === session) {
-    if (gift.status === "paid") state = "paid";
-    else state = (await confirmGift(gift, session)) ? "paid" : "waiting";
-  }
-  const f = (await getFundraiser(id)).rows[0];
+  // The fundraiser's own words don't wait for the gift. The gift's steps stay in order: find it, match it, then ask Stripe.
+  const [{ gift, state }, { rows: [f] }] = await Promise.all([giftState(id, sp.gift ?? "", session), getFundraiser(id)]);
   return (
     <div className="mx-auto max-w-xl">
       <BackLink href={`/community/fundraisers/${id}`}>Back to the fundraiser</BackLink>
@@ -46,4 +41,14 @@ export default async function ThanksPage({ params, searchParams }: { params: Pro
       )}
     </div>
   );
+}
+
+async function giftState(id: string, giftId: string, session: string) {
+  const gift = await myDonation(giftId);
+  let state: "paid" | "waiting" | "unknown" = "unknown";
+  if (gift && gift.fundraiser_id === id && gift.stripe_session === session) {
+    if (gift.status === "paid") state = "paid";
+    else state = (await confirmGift(gift, session)) ? "paid" : "waiting";
+  }
+  return { gift, state };
 }

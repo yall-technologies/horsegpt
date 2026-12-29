@@ -180,7 +180,7 @@ function rpc(name, body) {
     case "my_uploads": return rows("uploads").filter((u) => u.owner_id === ME && (!body.p_status || u.status === body.p_status) && (!body.p_batch || u.batch_id === body.p_batch))
       .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((u) => ({ id: u.id, file_name: u.file_name, mime_type: u.mime_type, kind: u.kind_detected ?? u.kind_hint ?? null, status: u.status,
         animal_id: u.animal_id ?? null, visibility: u.visibility, report_date: u.report_date ?? null, retake_tip: u.retake_tip ?? null, fields_total: 0, fields_pending: 0, created_at: u.created_at, batch_id: u.batch_id ?? null }));
-    case "upload_create_many": return body.p_files.map((f, i) => {
+    case "upload_create_many": return (Array.isArray(body.p_files) ? body.p_files : []).map((f, i) => {
       const [r] = rpc("upload_create", { p_file_path: f.path, p_mime: f.mime, p_size: f.size, p_sha256: f.sha256, p_file_name: f.name, p_kind_hint: body.p_kind_hint, p_animal_id: body.p_animal_id,
         p_visibility: body.p_visibility, p_batch_id: body.p_batch_id, p_source: body.p_source });
       return { ord: i + 1, ...r, first_path: rows("uploads").find((u) => u.id === r.upload_id)?.file_path ?? null, problem: null };

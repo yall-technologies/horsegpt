@@ -6,17 +6,18 @@ const PERCENT = 100;
 
 export async function GET() {
   const sb = supabaseService();
-  const db = sb ? !(await sb.from("system_settings").select("key").limit(1)).error : false;
-  const cap = await monthlyCap().catch(() => ({ paused: false, spent: 0, cap: 0 }));
-  const warnRow = sb
-    ? await sb.from("system_settings").select("value").eq("key", "health_ai_warn_pct").maybeSingle()
-    : { data: null };
-  const warnPct = typeof warnRow.data?.value === "number" ? warnRow.data.value : null;
+  // Five checks that don't depend on each other, side by side.
+  const [settings, cap, warnRow, buckets, stuck] = await Promise.all([
+    sb ? sb.from("system_settings").select("key").limit(1) : null,
+    monthlyCap().catch(() => ({ paused: false, spent: 0, cap: 0 })),
+    sb ? sb.from("system_settings").select("value").eq("key", "health_ai_warn_pct").maybeSingle() : null,
+    sb ? sb.storage.listBuckets() : null,
+    sb ? sb.from("webhook_events").select("id", { count: "exact", head: true }).in("status", ["failed", "dead"]) : null,
+  ]);
+  const db = settings ? !settings.error : false;
+  const warnPct = typeof warnRow?.data?.value === "number" ? warnRow.data.value : null;
   const warn = warnPct !== null && cap.cap > 0 && (cap.spent / cap.cap) * PERCENT >= warnPct;
-  const storage = sb ? !(await sb.storage.listBuckets()).error : false;
-  const { count: dlq } = sb
-    ? await sb.from("webhook_events").select("id", { count: "exact", head: true }).in("status", ["failed", "dead"])
-    : { count: 0 };
+  const storage = buckets ? !buckets.error : false;
   return NextResponse.json({
     ok: db && storage,
     db,
@@ -25,6 +26,6 @@ export async function GET() {
     ai: !cap.paused,
     storage,
     ai_warn: warn,
-    dlq: dlq ?? 0,
+    dlq: stuck?.count ?? 0,
   });
 }
