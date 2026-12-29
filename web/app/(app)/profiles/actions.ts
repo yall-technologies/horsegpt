@@ -49,8 +49,9 @@ export async function createProfile(_: PState, form: FormData): Promise<PState> 
   const base = slugify(v.is_minor ? `rider-${randomBytes(3).toString("hex")}` : v.name) || "page";
   let slug = base.length >= 3 ? base : `${base}-page`;
   for (let i = 0; i < 4; i++) {
-    const { error } = await sb.from("profiles").insert({ ...v, slug });
-    if (!error) { revalidatePath("/profiles"); redirect(`/profiles/${slug}`); }
+    // The database swaps a teen's named address for a random one, so go to the address it saved.
+    const { data, error } = await sb.from("profiles").insert({ ...v, slug }).select("slug").single();
+    if (!error) { revalidatePath("/profiles"); redirect(`/profiles/${data.slug}`); }
     if (error.message.includes("HG_RATE_LIMIT")) return { error: "You've made all the pages you can today. You can make more tomorrow." };
     if (error.code !== "23505") return { error: "The page didn't save. Check the details and try again." };
     slug = `${base}-${randomBytes(2).toString("hex")}`;
@@ -66,11 +67,15 @@ export async function updateProfile(_: PState, form: FormData): Promise<PState> 
   const sb = await supabaseServer();
   // A youth rider's page address must never carry a name, so it gets a random one.
   const newSlug = v.is_minor && !/^rider-[0-9a-f]+(-[0-9a-f]+)*$/.test(slug) ? `rider-${randomBytes(3).toString("hex")}` : slug;
+  const { data: page } = await sb.from("profiles").select("id").eq("slug", slug).maybeSingle();
   const { error, count } = await sb.from("profiles").update({ ...v, slug: newSlug }, { count: "exact" }).eq("slug", slug);
   if (error || count === 0) return { error: "The changes didn't save. You can only edit pages you made." };
+  // Read the address back: the database gives a teen's page a random one.
+  const { data: saved } = await sb.from("profiles").select("slug").eq("id", page?.id ?? "").maybeSingle();
+  const now = saved?.slug ?? newSlug;
   revalidatePath(`/profiles/${slug}`);
-  revalidatePath(`/profiles/${newSlug}`);
-  redirect(`/profiles/${newSlug}`);
+  revalidatePath(`/profiles/${now}`);
+  redirect(`/profiles/${now}`);
 }
 
 export async function deleteProfile(form: FormData) {

@@ -23827,6 +23827,18 @@
     "type": "void"
    }
   ],
+  "random_link": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "reactivate_my_account": [
    {
     "args": [],
@@ -28308,6 +28320,34 @@
      "p_profile",
      "p_user",
      "p_role"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "teen_age_changed": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "teen_link_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "teen_links_fix": [
+   {
+    "args": [
+     "p_member"
+    ],
+    "required": [
+     "p_member"
     ],
     "returns": "void",
     "type": "void"

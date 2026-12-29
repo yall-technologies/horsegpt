@@ -11,9 +11,10 @@ const thingOf = async (user) => {
 };
 async function named(user) {
   const thing = await thingOf(user);
-  const slug = `sample-${randomUUID().slice(0, 8)}`;
   await db.query(`update core.slug_history set is_current = false where thing_uuid = $1`, [thing]);
-  await db.query(`insert into core.slug_history (thing_uuid, namespace, slug, is_current) values ($1, 'person', $2, true)`, [thing, slug]);
+  // Read back, because a teen's short name is swapped for a random one as it is saved.
+  const { slug } = (await db.query(`insert into core.slug_history (thing_uuid, namespace, slug, is_current) values ($1, 'person', $2, true) returning slug`,
+    [thing, `sample-${randomUUID().slice(0, 8)}`])).rows[0];
   return { thing, slug };
 }
 const LIST = `select count(*) n from core.slug_history where slug = $1`;
