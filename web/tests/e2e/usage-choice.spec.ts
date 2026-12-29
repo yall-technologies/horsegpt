@@ -24,7 +24,9 @@ async function watchUsage(context: BrowserContext, setup: Setup = {}) {
   });
   await context.addInitScript(({ key, host, s }) => {
     Object.assign(window, { process: { env: { NEXT_PUBLIC_POSTHOG_KEY: key, NEXT_PUBLIC_POSTHOG_HOST: host } } });
-    Object.defineProperty(navigator, "webdriver", { get: () => false }); // PostHog doesn't count robots
+    // PostHog doesn't count robots, and it knows one by either of these (GitHub's browser names itself HeadlessChrome).
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    Object.defineProperty(navigator, "userAgentData", { get: () => undefined });
     if (s.asksNotToTrack) Object.defineProperty(navigator, "globalPrivacyControl", { get: () => true });
     if (s.blockStorage) {
       const no = () => { throw new DOMException("blocked", "SecurityError"); };
