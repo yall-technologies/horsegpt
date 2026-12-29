@@ -98,7 +98,7 @@ for (const lang of LANGS) {
       await button(page, lang, "Start check-in").click();
       const said = page.getByRole("status").filter({ hasText: say(lang, "No signal. Nothing was sent: try again.").split(".")[0] });
       await expect(said).toBeVisible({ timeout: 15_000 });
-      await expect.soft(said).toContainText(say(lang, "No signal. Your check-in may have started. Tap Start check-in again to be sure: it won't start twice."));
+      await expect.soft(said).toHaveText(say(lang, "No signal. Your check-in may have started. Tap Start check-in again to be sure: it won't start twice."));
       expect(await checkinsOf(rider)).toEqual([{ status: "active", hours: 2 }]);
       await page.unrouteAll({ behavior: "wait" });
       if (reload) {

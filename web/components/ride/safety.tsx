@@ -88,7 +88,10 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
         )}
       </fieldset>
       <div><Button type="submit" variant="primary" icon="shield" disabled={pending}>{pending ? "Starting…" : "Start check-in"}</Button></div>
-      <FormNote result={result} />
+      {/* Neither "Saved" nor "Not saved" is known here, so this line stands without either. */}
+      {result === START_UNKNOWN
+        ? <p role="status" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">{START_UNKNOWN?.message}</p>
+        : <FormNote result={result} />}
     </form>
   );
 }
