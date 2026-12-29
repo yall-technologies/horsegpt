@@ -1,0 +1,34 @@
+# Barn change files that go with the Barn manager app. Each file below says what it does.
+# One bundle, because the live step refuses a list that leaves a waiting file out. Not run live. Goes before the code of the same pull request.
+bundle: 20261226_barn
+branch: cursor/batch3-barn-f6ce
+after_live_entry: "20261226200400"
+apply_in_order:
+  - file: migrations/20261226201000_horsegpt_barn_rules.sql
+    does: "Adds the barn's Admin settings and part switches at their starting values. Adds rows only."
+    undo: undo/UNDO_20261226201000_horsegpt_barn_rules.sql
+  - file: migrations/20261226201100_horsegpt_barn_tables.sql
+    does: "Adds the barn tables, their row rules, and the checks that a horse or a person belongs on that barn."
+    undo: undo/UNDO_20261226201100_horsegpt_barn_tables.sql
+  - file: migrations/20261226201200_horsegpt_barn_people.sql
+    does: "Adds team, tablet, TV, codes, and the barn screens that read people and horses."
+    undo: undo/UNDO_20261226201200_horsegpt_barn_people.sql
+  - file: migrations/20261226201300_horsegpt_barn_work.sql
+    does: "Adds chores, repairs, stock, bookings, boarder requests, bills, linked ranches, splitting and moving."
+    undo: undo/UNDO_20261226201300_horsegpt_barn_work.sql
+  - file: migrations/20261226201400_horsegpt_barn_no_signal.sql
+    does: "Lets work done with no signal land once, and adds the late-hours setting."
+    undo: undo/UNDO_20261226201400_horsegpt_barn_no_signal.sql
+  - file: migrations/20261226201500_horsegpt_barn_on.sql
+    does: "Keeps Barn closed behind app_barn_manager, and seeds that switch off until Admin turns it on."
+    undo: undo/UNDO_20261226201500_horsegpt_barn_on.sql
+  - file: migrations/20261226201900_horsegpt_barn_joined.sql
+    does: "Adds barn_my_data, the barn's own list for Download my data. Members cannot call it themselves."
+    undo: undo/UNDO_20261226201900_horsegpt_barn_joined.sql
+  - file: migrations/20261226209000_horsegpt_barn_apps_joined.sql
+    does: "Calls barn_my_data from Download my data, and moves barn horse rows when two copies of a horse are put together."
+    undo: undo/UNDO_20261226209000_horsegpt_barn_apps_joined.sql
+  - file: migrations/20261226209100_horsegpt_group4_chores.sql
+    does: "Makes a chore the same chore on the calendar and in Barn, including Done, bills and the day at the barn."
+    undo: undo/UNDO_20261226209100_horsegpt_group4_chores.sql
+undo_in_order: [20261226209100, 20261226209000, 20261226201900, 20261226201500, 20261226201400, 20261226201300, 20261226201200, 20261226201100, 20261226201000]

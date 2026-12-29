@@ -63,8 +63,9 @@ export function repeatWords(freq: string, byday: number[] | null, interval = 1):
   const N = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   if (freq === "daily") return interval > 1 ? `Every ${interval} days` : "Every day";
   if (freq === "weekly") {
-    if (byday?.length) return `Every ${[...byday].sort().map((d) => N[d]).join(" and ")}`;
+    if (byday?.length) return `Every ${interval > 1 ? `${interval} weeks on ` : ""}${[...byday].sort().map((d) => N[d]).join(" and ")}`;
     return interval > 1 ? `Every ${interval} weeks` : "Every week";
   }
-  return "Does not repeat";
+  const unit = { hourly: "hour", monthly: "month", yearly: "year" }[freq];
+  return unit ? `Every ${interval > 1 ? `${interval} ${unit}s` : unit}` : "Does not repeat";
 }

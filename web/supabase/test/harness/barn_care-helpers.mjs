@@ -44,6 +44,7 @@ export async function join(inviter, who, o) {
 // health switch, C client with own horse Rio at the barn, V vet invited to Dash only, X a stranger, AD an admin.
 export async function world() {
   await asOwner();
+  await db.query("update horsegpt.feature_flags set enabled = true where key = 'app_barn_manager'");
   const [O, M, S, N, C, V, X, AD] = [await member(), await member(), await member(), await member(), await member(),
     await member(), await member(), await member()];
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [AD.id]);

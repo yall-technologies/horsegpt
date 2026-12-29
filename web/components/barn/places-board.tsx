@@ -1,11 +1,11 @@
 "use client";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { DAY_NAMES, PLACE_KINDS, PLACE_LABEL, type Assignment, type Place, type Turnout } from "@/lib/barn-shared";
-import { FLAGS, FLAG_WORDS, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
+import { FLAGS, FLAG_WORDS, openStays, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
 import { BarnMap, TurnoutTimeline } from "./barn-map";
 import { Dialog, FormDialog, Note } from "./kit";
 
@@ -15,7 +15,7 @@ const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split
 const daysWords = (d: number[]) => d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : [...d].sort().map((x) => DAY_NAMES[x]).join(", ");
 
 /** Stalls and pastures, who is where, moves with history, and turnout groups. */
-export function PlacesBoard({ places, assignments, turnout, horses, today, flags, dow }: { places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
+export function PlacesBoard({ places, assignments, turnout, horses, elsewhere = [], today, flags, dow, slots = {}, add }: { /** Horses at the person's other barns, which can be moved here. */ elsewhere?: Horse[]; slots?: Record<string, ReactNode>; add?: ReactNode; places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
   const [note, setNote] = useState<ActionResult | null>(null);
   const [editPlace, setEditPlace] = useState<PlaceGeo | "new" | null>(null);
   const [editTurnout, setEditTurnout] = useState<Turnout | "new" | null>(null);
@@ -24,13 +24,12 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
   const [flagging, setFlagging] = useState<Horse | null>(null);
   const names = new Map(horses.map((h) => [h.id, h.name]));
   const placeName = new Map(places.map((p) => [p.id, p.name]));
-  const current = new Map<string, Assignment>();
-  for (const a of assignments) if (!a.endsOn || a.endsOn >= today) { const c = current.get(a.animalId); if (!c || a.startsOn >= c.startsOn) current.set(a.animalId, a); }
+  const current = openStays(assignments, today);
   const inPlace = (id: string) => horses.filter((h) => current.get(h.id)?.placeId === id);
   const nowhere = horses.filter((h) => !current.get(h.id));
   const flagMap = new Map(Object.entries(flags));
   const conflicts = turnoutConflicts(turnout, places, horses.map((h) => ({ id: h.id, name: h.name, sex: h.sex ?? null })), flagMap);
-  const hereNames = Object.fromEntries(places.map((p) => [p.id, inPlace(p.id).map((h) => h.name)]));
+  const at = Object.fromEntries([...current].filter(([, a]) => placeName.has(a.placeId)).map(([horse, a]) => [horse, a.placeId]));
   const rest = (p: PlaceGeo) => (p.kind === "pasture" || p.kind === "paddock" ? pastureRest(p, assignments, turnout, today) : null);
 
   return (
@@ -38,13 +37,14 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" icon="plus" onClick={() => setEditPlace("new")} className="max-md:w-full">Add a stall or pasture</Button>
         <Button icon="plus" onClick={() => setEditTurnout("new")} className="max-md:w-full">Add a turnout group</Button>
+        {add}
       </div>
       <Note r={note} />
 
       {places.length > 0 && (
         <section aria-labelledby="h-map">
           <h2 id="h-map" className="mb-2.5">Barn map</h2>
-          <BarnMap places={places} here={hereNames} onNote={setNote} />
+          <BarnMap places={places} horses={horses} at={at} today={today} onNote={setNote} />
         </section>
       )}
 
@@ -72,9 +72,10 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
                   {(() => { const r = rest(p); if (!r) return null; return (
                     <p className="text-[15px]" data-testid="rest">{r.state === "in_use" ? "In use now." : r.state === "never" ? "Not used yet." : `Resting ${r.restDays} ${r.restDays === 1 ? "day" : "days"}.`}{r.target ? ` Your rest target is ${r.target} days.` : ""}{r.ready && <Badge tone="ok" className="ml-2">Rested</Badge>}</p>
                   ); })()}
-                  {here.length === 0 ? <p className="text-[15px] text-muted">Empty</p> : (
+                  {here.length === 0 ? <p className="text-[15px] text-muted">{rest(p)?.state === "in_use" ? "No horse is kept here" : "Empty"}</p> : (
                     <ul className="flex flex-wrap gap-2">{here.map((h) => <li key={h.id}><Badge tone="teal">{h.name}</Badge></li>)}</ul>
                   )}
+                  {slots[p.id]}
                 </li>
               );
             })}
@@ -104,6 +105,18 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
           </ul>
           {nowhere.length > 0 && places.length > 0 && <p className="mt-2 text-[15px] text-muted">{nowhere.length} {nowhere.length === 1 ? "horse isn't" : "horses aren't"} in a place yet.</p>}
         </section>
+      )}
+
+      {elsewhere.length > 0 && places.length > 0 && (
+        <details className="rounded-[16px] border border-line bg-card px-4 py-2">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Bring a horse from your other barns</summary>
+          <ul className="divide-y divide-line">
+            {elsewhere.map((h) => (
+              <li key={h.id} className="flex items-center gap-3 py-2"><span className="long-text min-w-0 flex-1">{h.name}</span>
+                <Button size="sm" onClick={() => setMoving(h)} aria-label={`Move ${h.name} here`}>Move here</Button></li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <section aria-labelledby="h-turnout">

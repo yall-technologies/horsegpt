@@ -1,0 +1,33 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: cursor/batch3-barn-f6ce
+roadmap_item: S-5-09-02
+steps:
+  DB-1:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/366 Barn files plus the join that calls barn_my_data from Download my data and moves barn horse rows"
+  DB-2:
+    status: done
+    evidence:
+      - kind: undo_file
+        ref: web/supabase/undo/UNDO_20261226209000_horsegpt_barn_apps_joined.sql
+      - kind: gate_log
+        ref: "Local horsegpt_232 has the Barn files and 20261226209000 applied after the Today files. rls_barn_app_1 through rls_barn_app_6 passed, including Download my data and horse merge. app_barn_manager is false and barn_on() is false. Nothing applied to live"
+  DB-3:
+    status: done
+    evidence:
+      - kind: test_log
+        ref: "Local horsegpt_roundtrip cloned from horsegpt_232: 232 files, app_barn_manager false, barn_on false. Undid the 14 Today and Barn files in reverse order; list fell to 218, barn_on was gone, barn_sites was gone, app_barn_manager was true. Reapplied those 14 files; list back to 232, barn_sites present, app_barn_manager false, barn_on false. ROUNDTRIP_PASS. Live was not touched."
+  DB-4:
+    status: done
+    evidence:
+      - kind: commit
+        ref: web/supabase/bundles/20261226_barn.yaml
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing

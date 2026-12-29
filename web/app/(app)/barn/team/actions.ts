@@ -5,6 +5,7 @@ import { inviteLink, isEmail, isInviteCode, isRole } from "@/lib/barn-team";
 import { isYmd } from "@/lib/care-dates";
 import { addShift, claimChore, clockIn, clockOut, deleteEvent, editChoreOnce, editChoreSeries, sendHandoff, skipChoreOnce } from "@/lib/data/barn-deep";
 import { acceptInvite, addChore, completeAssigned, createInvite, removeMember, setAssignees, updateMember } from "@/lib/data/barn-team";
+import { readLiveFlag } from "@core/policy/live-flag";
 
 // Barn team, invites and assigned chores. Each returns plain words the screen shows.
 export type Result = { ok: boolean; message: string; link?: string; barnId?: string };
@@ -14,6 +15,8 @@ const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 // The "farrier and hoof care" box: with health off, it lets the person see only hoof care records.
 const hoofAreas = (f: FormData): string[] => (f.get("health") !== "on" && f.get("hoof") === "on" ? ["farrier"] : []);
 const refresh = () => { revalidatePath("/barn/team"); revalidatePath("/calendar"); revalidatePath("/today"); };
+const OFF_NOTE = "Barn is switched off right now. Everything you saved is kept.";
+const shut = async (): Promise<Result | null> => (await readLiveFlag("app_barn_manager")) ? null : { ok: false, message: OFF_NOTE };
 
 async function origin() {
   const h = await headers();
@@ -23,6 +26,8 @@ async function origin() {
 }
 
 export async function inviteAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const barn = str(f, "barn", 40), email = str(f, "email", 200), role = str(f, "role", 20);
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
@@ -36,6 +41,8 @@ export async function inviteAction(_: Result | null, f: FormData): Promise<Resul
 }
 
 export async function acceptAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const code = str(f, "code", 60);
     if (!isInviteCode(code)) return { ok: false, message: "This invite link isn't right. Ask for a new one." };
@@ -47,6 +54,8 @@ export async function acceptAction(_: Result | null, f: FormData): Promise<Resul
 }
 
 export async function memberAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const id = str(f, "member", 40);
     if (!isUuid(id)) return { ok: false, message: "That person isn't on this team." };
@@ -66,6 +75,8 @@ export async function memberAction(_: Result | null, f: FormData): Promise<Resul
 }
 
 export async function choreAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const barn = str(f, "barn", 40), title = str(f, "title", 120), date = str(f, "date", 10), time = str(f, "time", 5);
     const checklist = str(f, "checklist", 40);
@@ -83,6 +94,8 @@ export async function choreAction(_: Result | null, f: FormData): Promise<Result
 }
 
 export async function assignAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const id = str(f, "event", 40);
     if (!isUuid(id)) return { ok: false, message: "That item isn't on the calendar." };
@@ -94,6 +107,8 @@ export async function assignAction(_: Result | null, f: FormData): Promise<Resul
 }
 
 export async function doneAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const id = str(f, "event", 40), at = str(f, "at", 40);
     const action = str(f, "do", 8) === "reopen" ? "reopen" : "done";
@@ -108,10 +123,12 @@ export async function doneAction(_: Result | null, f: FormData): Promise<Result>
 // ---- chores: claim, edit the series or one date; shifts; time clock; hand-off notes
 const readSeries = (f: FormData) => {
   const rep = str(f, "repeat", 8);
-  return { title: str(f, "title", 120), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
-    repeat: (rep === "daily" || rep === "weekly" ? rep : "none") as "none" | "daily" | "weekly", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
+  return { title: str(f, "title"), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
+    repeat: (rep === "daily" || rep === "weekly" || rep === "keep" ? rep : "none") as "none" | "daily" | "weekly" | "keep", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
 };
 export async function claimAction(eventId: string, claim: boolean): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     if (!isUuid(eventId)) return { ok: false, message: "That item isn't on the calendar." };
     const r = await claimChore(eventId, claim);
@@ -122,6 +139,8 @@ export async function claimAction(eventId: string, claim: boolean): Promise<Resu
 }
 /** Change a chore: scope "series" changes every date, "once" changes only the date given. */
 export async function choreEditAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const id = str(f, "event", 40), at = str(f, "at", 40), scope = str(f, "scope", 8), barn = str(f, "barn", 40), date = str(f, "date", 10);
     const v = readSeries(f);
@@ -143,6 +162,8 @@ export async function choreEditAction(_: Result | null, f: FormData): Promise<Re
   } catch { return { ok: false, message: OFFLINE }; }
 }
 export async function skipOnceAction(eventId: string, at: string): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     if (!isUuid(eventId) || Number.isNaN(Date.parse(at))) return { ok: false, message: "That chore isn't on the calendar." };
     const r = await skipChoreOnce(eventId, at);
@@ -152,6 +173,8 @@ export async function skipOnceAction(eventId: string, at: string): Promise<Resul
   } catch { return { ok: false, message: OFFLINE }; }
 }
 export async function shiftAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const barn = str(f, "barn", 40), date = str(f, "date", 10), start = str(f, "start", 5), end = str(f, "end", 5);
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
@@ -167,6 +190,8 @@ export async function shiftAction(_: Result | null, f: FormData): Promise<Result
   } catch { return { ok: false, message: OFFLINE }; }
 }
 export async function deleteShiftAction(id: string): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     if (!isUuid(id)) return { ok: false, message: "That shift is gone." };
     const r = await deleteEvent(id);
@@ -175,12 +200,16 @@ export async function deleteShiftAction(id: string): Promise<Result> {
     return { ok: true, message: "Shift removed." };
   } catch { return { ok: false, message: OFFLINE }; }
 }
-export async function clockAction(barn: string, dir: "in" | "out", note: string): Promise<Result> {
+/** `ask` comes back when this barn wants to know where the phone is, or why somebody away is clocking in. */
+export async function clockAction(barn: string, dir: "in" | "out", note: string, spot?: { lat: number; lng: number } | null, why?: string): Promise<Result & { ask?: "no_location" | "away"; feet?: number }> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
     if (dir === "in") {
-      const r = await clockIn(barn, note.trim().slice(0, 500) || null);
+      const r = await clockIn(barn, { note: note.trim().slice(0, 80) || null, lat: spot?.lat, lng: spot?.lng, why: why?.trim() || null });
       if (!r.ok) return { ok: false, message: r.error };
+      if (r.ask) return { ok: false, message: "", ask: r.ask, feet: r.feet };
       refresh();
       return { ok: true, message: "You're clocked in." };
     }
@@ -191,6 +220,8 @@ export async function clockAction(barn: string, dir: "in" | "out", note: string)
   } catch { return { ok: false, message: OFFLINE }; }
 }
 export async function handoffAction(_: Result | null, f: FormData): Promise<Result> {
+  const closed = await shut();
+  if (closed) return closed;
   try {
     const barn = str(f, "barn", 40), text = str(f, "text", 3900);
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
