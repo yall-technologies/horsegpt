@@ -1,0 +1,12 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-52y5jk-coggins
+roadmap_item: E-0-06
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/375 No process is added or changed. This record is needed because proof files are added"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "33fe5fc035d0426956226e3b9e249178deb856b7"}, {"kind": "gate_log", "ref": "python3 scripts/playbook/lock_tool.py check: 0 problems. No playbook changed, so no new hash"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, go-live/five-tonight/review-joins.txt, JOIN 1. The two pieces in it were each VERIFIED by an outside session before: go-live/coggins/same-day/review-88afd71f/verdict.txt and go-live/coggins/positive-saved/review/verdict.txt", "by": "session_016NssW63Ux18djCnuTbWzK1", "verdict": "VERIFIED for commit 33fe5fc035d0426956226e3b9e249178deb856b7", "signs": ["web/tests/e2e/coggins-save-once.spec.ts", "web/tests/unit/vitals.test.mjs"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZS7xS8VCpBciCSxxA1dzuLHP", "commit": "33fe5fc035d0426956226e3b9e249178deb856b7"}]}

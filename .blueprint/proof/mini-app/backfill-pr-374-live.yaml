@@ -1,0 +1,47 @@
+# Live look at PR 374, taken on horsegpt.com after it was merged. Look only: nothing was pressed, typed or sent. No dangerous reading was saved, so no red box was seen. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-374-live-look
+roadmap_item: E-0-06
+status: backfill
+live_screens:
+  of: claude-project-thread-52y5jk
+  looked_by: session_016NssW8m25dKSBMhHCMR57z
+  seen:
+    "/":
+      phone: de7338164bae0037dbbd8f3027d6a05a3921065f35c2baf777b0bdd27240bdac
+      laptop: 0764edd00dc69ace5c446731b0ae91b1c49d525faad426e8f9021b97049fe025
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["opens /chat"]
+    "/ai":
+      phone: 8c2cd7ce43588a17ac2e60c2662122da248d927bec4d5b31477b27d8c1959337
+      laptop: c8863a772cad94ccc2076da66e4853658612753208306f829ef5529a90cb7ea3
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["opens /ai/activity"]
+    "/care/[horseId]":
+      phone: c71556841ad89626a99a418f134343a8066dafdf275396344edfb40a377cdd0e
+      laptop: ecda6c66f9e84a5cb5b3b686bb757906246f7113f0925c0b35a7d28cd744ca67
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["the horse has no photo", "laptop: Next due says nothing is on the calendar", "phone: the hint in the quick log box is cut off"]
+    "/health":
+      phone: 2e8a1bb4877dffce7ec90af1ad5e73380d10d66067dc9a54667603c8fec344d5
+      laptop: e3df858d8963cac70c6b910801fbda812fffaf14ad783f79ed658a46feec1253
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["Due soon is empty", "Coggins says Not on file"]
+    "/health/laminitis":
+      phone: b08859291db4ffbf56221b3a228a77e369fb39dedacb25d7bca4defd7845603f
+      laptop: 91ac1f44b17c09fbd04f86342c40529023d23b207ebaf192241ea0a8bb179d43
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["nothing is ticked, so no red box shows", "laptop: says No result yet", "laptop: Ask AI button covers the corner of the not a diagnosis box"]
+    "/log":
+      phone: ef9d9597d09b0bceb28e3c54d44d9cdb634e74962428bd0a7b22851d10912555
+      laptop: 5ec44411745fad190eb951816868ce11540120c690751755010d975bd66f52f9
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["phone: the hint in the quick log box is cut off"]
+    "/tools":
+      phone: fd2aabd7cd01324d6c6390c74daa772954062e8e899a62c2584b508df944ab3d
+      laptop: b20495b77684eaf40382bf93bf76d51855322a2fb977e0f7497bdb4d5cfd35c7
+      kept: MacBook, dev/live-looks/2026-12-30-pr374
+      missing: ["laptop: Ask AI button touches the last line of a card"]

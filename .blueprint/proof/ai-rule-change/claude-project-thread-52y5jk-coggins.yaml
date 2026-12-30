@@ -1,0 +1,11 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/project-thread-52y5jk-coggins
+roadmap_item: E-0-06
+steps:
+  AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/375 When the chat saves a Coggins that reads positive, its Done line also says so and says to look at the paper and call the vet. What the AI is told, which AI answers and what it may do are unchanged"}]}
+  AI-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No AI rule, prompt or setting is in this change. The two warning sentences are fixed app words in web/lib/coggins-saved.ts, shown after a save, not something the AI writes"}]}
+  AI-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "Not a real AI test: no real AI answered. No prompt, model or tool list is changed, so there is no answer to compare before and after. The changed line runs after the save and is covered by web/tests/unit/coggins-saved.test.mjs, run in this pull request's build job"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388"}]}
+  AI-5: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, go-live/five-tonight/review-joins.txt, JOIN 1. The two pieces in it were each VERIFIED by an outside session before: go-live/coggins/same-day/review-88afd71f/verdict.txt and go-live/coggins/positive-saved/review/verdict.txt", "by": "session_016NssW63Ux18djCnuTbWzK1", "verdict": "VERIFIED for commit 33fe5fc035d0426956226e3b9e249178deb856b7", "signs": ["web/tests/e2e/coggins-save-once.spec.ts", "web/tests/unit/vitals.test.mjs"]}]}
