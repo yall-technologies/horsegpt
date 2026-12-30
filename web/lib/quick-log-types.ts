@@ -11,6 +11,7 @@ export type VitalsDraft = { type: "vitals"; horseId: string; horseName: string; 
 export type CareDraft = {
   type: "care"; horseIds: string[]; horseNames: string[]; appKind: string; area: string; kindLabel: string; title: string; date: string;
   product: string | null; nextDueOn: string | null; nextSource: "said" | "default" | "none"; centsEach: number | null; centsTotal: number | null;
+  /** The member's own words, when they say a Coggins is positive. */ positiveWords: string | null;
 };
 export type FeedLine = { time: "morning" | "noon" | "evening" | "night"; kind: "hay" | "grain" | "supplement" | "other"; product: string; amount: number | null; unit: string | null; soaked: boolean };
 export type FeedDraft = { type: "feed"; horseId: string; horseName: string; lines: FeedLine[] };

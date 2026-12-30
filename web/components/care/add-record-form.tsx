@@ -22,7 +22,7 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     let r: FormResult;
     try { r = await addRecordAction(prev, fd); } catch { r = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." }; }
-    if (r?.ok) onDone?.(r.message);
+    if (r?.ok && !r.warn) onDone?.(r.message); // a warning stays on the form: closing it for a short message at the top would hide it
     return r;
   }, null);
   const first = kinds.find((k) => k.key === defaultKind) ?? kinds[0];

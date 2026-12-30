@@ -41,7 +41,7 @@ async function saveThenTapAgain(page: Page) {
   const form = formOf(page);
   const button = form.locator("button[type=submit]");
   await button.click();
-  await expect(form.getByRole("status")).toContainText("good until 2027-11-02", { timeout: 20_000 });
+  await expect(form.getByRole("status")).toContainText(/^Saved: .*Coggins, tested/, { timeout: 20_000 });
   await button.click({ force: true });
   await form.getByLabel("Vet").press("Enter");
   await page.waitForTimeout(3000);

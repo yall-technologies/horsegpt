@@ -4,6 +4,7 @@ import Link from "next/link";
 import { saveQuickLogAction, undoQuickLogAction } from "@/app/(app)/log/actions";
 import { Badge, Button, Icon } from "@core/ui";
 import type { Card } from "@/lib/quick-log";
+import { SaidLines } from "@/components/care/said-lines";
 import type { SavedDraft } from "@/lib/data/quick-log";
 
 /** The one confirm card: exactly what will be saved, Save and Edit. After Save, a toast with Undo. */
@@ -42,7 +43,7 @@ export function ConfirmCard({ q, horseId, card, notes }: { q: string; horseId: s
         {error && <p role="alert" className="font-semibold text-error">{error}</p>}
         {saved ? (
           <div className="grid gap-2">
-            <p className="flex items-center gap-2 font-semibold"><Badge tone="ok"><Icon name="check" size={14} />Saved</Badge>{saved.message}</p>
+            <p className="flex items-center gap-2 font-semibold"><Badge tone={saved.warn ? "danger" : "ok"}><Icon name={saved.warn ? "alert" : "check"} size={14} />Saved</Badge>{saved.lines?.[0] ?? saved.message}</p>
             {saved.shareUrl && <p className="text-[15px]">Link: <input readOnly aria-label="Share link" value={saved.shareUrl} onFocus={(e) => e.currentTarget.select()} className="w-full min-h-12 rounded-[10px] border border-line px-3" /></p>}
             {saved.link && <Link href={saved.link.href}>{saved.link.label}</Link>}
           </div>
@@ -55,7 +56,7 @@ export function ConfirmCard({ q, horseId, card, notes }: { q: string; horseId: s
       </section>
       {saved && (
         <div role="status" aria-live="polite" className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[14px] bg-ink px-4 py-3 text-white shadow-lg md:bottom-6">
-          <span className="min-w-0 flex-1">{saved.message}</span>
+          <span className="min-w-0 flex-1"><SaidLines said={saved} /></span>
           <button type="button" onClick={undo} disabled={pending} className="min-h-12 rounded-[10px] px-3 font-bold text-white underline">Undo</button>
         </div>
       )}

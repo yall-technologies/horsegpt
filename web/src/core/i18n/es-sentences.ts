@@ -21,6 +21,11 @@ const RULES: Rule[] = [
   rule("^(One temperature|(\\d+) temperatures) over ([\\d.]+) °F\\. Keep (.+) apart from other horses and call your vet\\.$",
     (_said, n, high, name) => `${n ? `${n} temperaturas` : "Una temperatura"} de más de ${high} °F. Mantén a ${name} lejos de los otros caballos y llama a tu veterinario.`),
   rule(`^(\\d+) temperatures? so far\\. Last: ([\\d.]+) °F on (${DAY})\\.$`, (n, temp, on) => `${n} temperatura${n === "1" ? "" : "s"} hasta ahora. Última: ${temp} °F el ${day(on ?? "")}.`),
+  // a Coggins just saved that says positive (lib/coggins-saved.ts)
+  rule(`^Saved: (.+)'s Coggins, tested (${DAY})\\.$`, (horse, on) => `Se guardó: Coggins de ${horse}, prueba del ${day(on ?? "")}.`),
+  rule("^It reads POSITIVE: call your vet now; a positive horse can't travel or show\\.$", () => "Dice POSITIVO: llama a tu veterinario ahora; un caballo positivo no puede viajar ni competir."),
+  rule("^Look at the paper\\. If this was saved wrong, take that record off\\.$", () => "Mira el papel. Si esto se guardó mal, quita ese registro."),
+  rule(`^Next one is on the calendar for (${DAY})\\.$`, (on) => `La próxima está en el calendario para el ${day(on ?? "")}.`),
   rule(`^Ends (${DAY})\\.$`, (on) => `Termina el ${day(on ?? "")}.`),
   rule(`^(Due|Expires|Until) (${DAY})(?:; Expires (${DAY}))?$`, (word, on, end) => `${DUE[word ?? ""]} ${day(on ?? "")}${end ? `; ${DUE.Expires} ${day(end)}` : ""}`),
   rule("^(.+, )?once a day$", (before) => `${before ?? ""}una vez al día`),
