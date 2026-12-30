@@ -61,6 +61,7 @@ async function fetchDbBackedTelemetry(live: LiveSystems): Promise<{
     migrationCount: live.changes.count,
     changes: live.changes,
     latencyMs,
+    backup: live.backup,
     note: pingError ? "The database answered with an error." : null,
   };
 

@@ -5,6 +5,7 @@ export type WorkflowJob = { name?: string; status?: string; conclusion?: string 
 const OURS = /^mac-studio/;
 const NAMES: [RegExp, string][] = [
   [/Drive sync/, "Second copy of the backup, to Drive"], [/backup$/, "Database backup"],
+  [/^pull$/, "Results sites that refuse cloud computers"],
   [/^guard and plan/, "Database change, plan"], [/^dry run, apply/, "Database change, trial then live"],
 ];
 
@@ -16,6 +17,16 @@ export function macJobs(jobs: WorkflowJob[]): RunnerJob[] {
     const name = NAMES.find(([re]) => re.test(j.name ?? ""))?.[1] ?? j.name ?? "A job";
     return [{ name, result: normalizeCiStatus(j.status === "completed" ? j.conclusion : j.status), atIso }];
   }).sort((a, b) => b.atIso.localeCompare(a.atIso));
+}
+
+/** The nightly backup as a whole, whatever computer ran it: one failed part is a failed backup. */
+export function backupJob(jobs: WorkflowJob[]): RunnerJob | null {
+  const ran = jobs.filter((j) => j.conclusion !== "skipped");
+  const atIso = ran.map((j) => j.completed_at ?? j.started_at ?? "").sort().at(-1);
+  if (!atIso) return null;
+  const said = ran.map((j) => normalizeCiStatus(j.status === "completed" ? j.conclusion : j.status));
+  const result = (["failing", "pending", "unknown"] as const).find((s) => said.includes(s)) ?? "passing";
+  return { name: "Nightly backup", result, atIso };
 }
 
 /** What the box can't tell. With a list missing, the job shown as last may not be the last. */

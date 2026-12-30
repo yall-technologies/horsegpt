@@ -120,7 +120,7 @@ test("aggregateCommandCenterSnapshot preserves live healthy payloads with zero w
         ],
         note: null,
       },
-      database: { status: "healthy", migrationCount: 48, latencyMs: 19, note: null },
+      database: { status: "healthy", migrationCount: 48, latencyMs: 19, backup: null, note: null },
       runner: {
         status: "online",
         host: "Andys-Mac-Studio",

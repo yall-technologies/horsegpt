@@ -1,0 +1,20 @@
+# Bundle: a private home for the locked backups in yalls-backend, so opening one never needs a certain computer. Dec 26, 2026.
+# Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261226_cloud_store_bucket.sql
+    does: makes one private, empty bucket. Changes no saved row and no table of ours
+  - file: 20261226_pipeline_runs_on.sql
+    does: adds one column to pipeline.sources, saying which computer reads each results site. NBHA is the only one kept on our own
+then:
+  - deploy functions/cloud-store with Supabase's own token check off (it checks GitHub's signed pass itself)
+stop_if:
+  - the bucket already exists, or any storage rule names no bucket (the file raises)
+  - any site but NBHA is set to our own computer (the file raises)
+undo: [UNDO_20261226_pipeline_runs_on.sql, take the function away, UNDO_20261226_cloud_store_bucket.sql]
+proof:
+  function_test: node --test web/tests/unit/cloud-store.test.mjs
+  pull_test: python3 scripts/loads/pipeline/run_due_test.py
+  script_test: python3 scripts/cloud_store_test.py
+known_limits:
+  - it is the same company as the live database (another project, another region); the copy in Google Drive is the one outside it
