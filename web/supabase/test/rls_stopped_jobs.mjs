@@ -23,7 +23,7 @@ await check("nothing waiting means every job is fine and nobody is told", async 
   const me = await boss();
   await quiet();
   assert((await run()) === 0, "called one late");
-  assert((await rows(`select 1 from horsegpt.job_watch`)).length === 12, "the list is short");
+  assert((await rows(`select 1 from horsegpt.job_watch`)).length === 13, "the list is short");
   assert((await told(me)).length === 0, "told for nothing");
 });
 

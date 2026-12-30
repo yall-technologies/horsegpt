@@ -1,3 +1,5 @@
+import { SECURITY_PATH } from "../domain/account-care.ts";
+
 // Copy of the Redirect URLs list in Supabase (HorseGPT APP > Authentication > URL Configuration).
 // If an email link (password reset, sign-in) asks to come back to a host that is NOT on this list,
 // Supabase silently sends the person to the Site URL instead, which is the holding page on horsegpt.com.
@@ -30,6 +32,7 @@ export function redirectAllowed(url: string, list: readonly string[] = SUPABASE_
 
 // The address a reset email should send the person back to: the same host they asked from,
 // so the one-time code and the browser's sign-in cookie stay together.
-export function resetRedirect(origin: string): string {
-  return `${origin.replace(/\/+$/, "")}/auth/callback?next=/reset-password`;
-}
+const backTo = (origin: string, page: string) => `${origin.replace(/\/+$/, "")}/auth/callback?next=${page}`;
+export const resetRedirect = (origin: string) => backTo(origin, "/reset-password");
+// The link that confirms a new sign-in email comes back to the page that shows which email is in use.
+export const emailChangeRedirect = (origin: string) => backTo(origin, SECURITY_PATH);

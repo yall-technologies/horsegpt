@@ -36,13 +36,20 @@ export function modelName(label: string) {
   return label.replace(/^(ollama|openai-compat)\//, "").replace(/ \(backup key\)$/, "").trim();
 }
 
-export function priceFor(label: string, env: string | undefined = process.env.AI_PRICES_JSON): Price | null {
-  const name = modelName(label);
-  return { ...PRICES, ...overrides(env) }[name] ?? null;
+function pricesIn(table: unknown): Record<string, Price> {
+  if (typeof table !== "object" || table === null) return {};
+  return Object.fromEntries(Object.entries(table as Record<string, Partial<Price> | null>)
+    .filter(([, v]) => Number.isFinite(v?.in) && Number.isFinite(v?.out)).map(([name, v]) => [name, { in: Number(v!.in), out: Number(v!.out) }]));
 }
 
-export function estimateCostUsd(label: string, inputTokens: number, outputTokens: number, env?: string): number {
-  const p = priceFor(label, env);
+export function priceFor(label: string, table: unknown = process.env.AI_PRICES_JSON): Price | null {
+  const name = modelName(label);
+  if (typeof table === "string" || table === undefined) return { ...PRICES, ...overrides(table) }[name] ?? null;
+  return pricesIn(table)[name] ?? null;
+}
+
+export function estimateCostUsd(label: string, inputTokens: number, outputTokens: number, table?: unknown): number {
+  const p = priceFor(label, table);
   if (!p) return 0;
   const usd = (Math.max(0, inputTokens) * p.in + Math.max(0, outputTokens) * p.out) / BARE_1_000_000;
   return Math.round(usd * BARE_1e6) / BARE_1e6;

@@ -1,8 +1,9 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
+import { findPlace } from "@/lib/weather";
 import { getPageState } from "@/lib/data/page-people";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
-import { filtersFromAlert, newSince, searchArgs, type Filters, type InquiryKind, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
+import { filtersFromAlert, findArgs, pointFromAlert, searchArgs, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Marketplace reads and writes (Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA, section B). Reads return { rows, state }:
@@ -10,12 +11,12 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 // failed. Writes return { ok, data } or { ok: false, error, missing }. No money for horse sales moves here.
 //   Tables (schema horsegpt): listings, listing_saves, listing_alerts, listing_inquiries, seller_reviews,
 //     listing_feature_orders, sales_leads (barn care; listing_ref = listing id).
-//   Functions: market_search, market_listing, listing_contact, my_listing_inquiries, feature_listing_start.
+//   Functions: market_find, market_listing, listing_contact, my_listing_inquiries, feature_listing_start.
 //   Storage: private bucket `listings`, photos at <user id>/<listing id>/<n>-<file name>.
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean; held?: boolean };
 // The database's own refusals about an ad's photos, in words for the seller.
-const AD_HELD = /HG_AD_(CHECK|MATCH):/;
+const AD_HELD = /HG_AD_(CHECK|MATCH|HIDDEN):/;
 const AD_MATCH = /HG_AD_MATCH:/;
 const heldWords = (m: string) => m.replace(/^.*?HG_AD_\w+:\s*/, "");
 type PgError = { code?: string; message?: string } | null | undefined;
@@ -34,6 +35,7 @@ export type Card = {
   id: string; kind: Kind; title: string; price_cents: number | null; price_mode: string | null; breed: string | null; sex: string | null;
   color: string | null; foal_year: number | null; city: string | null; state: string | null; photo_path: string | null; featured: boolean;
   saved: boolean; seller_label: string; created_at: string; total_count: number; photo_url?: string | null;
+  category?: string | null; was_cents?: number | null; sold_at?: string | null; has_video?: boolean; shares_records?: boolean; miles?: number | null;
 };
 
 export type Listing = {
@@ -77,9 +79,11 @@ export async function signPaths(paths: string[]): Promise<Map<string, string>> {
 
 // ---------- Browse ----------
 
-export async function searchListings(f: Filters, limit?: number): Promise<Loaded<Card>> {
+export async function searchListings(f: Filters, limit?: number, point?: Point | null): Promise<Loaded<Card>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Card>(sb.rpc("market_search", searchArgs(f, limit)));
+  const found = await loadRows<Card>(sb.rpc("market_find", findArgs(f, limit, point)));
+  // The older search stays available when the newer browse read is not on this database yet.
+  const r = found.state === "missing" ? await loadRows<Card>(sb.rpc("market_search", searchArgs(f, limit))) : found;
   const rows = r.rows.map(fixCard);
   const urls = await signPaths(rows.map((c) => c.photo_path ?? ""));
   return { ...r, rows: rows.map((c) => ({ ...c, photo_url: c.photo_path ? urls.get(c.photo_path) ?? null : null })) };
@@ -146,46 +150,14 @@ export async function setSaved(listingId: string, on: boolean): Promise<Result<b
   return error ? fail(error, "Saving ads") : ok(on);
 }
 
-export type SavedAd = { listing_id: string; created_at: string; listing: Card | null };
-export async function mySaves(): Promise<Loaded<SavedAd>> {
-  const { sb, uid } = await me();
-  if (!uid) return { rows: [], state: "ok" };
-  const s = await loadRows<{ listing_id: string; created_at: string }>(sb.from("listing_saves").select("listing_id,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(100));
-  if (s.state !== "ok" || !s.rows.length) return { rows: [], state: s.state };
-  const l = await loadRows<Listing>(sb.from("listings")
-    .select("id,kind,title,price_cents,price_mode,breed,sex,color,foal_year,city,state,photos,featured_until,status,created_at")
-    .in("id", s.rows.map((r) => r.listing_id)));
-  const byId = new Map(l.rows.map((x) => [x.id, fixListing(x)]));
-  const urls = await signPaths(l.rows.map((x) => fixListing(x).photos[0]?.path ?? ""));
-  return {
-    state: l.state,
-    rows: s.rows.map((r) => {
-      const x = byId.get(r.listing_id);
-      const live = x && x.status === "active";
-      const photo = x?.photos[0]?.path ?? null;
-      return { ...r, listing: x && live ? { id: x.id, kind: x.kind, title: x.title, price_cents: x.price_cents, price_mode: x.price_mode, breed: x.breed, sex: x.sex,
-        color: x.color, foal_year: x.foal_year, city: x.city, state: x.state, photo_path: photo, photo_url: photo ? urls.get(photo) ?? null : null,
-        featured: Boolean(x.featured_until && Date.parse(x.featured_until) > Date.now()), saved: true, seller_label: "", created_at: x.created_at, total_count: 0 } : null };
-    }),
-  };
-}
-
 // ---------- Saved searches (buyer matching) ----------
 
-export type Alert = { id: string; label: string; filters: Record<string, unknown>; created_at: string; last_matched_at: string | null };
-export type AlertWithCount = Alert & { newCount: number; state: Loaded<Card>["state"] };
+export type Alert = { id: string; label: string; filters: Record<string, unknown>; created_at: string; last_matched_at: string | null; how_often: string };
 
 export async function myAlerts(): Promise<Loaded<Alert>> {
   const { sb, uid } = await me();
   if (!uid) return { rows: [], state: "ok" };
-  return loadRows<Alert>(sb.from("listing_alerts").select("id,label,filters,created_at,last_matched_at").eq("owner_id", uid).order("created_at", { ascending: false }).limit(20));
-}
-
-export async function alertsWithCounts(alerts: Alert[]): Promise<AlertWithCount[]> {
-  return Promise.all(alerts.map(async (a) => {
-    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, 50);
-    return { ...a, newCount: newSince(r.rows, a.last_matched_at ?? a.created_at).length, state: r.state };
-  }));
+  return loadRows<Alert>(sb.from("listing_alerts").select("id,label,filters,created_at,last_matched_at,how_often").eq("owner_id", uid).order("created_at", { ascending: false }).limit(20));
 }
 
 // Ads that match the member's saved searches, newest first, for "Matches for you".
@@ -193,7 +165,7 @@ export async function matchesForYou(alerts: Alert[], max = 8): Promise<Card[]> {
   const seen = new Set<string>();
   const out: Card[] = [];
   for (const a of alerts.slice(0, 3)) {
-    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, max);
+    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, max, pointFromAlert(a.filters));
     for (const c of r.rows) if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
   }
   return out.sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, max);
@@ -314,7 +286,10 @@ export async function saveListing(row: ListingRow, isNew: boolean): Promise<Resu
   if (!uid) return { ok: false, error: "Sign in to post an ad." };
   // A new ad is made with the id the form picked (its photos are filed under it); an edit never writes the id.
   const { id: _id, ...rest } = row;
-  const clean = { ...rest, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
+  // The town's place on the map, so buyers can search by distance. An ad saves without it if the place service is down.
+  const town = [row.city, row.state].filter(Boolean).join(", ");
+  const at = row.city ? await findPlace(town).catch(() => null) : null;
+  const clean = { ...rest, lat: at?.lat ?? null, lng: at?.lon ?? null, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
   const { error } = isNew ? await sb.from("listings").insert({ id: row.id, ...clean }) : await sb.from("listings").update(clean).eq("id", row.id).eq("seller_id", uid);
   if (error && AD_HELD.test(error.message ?? "")) return { ok: false, error: heldWords(error.message), held: AD_MATCH.test(error.message) };
   if (error && /photo|needs/i.test(error.message ?? "") && error.code !== "PGRST205") return { ok: false, error: "Add a title and at least one photo before the ad goes live." };

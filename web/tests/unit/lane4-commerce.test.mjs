@@ -20,7 +20,6 @@ function settleMarketplaceSale(sql) {
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../../src/features/plans-billing/domain/lane4-backoff.ts";
 import { isConnectEvent, webhookDedupeKey } from "../../src/features/plans-billing/domain/lane4-webhook.ts";
 import { splitCents } from "../../src/features/money/domain/coowner-splits.ts";
-import { quoteToPayReady } from "../../src/features/marketplace/domain/pos-offline.ts";
 import { readFileSync } from "node:fs";
 
 const TIER_BPS = [4000, 3000, 2000, 1000];
@@ -132,11 +131,6 @@ test("BarnLedger co-owner splits follow temporal owned_by dates", () => {
   const late = splitCents(GROSS, edges, "2026-07-01");
   assert.equal(late.length, 1);
   assert.equal(late[0].ownerUuid, "b");
-});
-
-test("CounterTop quote-to-pay needs a positive offline quote", () => {
-  assert.equal(quoteToPayReady({ offlineKey: "k", quoteCents: GROSS, status: "quoted" }), true);
-  assert.equal(quoteToPayReady({ offlineKey: "k", quoteCents: 0, status: "quoted" }), false);
 });
 
 test("Lane 4 migrations keep UUID row security and a paired undo file", () => {

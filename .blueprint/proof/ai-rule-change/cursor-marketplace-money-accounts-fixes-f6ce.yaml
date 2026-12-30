@@ -1,0 +1,17 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: cursor/marketplace-money-accounts-fixes-f6ce
+roadmap_item: S-5-09-02
+steps:
+  AI-1:
+    status: done
+    evidence:
+      - kind: spec_link
+        ref: "https://github.com/yall-technologies/horsegpt/pull/369 Chat keeps the checked answer, the pause line, and the lookups that read saved records. The model adapter already on main stays in place"
+  AI-2:
+    status: done
+    evidence:
+      - kind: gate_log
+        ref: "Answer checks, the first-word wait and the daily chat limit are settings read from the database. python3 scripts/policy_check.py: 757 database keys, 0 problems. Unit tests: 1852 of 1852"

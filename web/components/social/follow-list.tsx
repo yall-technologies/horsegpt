@@ -8,7 +8,7 @@ import { LoadFailed } from "./states";
 const KIND_WORD = { member: "Member", profile: "Page", animal: "Horse" } as const;
 
 // Followers / following of one member (members/[handle]/followers and /following).
-export function FollowList({ handle, name, which, list }: { handle: string; name: string; which: "followers" | "following"; list: Loaded<FollowRow> }) {
+export function FollowList({ handle, name, which, list, total }: { handle: string; name: string; which: "followers" | "following"; list: Loaded<FollowRow>; total: number | null }) {
   const href = (r: FollowRow) => r.kind === "member" ? (r.handle ? `/members/${r.handle}` : "") : r.kind === "profile" ? (r.slug ? `/profiles/${r.slug}` : "") : `/horses/a-${r.id}`;
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
@@ -47,6 +47,9 @@ export function FollowList({ handle, name, which, list }: { handle: string; name
             );
           })}
         </ul>
+      )}
+      {list.rows.length > 0 && total != null && total > list.rows.length && (
+        <p className="mt-2 text-[15px] text-muted">Private follows and young riders you aren&apos;t connected to aren&apos;t listed.</p>
       )}
     </div>
   );

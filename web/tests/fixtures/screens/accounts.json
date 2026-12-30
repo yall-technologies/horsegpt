@@ -1,0 +1,43 @@
+{
+  "/admin/parents": {
+    "make": [
+      "insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, relationship, accepted_at) select a.link_id, t.link_id, 'parent', now() from horsegpt_lockbox.links a, horsegpt_lockbox.links t where a.user_id = :member and t.user_id = (select id from auth.users where email = 'e2e.teen@example.test') on conflict do nothing"
+    ],
+    "address": "select '/admin/parents'"
+  },
+  "/ai/proactive": {
+    "make": [
+      "insert into horsegpt.proactive_nudges (user_id, trigger_id, status, card_title, subject, facts, due_on, href) select :member, t.id, 'queued', t.label, v.s, array[v.f], current_date + v.d, v.h from (values ('care_due', 'Sample horse', 'Farrier visit', 3, '/care'), ('coggins_expiring', 'Sample horse', 'The test on file runs out soon', 12, '/care')) v (slug, s, f, d, h) join horsegpt.proactive_triggers t on t.slug = v.slug"
+    ],
+    "address": "select '/ai/proactive'"
+  },
+  "/invite/earnings": {
+    "make": [
+      "insert into horsegpt.plan_affiliate_earnings (sale_event_id, tier, affiliate_id, payee_id, entry_kind, plan_slug, net_cents, pool_bps, tier_bps, before_bps, amount_cents, available_on, test_mode) values (gen_random_uuid(), 1, :member, :member, 'sale', 'plus', 2000, 3333, 4000, 0, 266, current_date + 14, false)",
+      "insert into horsegpt.plan_affiliate_earnings (sale_event_id, tier, affiliate_id, payee_id, entry_kind, plan_slug, net_cents, pool_bps, tier_bps, before_bps, amount_cents, available_on, test_mode) values (gen_random_uuid(), 2, :member, :member, 'sale', 'plus', 2000, 3333, 3000, 0, 200, current_date + -6, false)"
+    ],
+    "address": "select '/invite/earnings'"
+  },
+  "/plans/team": {
+    "make": [
+      "with s as (insert into horsegpt.subscriptions (account_id, plan_slug, status, stripe_subscription_id, seats, billing_interval, current_period_end) select :member, 'business', 'active', 'sub_SampleSeats0001', 3, 'month', now() + interval '20 days' where not exists (select 1 from horsegpt.subscriptions where stripe_subscription_id = 'sub_SampleSeats0001') returning id) insert into horsegpt.team_seats (subscription_id, user_id, role, accepted_at) select id, :member, 'owner', now() from s",
+      "insert into horsegpt.team_seats (subscription_id, user_id, role, accepted_at) select s.id, u.id, 'member', now() from horsegpt.subscriptions s, auth.users u where s.stripe_subscription_id = 'sub_SampleSeats0001' and u.email = 'e2e.parent@example.test' and not exists (select 1 from horsegpt.team_seats t where t.subscription_id = s.id and t.user_id = u.id)"
+    ],
+    "address": "select '/plans/team'"
+  },
+  "/settings/helpers": {
+    "make": [
+      "insert into horsegpt.delegates (owner_id, delegate_id) select :member, (select id from auth.users where email = 'e2e.parent@example.test') on conflict do nothing"
+    ],
+    "address": "select '/settings/helpers'"
+  },
+  "/settings/parent": {
+    "make": [
+      "insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, relationship, accepted_at) select a.link_id, t.link_id, 'parent', now() from horsegpt_lockbox.links a, horsegpt_lockbox.links t where a.user_id = :member and t.user_id = (select id from auth.users where email = 'e2e.teen@example.test') on conflict do nothing"
+    ],
+    "address": "select '/settings/parent'"
+  },
+  "/programs/[slug]": {
+    "address": "select '/programs/bfa'"
+  }
+}

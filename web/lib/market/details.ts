@@ -1,4 +1,4 @@
-import type { Kind } from "./kinds.ts";
+import { FEED_CATEGORY, STOCK_CATEGORY, type Kind } from "./kinds.ts";
 
 // ---------- Details per kind (listings.details jsonb) ----------
 
@@ -11,7 +11,8 @@ export const DETAIL_FIELDS: Partial<Record<Kind, DetailField[]>> = {
     { key: "brand", label: "Brand or maker", type: "text", max: 60 },
   ],
   equipment: [
-    { key: "category", label: "Category", type: "select", options: ["Panels and gates", "Feeders and waterers", "Arena equipment", "Barn and stall", "Tractor or implement", "Other"] },
+    { key: "category", label: "Category", type: "select", options: ["Panels and gates", "Feeders and waterers", "Arena equipment", "Barn and stall", "Tractor or implement", STOCK_CATEGORY, FEED_CATEGORY, "Other"] },
+    { key: "stock_head", label: "Number of animals", type: "number", hint: "For cattle and other stock" },
     { key: "condition", label: "Condition", type: "select", options: ["New", "Like new", "Good", "Fair", "Needs work"] },
     { key: "size", label: "Size or count", type: "text", max: 40 },
   ],

@@ -4,7 +4,8 @@ import { liveNumbers } from "@core/policy/live";
 import { plainPath } from "@core/supabase/plain-path";
 import { supabaseService } from "@core/supabase/service";
 import type { Extraction, FileRead } from "../domain/extract-core";
-import { readResult } from "../domain/fields-from-read";
+import { readResult, recordKind } from "../domain/fields-from-read";
+import { cogginsLinesFor } from "./coggins-lines-for";
 import { BUCKET } from "../domain/uploads-data-shared";
 import { kindOf } from "./kind-of";
 import { readIfAi } from "./read-if-ai";
@@ -47,8 +48,9 @@ async function finishJob(sb: Service, job: Job, known: KnownReads, ready: Ask): 
   const out = await readJob(sb, job, known, ready).catch((e: Error): Outcome => ({ error: e.message, retry: true }));
   const noAi = "error" in out && out.noAi === true;
   const aiDown = "error" in out && out.aiDown === true;
+  const own = "read" in out && out.read.readable && recordKind(out.read) === "coggins" ? await cogginsLinesFor(sb, job.file_path, job.mime_type) : [];
   const { error } = "read" in out
-    ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms) })
+    ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms, own ?? []) })
     : noAi ? await sb.rpc("extraction_wait", { p_job: job.job_id })
     : aiDown ? await sb.rpc("extraction_put_back", { p_job: job.job_id })
     : await sb.rpc("extraction_fail", { p_job: job.job_id, p_error: out.error, p_retry: out.retry });

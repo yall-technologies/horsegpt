@@ -179,7 +179,7 @@ html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--a
   .btn-danger { background: var(--color-card); color: var(--color-error); border-color: var(--color-error); }
   .btn-danger:hover { background: var(--color-error-soft); color: var(--color-error); }
   .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
-  .field { display: grid; gap: .4rem; }
+  .field { display: grid; align-content: start; gap: .4rem; }
   .field label, .label { font-weight: 600; font-size: 1rem; }
   .field .hint { color: var(--color-muted); font-size: .9375rem; }
   .input {

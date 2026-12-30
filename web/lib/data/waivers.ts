@@ -7,7 +7,7 @@ import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 export type WaiverForm = { id: string; profile_id: string; title: string; body: string; kind: string; active: boolean; created_at: string; updated_at: string };
 export type WaiverSignature = {
-  id: string; form_id: string; profile_id: string; signer_user_id: string; typed_name: string; for_minor_name: string | null;
+  id: string; form_id: string | null; profile_id: string | null; signer_user_id: string | null; typed_name: string; for_minor_name: string | null;
   horse_name: string | null; title_signed: string; body_signed: string; body_sha256: string; signed_at: string;
 };
 const FORM_COLS = "id,profile_id,title,body,kind,active,created_at,updated_at";

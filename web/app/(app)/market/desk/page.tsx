@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TradingPostPage } from "@features/marketplace/server";
+import { DeskPage } from "@features/marketplace/server";
 
-export const metadata: Metadata = { title: "TradingPost" };
-export default TradingPostPage;
+export const metadata: Metadata = { title: "Marketplace staff desk" };
+export default DeskPage;

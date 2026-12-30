@@ -78,6 +78,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     items: [
       { href: "/admin/moderation", label: "Moderation", keywords: "safety flags content review" },
       { href: "/admin/reports", label: "Reports", keywords: "abuse complaints" },
+      { href: "/admin/parents", label: "Parents to Check", keywords: "guardian teen minor family" },
       { href: "/admin/claims", label: "Page Claims", keywords: "ownership verification" },
       { href: "/admin/support", label: "Support Inbox", keywords: "tickets helpdesk" },
       { href: "/admin/support-replies", label: "Support Replies", keywords: "macros templates" },

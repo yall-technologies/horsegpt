@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { salePriceStats, searchSales } from "@/lib/data/sales";
+import { latestSales, salePriceStats, searchSales } from "@/lib/data/sales";
 import { PLATFORMS, cleanQuery, cleanYear, isPlatform } from "@/lib/sales/format";
 import { buttonClass } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
@@ -29,7 +29,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   const searched = Boolean(q || sire || sale || year || platform);
 
   const [r, stats] = await Promise.all([
-    searchSales({ q, sire, sale, year, platform, sort, limit: SIZE, offset }),
+    searched ? searchSales({ q, sire, sale, year, platform, sort, limit: SIZE, offset }) : latestSales(new Date().getUTCFullYear(), { sort, limit: SIZE, offset }),
     sire ? salePriceStats(sire) : Promise.resolve(null),
   ]);
   const href = (o: number, extra: Partial<SP> = {}) => {

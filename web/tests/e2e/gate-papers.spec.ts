@@ -38,6 +38,8 @@ test("gate check-in: each horse's Coggins by its result and its date", async ({ 
   const event = await seedShow(me);
   await page.goto(`/producer/events/${event}/checkin`);
   await expect(page.getByTestId("gate-papers")).toContainText("2 entered horses have no current negative Coggins on file");
+  await page.getByText("Which horses").click();
+  await expect(page.locator("details[open]").getByRole("listitem")).toHaveText(["Sample Dusty · Sample Rider", "Sample Tuff · Sample Rider"]);
   for (const h of HORSES) {
     await page.getByLabel("Back number or entry code").fill(h.back);
     await page.getByRole("button", { name: "Check in" }).click();

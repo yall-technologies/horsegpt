@@ -1,9 +1,88 @@
 {
   "/market/[id]": {
     "make": [
-      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample barrel saddle', 'Used one season.', 90000, 'fixed' where not exists (select 1 from horsegpt.listings where seller_id = :member)"
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample barrel saddle', 'Used one season.', 90000, 'fixed' where not exists (select 1 from horsegpt.listings where seller_id = :member and title = 'Sample barrel saddle')"
     ],
-    "address": "select '/market/' || id from horsegpt.listings where seller_id = :member order by created_at limit 1"
+    "address": "select '/market/' || id from horsegpt.listings where seller_id = :member and title = 'Sample barrel saddle' limit 1"
   },
-  "/market/[id]/edit": {"under": "/market/[id]"}
+  "/market/[id]/edit": {
+    "under": "/market/[id]"
+  },
+  "/market/deals/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode, state, city, photos) select :member, 'horse_sale', 'active', 'Sample barrel mare', 'Quiet to haul.', 1500000, 'obo', 'TX', 'Sample Town', jsonb_build_array(jsonb_build_object('path', (:member)::text || '/sample/1-photo.jpg', 'alt', null)) where not exists (select 1 from horsegpt.listings where seller_id = :member and title = 'Sample barrel mare')",
+      "select horsegpt.market_deal_open(l.id, (select id from auth.users where lower(email) = 'e2e.parent@example.test'), 1400000, 'ad', null, null, 50000, 'Sample terms: pickup by June 1.') from horsegpt.listings l where l.seller_id = :member and l.title = 'Sample barrel mare' and not exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id)"
+    ],
+    "address": "select '/market/deals/' || o.id from horsegpt.tradingpost_orders o join horsegpt.listings l on l.id = o.listing_uuid where l.seller_id = :member and l.title = 'Sample barrel mare' order by o.created_at limit 1"
+  },
+  "/market/desk": {
+    "as": "admin"
+  },
+  "/market/offers": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode, state, city, photos) select :member, 'horse_sale', 'active', 'Sample barrel mare', 'Quiet to haul.', 1500000, 'obo', 'TX', 'Sample Town', jsonb_build_array(jsonb_build_object('path', (:member)::text || '/sample/1-photo.jpg', 'alt', null)) where not exists (select 1 from horsegpt.listings where seller_id = :member and title = 'Sample barrel mare')",
+      "select horsegpt.market_deal_open(l.id, (select id from auth.users where lower(email) = 'e2e.parent@example.test'), 1400000, 'ad', null, null, 50000, 'Sample terms: pickup by June 1.') from horsegpt.listings l where l.seller_id = :member and l.title = 'Sample barrel mare' and not exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id)"
+    ],
+    "address": "select '/market/offers'"
+  },
+  "/deal-papers": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode, state, city, photos) select :member, 'horse_sale', 'active', 'Sample barrel mare', 'Quiet to haul.', 1500000, 'obo', 'TX', 'Sample Town', jsonb_build_array(jsonb_build_object('path', (:member)::text || '/sample/1-photo.jpg', 'alt', null)) where not exists (select 1 from horsegpt.listings where seller_id = :member and title = 'Sample barrel mare')",
+      "select horsegpt.market_deal_open(l.id, (select id from auth.users where lower(email) = 'e2e.parent@example.test'), 1400000, 'ad', null, null, 50000, 'Sample terms: pickup by June 1.') from horsegpt.listings l where l.seller_id = :member and l.title = 'Sample barrel mare' and not exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id)"
+    ],
+    "address": "select '/deal-papers'"
+  },
+  "/deal-papers/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode, state, city, photos) select :member, 'horse_sale', 'active', 'Sample barrel mare', 'Quiet to haul.', 1500000, 'obo', 'TX', 'Sample Town', jsonb_build_array(jsonb_build_object('path', (:member)::text || '/sample/1-photo.jpg', 'alt', null)) where not exists (select 1 from horsegpt.listings where seller_id = :member and title = 'Sample barrel mare')",
+      "select horsegpt.market_deal_open(l.id, (select id from auth.users where lower(email) = 'e2e.parent@example.test'), 1400000, 'ad', null, null, 50000, 'Sample terms: pickup by June 1.') from horsegpt.listings l where l.seller_id = :member and l.title = 'Sample barrel mare' and not exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id)"
+    ],
+    "address": "select '/deal-papers/' || p.id from horsegpt.dealpapers p join horsegpt.tradingpost_orders o on o.id = p.order_id join horsegpt.listings l on l.id = o.listing_uuid where l.seller_id = :member and l.title = 'Sample barrel mare' order by p.created_at limit 1"
+  },
+  "/market/wanted": {
+    "make": [
+      "insert into horsegpt.market_wants (user_id, title, filters, closes_at) select (select id from auth.users where lower(email) = 'e2e.parent@example.test'), 'Sample: quiet barrel horse', '{\"kind\": \"horse_sale\"}'::jsonb, now() + interval '30 days' where not exists (select 1 from horsegpt.market_wants where user_id = (select id from auth.users where lower(email) = 'e2e.parent@example.test'))"
+    ],
+    "address": "select '/market/wanted'"
+  },
+  "/pos": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.shop_products (shop_id, title, body, category, options_name, status) select s.id, 'Sample rope halter', 'Soft rope, tied by hand.', 'Tack', 'Size', 'live' from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.shop_products p where p.shop_id = s.id)",
+      "insert into horsegpt.shop_variants (product_id, label, price_cents, stock) select p.id, 'Horse', 2500, 5 from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member and not exists (select 1 from horsegpt.shop_variants v where v.product_id = p.id)"
+    ],
+    "address": "select '/pos'"
+  },
+  "/shop": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.shop_products (shop_id, title, body, category, options_name, status) select s.id, 'Sample rope halter', 'Soft rope, tied by hand.', 'Tack', 'Size', 'live' from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.shop_products p where p.shop_id = s.id)",
+      "insert into horsegpt.shop_variants (product_id, label, price_cents, stock) select p.id, 'Horse', 2500, 5 from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member and not exists (select 1 from horsegpt.shop_variants v where v.product_id = p.id)"
+    ],
+    "address": "select '/shop'"
+  },
+  "/shop/[id]": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.shop_products (shop_id, title, body, category, options_name, status) select s.id, 'Sample rope halter', 'Soft rope, tied by hand.', 'Tack', 'Size', 'live' from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.shop_products p where p.shop_id = s.id)",
+      "insert into horsegpt.shop_variants (product_id, label, price_cents, stock) select p.id, 'Horse', 2500, 5 from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member and not exists (select 1 from horsegpt.shop_variants v where v.product_id = p.id)"
+    ],
+    "address": "select '/shop/' || id from horsegpt.shops where owner_id = :member"
+  },
+  "/shop/manage": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.shop_products (shop_id, title, body, category, options_name, status) select s.id, 'Sample rope halter', 'Soft rope, tied by hand.', 'Tack', 'Size', 'live' from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.shop_products p where p.shop_id = s.id)",
+      "insert into horsegpt.shop_variants (product_id, label, price_cents, stock) select p.id, 'Horse', 2500, 5 from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member and not exists (select 1 from horsegpt.shop_variants v where v.product_id = p.id)"
+    ],
+    "address": "select '/shop/manage'"
+  },
+  "/shop/product/[id]": {
+    "make": [
+      "insert into horsegpt.shops (owner_id, name, about, how_to_pay, ships, ship_cents) select :member, 'Sample Tack Shop', 'Halters, ropes and pads.', 'Cash or check at pickup.', true, 850 where not exists (select 1 from horsegpt.shops where owner_id = :member)",
+      "insert into horsegpt.shop_products (shop_id, title, body, category, options_name, status) select s.id, 'Sample rope halter', 'Soft rope, tied by hand.', 'Tack', 'Size', 'live' from horsegpt.shops s where s.owner_id = :member and not exists (select 1 from horsegpt.shop_products p where p.shop_id = s.id)",
+      "insert into horsegpt.shop_variants (product_id, label, price_cents, stock) select p.id, 'Horse', 2500, 5 from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member and not exists (select 1 from horsegpt.shop_variants v where v.product_id = p.id)"
+    ],
+    "address": "select '/shop/product/' || p.id from horsegpt.shop_products p join horsegpt.shops s on s.id = p.shop_id where s.owner_id = :member order by p.created_at limit 1"
+  }
 }

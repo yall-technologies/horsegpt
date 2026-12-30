@@ -1,9 +1,9 @@
 "use client";
 import { Button } from "@core/ui";
 
-// 1-tap Yalls Pay checkout. The parent supplies the Idempotency-Key so retries stay safe.
+// 1-tap checkout. The parent supplies the Idempotency-Key so retries stay safe.
 export function YallsPayButton({
-  label = "Yalls Pay",
+  label = "Pay",
   disabled,
   onPay,
 }: {

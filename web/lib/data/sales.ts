@@ -4,6 +4,7 @@ import { registryRows, type RegistryLoaded } from "@/lib/registry-read";
 import { getFoals, getPedigree, searchHorses, type HorseHit } from "@/lib/registry";
 import { median, pickComparables, priceRanges, prospectScore, ageAt, type Comparable, type PriceRange, type ProspectScore, type SaleRow } from "@/lib/sales/score";
 import { outcomeOf } from "@/lib/sales/format";
+import { newestYear } from "@/lib/sales/latest";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // Sale results, catalogs with private notes, price and prospect scoring, registry name check.
@@ -33,6 +34,9 @@ export async function searchSales(s: SaleSearch): Promise<RegistryLoaded<SaleRes
   const rows = r.rows.map(fixResult);
   return { ...r, rows, total: rows[0]?.total_count ?? 0 };
 }
+
+/** The newest results when nothing is searched. The lookup answers nothing without a search, so this asks for the year, then the one before. */
+export const latestSales = (year: number, s: Pick<SaleSearch, "sort" | "limit" | "offset">) => newestYear(searchSales, year, s);
 
 export async function saleCatalogs(q: string, year: number | null): Promise<RegistryLoaded<SaleCatalog>> {
   const r = await registryRows<SaleCatalog>("horsegpt_sale_catalogs", { p_q: q || null, p_year: year, p_limit: 50 });
