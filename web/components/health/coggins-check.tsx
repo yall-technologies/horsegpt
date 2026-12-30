@@ -8,6 +8,7 @@ import { cx } from "@core/ui/cx";
 // The member checks one Coggins paper and saves it. One of these is made for each paper (see coggins-scan.tsx).
 // Once saved, the same paper can't be saved again unless something on it is changed, and what was saved stays on
 // screen: a positive keeps its red warning.
+/** positive: shown as a warning, for a positive or for a negative that another paper disagrees with. */
 type Kept = { sent: string; horse: string; message: string; positive: boolean };
 type State = { kept: Kept | null; error: string | null };
 const FIELDS = ["horse", "filePath", "testDate", "expiresOn", "result", "accessionNo", "vetName", "lab"] as const;
@@ -17,7 +18,7 @@ async function saveOnce(before: State, data: FormData): Promise<State> {
   const r = await saveCogginsAction(null, data);
   if (!r?.ok) return { kept: before.kept, error: r?.message ?? null };
   const v = (k: (typeof FIELDS)[number]) => String(data.get(k) ?? "");
-  return { kept: { sent: asSent(v), horse: v("horse"), message: r.message, positive: v("result") === "positive" }, error: null };
+  return { kept: { sent: asSent(v), horse: v("horse"), message: r.message, positive: v("result") === "positive" || r.warn === true }, error: null };
 }
 
 export function CogginsCheck({ horse, filePath, form, onChange, onSaved }: {

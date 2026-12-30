@@ -1,7 +1,7 @@
 // AAEP core and risk-based vaccines with their intervals, and Coggins expiry. Pure functions, unit-tested in
 // tests/unit/vaccines.test.mjs. The vet decides what your horse needs: this only keeps the dates.
 import { addMonths, daysBetween } from "./care-dates.ts";
-import { plainNegative } from "./coggins-plain.ts";
+import { plainNegative, positivesFirst } from "./coggins-plain.ts";
 import { cleanResult } from "./coggins-words.ts";
 
 export type Source = { id: string; label: string; url: string; supports: string; checked: string };
@@ -96,8 +96,9 @@ export const isWaiting = (result: unknown) => {
   return /\b(wait(ing)?|pending)\b/i.test(said) && !/[^\s.,;:()/-]/.test(said.replace(STILL_OUT, ""));
 };
 
-/** The Coggins that decides for a horse, newest first: the newest one, as at event check-in. Only one that is still at the lab is looked past, and only to keep warning about a positive under it. */
-export function decidingCoggins<T>(tests: readonly T[], resultOf: (t: T) => unknown): T | undefined {
+/** The Coggins that decides for a horse, newest first: the newest one, as at event check-in, and on one test day a positive before a negative. Only one that is still at the lab is looked past, and only to keep warning about a positive under it. */
+export function decidingCoggins<T>(saved: readonly T[], dayOf: (t: T) => string, resultOf: (t: T) => unknown): T | undefined {
+  const tests = positivesFirst(saved, dayOf, resultOf);
   const answered = tests.find((t) => !isWaiting(resultOf(t)));
   return answered && isPositive(resultOf(answered)) ? answered : tests[0];
 }

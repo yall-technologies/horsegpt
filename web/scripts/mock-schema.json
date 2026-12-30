@@ -12481,6 +12481,26 @@
     "type": "uuid"
    }
   ],
+  "coggins_disagree": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "coggins_may_be_positive": [
+   {
+    "args": [
+     "p_result"
+    ],
+    "required": [
+     "p_result"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "coggins_plain_negative": [
    {
     "args": [
