@@ -49,6 +49,17 @@ const HEAT_SCORE: Record<HeatLevel, number> = { normal: 0, warm: 1, hot: 2 };
 export const footScore = (r: FootRead | undefined) => (r ? (r.pulse ? PULSE_SCORE[r.pulse] : 0) + (r.heat ? HEAT_SCORE[r.heat] : 0) : null);
 
 export type FootNote = { level: "watch" | "call"; text: string };
+/** Every foot check saved on one day as one: the strongest pulse and most heat written down for each foot. A later check of another foot never hides a hot one. */
+export function dayFeet(logs: { date: string; feet: FootLog }[], date: string): FootLog | undefined {
+  const day = logs.filter((l) => l.date === date);
+  if (!day.length) return undefined;
+  return Object.fromEntries(FEET.flatMap(({ key }) => {
+    const reads = day.flatMap((l) => l.feet[key] ?? []);
+    const pulse = reads.flatMap((r) => r.pulse ?? []).sort((a, b) => PULSE_SCORE[b] - PULSE_SCORE[a])[0], heat = reads.flatMap((r) => r.heat ?? []).sort((a, b) => HEAT_SCORE[b] - HEAT_SCORE[a])[0];
+    return reads.length ? [[key, { pulse, heat }]] : [];
+  }));
+}
+
 /** What a day's foot log says. A bounding pulse or a hot hoof is a call-the-vet sign; the same warm or strong foot two days in a row is too. */
 export function footFlags(today: FootLog, yesterday?: FootLog): FootNote[] {
   const out: FootNote[] = [];

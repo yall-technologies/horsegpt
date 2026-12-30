@@ -1,5 +1,6 @@
 import { need } from "../src/core/data/need.ts";
 import { VITALS, isAgeGroup, vitalSpec, type AgeGroup, type VitalKey, type VitalRanges } from "./vitals-spec.ts";
+import { vitalsFromText } from "./vitals-form.ts";
 import { GUM_WORDS, QUADS, cleanExam, examFlags, num, pick, type Exam, type Flag } from "./vitals-exam.ts";
 
 export * from "./vitals-exam.ts";
@@ -53,12 +54,22 @@ export function tempToF(v: number, unit: "F" | "C" | null = null): number {
 // ---------------------------------------------------------------- readings
 /** One saved reading: what a care record's details hold. Always stored in °F and lb. */
 export type VitalDetails = { vitals?: true; temp_f?: number; pulse?: number; resp?: number; weight_lb?: number; bcs?: number; note?: string; age_group?: AgeGroup; exam?: Exam };
-export type Reading = { id: string; date: string; temp?: number; pulse?: number; resp?: number; weight?: number; bcs?: number; note?: string; ageGroup?: AgeGroup; exam?: Exam };
+/** `at` is when it was saved: a day can hold several readings, so the date alone never says which came last. */
+export type Reading = { id: string; date: string; at?: string; temp?: number; pulse?: number; resp?: number; weight?: number; bcs?: number; note?: string; ageGroup?: AgeGroup; exam?: Exam };
+
+/** The numbers a "Temperature, pulse, breathing" record keeps as text, so a fever saved that way counts like any other. °C is read as °C; a number no horse could have is left out. */
+function typedVitals(text: unknown): ReturnType<typeof vitalsFromText> {
+  const t = vitalsFromText(text), all = { ...t, ...(t.temp == null ? {} : { temp: Math.round(tempToF(t.temp) * 10) / 10 }) };
+  return Object.fromEntries(Object.entries(all).filter(([k, n]) => n >= VITALS[k as VitalKey].min && n <= VITALS[k as VitalKey].max));
+}
+
+/** Oldest first: by day, then by when it was saved. */
+export const byTime = (a: { date: string; at?: string }, b: { date: string; at?: string }) => a.date.localeCompare(b.date) || (a.at ?? "").localeCompare(b.at ?? "");
 
 /** A record's details to a reading (null when it has no numbers and no exam at all). */
-export function toReading(id: string, date: string, d: Record<string, unknown> | null | undefined): Reading | null {
-  const x = d ?? {};
-  const r: Reading = { id, date, temp: num(x.temp_f), pulse: num(x.pulse), resp: num(x.resp), weight: num(x.weight_lb), bcs: num(x.bcs),
+export function toReading(id: string, date: string, d: Record<string, unknown> | null | undefined, at?: string): Reading | null {
+  const x = d ?? {}, typed = typedVitals(x.result);
+  const r: Reading = { id, date, at, temp: num(x.temp_f) ?? typed.temp, pulse: num(x.pulse) ?? typed.pulse, resp: num(x.resp) ?? typed.resp, weight: num(x.weight_lb) ?? typed.weight, bcs: num(x.bcs),
     note: typeof x.note === "string" && x.note ? x.note : undefined, ageGroup: pick(x.age_group, ["newborn", "foal", "yearling", "adult"] as const), exam: cleanExam(x.exam) };
   return [r.temp, r.pulse, r.resp, r.weight, r.bcs].some((v) => v != null) || r.exam ? r : null;
 }
@@ -202,20 +213,28 @@ export function callVetNow(i: VetNowInput): VetNow {
   let emergency = false, call = false, watch = false;
   const silent = i.exam ? QUADS.some((q) => i.exam?.gut?.[q.key] === "absent") : false;
   const badGums = i.exam?.gums === "white" || i.exam?.gums === "blue_purple" || i.exam?.gums === "dark";
-  const pulseLine = vitalSpec("pulse", "adult", i.ranges).urgentHigh ?? Infinity, breathLine = vitalSpec("resp", "adult", i.ranges).urgentHigh ?? Infinity;
+  // an age with no danger line for pulse or breathing never reaches one
+  const pulseLine = vitalSpec("pulse", age, i.ranges).urgentHigh ?? Infinity, breathLine = vitalSpec("resp", age, i.ranges).urgentHigh ?? Infinity;
   const pulseWatch = pulseLine - PULSE_WATCH_BELOW;
-  const fastPulse = age === "adult" && i.pulse != null && i.pulse > pulseLine;
+  const fastPulse = i.pulse != null && i.pulse > pulseLine;
+  /** At the line itself, or down at the low one: said the way the badge and the message after saving say it, so the three always agree. */
+  const atLine = (key: "pulse" | "resp", value: number) => {
+    const c = checkVital(key, value, age, i.ranges);
+    if (c.status === "urgent") { call = true; reasons.push(`${VITALS[key].label} ${value}: ${c.words}`); }
+    return c.status === "urgent";
+  };
   if (fastPulse && silent) { emergency = true; reasons.push(`Pulse ${i.pulse} (over ${pulseLine}) with no gut sounds: this is a colic emergency. Call your vet now.`); }
   if (fastPulse && badGums) { emergency = true; reasons.push(`Pulse ${i.pulse} with ${GUM_WORDS[i.exam!.gums!].toLowerCase()} gums can mean shock. Call your vet now.`); }
   if (fastPulse && !emergency) { call = true; reasons.push(`Pulse ${i.pulse} is over ${pulseLine}. A high pulse that stays high is a colic and pain warning: call your vet now.`); }
-  if (age === "adult" && i.pulse != null && i.pulse > pulseWatch && i.pulse <= pulseLine) { watch = true; reasons.push(`Pulse ${i.pulse} is over ${pulseWatch}. Check again in 10 minutes; call your vet if it stays up.`); }
+  if (i.pulse != null && !fastPulse && !atLine("pulse", i.pulse) && i.pulse > pulseWatch) { watch = true; reasons.push(`Pulse ${i.pulse} is over ${pulseWatch}. Check again in 10 minutes; call your vet if it stays up.`); }
   const spec = vitalSpec("temp", age, i.ranges);
   if (i.temp != null) {
     if (spec.urgentHigh != null && i.temp >= spec.urgentHigh) { call = true; reasons.push(`Temperature ${i.temp} °F is ${spec.urgentHigh} or more. Call your vet now. In hot weather, start cooling at once.`); }
     else if (spec.urgentLow != null && i.temp <= spec.urgentLow) { call = true; reasons.push(`Temperature ${i.temp} °F is low for this horse. Call your vet${age === "adult" ? "" : ": a foal under 98 °F needs help"}.`); }
     else if (spec.high != null && i.temp > spec.high) { watch = true; reasons.push(`Temperature ${i.temp} °F is above the usual ${spec.high} °F. Re-take it in 10 minutes. If a fever goes with a cough, runny nose, or stumbling, call your vet.`); }
   }
-  if (age === "adult" && i.resp != null && i.resp > breathLine) { call = true; reasons.push(`Breathing ${i.resp} a minute is over ${breathLine} at rest: call your vet.`); }
+  if (i.resp != null && i.resp > breathLine) { call = true; reasons.push(`Breathing ${i.resp} a minute is over ${breathLine} at rest: call your vet.`); }
+  else if (i.resp != null) atLine("resp", i.resp);
   for (const f of examFlags(i.exam)) { if (f.level === "call") { call = true; reasons.push(f.text); } else { watch = true; reasons.push(f.text); } }
   if (i.bellyPain) { call = true; reasons.push("Belly pain (pawing, looking at the flank, rolling) lasting more than 15 minutes: call your vet."); }
   const uniq = [...new Set(reasons)];
@@ -231,8 +250,8 @@ export type Point = { date: string; value: number; id: string };
 /** One measurement over time, oldest first. */
 export function series(readings: Reading[], key: VitalKey): Point[] {
   const pick = (r: Reading) => ({ temp: r.temp, pulse: r.pulse, resp: r.resp, weight: r.weight, bcs: r.bcs })[key];
-  return readings.flatMap((r) => { const v = pick(r); return v == null ? [] : [{ date: r.date, value: v, id: r.id }]; })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return readings.flatMap((r) => { const v = pick(r); return v == null ? [] : [{ date: r.date, value: v, id: r.id, at: r.at }]; })
+    .sort(byTime).map(({ date, value, id }) => ({ date, value, id }));
 }
 
 export type Geometry = {

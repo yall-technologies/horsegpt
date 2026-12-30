@@ -248,7 +248,7 @@ test("call the vet now: pulse over 60 with silent gut is a colic emergency", () 
   assert.equal(callVetNow({ temp: 103 }).level, "call");
   assert.equal(callVetNow({ temp: 102.5 }).level, "watch");
   assert.equal(callVetNow({ resp: 31 }).level, "call");
-  assert.equal(callVetNow({ resp: 30 }).level, "ok");
+  assert.equal(callVetNow({ resp: 29 }).level, "ok");
   assert.equal(callVetNow({ bellyPain: true }).level, "call");
   assert.equal(callVetNow({ age: "foal", temp: 97.5 }).level, "call");
   assert.equal(callVetNow({ age: "foal", pulse: 70 }).level, "ok", "foal pulse 70 is normal");

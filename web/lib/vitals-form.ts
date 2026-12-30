@@ -40,3 +40,14 @@ export function vitalsText(values: Partial<Record<VitalKey, string>>): string {
     return [v.unit === "°F" ? `${v.short} ${num}°F` : v.unit === "/min" ? `${v.short} ${num}/min` : `${v.short} ${num} ${v.unit}`];
   }).join(", ");
 }
+
+/** The numbers back out of that text, as they were typed. */
+export function vitalsFromText(text: unknown): Partial<Record<VitalKey, number>> {
+  const out: Partial<Record<VitalKey, number>> = {};
+  if (typeof text !== "string") return out;
+  for (const v of VITALS) {
+    const n = parseVital(new RegExp(`\\b${v.short} ([\\d,.]*\\d)`, "i").exec(text)?.[1]);
+    if (n !== null) out[v.key] = n;
+  }
+  return out;
+}

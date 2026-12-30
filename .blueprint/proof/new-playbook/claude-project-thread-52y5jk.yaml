@@ -1,0 +1,12 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-52y5jk
+roadmap_item: E-0-06
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/374 No process is added or changed. This record is needed because proof files are added"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "29245291a1106d1ce583adee84f1fee47fa89137"}, {"kind": "gate_log", "ref": "python3 scripts/playbook/lock_tool.py check: 0 problems. No playbook changed, so no new hash"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, go-live/live-faults/vet-warning/review-2.txt, with review.txt for the first commit", "by": "session_016NssW9Ya1CjfR1V9BhBPRo", "verdict": "VERIFIED for commit 29245291a1106d1ce583adee84f1fee47fa89137", "signs": ["web/tests/unit/vitals.test.mjs"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZS7xS8VCpBciCSxxA1dzuLHP", "commit": "29245291a1106d1ce583adee84f1fee47fa89137"}]}

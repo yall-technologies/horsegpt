@@ -6,13 +6,14 @@ import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { dayShort, todayIn } from "@/lib/care-dates";
+import { dayShort, longDate, todayIn } from "@/lib/care-dates";
 import { callName, type Horse } from "@/lib/data/care";
 import { listReadings } from "@/lib/data/health";
 import { getUnits } from "@/lib/data/riding";
 import { HorsePlans, healthLists } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
-import { AGE_GROUPS, VITALS, VITAL_KEYS, VITAL_SOURCES, ageGroupFor, baselineFlags, callVetNow, checkVital, examFlags, series, trendAlerts } from "@/lib/vitals";
+import { AGE_GROUPS, VITALS, VITAL_KEYS, VITAL_SOURCES, ageGroupFor, baselineFlags, checkVital, examFlags, series, trendAlerts } from "@/lib/vitals";
+import { vetNowLately } from "@/lib/vet-now";
 
 const TONE = { normal: "ok", low: "warn", high: "warn", urgent: "danger", none: "neutral" } as const;
 const WORD = { normal: "Usual range", low: "A little low", high: "A little high", urgent: "Call your vet", none: "" } as const;
@@ -24,8 +25,8 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
   const name = callName(horse);
   const [read, units, { vitals: ranges }] = await Promise.all([listReadings(horse.id), getUnits(), healthLists()]);
   const age = ageGroupFor(horse.foalYear, Number(today.slice(0, 4)), read.rows[0]?.ageGroup && read.rows[0].ageGroup === "newborn" ? "newborn" : undefined);
-  const newest = read.rows.length ? [...read.rows].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
-  const vetNow = newest ? callVetNow({ age: newest.ageGroup ?? age, temp: newest.temp, pulse: newest.pulse, resp: newest.resp, exam: newest.exam, ranges }) : null;
+  const vetNow = vetNowLately(read.rows, age, today, ranges);
+  const examined = read.rows.find((r) => r.exam && r.date === read.rows[0]?.date); // rows come newest first
   const trends = trendAlerts(read.rows);
   const personal = baselineFlags(read.rows);
   const ageLabel = AGE_GROUPS.find((a) => a.key === age)?.label ?? "Adult";
@@ -48,8 +49,13 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
               {vetNow && vetNow.level !== "ok" && (
                 <section aria-labelledby="h-vetnow" role="status" className={`rounded-[16px] border p-4 ${vetNow.level === "watch" ? "border-gold-line bg-gold-soft" : "border-[#E7B8B1] bg-error-soft"}`}>
                   <h3 id="h-vetnow" className="mb-1 text-[19px]">{vetNow.title}</h3>
-                  <p className="mb-1 text-[14.5px] text-muted">From the newest reading ({newest ? dayShort(newest.date) : ""}).</p>
-                  <ul className="grid list-disc gap-1 pl-5">{vetNow.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                  {vetNow.days.map((d) => (
+                    <div key={d.date} className="mb-1">
+                      {d.newest ? <p className="mb-1 text-[14.5px] text-muted">From the newest reading ({dayShort(d.date)}).</p> : <p className="mb-1 text-[14.5px] text-muted">{`From what was saved on ${longDate(d.date)}.`}</p>}
+                      <ul className="grid list-disc gap-1 pl-5">{d.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                    </div>
+                  ))}
+                  {vetNow.better && <p className="mt-2 font-semibold">A later check that day was better. Call your vet anyway: it can turn bad again.</p>}
                   <p className="mt-2"><Link href="/health/first-aid/when-to-call-the-vet">What to tell the vet</Link></p>
                 </section>
               )}
@@ -77,10 +83,10 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
                   )];
                 })}
               </ul>
-              {newest?.exam && examFlags(newest.exam).length > 0 && (
+              {examined?.exam && examFlags(examined.exam).length > 0 && (
                 <section aria-labelledby="h-exam" className="rounded-[16px] border border-line bg-card p-4">
-                  <h3 id="h-exam" className="mb-1 text-[18px]">From the full exam on {dayShort(newest.date)}</h3>
-                  <ul className="grid list-disc gap-1 pl-5">{examFlags(newest.exam).map((f) => <li key={f.text}>{f.text}</li>)}</ul>
+                  <h3 id="h-exam" className="mb-1 text-[18px]">From the full exam on {dayShort(examined.date)}</h3>
+                  <ul className="grid list-disc gap-1 pl-5">{examFlags(examined.exam).map((f) => <li key={f.text}>{f.text}</li>)}</ul>
                 </section>
               )}
               <VitalsCharts readings={read.rows} today={today} age={age} name={name} ranges={ranges} />
