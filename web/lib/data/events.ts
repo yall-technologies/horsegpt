@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { forgetCached, shortCached } from "@core/data/user-cache";
+import { positivesFirst } from "@/lib/coggins-plain";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import { cogginsAnswer, type DraftFromFlyer } from "@features/uploads-documents";
 import { myHorsesRpc } from "./horses";
@@ -165,7 +166,7 @@ export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord 
   const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,details")
     .in("animal_id", horseIds.slice(0, 100)).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   const out = loaded((data ?? []) as { animal_id: string; kind: string; occurred_on: string; expires_on: string | null; details: { result?: unknown } | null }[], error, "papersFor");
-  return { failed: out.failed, rows: out.rows.map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on, answer: r.kind === "coggins" ? cogginsAnswer(r.details?.result) : undefined })) };
+  return { failed: out.failed, rows: positivesFirst(out.rows, (r) => r.occurred_on, (r) => (r.kind === "coggins" ? r.details?.result : null)).map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on, answer: r.kind === "coggins" ? cogginsAnswer(r.details?.result) : undefined })) };
 }
 
 // ---------- Writes ----------

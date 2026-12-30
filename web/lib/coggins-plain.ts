@@ -11,3 +11,11 @@ export const COGGINS_PLAIN_PATTERN = `^(?!.*\\([^a-z()]*\\))${SPACE}*${LEAD}*${N
 const PLAIN = new RegExp(COGGINS_PLAIN_PATTERN, "is"); // s: a dot also takes a line break, as in the database
 
 export const plainNegative = (result: unknown): boolean => typeof result === "string" && PLAIN.test(result);
+
+/** Could it be a positive? Wide on purpose, and the same as the database's horsegpt.coggins_may_be_positive(): it only keeps a horse from counting as ready until somebody looks. */
+export const mayBePositive = (result: unknown): boolean => typeof result === "string" && /pos|reactiv|\+/i.test(result) && !plainNegative(result);
+
+/** Newest test day first, and on one day a possible positive before anything else, whichever was saved last: the order the database and event check-in go by.
+ *  Give the records newest first. Records of other kinds keep their places when `resultOf` gives nothing for them. */
+export const positivesFirst = <T>(records: readonly T[], dayOf: (r: T) => string, resultOf: (r: T) => unknown): T[] =>
+  [...records].sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || Number(mayBePositive(resultOf(b))) - Number(mayBePositive(resultOf(a))));

@@ -8,6 +8,7 @@ import { getTz } from "@core/config/tz";
 import { addFeedItem, deleteRow, ensurePlan } from "./barn";
 import { barnTeam } from "./barn-team";
 import { addCalendarItem } from "./calendar";
+import { LOOK_AT_PAPER, READS_POSITIVE, savedWarning } from "../coggins-saved";
 import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { addReading, deleteReading } from "./health";
@@ -47,7 +48,7 @@ export async function parseFor(q: string, horseId?: string | null): Promise<{ ct
   return { ctx, result };
 }
 
-export type SavedDraft = { ok: true; message: string; undo: string; link?: { href: string; label: string }; shareUrl?: string } | { ok: false; error: string };
+export type SavedDraft = { ok: true; message: string; undo: string; link?: { href: string; label: string }; shareUrl?: string; warn?: true; lines?: string[] } | { ok: false; error: string };
 const token = (k: string, ids: string[]) => JSON.stringify({ k, ids });
 const fail = (r: { ok: false; error: string }): SavedDraft => ({ ok: false, error: r.error });
 
@@ -93,7 +94,7 @@ async function saveCare(d: CareDraft): Promise<SavedDraft> {
   const names: string[] = [];
   for (const [i, animalId] of d.horseIds.entries()) {
     const r = await addCareRecord({
-      animalId, area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
+      animalId, area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.positiveWords ? { findings: d.positiveWords } : d.product ? { product: d.product } : {},
       cost: d.centsEach != null ? d.centsEach / 100 : null, nextDueOn: d.nextDueOn,
     });
     if (!r.ok) {
@@ -102,7 +103,8 @@ async function saveCare(d: CareDraft): Promise<SavedDraft> {
     }
     ids.push(r.id); names.push((d.horseNames[i] ?? ""));
   }
-  return { ok: true, message: `Saved ${d.kindLabel.toLowerCase()} for ${names.join(", ")}.`, undo: token("care", ids), link: d.horseIds.length === 1 ? { href: `/care/${d.horseIds[0]}`, label: "Open record" } : { href: "/care", label: "Open records" } };
+  const message = `Saved ${d.kindLabel.toLowerCase()} for ${names.join(", ")}.`;
+  return { ...(d.positiveWords ? savedWarning(message, READS_POSITIVE, LOOK_AT_PAPER) : { ok: true, message }), undo: token("care", ids), link: d.horseIds.length === 1 ? { href: `/care/${d.horseIds[0]}`, label: "Open record" } : { href: "/care", label: "Open records" } };
 }
 
 async function saveFeed(d: FeedDraft): Promise<SavedDraft> {

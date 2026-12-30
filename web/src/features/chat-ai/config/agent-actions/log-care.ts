@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@core/data/db";
+import { LOOK_AT_PAPER, positiveCoggins, READS_POSITIVE } from "@/lib/coggins-saved";
 import { addCareRecord, callName } from "@/lib/data/care";
 import { addCalendarItem } from "@/lib/data/calendar";
 import { kindOf } from "@/lib/care-kinds";
@@ -57,7 +58,8 @@ export const logCareAction = define({
       });
       if (due.ok) dueId = due.id;
     }
-    return { ok: true, summary: `Logged ${title} for ${callName(h)} on ${date}${dueId ? `, next one on the calendar` : ""}`, result: { table: "care_records", id: saved.id, due: dueId }, link: `/care/${h.id}` };
+    const warning = positiveCoggins(a.kind, `${a.title ?? ""} ${a.findings ?? ""}`) ? `. ${READS_POSITIVE} ${LOOK_AT_PAPER}` : "";
+    return { ok: true, summary: `Logged ${title} for ${callName(h)} on ${date}${dueId ? `, next one on the calendar` : ""}${warning}`, result: { table: "care_records", id: saved.id, due: dueId }, link: `/care/${h.id}` };
   },
   undo: async (r) => {
     const { sb } = await db();

@@ -4,11 +4,13 @@ import { saveCogginsAction } from "@/app/(app)/health/coggins/actions";
 import type { CogginsForm } from "@features/uploads-documents";
 import { Button } from "@core/ui";
 import { cx } from "@core/ui/cx";
+import { SaidLines } from "@/components/care/said-lines";
 
 // The member checks one Coggins paper and saves it. One of these is made for each paper (see coggins-scan.tsx).
 // Once saved, the same paper can't be saved again unless something on it is changed, and what was saved stays on
 // screen: a positive keeps its red warning.
-type Kept = { sent: string; horse: string; message: string; positive: boolean };
+/** positive: shown as a warning, for a positive or for a negative that another paper disagrees with. */
+type Kept = { sent: string; horse: string; message: string; lines?: string[]; positive: boolean };
 type State = { kept: Kept | null; error: string | null };
 const FIELDS = ["horse", "filePath", "testDate", "expiresOn", "result", "accessionNo", "vetName", "lab"] as const;
 const asSent = (v: (k: (typeof FIELDS)[number]) => string) => JSON.stringify(FIELDS.map(v));
@@ -17,7 +19,7 @@ async function saveOnce(before: State, data: FormData): Promise<State> {
   const r = await saveCogginsAction(null, data);
   if (!r?.ok) return { kept: before.kept, error: r?.message ?? null };
   const v = (k: (typeof FIELDS)[number]) => String(data.get(k) ?? "");
-  return { kept: { sent: asSent(v), horse: v("horse"), message: r.message, positive: v("result") === "positive" }, error: null };
+  return { kept: { sent: asSent(v), horse: v("horse"), message: r.message, lines: r.lines, positive: r.warn === true }, error: null };
 }
 
 export function CogginsCheck({ horse, filePath, form, onChange, onSaved }: {
@@ -65,7 +67,7 @@ export function CogginsCheck({ horse, filePath, form, onChange, onSaved }: {
       {otherHorse && <p className="hint">This paper was saved for another horse. Scan or type this horse&apos;s own paper.</p>}
       {kept && !done && <p className="hint">Your change isn&apos;t saved yet. Saving again adds a second record; the first stays in the horse&apos;s history.</p>}
       {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-3 text-[16px] font-semibold">{error}</p>}
-      {kept && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", kept.positive ? "border-[#E7B8B1] bg-error-soft" : "border-[#B9D8BF] bg-ok-soft")}>{kept.message}</p>}
+      {kept && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", kept.positive ? "border-[#E7B8B1] bg-error-soft" : "border-[#B9D8BF] bg-ok-soft")}><SaidLines said={kept} /></p>}
     </form>
   );
 }

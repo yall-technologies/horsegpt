@@ -1,1 +1,3 @@
-export type ActionResult = { ok: boolean; message: string } | null;
+import type { Said } from "../../../../lib/coggins-saved.ts";
+
+export type ActionResult = ({ ok: boolean } & Said) | null;

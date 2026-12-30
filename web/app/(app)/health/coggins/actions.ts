@@ -5,6 +5,8 @@ import { livePrompt } from "@core/ai/prompts";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { giveBack } from "@core/policy/give-back";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
+import { latestPapers } from "@/lib/data/travel";
+import { positiveSaved } from "@/lib/coggins-saved";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
@@ -72,7 +74,8 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   }
 }
 
-export type SaveResult = { ok: boolean; message: string } | null;
+/** warn: it is saved, but it doesn't make the horse ready, so it is never shown as good news. */
+export type SaveResult = { ok: boolean; message: string; warn?: true; lines?: string[] } | null;
 export async function saveCogginsAction(_: SaveResult, f: FormData): Promise<SaveResult> {
   const v = (k: string, max = 160) => String(f.get(k) ?? "").trim().slice(0, max);
   const animalId = v("horse", 40);
@@ -87,12 +90,16 @@ export async function saveCogginsAction(_: SaveResult, f: FormData): Promise<Sav
   if (c.result) details.result = c.result;
   for (const [k, key] of [["lab", "lab"], ["accessionNo", "accession_no"], ["vetName", "givenBy"]] as const) if (v(k)) details[key] = v(k);
   if (v("filePath", 300)) details.file_path = v("filePath", 300);
-  const saved = await addCareRecord({ animalId, area: "travel", kind: "coggins", title: "Coggins test", date: c.testDate, details, nextDueOn: c.expiresOn });
+  const positive = c.result === "positive"; // it counts until no day and books no next test: the vet and the state take over
+  const saved = await addCareRecord({ animalId, area: "travel", kind: "coggins", title: "Coggins test", date: c.testDate, details, nextDueOn: positive ? null : c.expiresOn });
   if (!saved.ok) return { ok: false, message: saved.error };
   // care_record_add sets next_due_on; keep expires_on in step so trips and the show gate read the same date.
   const { sb } = await db();
-  await sb.from("care_records").update({ expires_on: c.expiresOn }).eq("id", saved.id);
+  if (!positive) await sb.from("care_records").update({ expires_on: c.expiresOn }).eq("id", saved.id);
   for (const p of ["/health/shots", "/health/coggins", "/reminders", "/calendar", "/today", `/horses/${animalId}`]) revalidatePath(p);
-  const warn = c.result === "positive" ? " It reads POSITIVE: call your vet now; a positive horse can't travel or show." : "";
-  return { ok: true, message: `Saved: ${callName(h)}'s Coggins, tested ${c.testDate}, good until ${c.expiresOn}. A reminder is on the calendar.${warn}` };
+  // The paper that decides for this horse now. Another one for the same day that could be positive comes before this one (lib/coggins-plain.ts).
+  const decides = c.result === "negative" ? (await latestPapers([animalId])).byHorse.get(animalId)?.coggins : undefined;
+  if (decides?.date === c.testDate && decides.answer !== "negative") return { ok: true, warn: true, message: `Saved, but ${callName(h)} doesn't count as ready. Another paper for the same test day ${decides.answer === "positive" ? "reads POSITIVE" : "isn't a clear negative"}. Look at both papers. If one was saved wrong, take that record off. If the positive is right, call your vet now.` };
+  if (positive) return positiveSaved(callName(h), c.testDate);
+  return { ok: true, message: `Saved: ${callName(h)}'s Coggins, tested ${c.testDate}, good until ${c.expiresOn}. A reminder is on the calendar.` };
 }

@@ -1,6 +1,7 @@
 "use server";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { kindOf } from "@/lib/care-kinds";
+import { LOOK_AT_PAPER, positiveCoggins, READS_POSITIVE, savedWarning } from "@/lib/coggins-saved";
 import { getTz } from "@core/config/tz";
 import { send } from "../data/call";
 import { healthLists } from "../data/lists";
@@ -31,5 +32,7 @@ export async function fixRecordAction(_: ActionResult, f: FormData): Promise<Act
   const unsure = f.has("can_hide") ? await matchFilePrivacy(text("id")) : "";
   await showAgain(text("horse"));
   const hidNow = f.get("only_me") === "1" && f.get("was_hidden") !== "1";
-  return { ok: true, message: ["Changed. What it said before is under History.", unsure, hidNow && (await linksStillOut(text("horse")))].filter(Boolean).join(" ") };
+  const said = ["Changed. What it said before is under History.", unsure, hidNow && (await linksStillOut(text("horse")))].filter((s): s is string => !!s);
+  if (positiveCoggins(text("kind"), change.details.result)) return savedWarning(...said, READS_POSITIVE, LOOK_AT_PAPER);
+  return { ok: true, message: said.join(" ") };
 }

@@ -3,8 +3,10 @@ import { startTransition, useActionState, type FormEvent, type ReactNode } from 
 import { Button, type ButtonVariant } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
+import { SaidLines } from "@/components/care/said-lines";
+import type { Said } from "@/lib/coggins-saved";
 
-export type ActionResult = { ok: boolean; message: string } | null;
+export type ActionResult = ({ ok: boolean } & Said) | null;
 
 // A plain form posting to a server action, with a busy button and a spoken result line.
 // Works for small writes (votes, claims of events, replies). Hidden values go in `hidden`.
@@ -21,8 +23,8 @@ export function ActionForm({ action, submit, variant = "primary", hidden, childr
   };
   if (result?.ok) {
     return (
-      <p role="status" aria-live="polite" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2.5 font-semibold text-ink">
-        <Icon name="check" className="mt-0.5 shrink-0 text-ok" />{result.message}
+      <p role="status" aria-live="polite" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-2.5 font-semibold text-ink", result.warn ? "border-error-line bg-error-soft" : "border-ok-line bg-ok-soft")}>
+        <Icon name={result.warn ? "alert" : "check"} className={cx("mt-0.5 shrink-0", result.warn ? "text-error" : "text-ok")} /><SaidLines said={result} />
       </p>
     );
   }

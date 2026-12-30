@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import type { Said } from "@/lib/coggins-saved";
 import { dismissReminder } from "../data/reminders-data";
 import { parseDismiss } from "../domain/reminder-parse";
 
-export type Result = { ok: boolean; message: string };
+export type Result = { ok: boolean } & Said;
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 
 export async function dismissAction(_: Result | null, f: FormData): Promise<Result> {

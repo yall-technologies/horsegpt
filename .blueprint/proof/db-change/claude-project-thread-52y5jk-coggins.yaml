@@ -1,0 +1,303 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-52y5jk-coggins
+roadmap_item: E-0-06
+steps:
+  DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/375 One file: on one test day a positive Coggins decides, whichever was saved last, and the owner is told when two papers disagree"}]}
+  DB-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261226169912_horsegpt_positive_coggins_decides.sql"}, {"kind": "gate_log", "ref": "python3 scripts/db_apply_scan.py passed, run by the outside reviewer of 88afd71f. The file replaces two functions, adds two functions and one trigger, drops nothing and changes no saved row"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "The outside reviewer applied the file, undid it and applied it again on a test copy: undo and redo identical, 219 of 219, and 158 database test files with no failure"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}]}
+  DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261226_positive_coggins.yaml"}]}
+  DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "uuid graph guard 0 problems (https://github.com/yall-technologies/horsegpt/actions/runs/52695210403/job/163081247462). No table or setting is added. The two new functions are used by the readiness function, event check-in and the trigger"}]}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, go-live/five-tonight/review-joins.txt, JOIN 1. The two pieces in it were each VERIFIED by an outside session before: go-live/coggins/same-day/review-88afd71f/verdict.txt and go-live/coggins/positive-saved/review/verdict.txt", "by": "session_016NssW63Ux18djCnuTbWzK1", "verdict": "VERIFIED for commit 33fe5fc035d0426956226e3b9e249178deb856b7", "signs": ["web/tests/e2e/coggins-save-once.spec.ts", "web/tests/unit/vitals.test.mjs"]}, {"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZS7xS8VCpBciCSxxA1dzuLHP", "commit": "33fe5fc035d0426956226e3b9e249178deb856b7"}]}
+saas_commit: 33fe5fc035d0426956226e3b9e249178deb856b7
+saas_people: { built_by: session_016NssW6CvURsdx7VagJqcGK, reviewed_by: session_016NssW63Ux18djCnuTbWzK1 }
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945"}
+  SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-014: {"status": "looked", "why": "see the line for SAAS-014 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-017: {"status": "looked", "why": "see the line for SAAS-017 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-019: {"status": "looked", "why": "see the line for SAAS-019 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "see the line for SAAS-020 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-022: {"status": "tested", "proof": "this job", "why": "The job is a word check on 200 questions that never asks the AI. No AI answer was scored for this change."}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-024: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-025: {"status": "looked", "why": "see the line for SAAS-025 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-028: {"status": "looked", "why": "see the line for SAAS-028 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-031: {"status": "looked", "why": "see the line for SAAS-031 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-035: {"status": "looked", "why": "see the line for SAAS-035 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-037: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-038: {"status": "looked", "why": "see the line for SAAS-038 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "see the line for SAAS-039 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "see the line for SAAS-040 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "see the line for SAAS-041 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-042: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-044: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-045: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-046: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-047: {"status": "looked", "why": "see the line for SAAS-047 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-048: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-049: {"status": "looked", "why": "see the line for SAAS-049 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-051: {"status": "looked", "why": "see the line for SAAS-051 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-053: {"status": "looked", "why": "see the line for SAAS-053 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "see the line for SAAS-054 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "see the line for SAAS-055 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "see the line for SAAS-056 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "see the line for SAAS-057 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "see the line for SAAS-058 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "see the line for SAAS-059 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "see the line for SAAS-060 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-061: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-062: {"status": "looked", "why": "see the line for SAAS-062 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "see the line for SAAS-063 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-064: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-065: {"status": "looked", "why": "see the line for SAAS-065 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "see the line for SAAS-066 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210479/job/163081247669"}
+  SAAS-068: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-069: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-070: {"status": "looked", "why": "see the line for SAAS-070 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "see the line for SAAS-071 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "see the line for SAAS-072 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "see the line for SAAS-073 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "see the line for SAAS-074 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "see the line for SAAS-075 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "see the line for SAAS-076 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "see the line for SAAS-077 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "see the line for SAAS-078 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-080: {"status": "looked", "why": "see the line for SAAS-080 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "see the line for SAAS-081 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "see the line for SAAS-082 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "see the line for SAAS-083 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "see the line for SAAS-084 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "see the line for SAAS-085 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "see the line for SAAS-086 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "see the line for SAAS-087 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "looked", "why": "see the line for SAAS-089 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "see the line for SAAS-090 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-092: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-094: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-096: {"status": "looked", "why": "see the line for SAAS-096 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "see the line for SAAS-097 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945"}
+  SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-106: {"status": "looked", "why": "see the line for SAAS-106 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "see the line for SAAS-107 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "see the line for SAAS-108 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "see the line for SAAS-109 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "see the line for SAAS-110 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-111: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-115: {"status": "looked", "why": "see the line for SAAS-115 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-117: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-118: {"status": "looked", "why": "see the line for SAAS-118 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "see the line for SAAS-119 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "see the line for SAAS-120 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-124: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-126: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-127: {"status": "looked", "why": "see the line for SAAS-127 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-129: {"status": "looked", "why": "see the line for SAAS-129 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "see the line for SAAS-130 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-131: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-132: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-133: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-134: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-135: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-137: {"status": "looked", "why": "see the line for SAAS-137 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "see the line for SAAS-138 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-139: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-140: {"status": "looked", "why": "see the line for SAAS-140 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "see the line for SAAS-141 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "see the line for SAAS-142 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "see the line for SAAS-143 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "see the line for SAAS-144 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-145: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-149: {"status": "looked", "why": "see the line for SAAS-149 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "see the line for SAAS-150 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-158: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-159: {"status": "looked", "why": "see the line for SAAS-159 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "see the line for SAAS-160 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "see the line for SAAS-161 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-163: {"status": "looked", "why": "see the line for SAAS-163 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "see the line for SAAS-164 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "see the line for SAAS-165 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "see the line for SAAS-166 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-168: {"status": "looked", "why": "see the line for SAAS-168 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "see the line for SAAS-169 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "see the line for SAAS-170 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "see the line for SAAS-171 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "see the line for SAAS-172 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-173: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-174: {"status": "looked", "why": "see the line for SAAS-174 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "see the line for SAAS-175 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "see the line for SAAS-176 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "see the line for SAAS-177 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "see the line for SAAS-178 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "see the line for SAAS-179 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "see the line for SAAS-180 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-181: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-182: {"status": "looked", "why": "see the line for SAAS-182 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "see the line for SAAS-183 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "see the line for SAAS-184 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-186: {"status": "looked", "why": "see the line for SAAS-186 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "see the line for SAAS-187 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "see the line for SAAS-188 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "see the line for SAAS-189 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "see the line for SAAS-190 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "see the line for SAAS-191 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "see the line for SAAS-192 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "see the line for SAAS-193 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "see the line for SAAS-194 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-195: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
+  SAAS-196: {"status": "looked", "why": "see the line for SAAS-196 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "see the line for SAAS-197 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "see the line for SAAS-198 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "see the line for SAAS-199 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "see the line for SAAS-200 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-202: {"status": "looked", "why": "see the line for SAAS-202 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
+  SAAS-207: {"status": "looked", "why": "see the line for SAAS-207 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "see the line for SAAS-208 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "see the line for SAAS-209 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "see the line for SAAS-210 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "see the line for SAAS-211 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "see the line for SAAS-212 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "see the line for SAAS-213 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "see the line for SAAS-214 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "see the line for SAAS-215 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "see the line for SAAS-216 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210479/job/163081247669", "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210383/job/163081247354", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210403/job/163081247462"]}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
+screens:
+  phone: https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709
+  laptop: https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357
+  missing:
+    "/": []
+    "/admin/health-lists": []
+    "/ai": ["Nothing yet; opens another screen: /ai/activity"]
+    "/ai/activity": ["Nothing yet"]
+    "/ai/do/[id]": []
+    "/areas/[slug]": ["No profile records yet; No suggestions yet. Yours could be the first.; Nothing on the calendar for profile in the next 90 days."]
+    "/barn": ["No checklists for today. Make one for your morning and evening rounds.; No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.; Nothing is running low."]
+    "/barn/billing": ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe; No barn with billing yet"]
+    "/calendar": []
+    "/care/[horseId]": ["No medicine plans for Sample; No vitals or weights for Sample yet"]
+    "/care/[horseId]/injuries": []
+    "/chat": []
+    "/chat/[id]": []
+    "/connect/import": ["No imported rides yet."]
+    "/fan": []
+    "/health": ["No temperature written down yet. Ends Jan 12, 2027."]
+    "/health/alerts": []
+    "/health/coggins": []
+    "/health/laminitis": ["No checks saved yet. Save one above and it shows here, so you can compare over time.; No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.; No result yet; Nothing is ticked yet, so this page can't say anything about your horse.; Nothing ticked yet. You can still save that you looked and saw nothing.; the screen goes on below this picture"]
+    "/health/medicine": ["A dose is past due. Give it when you can, or skip it. Never give two at once to catch up. Ask your vet if you are not sure what to do about a missed dose.; No doses are logged here from the last 4 months, so this can't say when a horse is clear. Log each dose you give and the wait shows here."]
+    "/health/papers": []
+    "/health/papers/[horseId]": []
+    "/health/shots": ["No egg count on file. Ask your vet for a fecal egg count: it sorts your horse into low, moderate or high shedder and sets how often to deworm."]
+    "/horses/[id]": ["No foals on record under this name.; No incentive programs saved for Sample yet.; No numbers yet. Add the registration, microchip, tattoo or brand.; No pedigree on file; No posts yet."]
+    "/horses/[id]/passport": ["None filled in."]
+    "/log": []
+    "/market": ["No ads yet"]
+    "/money": ["Add an expense; No budget set yet.; No expenses in these dates; Nothing in the last six months.; Nothing spent yet"]
+    "/money/mileage": ["No trips logged this year."]
+    "/print/draw/[classId]": []
+    "/producer": ["No open disputes on your events."]
+    "/producer/events/[id]": ["No schedule yet. Add exhibitions, classes and breaks so riders can plan.; No sponsors listed yet.; Nothing posted yet."]
+    "/producer/events/[id]/checkin": ["Nobody yet."]
+    "/producer/events/[id]/score/[classId]": ["No run yet; the screen goes on below this picture"]
+    "/producer/events/new": []
+    "/race-picks": ["Not picked yet"]
+    "/reminders": ["Dates that are not booked yet are worked out from the last record: farrier every 6 to 8 weeks (university of minnesota extension), dental once a year (aaep), Co; Email: not switched on for this site yet. Reminders still show in the app.; No reminders have fired"]
+    "/today": []
+    "/tools": []
+    "/tools/blankets": ["No blankets saved yet."]
+    "/tools/payout": []
+    "/travel": ["No trips coming up"]
+    "/travel/haul": ["No open posts yet"]
+    "/travel/roadside": ["No emergency contacts saved yet. Add one now, before you need it."]
+    "/travel/stops": ["No stops yet"]
+    "/travel/stops/new": []
+    "/travel/stops/review": ["Only reviewers can see this page"]
+    "/travel/trips/[id]": []
+    "/travel/trips/new": []
+    "/vet": ["This page is for vets"]
+    "/vet/[horseId]": ["No health visits on Sample yet."]
+    "/weather": ["Nothing filed yet"]

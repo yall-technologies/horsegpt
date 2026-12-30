@@ -1,0 +1,10 @@
+# On one test day a positive Coggins decides, whichever was saved last. A small safety fix that goes live by itself. Not run live. Waits for the owner's go by name.
+# Goes before the code of the same pull request.
+bundle: 20261226_positive_coggins
+branch: claude/project-thread-52y5jk-coggins
+after_live_entry: "20261226169910"
+apply_in_order:
+  - file: migrations/20261226169912_horsegpt_positive_coggins_decides.sql
+    does: When two Coggins for one horse and one test day disagree, the horse doesn't count as ready, event check-in is handed the positive, and the owner gets a notice. Replaces two functions, adds two functions and one trigger. Changes no saved row.
+    undo: undo/UNDO_20261226169912_horsegpt_positive_coggins_decides.sql
+undo_in_order: [20261226169912]

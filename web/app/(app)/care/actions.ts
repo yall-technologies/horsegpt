@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
+import { positiveCoggins, positiveSaved } from "@/lib/coggins-saved";
 import { addCareRecord, callName, getHorse, listHorses, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
 import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
 import { boxesOf, filledBoxes } from "@features/horse-health";
@@ -12,7 +13,7 @@ import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/ch
 import { getTz } from "@core/config/tz";
 
 // Every write from the care screens. Each returns a plain-words result the form shows (and reads out).
-export type FormResult = { ok: boolean; message: string } | null;
+export type FormResult = { ok: boolean; message: string; warn?: true; lines?: string[] } | null;
 
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 const uuidOrNull = (s: string) => (/^[0-9a-f-]{36}$/i.test(s) ? s : null);
@@ -60,7 +61,9 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
 
   const nextIn = str(f, "next", 6);
   const m = NEXT_IN.exec(nextIn);
-  const nextDate = isYmd(nextIn) ? nextIn : m ? nextFrom(date, Number(m[1]), m[2] ?? "") : null;
+  // A positive Coggins has no usual next one: the vet and the state take over. A day the member picked is kept.
+  const positive = positiveCoggins(kind, details.result), leaveOff = positive && nextIn === `${k?.nextMonths}m`;
+  const nextDate = leaveOff ? null : isYmd(nextIn) ? nextIn : m ? nextFrom(date, Number(m[1]), m[2] ?? "") : null;
   // The next date is part of the record, so fixing or taking off the record moves or clears it on the calendar too. A barn-wide note has no record to hang it on.
   const saved = await addCareRecord({ animalId, area, kind, title, date, details, cost, onlyMe: str(f, "only_me", 1) === "1", nextDueOn: kind === "note" ? null : nextDate });
   if (!saved.ok) return { ok: false, message: saved.error };
@@ -72,6 +75,7 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   }
   refresh();
   const hn = await horseName(animalId);
+  if (positive) return positiveSaved(hn ?? "the horse", date, next.trim());
   return { ok: true, message: `Saved: ${title}, ${longDate(date)}${hn ? `, on ${hn}'s record` : ""}.${next}` };
 }
 

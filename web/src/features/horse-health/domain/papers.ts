@@ -17,7 +17,7 @@ const earliest = (...days: (string | null | undefined)[]) => days.filter((d): d 
 export function newestPapers(papers: HealthPaper[]): Map<string, PapersOnFile> {
   const out = new Map<string, PapersOnFile>();
   for (const p of papers) { const mine = out.get(p.animalId) ?? {}; if (!mine[p.kind]) out.set(p.animalId, { ...mine, [p.kind]: p }); }
-  for (const [id, mine] of out) if (mine.coggins) mine.coggins = decidingCoggins(papers.filter((p) => p.animalId === id && p.kind === "coggins"), (p) => p.result);
+  for (const [id, mine] of out) if (mine.coggins) mine.coggins = decidingCoggins(papers.filter((p) => p.animalId === id && p.kind === "coggins"), (p) => p.date, (p) => p.result);
   return out;
 }
 
