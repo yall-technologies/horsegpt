@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime, UTC
+from pathlib import Path
 
 import yaml
 
@@ -25,14 +26,31 @@ def current() -> dict[str, str]:
     return out
 
 
-def newest_sync() -> dict[str, str]:
-    files = sorted(MIG.glob(f"*{SYNC_MARK}*.sql"))
-    if not files:
-        return {}
+def sync_files() -> list[Path]:
+    return sorted(MIG.glob(f"*{SYNC_MARK}*.sql"))
+
+
+def sync_lines(file: Path) -> dict[str, tuple[str, str]]:
+    """Each playbook a sync file loads: its hash, and the whole line that loads it."""
     out = {}
-    for body, h in HASH_IN_SQL.findall(files[-1].read_text()):
-        out[json.loads(bytes.fromhex(body).decode())["id"]] = h
+    for line in file.read_text().splitlines():
+        if found := HASH_IN_SQL.match(line):
+            out[json.loads(bytes.fromhex(found[1]).decode())["id"]] = (found[2], line)
     return out
+
+
+def newest_sync() -> dict[str, str]:
+    files = sync_files()
+    return {pid: h for pid, (h, _) in sync_lines(files[-1]).items()} if files else {}
+
+
+def undo_sql(version: int, new: dict[str, str], before: dict[str, tuple[str, str]]) -> str:
+    """Loads the last sync's text again for each playbook this one changed, then forgets the ones it added."""
+    lines = [f"-- Undo playbooks sync {version}: puts back the last sync's text of each playbook it changed,",
+             f"-- copied from that sync's file, and forgets the ones sync {version} added. Saved proof stays.",
+             "-- No begin/commit: the pipeline runs one."]
+    lines += [line for pid, (h, line) in sorted(before.items()) if new.get(pid) != h]
+    return "\n".join([*lines, f"select horsegpt.playbook_unload({version});"]) + "\n"
 
 
 def base_versions(base: str) -> dict[str, tuple[str, int]]:
@@ -90,15 +108,15 @@ def sync_sql(version: int, approval: str, name: str) -> str:
 
 def relock(approval: str) -> int:
     now = current()
+    files = sync_files()
+    before = sync_lines(files[-1]) if files else {}
     stamp = datetime.now(UTC)
     version = int(lock().get("sync", 0)) + 1
     LOCK.write_text(yaml.safe_dump({"locked_at": f"{stamp:%Y-%m-%d %H:%M} UTC", "approval": approval, "sync": version,
                                     "hashes": dict(sorted(now.items()))}, sort_keys=False))
     name = f"{stamp:%Y%m%d%H%M%S}{SYNC_MARK}{version}.sql"
     (MIG / name).write_text(sync_sql(version, approval, name))
-    (UNDO / f"UNDO_{name}").write_text(
-        f"-- Undo playbooks sync {version}: forget this sync's versions (no begin/commit: the pipeline runs one).\n"
-        f"select horsegpt.playbook_unload({version});\n")
+    (UNDO / f"UNDO_{name}").write_text(undo_sql(version, now, before))
     print(f"locked {len(now)} files; wrote migrations/{name} and its undo")
     return 0
 
