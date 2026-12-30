@@ -1,0 +1,9 @@
+# Small repair to horse records. Adds one function and one trigger, replaces one function. Changes no saved row. Not run live. Waits for the owner's go by name.
+bundle: 20261226_horse_small_repair
+branch: claude/project-thread-3emw8e
+after_live_entry: "20261226169912"
+apply_in_order:
+  - file: migrations/20261226169913_horsegpt_horse_small_repair.sql
+    does: Small repair to horse records. Adds one function and one trigger, replaces one function. Changes no saved row.
+    undo: undo/UNDO_20261226169913_horsegpt_horse_small_repair.sql
+undo_in_order: [20261226169913]

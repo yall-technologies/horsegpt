@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-3emw8e
+roadmap_item: E-0-06
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Read for this record on 2026-12-30 at 14:03 UTC: the last commits of main and of this branch, the open pull requests, the live rules and the newest Handoffs rows"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "E-0-06, health and improvement loops: a small database repair. No app is marked finished by this"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/377 One change file with undo; adds one function and one trigger, replaces one function; changes no saved row"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "87e7d8666dea09fd8e28e92e023ad801f55f4a53"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/manifest_check.py: manifest law: 66 apps, 0 problem(s). No app code is in this change; no app is moved, no address or manifest changes"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No switch or setting is added or changed. python3 scripts/policy_check.py: policy: 528 database keys, 0 problems"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: dead ends: 307 (ceiling 307, can only go down). The new function is used by the new trigger. No new screen, table or setting"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "The phone and laptop jobs opened the changed screens on sample data: https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163332019618 and https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163332763389"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "160 of 160 database test files on Postgres 16 and 17, unit 1,554 of 1,554, types, lint and build clean, preflight 9 of 9, run on a local copy of this same change before it was pushed"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52766503756"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163320133851"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163320133587"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163332019618"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52766503756/job/163332763389"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261226169913_horsegpt_horse_small_repair.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, the outside review of this commit", "by": "session_016NssW92P3S1mPhxr5A7rJ6", "verdict": "VERIFIED for commit 87e7d8666dea09fd8e28e92e023ad801f55f4a53", "signs": ["web/supabase/test/rls_lane3_cascade.mjs"]}, {"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSHziY4LtUABwgXp9QdCJFXJ", "commit": "87e7d8666dea09fd8e28e92e023ad801f55f4a53"}]}

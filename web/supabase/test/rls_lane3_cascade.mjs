@@ -108,7 +108,9 @@ await check("hydrate and coggins reject a non-owner", async () => {
 });
 
 await check("non-owner claim token syncs animals and ident.things", async () => {
+  // Staff keep this one.
   const owner = await user("lane3-token-owner@example.test");
+  await db.query("insert into horsegpt.admins (user_id) values ($1)", [owner]);
   const claimer = await user("lane3-token-claimer@example.test");
   const animal = await horse(owner, "TOKEN HORSE", "tok-live");
   await db.query(
