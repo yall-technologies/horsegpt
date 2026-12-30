@@ -222,7 +222,8 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app")), ..
     const cols = rels.get(name);
     if (!cols) { bad(`table or view ${SCHEMA}.${name} does not exist`); continue; }
     for (const c of chainAfter(src, close)) {
-      const check = (col, how, priv = "SELECT") => {
+      const check = (path, how, priv = "SELECT") => {
+        const col = path?.replace(/->.*/, ""); // "details->>result" reads inside the column "details", as in a select
         if (!col || col.includes(".")) return;
         if (!cols.has(col)) bad(`${name}.${col} does not exist (${how})`);
         else if (!service && !colPriv.get(`${name}.${col}`)?.has(priv)) bad(`members have no ${priv} grant on ${name}.${col} (${how})`);
