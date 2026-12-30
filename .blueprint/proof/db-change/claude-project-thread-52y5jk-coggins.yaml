@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
-  SAAS-006: {"status": "tested", "proof": "awaiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "awaiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373"}
@@ -243,7 +243,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210479/job/163081247669", "awaiting", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210383/job/163081247354", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210403/job/163081247462"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247373", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163081247929", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090882357", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210479/job/163081247669", "https://github.com/yall-technologies/horsegpt/actions/runs/52705841205/job/163115946945", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210383/job/163081247354", "https://github.com/yall-technologies/horsegpt/actions/runs/52695210403/job/163081247462"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-52y5jk-coggins-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/52695210388/job/163090382709
@@ -251,53 +251,53 @@ screens:
   missing:
     "/": []
     "/admin/health-lists": []
-    "/ai": []
-    "/ai/activity": []
+    "/ai": ["Nothing yet; opens another screen: /ai/activity"]
+    "/ai/activity": ["Nothing yet"]
     "/ai/do/[id]": []
-    "/areas/[slug]": []
-    "/barn": []
-    "/barn/billing": []
+    "/areas/[slug]": ["No profile records yet; No suggestions yet. Yours could be the first.; Nothing on the calendar for profile in the next 90 days."]
+    "/barn": ["No checklists for today. Make one for your morning and evening rounds.; No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.; Nothing is running low."]
+    "/barn/billing": ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe; No barn with billing yet"]
     "/calendar": []
-    "/care/[horseId]": []
+    "/care/[horseId]": ["No medicine plans for Sample; No vitals or weights for Sample yet"]
     "/care/[horseId]/injuries": []
     "/chat": []
     "/chat/[id]": []
-    "/connect/import": []
+    "/connect/import": ["No imported rides yet."]
     "/fan": []
-    "/health": []
+    "/health": ["No temperature written down yet. Ends Jan 12, 2027."]
     "/health/alerts": []
     "/health/coggins": []
-    "/health/laminitis": []
-    "/health/medicine": []
+    "/health/laminitis": ["No checks saved yet. Save one above and it shows here, so you can compare over time.; No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.; No result yet; Nothing is ticked yet, so this page can't say anything about your horse.; Nothing ticked yet. You can still save that you looked and saw nothing.; the screen goes on below this picture"]
+    "/health/medicine": ["A dose is past due. Give it when you can, or skip it. Never give two at once to catch up. Ask your vet if you are not sure what to do about a missed dose.; No doses are logged here from the last 4 months, so this can't say when a horse is clear. Log each dose you give and the wait shows here."]
     "/health/papers": []
     "/health/papers/[horseId]": []
-    "/health/shots": []
-    "/horses/[id]": []
-    "/horses/[id]/passport": []
+    "/health/shots": ["No egg count on file. Ask your vet for a fecal egg count: it sorts your horse into low, moderate or high shedder and sets how often to deworm."]
+    "/horses/[id]": ["No foals on record under this name.; No incentive programs saved for Sample yet.; No numbers yet. Add the registration, microchip, tattoo or brand.; No pedigree on file; No posts yet."]
+    "/horses/[id]/passport": ["None filled in."]
     "/log": []
-    "/market": []
-    "/money": []
-    "/money/mileage": []
+    "/market": ["No ads yet"]
+    "/money": ["Add an expense; No budget set yet.; No expenses in these dates; Nothing in the last six months.; Nothing spent yet"]
+    "/money/mileage": ["No trips logged this year."]
     "/print/draw/[classId]": []
-    "/producer": []
-    "/producer/events/[id]": []
-    "/producer/events/[id]/checkin": []
-    "/producer/events/[id]/score/[classId]": []
+    "/producer": ["No open disputes on your events."]
+    "/producer/events/[id]": ["No schedule yet. Add exhibitions, classes and breaks so riders can plan.; No sponsors listed yet.; Nothing posted yet."]
+    "/producer/events/[id]/checkin": ["Nobody yet."]
+    "/producer/events/[id]/score/[classId]": ["No run yet; the screen goes on below this picture"]
     "/producer/events/new": []
-    "/race-picks": []
-    "/reminders": []
+    "/race-picks": ["Not picked yet"]
+    "/reminders": ["Dates that are not booked yet are worked out from the last record: farrier every 6 to 8 weeks (university of minnesota extension), dental once a year (aaep), Co; Email: not switched on for this site yet. Reminders still show in the app.; No reminders have fired"]
     "/today": []
     "/tools": []
-    "/tools/blankets": []
+    "/tools/blankets": ["No blankets saved yet."]
     "/tools/payout": []
-    "/travel": []
-    "/travel/haul": []
-    "/travel/roadside": []
-    "/travel/stops": []
+    "/travel": ["No trips coming up"]
+    "/travel/haul": ["No open posts yet"]
+    "/travel/roadside": ["No emergency contacts saved yet. Add one now, before you need it."]
+    "/travel/stops": ["No stops yet"]
     "/travel/stops/new": []
-    "/travel/stops/review": []
+    "/travel/stops/review": ["Only reviewers can see this page"]
     "/travel/trips/[id]": []
     "/travel/trips/new": []
-    "/vet": []
-    "/vet/[horseId]": []
-    "/weather": []
+    "/vet": ["This page is for vets"]
+    "/vet/[horseId]": ["No health visits on Sample yet."]
+    "/weather": ["Nothing filed yet"]
