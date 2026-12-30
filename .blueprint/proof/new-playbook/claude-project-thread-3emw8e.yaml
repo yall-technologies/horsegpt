@@ -5,7 +5,7 @@ subject:
   ref: claude/project-thread-3emw8e
 roadmap_item: E-0-06
 steps:
-  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/commit/87e7d8666dea09fd8e28e92e023ad801f55f4a53 No process is added or changed. This record is needed because proof files are added"}]}
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/377 No process is added or changed. This record is needed because proof files are added"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "87e7d8666dea09fd8e28e92e023ad801f55f4a53"}, {"kind": "gate_log", "ref": "python3 scripts/playbook/lock_tool.py check: 0 problems. No playbook changed, so no new hash"}]}
   NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "project files, the outside review of this commit", "by": "session_016NssW92P3S1mPhxr5A7rJ6", "verdict": "VERIFIED for commit 87e7d8666dea09fd8e28e92e023ad801f55f4a53", "signs": ["web/supabase/test/rls_lane3_cascade.mjs"]}]}
