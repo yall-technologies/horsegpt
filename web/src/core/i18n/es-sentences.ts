@@ -10,6 +10,14 @@ const GROUPS: Record<string, string> = { "pain and swelling medicines (nsaids)":
 const DUE: Record<string, string> = { Due: "Toca el", Expires: "Vence el", Until: "Hasta el" };
 const often = (n: string, unit: string) => `cada ${n} ${unit === "hours" ? "horas" : "días"}`;
 
+// The four feet as the lists on the same page name them (es-ui.json), and what a foot check says about each.
+const FEET: Record<string, string> = { "Left front": "Mano izquierda", "Right front": "Mano derecha", "Left hind": "Pata izquierda", "Right hind": "Pata derecha" };
+const FEET_SAY: Record<string, string> = {
+  "pounding pulse. Call your vet now.": "pulso muy fuerte. Llama a tu veterinario ahora.", "hot hoof. Call your vet now.": "casco caliente. Llama a tu veterinario ahora.",
+  "still stronger or warmer than normal after yesterday. Call your vet today.": "sigue más fuerte o más caliente de lo normal después de ayer. Llama a tu veterinario hoy.",
+  "a bit stronger or warmer. Check again in a few hours and tomorrow.": "un poco más fuerte o más caliente. Vuelve a revisar en unas horas y mañana.",
+};
+
 /** One medicine's name: never runs on into the next warning. */
 const ONE = "(?:(?!Already on ).)+?";
 
@@ -23,6 +31,12 @@ const RULES: Rule[] = [
   rule(`^(\\d+) temperatures? so far\\. Last: ([\\d.]+) °F on (${DAY})\\.$`, (n, temp, on) => `${n} temperatura${n === "1" ? "" : "s"} hasta ahora. Última: ${temp} °F el ${day(on ?? "")}.`),
   rule(`^From what was saved on (${DAY})\\.$`, (on) => `De lo que se guardó el ${day(on ?? "")}.`),
   rule("^A later check that day was better\\. Call your vet anyway: it can turn bad again\\.$", () => "Una revisión más tarde ese día salió mejor. Llama a tu veterinario de todos modos: puede volver a empeorar."),
+  rule("^(Pulse|Breathing) (\\d+): Well (above|below) normal for (?:pulse|breathing) \\(([\\d.]+) to ([\\d.]+)\\)\\. Call your vet now\\.$",
+    (what, n, way, low, high) => `${what === "Pulse" ? "Pulso" : "Respiración"} ${n}: Muy por ${way === "above" ? "encima" : "debajo"} de lo normal para ${what === "Pulse" ? "el pulso" : "la respiración"} (${low} a ${high}). Llama a tu veterinario ahora.`),
+  rule(`^From the latest check \\((${DAY})\\)$`, (on) => `De la última revisión (${day(on ?? "")})`),
+  rule(`^Latest check \\((${DAY})\\):$`, (on) => `Última revisión (${day(on ?? "")}):`),
+  rule(`^Not checked again since (${DAY})$`, (on) => `Sin volver a revisar desde el ${day(on ?? "")}`),
+  rule(`^(${Object.keys(FEET).join("|")}): (${Object.keys(FEET_SAY).map((s) => s.replace(/\./g, "\\.")).join("|")})$`, (foot, said) => `${FEET[foot ?? ""]}: ${FEET_SAY[said ?? ""]}`),
   rule(`^Ends (${DAY})\\.$`, (on) => `Termina el ${day(on ?? "")}.`),
   rule(`^(Due|Expires|Until) (${DAY})(?:; Expires (${DAY}))?$`, (word, on, end) => `${DUE[word ?? ""]} ${day(on ?? "")}${end ? `; ${DUE.Expires} ${day(end)}` : ""}`),
   rule("^(.+, )?once a day$", (before) => `${before ?? ""}una vez al día`),

@@ -61,3 +61,59 @@ test("a hot foot stays on the page when another foot is checked before and after
   await page.goto(`/health/laminitis?horse=${horse}`);
   await expect(page.getByText(/Left front: pounding pulse\. Call your vet now\./).first()).toBeVisible();
 });
+
+const T = Date.now(), ago = (days: number) => chicagoYmd(new Date(T - days * 86_400_000));
+const SAYS = {
+  en: { low: "Pulse 18: Well below normal for pulse (28 to 44). Call your vet now.", slow: "Breathing 4: Well below normal for breathing (8 to 16). Call your vet now.",
+    since: "Not checked again since", hot: "Left front: pounding pulse. Call your vet now.", calm: "Nothing stronger or warmer than normal in what was checked." },
+  es: { low: "Pulso 18: Muy por debajo de lo normal para el pulso (28 a 44). Llama a tu veterinario ahora.", slow: "Respiración 4: Muy por debajo de lo normal para la respiración (8 a 16). Llama a tu veterinario ahora.",
+    since: "Sin volver a revisar desde el", hot: "Mano izquierda: pulso muy fuerte. Llama a tu veterinario ahora.", calm: "Nada más fuerte ni más caliente de lo normal en lo que se revisó." },
+};
+const noSideways = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+for (const lang of ["en", "es"] as const) {
+  test(`a very low pulse and very slow breathing show the red box; old, settled and normal readings don't (${lang})`, async ({ page, context, baseURL }) => {
+    test.setTimeout(180_000);
+    const ids = await member(page, `vetnowlow${lang}`, { horses: ["Low Pulse", "Slow Breath", "Old Settled", "Old Alone", "All Normal"] });
+    await context.addCookies([{ name: "hg_lang", value: lang, url: baseURL! }]);
+    const box = page.locator("#vitals").getByRole("status").filter({ has: page.getByRole("heading", { name: TITLE[lang], exact: true }) });
+    for (const [name, danger, line] of [["Low Pulse", { pulse: "18", temp: "102" }, SAYS[lang].low], ["Slow Breath", { resp: "4" }, SAYS[lang].slow]] as const) {
+      await log(page, ids[name]!, danger, 1);
+      await log(page, ids[name]!, WEIGHT, 2);
+      await expect(box).toContainText(line);
+      await noSideways(page);
+      await checkA11y(page, `${name} ${lang}`);
+      await box.screenshot({ path: test.info().outputPath(`${name.replace(" ", "-")}-${lang}.png`) });
+    }
+    const save = (name: string, on: string, details: Record<string, unknown>) => healthRecord(ids[name]!, { kind: "measurement", on, details: { vitals: true, ...details } });
+    await save("Old Settled", ago(90), { temp_f: 104 });
+    await save("Old Settled", ago(90), { temp_f: 100.2 });
+    await save("Old Alone", ago(90), { temp_f: 104 });
+    await save("All Normal", ago(1), { temp_f: 100, pulse: 36, resp: 12 });
+    await save("All Normal", ago(0), { temp_f: 100.4, pulse: 30, resp: 9, weight_lb: 1100 });
+    for (const [name, boxes] of [["Old Settled", 0], ["Old Alone", 1], ["All Normal", 0]] as const) {
+      await page.goto(`/care/${ids[name]}`);
+      await expect(page.locator("#vitals").getByRole("button", { name: /^(Remove the reading|Quitar)/ })).toHaveCount(name === "Old Alone" ? 1 : 2);
+      await expect(box).toHaveCount(boxes);
+    }
+  });
+
+  test(`a hot foot yesterday keeps its call-your-vet line until that foot is checked again (${lang})`, async ({ page, context, baseURL }) => {
+    const horse = (await member(page, `vetnowfeet${lang}`, { horses: [HORSE] }))[HORSE]!, cool = { pulse: "normal", heat: "normal" };
+    await context.addCookies([{ name: "hg_lang", value: lang, url: baseURL! }]);
+    const save = (on: string, feet: Record<string, unknown>) => healthRecord(horse, { kind: "digital_pulse", on, details: { tool: "foot_log", feet } });
+    await save(ago(1), { lf: { pulse: "bounding", heat: "hot" } });
+    await save(ago(0), { rf: cool });
+    await page.goto(`/health/laminitis?horse=${horse}`);
+    const box = page.getByRole("status").filter({ hasText: SAYS[lang].since });
+    await expect(box).toContainText(SAYS[lang].hot);
+    await expect(page.getByText(SAYS[lang].calm)).toHaveCount(0);
+    await noSideways(page);
+    await checkA11y(page, `hot foot ${lang}`);
+    await box.screenshot({ path: test.info().outputPath(`Hot-Foot-${lang}.png`) });
+    await save(ago(0), { lf: cool });
+    await page.reload();
+    await expect(page.getByText(SAYS[lang].calm)).toBeVisible();
+    await expect(box).toHaveCount(0);
+  });
+}

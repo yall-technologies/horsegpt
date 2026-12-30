@@ -25,7 +25,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
   const name = callName(horse);
   const [read, units, { vitals: ranges }] = await Promise.all([listReadings(horse.id), getUnits(), healthLists()]);
   const age = ageGroupFor(horse.foalYear, Number(today.slice(0, 4)), read.rows[0]?.ageGroup && read.rows[0].ageGroup === "newborn" ? "newborn" : undefined);
-  const vetNow = vetNowLately(read.rows, age, ranges);
+  const vetNow = vetNowLately(read.rows, age, today, ranges);
   const examined = read.rows.find((r) => r.exam && r.date === read.rows[0]?.date); // rows come newest first
   const trends = trendAlerts(read.rows);
   const personal = baselineFlags(read.rows);

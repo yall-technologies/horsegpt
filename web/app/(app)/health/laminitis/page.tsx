@@ -11,7 +11,8 @@ import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
-import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, dayFeet, footFlags, obelFor, testReminder } from "@/lib/laminitis";
+import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, dayFeet, obelFor, testReminder } from "@/lib/laminitis";
+import { footNotesLately } from "@/lib/vet-now";
 import { getTz } from "@core/config/tz";
 
 import { need } from "@core/data/need";
@@ -33,10 +34,10 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const reminder = horse && checks.state === "ok" ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const feetNow = logsNew[0] && dayFeet(logs.rows, logsNew[0].date);
-  const flags = logsNew[0] && feetNow ? footFlags(feetNow, dayFeet(logs.rows, addDay(logsNew[0].date, -1))) : [];
+  const feetDays = footNotesLately(logs.rows);
   const leftOut = feetNow ? feetLeftOut(feetNow) : [];
   return (
-    <CallVetProvider feet={flags.some((f) => f.level === "call")} feetRead={!herd.failed && logs.state === "ok"}>
+    <CallVetProvider feet={feetDays.some((d) => d.notes.some((f) => f.level === "call"))} feetRead={!herd.failed && logs.state === "ok"}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
@@ -58,8 +59,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
               <FootChart logs={logs.rows} />
               <div className="grid gap-2">
-                {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
-                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): <span>{FEET_CALM}</span></p>}
+                {feetDays.length > 0 && <div role="status" className="grid gap-3 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4">{feetDays.map((d) => <div key={d.date}><h3 className="mb-1 text-[18px]">{d.latest ? `From the latest check (${longDate(d.date)})` : `Not checked again since ${longDate(d.date)}`}</h3><ul className="grid list-disc gap-1 pl-5">{d.notes.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>)}</div>}
+                {feetDays.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">{`Latest check (${longDate(need(logsNew[0], "logsNew[0]").date)}):`} <span>{FEET_CALM}</span></p>}
                 {leftOut.length > 0 && <p className="rounded-[12px] border border-line bg-card p-3"><span className="font-semibold">Not fully checked:</span> {leftOut.map((f, i) => <span key={f}>{i > 0 && ", "}<span>{f}</span></span>)}</p>}
               </div>
             </div>
@@ -114,5 +115,3 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
     </CallVetProvider>
   );
 }
-
-function addDay(ymd: string, n: number) { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
