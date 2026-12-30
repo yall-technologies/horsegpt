@@ -2,6 +2,7 @@ import { CARE_KINDS } from "./care-kinds.ts";
 import { INTERVALS, rollNext, type Category } from "./due-rules.ts";
 import { checkVital, readEntered, type VitalKey } from "./vitals.ts";
 import { need } from "../src/core/data/need.ts";
+import { positiveCoggins } from "./coggins-saved.ts";
 import { type CareDraft, EXAMPLES, type QContext, type QuickResult, type RideKind, type VitalFlag, fail } from "./quick-log-types.ts";
 import { type Found, NUM, findDate, findMoney, findNextDue, hDisplay, isFail, numOf, pickHorses } from "./quick-log-find.ts";
 
@@ -120,11 +121,12 @@ export function parseCare(text: string, ctx: QContext): QuickResult {
   const date = dt.value ?? ctx.today;
   const product = rule.kind === "vaccine" ? (VACCINES.find(([re]) => re.test(text))?.[1] ?? null) : rule.kind === "deworm" ? (DEWORMERS.find(([re]) => re.test(text))?.[1] ?? null) : null;
   const notes: string[] = h.note ? [h.note] : [];
+  const positiveWords = positiveCoggins(rule.kind, h.rest) ? text.trim() : null; // the horse's name is out of `rest`
   let nextDueOn: string | null = null, nextSource: CareDraft["nextSource"] = "none";
   if (next.value.date) {
     nextDueOn = next.value.date; nextSource = "said";
     if (nextDueOn <= date) { nextDueOn = null; nextSource = "none"; notes.push("The next due day is not after the visit day, so I left it off."); }
-  } else if (!next.value.none && rule.category && INTERVALS[rule.category]) {
+  } else if (!next.value.none && !positiveWords && rule.category && INTERVALS[rule.category]) {
     nextDueOn = rollNext(rule.category, date); nextSource = nextDueOn ? "default" : "none";
     if (nextDueOn) notes.push(`No next due day said. I used the usual: ${INTERVALS[rule.category]!.words}. Say "due in 3 months" to change it.`);
   }
@@ -138,7 +140,7 @@ export function parseCare(text: string, ctx: QContext): QuickResult {
   const title = product ? `${ck.label}: ${product}` : ck.label;
   const draft: CareDraft = {
     type: "care", horseIds: h.horses.map((x) => x.id), horseNames: h.horses.map(hDisplay), appKind: ck.key, area: ck.area, kindLabel: ck.label, title,
-    date, product, nextDueOn, nextSource, centsEach, centsTotal,
+    date, product, nextDueOn, nextSource, centsEach, centsTotal, positiveWords,
   };
   if (dt.value && dt.value > ctx.today) notes.push("That day is still ahead. Records are for what already happened: use a reminder for what is coming.");
   return { ok: true, draft, notes };

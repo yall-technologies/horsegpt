@@ -1,5 +1,6 @@
 "use server";
 import { longDate, todayIn } from "@/lib/care-dates";
+import { LOOK_AT_PAPER, positiveCoggins, savedWarning } from "@/lib/coggins-saved";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { listShotRecords } from "@/lib/data/shots";
 import { getTz } from "@core/config/tz";
@@ -25,8 +26,10 @@ export async function logShotAction(_: ActionResult, f: FormData): Promise<Actio
     const r = await addCareRecord({ animalId: h.id, area: shot.kind === "coggins" ? "travel" : "vaccines", kind: shot.kind, title: shot.title, date: shot.date, details: shot.details, nextDueOn: next });
     if (!r.ok) { problem ||= r.error; failed.push(callName(h)); continue; }
     await showAgain(h.id);
-    saved.push(`${callName(h)}${next ? `: next due ${longDate(next)}` : ""}. ${shotWords(h.id, shot, before, h.foalYear ?? null, rules)}`.trim());
+    saved.push(`${callName(h)}${next ? `: next due ${longDate(next)}` : ""}.`, shotWords(h.id, shot, before, h.foalYear ?? null, rules));
   }
   if (!saved.length) return { ok: false, message: problem };
-  return { ok: true, message: [`Logged ${SHOT_KINDS[shot.kind].toLowerCase()}.`, ...saved, failed.length ? `Not saved for ${failed.join(", ")}: try those again.` : ""].filter(Boolean).join(" ") };
+  const lines = [`Logged ${SHOT_KINDS[shot.kind].toLowerCase()}.`, ...saved, failed.length ? `Not saved for ${failed.join(", ")}: try those again.` : ""].filter(Boolean);
+  if (positiveCoggins(shot.kind, shot.details.result)) return savedWarning(...lines, LOOK_AT_PAPER);
+  return { ok: true, message: lines.join(" "), lines };
 }

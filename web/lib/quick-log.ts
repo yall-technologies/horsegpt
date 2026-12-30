@@ -5,6 +5,7 @@
 // "I didn't understand" with examples. The screen shows the draft as one confirm card; nothing is saved until the member taps Save.
 // Pure: it never reads the clock or the database. Dates are "YYYY-MM-DD" in the member's own time zone.
 import { addDays } from "./care-dates.ts";
+import { LOOK_AT_PAPER, READS_POSITIVE } from "./coggins-saved.ts";
 import { VITALS } from "./vitals.ts";
 import { type Draft, type FeedLine, type QContext, type QuickResult, fail } from "./quick-log-types.ts";
 import { MONTH_NAMES, centsWords, clean, plural, ymd } from "./quick-log-find.ts";
@@ -87,7 +88,7 @@ export function cardFor(d: Draft, today: string): Card {
       const lines = [{ label: d.horseNames.length > 1 ? "Horses" : "Horse", value: joinNames(d.horseNames) }, { label: "What", value: d.title }, { label: "Day", value: tidyDate(d.date, today) }];
       lines.push({ label: "Next due", value: d.nextDueOn ? `${tidyDate(d.nextDueOn, today)}${d.nextSource === "default" ? " (the usual)" : ""}` : "None" });
       if (d.centsEach != null) lines.push({ label: "Cost", value: d.horseIds.length > 1 ? `${centsWords(d.centsEach)} each (${centsWords(d.centsTotal ?? d.centsEach * d.horseIds.length)} total)` : centsWords(d.centsEach) });
-      return { heading: d.kindLabel, lines, flags: [], saveLabel: "Save record" };
+      return { heading: d.kindLabel, lines, flags: d.positiveWords ? [READS_POSITIVE, LOOK_AT_PAPER].map((text) => ({ level: "call" as const, text })) : [], saveLabel: "Save record" };
     }
     case "feed": {
       const byTime = FEED_TIMES.filter((t) => d.lines.some((l) => l.time === t));

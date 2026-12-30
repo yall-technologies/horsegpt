@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition, type FormEvent } from "react";
 
-export type Result = { ok: boolean; message: string; ask?: boolean } | null;
+export type Result = { ok: boolean; message: string; ask?: boolean; warn?: true; lines?: string[] } | null;
 
 // Runs a server action from a form without React's automatic form reset: what the member typed stays when the
 // answer is "not saved" (a typo, a bad number, no signal), and the form empties only after a save.

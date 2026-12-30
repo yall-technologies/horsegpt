@@ -1,4 +1,6 @@
 "use client";
+import type { Said } from "@/lib/coggins-saved";
+import { SaidLines } from "@/components/care/said-lines";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
@@ -30,13 +32,14 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
   );
 }
 
-/** Saved / not saved line. Words and an icon, not color alone. */
-export function Note({ r, className }: { r: { ok: boolean; message: string } | null; className?: string }) {
+/** Saved / not saved line. Words and an icon, not color alone. A save that carries a warning is never green. */
+export function Note({ r, className }: { r: ({ ok: boolean } & Said) | null; className?: string }) {
+  const good = r?.ok && !r.warn;
   return (
     <p role="status" aria-live="polite" className={cx(!r && "sr-only", r && "flex items-start gap-2 rounded-[12px] border px-3 py-2",
-      r && (r.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft"), className)}>
-      {r && <Icon name={r.ok ? "check" : "alert"} className={cx("mt-0.5", r.ok ? "text-ok" : "text-error")} />}
-      {r ? r.message : ""}
+      r && (good ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft"), className)}>
+      {r && <Icon name={good ? "check" : "alert"} className={cx("mt-0.5", good ? "text-ok" : "text-error")} />}
+      {r ? <SaidLines said={r} /> : ""}
     </p>
   );
 }

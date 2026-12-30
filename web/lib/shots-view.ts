@@ -23,7 +23,7 @@ export function shotsFor(horseId: string, records: ShotRecord[], today: string, 
   const lastBy = new Map<string, string>();
   for (const r of mine) if (r.kind === "vaccine") for (const k of keysOf(r, o.rules?.vaccines)) if (!lastBy.has(k)) lastBy.set(k, r.on);
   const vaccines = (o.rules?.vaccines ?? VACCINES).map((v) => vaccineStatus(v, lastBy.get(v.key) ?? null, today, !!o.shortInterval, o.rules?.vaccineSoonDays));
-  const cog = decidingCoggins(mine.filter((r) => r.kind === "coggins"), (r) => r.details?.result);
+  const cog = decidingCoggins(mine.filter((r) => r.kind === "coggins"), (r) => r.on, (r) => r.details?.result);
   const fecRec = mine.find((r) => r.kind === "fecal_count");
   const epg = fecRec ? (typeof fecRec.details?.epg === "number" ? (fecRec.details.epg as number) : parseEpg(String(fecRec.details?.result ?? ""))) : null;
   const lastDewormOn = mine.find((r) => r.kind === "deworm")?.on ?? null;

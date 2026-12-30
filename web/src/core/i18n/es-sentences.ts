@@ -37,6 +37,11 @@ const RULES: Rule[] = [
   rule(`^Latest check \\((${DAY})\\):$`, (on) => `Última revisión (${day(on ?? "")}):`),
   rule(`^Not checked again since (${DAY})$`, (on) => `Sin volver a revisar desde el ${day(on ?? "")}`),
   rule(`^(${Object.keys(FEET).join("|")}): (${Object.keys(FEET_SAY).map((s) => s.replace(/\./g, "\\.")).join("|")})$`, (foot, said) => `${FEET[foot ?? ""]}: ${FEET_SAY[said ?? ""]}`),
+  // a Coggins just saved that says positive (lib/coggins-saved.ts)
+  rule(`^Saved: (.+)'s Coggins, tested (${DAY})\\.$`, (horse, on) => `Se guardó: Coggins de ${horse}, prueba del ${day(on ?? "")}.`),
+  rule("^It reads POSITIVE: call your vet now; a positive horse can't travel or show\\.$", () => "Dice POSITIVO: llama a tu veterinario ahora; un caballo positivo no puede viajar ni competir."),
+  rule("^Look at the paper\\. If this was saved wrong, take that record off\\.$", () => "Mira el papel. Si esto se guardó mal, quita ese registro."),
+  rule(`^Next one is on the calendar for (${DAY})\\.$`, (on) => `La próxima está en el calendario para el ${day(on ?? "")}.`),
   rule(`^Ends (${DAY})\\.$`, (on) => `Termina el ${day(on ?? "")}.`),
   rule(`^(Due|Expires|Until) (${DAY})(?:; Expires (${DAY}))?$`, (word, on, end) => `${DUE[word ?? ""]} ${day(on ?? "")}${end ? `; ${DUE.Expires} ${day(end)}` : ""}`),
   rule("^(.+, )?once a day$", (before) => `${before ?? ""}una vez al día`),

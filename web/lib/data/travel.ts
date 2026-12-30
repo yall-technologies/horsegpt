@@ -1,5 +1,6 @@
 import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
+import { positivesFirst } from "@/lib/coggins-plain";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
@@ -249,7 +250,7 @@ export async function latestPapers(animalIds: string[]): Promise<{ byHorse: Map<
   const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,details")
     .in("animal_id", animalIds).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   const out = loaded((data ?? []) as { animal_id: string; kind: Paper["kind"]; occurred_on: string; expires_on: string | null; details: { result?: unknown } | null }[], error, "latestPapers");
-  for (const r of out.rows) {
+  for (const r of positivesFirst(out.rows, (x) => x.occurred_on, (x) => (x.kind === "coggins" ? x.details?.result : null))) {
     const cur = byHorse.get(r.animal_id) ?? {};
     const p: Paper = { animalId: r.animal_id, kind: r.kind, date: r.occurred_on, expiresOn: r.expires_on, ...(r.kind === "coggins" ? { answer: cogginsAnswer(r.details?.result) } : {}) };
     if (r.kind === "coggins" && !cur.coggins) cur.coggins = p;

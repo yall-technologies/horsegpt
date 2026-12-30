@@ -2,6 +2,7 @@ import { longDate } from "@/lib/care-dates";
 import { kindLabel, type CareKind } from "@/lib/care-kinds";
 import type { CareRecord } from "@/lib/data/care";
 import type { Occurrence } from "@/lib/data/calendar";
+import { positivesFirst } from "@/lib/coggins-plain";
 import { cogginsEndDate, cogginsLastDay, isNegative, isPositive, isWaiting } from "@/lib/vaccines";
 import type { HealthNumbers } from "../data/numbers";
 import { soonDaysFor } from "../domain/due-days";
@@ -12,7 +13,7 @@ type Row = { r: CareRecord; label: string; nextOn: string | null; soonDays: numb
 
 /** The latest of each shot and test: when it was given, when the next is due, and a status word. */
 export function ShotTable({ records, due, today, kinds, numbers }: { records: CareRecord[]; due: Occurrence[]; today: string; kinds: CareKind[]; numbers: HealthNumbers }) {
-  const rows: Row[] = latestShots(records).map((r) => {
+  const rows: Row[] = latestShots(positivesFirst(records, (r) => r.date, (r) => (r.kind === "coggins" ? r.details.result : null))).map((r) => {
     const label = r.kind === "vaccine" ? r.details.product ?? r.title : kindLabel(r.kind, kinds);
     const next = due.find((o) => o.sourceId === r.id) ?? due.find((o) => o.kind === r.kind && o.title.toLowerCase().startsWith(label.toLowerCase()));
     const said = next?.on ?? r.nextDueOn ?? r.expiresOn ?? null;
