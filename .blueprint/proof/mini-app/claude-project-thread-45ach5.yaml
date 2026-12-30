@@ -1,0 +1,20 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-45ach5
+  pull_request: 372
+roadmap_item: E-0-06
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Read on 2026-12-30: the last commits of main and of this branch, the open pull requests, the live rules and the newest Handoffs rows"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "None. No app is built or changed. This record is needed only because web/next.config.ts gains one line for GitHub's build job"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/372 What changes in the checks, and why the live build is not affected. There is no app here to compare with a competitor's"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "6bfb60edda572ec4ca4a65c10a2964949266183e"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app is moved or split. Run again on this commit on 2026-12-30: python3 scripts/manifest_check.py: 66 apps, 0 problems; python3 scripts/line_law.py: 0 files over 300 lines (its rule rows need a database and were read only by GitHub's gate)"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No rule a member meets is added. python3 scripts/policy_check.py, run again on this commit on 2026-12-30: 528 database keys, 0 problems"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No screen, server function, table, timed route or setting is added. python3 scripts/deadends/check.py, run again on this commit on 2026-12-30: 307 against a ceiling of 307"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "No screen changes, so there is no new picture. The phone and laptop click tests opened the app as it is and passed: https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163116784476 and https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163117991266"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py, run again on this commit on 2026-12-30: 10 of 10"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52705376980"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163115110386"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163115268944"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163116784476"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/52705376980/job/163117991266"}]}
+  MA-10: {"status": "na", "why": "the PR has no database change file"}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "missing"}
