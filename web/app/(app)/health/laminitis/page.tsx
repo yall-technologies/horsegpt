@@ -11,7 +11,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
-import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, footFlags, obelFor, testReminder } from "@/lib/laminitis";
+import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, dayFeet, footFlags, obelFor, testReminder } from "@/lib/laminitis";
 import { getTz } from "@core/config/tz";
 
 import { need } from "@core/data/need";
@@ -32,8 +32,9 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   // Only a blood test date quiets this. A saved check never does: an empty one proves nothing, and any tick is a reason to ask.
   const reminder = horse && checks.state === "ok" ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
-  const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
-  const leftOut = logsNew[0] ? feetLeftOut(logsNew[0].feet) : [];
+  const feetNow = logsNew[0] && dayFeet(logs.rows, logsNew[0].date);
+  const flags = logsNew[0] && feetNow ? footFlags(feetNow, dayFeet(logs.rows, addDay(logsNew[0].date, -1))) : [];
+  const leftOut = feetNow ? feetLeftOut(feetNow) : [];
   return (
     <CallVetProvider feet={flags.some((f) => f.level === "call")} feetRead={!herd.failed && logs.state === "ok"}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />

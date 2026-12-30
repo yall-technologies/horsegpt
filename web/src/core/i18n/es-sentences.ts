@@ -21,6 +21,8 @@ const RULES: Rule[] = [
   rule("^(One temperature|(\\d+) temperatures) over ([\\d.]+) °F\\. Keep (.+) apart from other horses and call your vet\\.$",
     (_said, n, high, name) => `${n ? `${n} temperaturas` : "Una temperatura"} de más de ${high} °F. Mantén a ${name} lejos de los otros caballos y llama a tu veterinario.`),
   rule(`^(\\d+) temperatures? so far\\. Last: ([\\d.]+) °F on (${DAY})\\.$`, (n, temp, on) => `${n} temperatura${n === "1" ? "" : "s"} hasta ahora. Última: ${temp} °F el ${day(on ?? "")}.`),
+  rule(`^From what was saved on (${DAY})\\.$`, (on) => `De lo que se guardó el ${day(on ?? "")}.`),
+  rule("^A later check that day was better\\. Call your vet anyway: it can turn bad again\\.$", () => "Una revisión más tarde ese día salió mejor. Llama a tu veterinario de todos modos: puede volver a empeorar."),
   rule(`^Ends (${DAY})\\.$`, (on) => `Termina el ${day(on ?? "")}.`),
   rule(`^(Due|Expires|Until) (${DAY})(?:; Expires (${DAY}))?$`, (word, on, end) => `${DUE[word ?? ""]} ${day(on ?? "")}${end ? `; ${DUE.Expires} ${day(end)}` : ""}`),
   rule("^(.+, )?once a day$", (before) => `${before ?? ""}una vez al día`),

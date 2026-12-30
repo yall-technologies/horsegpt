@@ -1,5 +1,6 @@
 import { need } from "../src/core/data/need.ts";
 import { VITALS, isAgeGroup, vitalSpec, type AgeGroup, type VitalKey, type VitalRanges } from "./vitals-spec.ts";
+import { vitalsFromText } from "./vitals-form.ts";
 import { GUM_WORDS, QUADS, cleanExam, examFlags, num, pick, type Exam, type Flag } from "./vitals-exam.ts";
 
 export * from "./vitals-exam.ts";
@@ -53,12 +54,22 @@ export function tempToF(v: number, unit: "F" | "C" | null = null): number {
 // ---------------------------------------------------------------- readings
 /** One saved reading: what a care record's details hold. Always stored in °F and lb. */
 export type VitalDetails = { vitals?: true; temp_f?: number; pulse?: number; resp?: number; weight_lb?: number; bcs?: number; note?: string; age_group?: AgeGroup; exam?: Exam };
-export type Reading = { id: string; date: string; temp?: number; pulse?: number; resp?: number; weight?: number; bcs?: number; note?: string; ageGroup?: AgeGroup; exam?: Exam };
+/** `at` is when it was saved: a day can hold several readings, so the date alone never says which came last. */
+export type Reading = { id: string; date: string; at?: string; temp?: number; pulse?: number; resp?: number; weight?: number; bcs?: number; note?: string; ageGroup?: AgeGroup; exam?: Exam };
+
+/** The numbers a "Temperature, pulse, breathing" record keeps as text, so a fever saved that way counts like any other. °C is read as °C; a number no horse could have is left out. */
+function typedVitals(text: unknown): ReturnType<typeof vitalsFromText> {
+  const t = vitalsFromText(text), all = { ...t, ...(t.temp == null ? {} : { temp: Math.round(tempToF(t.temp) * 10) / 10 }) };
+  return Object.fromEntries(Object.entries(all).filter(([k, n]) => n >= VITALS[k as VitalKey].min && n <= VITALS[k as VitalKey].max));
+}
+
+/** Oldest first: by day, then by when it was saved. */
+export const byTime = (a: { date: string; at?: string }, b: { date: string; at?: string }) => a.date.localeCompare(b.date) || (a.at ?? "").localeCompare(b.at ?? "");
 
 /** A record's details to a reading (null when it has no numbers and no exam at all). */
-export function toReading(id: string, date: string, d: Record<string, unknown> | null | undefined): Reading | null {
-  const x = d ?? {};
-  const r: Reading = { id, date, temp: num(x.temp_f), pulse: num(x.pulse), resp: num(x.resp), weight: num(x.weight_lb), bcs: num(x.bcs),
+export function toReading(id: string, date: string, d: Record<string, unknown> | null | undefined, at?: string): Reading | null {
+  const x = d ?? {}, typed = typedVitals(x.result);
+  const r: Reading = { id, date, at, temp: num(x.temp_f) ?? typed.temp, pulse: num(x.pulse) ?? typed.pulse, resp: num(x.resp) ?? typed.resp, weight: num(x.weight_lb) ?? typed.weight, bcs: num(x.bcs),
     note: typeof x.note === "string" && x.note ? x.note : undefined, ageGroup: pick(x.age_group, ["newborn", "foal", "yearling", "adult"] as const), exam: cleanExam(x.exam) };
   return [r.temp, r.pulse, r.resp, r.weight, r.bcs].some((v) => v != null) || r.exam ? r : null;
 }
@@ -231,8 +242,8 @@ export type Point = { date: string; value: number; id: string };
 /** One measurement over time, oldest first. */
 export function series(readings: Reading[], key: VitalKey): Point[] {
   const pick = (r: Reading) => ({ temp: r.temp, pulse: r.pulse, resp: r.resp, weight: r.weight, bcs: r.bcs })[key];
-  return readings.flatMap((r) => { const v = pick(r); return v == null ? [] : [{ date: r.date, value: v, id: r.id }]; })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return readings.flatMap((r) => { const v = pick(r); return v == null ? [] : [{ date: r.date, value: v, id: r.id, at: r.at }]; })
+    .sort(byTime).map(({ date, value, id }) => ({ date, value, id }));
 }
 
 export type Geometry = {

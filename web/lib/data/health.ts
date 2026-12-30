@@ -29,10 +29,10 @@ const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(
 export async function listReadings(horseId: string, { toShare = false } = {}): Promise<Loaded<Reading>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
-  const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
-    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement").in("only_me", toShare ? [false] : [false, true])
-      .order("occurred_on", { ascending: false }).limit(500));
-  const rows = r.rows.flatMap((x) => { const v = toReading(x.id, x.occurred_on, x.details); return v ? [v] : []; });
+  const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null; created_at: string }>(
+    sb.from("care_records").select("id,occurred_on,details,created_at").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement").in("only_me", toShare ? [false] : [false, true])
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(500));
+  const rows = r.rows.flatMap((x) => { const v = toReading(x.id, x.occurred_on, x.details, x.created_at); return v ? [v] : []; });
   return { rows, state: r.state };
 }
 
@@ -43,11 +43,11 @@ export async function listReadingsForHorses(horseIds: string[]): Promise<{ byHor
   for (const id of ids) byHorse.set(id, []);
   const { sb, userId } = await db();
   if (!userId || !ids.length) return { byHorse, failed: false };
-  const r = await loadRows<{ id: string; animal_id: string; occurred_on: string; details: Record<string, unknown> | null }>(
-    sb.from("care_records").select("id,animal_id,occurred_on,details").in("animal_id", ids).eq("area_code", "health").eq("kind", "measurement")
-      .order("occurred_on", { ascending: false }).limit(2000));
+  const r = await loadRows<{ id: string; animal_id: string; occurred_on: string; details: Record<string, unknown> | null; created_at: string }>(
+    sb.from("care_records").select("id,animal_id,occurred_on,details,created_at").in("animal_id", ids).eq("area_code", "health").eq("kind", "measurement")
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(2000));
   for (const x of r.rows) {
-    const v = toReading(x.id, x.occurred_on, x.details);
+    const v = toReading(x.id, x.occurred_on, x.details, x.created_at);
     if (v) byHorse.get(x.animal_id)?.push(v);
   }
   return { byHorse, failed: r.state === "error" };
@@ -247,7 +247,7 @@ export async function listLaminitisChecks(horseId: string): Promise<Loaded<Saved
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
   const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
     sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "lameness_check")
-      .order("occurred_on", { ascending: false }).limit(200));
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(200));
   return { state: r.state, rows: r.rows.flatMap((x) => { const c = toSavedCheck(x.details); return c ? [{ ...c, id: x.id, date: x.occurred_on }] : []; }) };
 }
 export async function addLaminitisCheck(horseId: string, date: string, d: Record<string, unknown>): Promise<Saved> {
@@ -278,7 +278,7 @@ export async function listFootLogs(horseId: string): Promise<Loaded<FootLogRow>>
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
   const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
     sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "digital_pulse")
-      .order("occurred_on", { ascending: false }).limit(400));
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(400));
   return { state: r.state, rows: r.rows.flatMap((x) => { const f = toFootLog(x.details); return f ? [{ id: x.id, date: x.occurred_on, feet: f, note: typeof x.details?.note === "string" ? x.details.note : undefined }] : []; }) };
 }
 export async function addFootLog(horseId: string, date: string, feet: FootLog, note: string | null): Promise<Saved> {

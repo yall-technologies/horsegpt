@@ -190,7 +190,7 @@ export async function latestWeights(horseIds: string[]): Promise<Record<string, 
   const out: Record<string, HorseWeight> = {};
   if (!userId || !horseIds.length) return out;
   const { data } = await sb.from("care_records").select("animal_id,occurred_on,details").eq("kind", "weight").in("animal_id", horseIds.slice(0, 500))
-    .order("occurred_on", { ascending: false }).limit(800);
+    .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(800);
   for (const r of (data ?? []) as { animal_id: string; occurred_on: string; details: { result?: string; amount?: string } | null }[]) {
     if (out[r.animal_id]) continue;
     const text = `${r.details?.result ?? ""} ${r.details?.amount ?? ""}`;
