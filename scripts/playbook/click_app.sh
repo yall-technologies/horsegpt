@@ -9,6 +9,7 @@ for f in packages app; do
   unpack+=("$!")
 done
 for pid in "${unpack[@]}"; do wait "$pid"; done
+npm run -s apps  # the lists made from the apps' own files, which git leaves out and the click tests read
 echo "$SECONDS s: unpacked"
 
 setting() { grep "^$1=" "$settings" | cut -d= -f2- | tr -d '"'; }

@@ -51,11 +51,18 @@ run "events" python3 "$ROOT/scripts/events_check.py"
 run "policy" python3 "$ROOT/scripts/policy_check.py"
 run "policy-test" python3 "$ROOT/scripts/playbook/policy_check_test.py"
 run "catalog" python3 "$ROOT/scripts/blueprint/catalog_ts.py" --check
+run "dead-ends-growth-test" python3 "$ROOT/scripts/deadends/growth_test.py"
+run "app-map-test" python3 "$ROOT/scripts/blueprint/app_map_test.py"
 run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
 run "no-md-files" bash -c "cd \"$ROOT\" && python3 scripts/no_md.py"
 run "sharding" python3 "$ROOT/scripts/shard_check.py"
 run "new-table-guard" python3 "$ROOT/scripts/starter/new_table_guard.py"
+# Once the shared database functions are joined from the apps' own lists, nothing may drop out of them again.
+if compgen -G "supabase/migrations/*_horsegpt_app_parts_joined.sql" >/dev/null; then
+  run "app-parts-guard" python3 "$ROOT/scripts/app_parts_guard.py"
+  run "app-parts-guard-test" python3 "$ROOT/scripts/app_parts_guard_test.py"
+fi
 run "guard-rows-test" python3 "$ROOT/scripts/starter/guard_rows_test.py"
 run "proof-open" python3 "$ROOT/scripts/starter/proof_open.py"
 run "hook-block-test" python3 "$ROOT/scripts/hooks/hook_block_test.py"

@@ -23,7 +23,8 @@ FAST = {"lint-src": ("npx eslint src --concurrency=4",), "lint-app": ("npx eslin
         "types": ("npx next typegen", "node ../scripts/playbook/types_side_by_side.mjs"),
         "app": ("npm run build",), "database": ("python3 ../scripts/playbook/click_database.py start",)}
 ROWS = {"rls-parts": ("python3 ../scripts/playbook/rls_parts.py ${{ matrix.part }} 4",),
-        "rls-rest": ("node scripts/rls-test.mjs", "npm run test:contract", "npm run test:mock")}
+        "rls-rest": ("node scripts/rls-test.mjs", "node scripts/rls-test/new-member-download.mjs",
+                     "npm run test:contract", "npm run test:mock")}
 CLOSING = {"checks": FAST, "rls": ROWS}  # each is one required check, red unless all of its jobs passed
 NOTE = 'echo "${ImageOS:+${ImageVersion:+$ImageOS-$ImageVersion}}" > '
 
@@ -114,6 +115,11 @@ class Wiring(unittest.TestCase):
         for job in ("passed", *(f"e2e-{size}" for size in cr.JOBS)):
             self.assertEqual(self.jobs[job]["permissions"],
                              {"contents": "read", "actions": "read", "pull-requests": "read"})
+
+    def test_each_click_machine_makes_the_lists_git_leaves_out(self) -> None:
+        said = (ROOT / "scripts/playbook/click_app.sh").read_text().splitlines()
+        makes = next(i for i, line in enumerate(said) if re.fullmatch(r"npm run -s apps(?: +#.*)?", line))
+        self.assertLess(makes, next(i for i, line in enumerate(said) if line.startswith("npm run start")))
 
     def test_the_tests_are_left_out_only_with_a_run_number(self) -> None:
         for size in cr.JOBS:

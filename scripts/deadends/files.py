@@ -3,7 +3,12 @@ a function only a test calls is still a dead end for members."""
 
 import os
 import re
+import sys
+from functools import cache
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "blueprint"))
+from app_lists import make
 
 # In CI the base branch's copy of these checks runs against the PR checkout named by PLAYBOOK_ROOT.
 ROOT = Path(os.environ.get("PLAYBOOK_ROOT") or Path(__file__).resolve().parents[2]).resolve()
@@ -17,12 +22,19 @@ ALIASES = (("@core/", WEB / "src" / "core"), ("@features/", WEB / "src" / "featu
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["']([^"']+)["']""", re.M)
 
 
+@cache
+def _made(web: Path) -> None:
+    """The lists joined from the apps' own files are code the screens read, and git leaves them out: make them first."""
+    make(web)
+
+
 def _keep(p: Path) -> bool:
     return p.suffix in CODE_EXT and not (SKIP_PARTS & set(p.parts)) and not TEST_NAME.search(p.name)
 
 
 def app_code() -> list[Path]:
     """Member-facing code: web/app, web/src, web/lib, web/components and the root hooks. No tests."""
+    _made(WEB)
     out = [WEB / f for f in APP_FILES if (WEB / f).exists()]
     for d in APP_DIRS:
         out += [p for p in sorted((WEB / d).rglob("*")) if p.is_file() and _keep(p)]

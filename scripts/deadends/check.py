@@ -4,6 +4,9 @@ Finds every dead end (see scan_code.py and scan_db.py) and compares with .bluepr
   - a listed dead end that is now wired also fails, until its line is removed (the list can only shrink).
 Entry points reached from outside the app (emails, webhooks, the offline worker) are listed under external,
 each with why.
+An app that wires one of the listed dead ends may name it in its own web/src/apps/<app>/manifest.json (deadEndsWired:
+["<kind>: <item>"]) instead of taking the line out here; it then has to be wired, and the ceiling is one lower.
+Taking it out of the manifest again puts the dead end back, so that counts as growth like a new line here.
 Usage: python3 scripts/deadends/check.py            check
        python3 scripts/deadends/check.py --list     print every dead end, one per line (kind<TAB>item)
        python3 scripts/deadends/check.py --write    rewrite the known list from today's scan (baseline only; a PR
@@ -16,7 +19,8 @@ from datetime import datetime, UTC
 
 import scan_code
 import scan_db
-from files import ROOT
+from app_lists import manifests, manifests_at
+from files import ROOT, WEB
 
 LEDGER = ROOT / ".blueprint" / "dead-ends.yaml"
 ITEM = re.compile(r'^\s+- "([^"]+)"\s*$')
@@ -68,13 +72,29 @@ def write(found: dict[str, list[str]], external: dict[str, str]) -> None:
     print(f"wrote {LEDGER.relative_to(ROOT)}: {total} dead ends")
 
 
+def wired(known: dict[str, set[str]], apps: dict[str, dict]) -> tuple[int, list[str]]:
+    """Takes what the apps say they wired off the known list. How many, and the names that were never on it."""
+    count, wrong = 0, []
+    for app, manifest in apps.items():
+        for line in manifest.get("deadEndsWired", []):
+            kind, _, item = line.partition(": ")
+            if item in known.get(kind, set()):
+                known[kind].discard(item)
+                count += 1
+            else:
+                wrong.append(f"src/apps/{app}: {line}")
+    return count, wrong
+
+
 def growth(base: str, ceiling: int, known: dict[str, set[str]], external: dict[str, str]) -> list[str]:
     """DE-2: compared with the base branch, the ledger may only shrink (no new known or external line, no higher
-    ceiling). A growth needs Kinnon's yes: the line growth_approval: <link> in the same PR."""
+    ceiling), counted on both sides without what the apps say they wired. A growth needs the owner's yes: the line
+    growth_approval: <link> in the same PR."""
     run = subprocess.run(["git", "show", f"{base}:.blueprint/dead-ends.yaml"], cwd=ROOT, capture_output=True, text=True)
     if run.returncode != 0:
         return []
     old_ceiling, old_known, old_external = load(run.stdout)
+    old_ceiling -= wired(old_known, manifests_at(base) or {})[0]
     approved = re.search(r"^growth_approval: .*cmsg_[A-Za-z0-9]{20,}.*$", LEDGER.read_text(), re.M)
     if approved and approved[0] not in run.stdout:
         return []
@@ -89,10 +109,14 @@ def growth(base: str, ceiling: int, known: dict[str, set[str]], external: dict[s
 def main() -> int:
     ceiling, known, external = load()
     base = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "origin/main"
+    done, wrong = (0, []) if "--write" in sys.argv else wired(known, manifests(WEB))
+    ceiling -= done
     grew = [] if "--write" in sys.argv else growth(base, ceiling, known, external)
     for g in grew:
-        print(f"LEDGER GREW (DE-2, needs Kinnon's yes as growth_approval: <link>): {g}")
+        print(f"LEDGER GREW (DE-2, needs the owner's yes as growth_approval: <link>): {g}")
     found = scan(external)
+    for w in wrong:
+        print(f"deadEndsWired names something that isn't on the known list: {w}")
     if "--write" in sys.argv:
         write(found, external)
         return 0
@@ -113,7 +137,7 @@ def main() -> int:
     for f in fixed:
         print(f"WIRED, remove its line from .blueprint/dead-ends.yaml: {f}")
     print(f"dead ends: {total} (ceiling {ceiling}, can only go down)")
-    if new or fixed or grew or total > ceiling:
+    if new or fixed or grew or wrong or total > ceiling:
         return 1
     if total < ceiling:
         print(f"Lower ceiling in .blueprint/dead-ends.yaml to {total}.")

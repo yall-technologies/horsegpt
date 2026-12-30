@@ -257,6 +257,9 @@ jobs:
       - run: node scripts/rls-test.mjs  # applies every database file
         env: *migrated
       - run: node --test ../scripts/playbook/contract_check_test.mjs  # the names check below still fails on wrong names
+      - run: node scripts/rls-test/new-member-download.mjs  # nobody else's rows in Download my data
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # Every table, function, argument and column the app code uses must exist in the migrated database.
       - run: npm run test:contract
         env:

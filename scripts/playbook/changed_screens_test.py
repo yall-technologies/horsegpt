@@ -9,6 +9,7 @@ import changed_screens as cs
 from saas_screens_base import REAL, WALLET, Screens
 
 SUMS = "web/src/sums.ts"
+MAKER = "web/scripts/apps-registry/make.mjs"
 CHANGE = "web/supabase/migrations/1_a.sql"
 
 
@@ -65,6 +66,43 @@ class Touched(Screens):
         self.assertEqual(list(cs.screens({cs.FRONT_DOOR}, "main")), ["/wallet"])
         self.commit(cs.MOVED, 'export const MOVED_SCREENS = { "/purse": "/wallet" };')
         self.assertEqual(cs.screens({cs.MOVED}, "main"), {"/wallet": [cs.MOVED]})
+
+    def test_a_change_to_an_apps_own_files_counts_for_the_lists_it_goes_into(self) -> None:
+        own, menu = "web/src/apps/money/manifest.json", cs.JOINED + "menu.ts"
+        office, paths = cs.JOINED + "admin-menu.ts", cs.JOINED + "admin-paths.ts"  # the admin's own lists
+        self.commit(MAKER, "")  # the lists below are there already
+        for made in (menu, office, paths):
+            self.commit(made, "1")
+        self.commit("web/src/core/i18n/es-ui.json", "{}")
+        self.commit(SUMS, 'import { MENU } from "./core/registry/generated/menu";')
+        self.commit("web/src/card.tsx", 'import es from "./core/i18n/es-ui.json";')
+        for page, made in (("admin-office", "admin-menu"), ("admin-paths", "admin-paths")):
+            self.commit(f"web/app/{page}/page.tsx", f'import {{ A }} from "../../src/core/registry/generated/{made}";')
+        self.commit(own, '{"id": "money", "menu": []}')
+        for text, found in (('{"id": "money", "menu": [1]}', ["/wallet"]),
+                            ('{"id": "money", "menu": [], "titles": {"/a": "A"}}', ["/wallet"]),
+                            ('{"id": "money", "menu": [], "adminPillars": [1]}', ["/admin-office"]),
+                            ('{"id": "money", "menu": [], "admin": {}}', ["/admin-office", "/admin-paths"]),
+                            ('{"id": "money", "menu": [], "open": {}}', ["/wallet"]),
+                            ('{"id": "money", "menu": [], "tables": {}}', []),
+                            ('{"id": "money", "menu": [], "movedScreens": {"/old": "/horses/[id]"}}',
+                             ["/horses/[id]"])):
+            with self.subTest(text):
+                self.commit(own, text)
+                cs.uses.cache_clear()
+                self.assertEqual(list(cs.screens({own}, "HEAD~1")), found)
+                self.commit(own, '{"id": "money", "menu": []}')
+        self.assertEqual(self.touched("web/src/apps/money/es-ui.json"), ["/horses/[id]"])
+
+    def test_every_part_an_app_may_list_is_known_here(self) -> None:
+        shape = REAL / "web/scripts/apps-registry/shape.mjs"
+        if not shape.exists():
+            return  # a checkout from before the apps had their own files
+        shape = shape.read_text()
+        top = shape[shape.index("export const TOP = {"):]
+        inside = top[top.index("{") + 1:top.index("};")].split(",")
+        parts = {word.split(":")[0].strip() for word in inside if ":" in word}
+        self.assertEqual(parts, {*cs.FEEDS, *cs.NO_SCREEN} - {"words", "es-ui"})
 
     def test_a_frame_taken_away_and_the_not_found_screen(self) -> None:
         self.assertEqual(list(cs.screens({"web/app/(app)/layout.tsx"}, "main")), ["/wallet"])

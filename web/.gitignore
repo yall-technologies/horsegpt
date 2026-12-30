@@ -6,3 +6,9 @@ test-results/
 playwright-report/
 next-env.d.ts
 *.tsbuildinfo
+# Made from src/apps/*/ and scripts/mock-schema/ by scripts/apps-registry (npm install, build, typecheck, lint and tests run it)
+src/core/registry/generated/
+src/features/catalog.ts
+src/core/i18n/es-ui.json
+scripts/mock-schema.json
+*.part
