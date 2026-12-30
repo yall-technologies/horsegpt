@@ -16282,6 +16282,14 @@
     "type": "trigger"
    }
   ],
+  "horse_claim_kept": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "horse_dna_guard": [
    {
     "args": [],
