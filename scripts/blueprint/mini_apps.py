@@ -133,7 +133,7 @@ def mini_app_of(path: str) -> str:
         return PATH_OWNER[path]
     parts = path.split("/")
     if parts[0] == "src" and len(parts) > 2:
-        return parts[2] if parts[1] == "features" else "core"  # already moved: the folder is the app
+        return parts[2] if parts[1] in ("apps", "features") else "core"  # the folder is the app
     if parts[0] == "supabase" and parts[1] not in ("functions", "test"):
         return "database"  # migrations, undo, registry loads: owned by the database road work, exempt here
     key = feature_key(path)

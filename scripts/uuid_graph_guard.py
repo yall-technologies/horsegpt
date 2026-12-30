@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from policy_check import registry_text
+from policy_check import registered
 
 ROOT = Path(__file__).resolve().parents[1]
 MIG = ROOT / "web" / "supabase" / "migrations"
@@ -85,7 +85,7 @@ def manifest_problems() -> list[str]:
 
 def setting_problems() -> list[str]:
     found: list[str] = []
-    registry = registry_text("settings.ts") + registry_text("switches.ts")
+    registry = registered("settings.ts") | registered("switches.ts")
     admin_text = "\n".join(p.read_text() for p in ADMIN.rglob("*.ts*"))
     if "system_settings" not in admin_text:
         found.append("setting-no-editor: system_settings has no Admin Studio editor")
@@ -94,7 +94,7 @@ def setting_problems() -> list[str]:
             continue
         for block in SETTING_INSERT.findall(path.read_text()):
             for key in KEY.findall(block):
-                if f"{key}:" not in registry:
+                if key not in registry:
                     found.append(f"{path.name}: setting {key} missing from core/policy")
     return found
 

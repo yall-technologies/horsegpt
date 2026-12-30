@@ -3,7 +3,7 @@
 
 Usage:
     python3 scripts/preflight.py          # run all fast Stage-0 checks
-    python3 scripts/preflight.py --fix    # sync web/src/features/catalog.ts first
+    python3 scripts/preflight.py --fix    # make the joined lists from the apps' own files first
     python3 scripts/preflight.py -v       # print output even for passing checks
     python3 scripts/preflight.py --gen-proof --slug <branch-slug> [--roadmap-item <S-...>]
 """
@@ -26,6 +26,7 @@ PROOF = ROOT / ".blueprint" / "proof"
 TAIL_LINES = 15
 PRE_RUN = ("before_pr", "in_pr", "before_merge")
 PROOF_ONLY = (".blueprint/proof/", ".blueprint/lessons/")
+APP_ROW = "web/src/apps/*/manifest.json"  # an app's own row on the map, once in features/catalog.ts
 JOINUP_FILES = {
     "web/src/features/index.ts",
     "web/src/features/catalog.ts",
@@ -60,6 +61,7 @@ def build_specs(base: str) -> list[CheckSpec]:
         CheckSpec("deadends", [py, str(ROOT / "scripts" / "deadends" / "check.py")], ROOT),
         CheckSpec("catalog-ts", [py, str(ROOT / "scripts" / "blueprint" / "catalog_ts.py"), "--check"], ROOT),
         CheckSpec("no-md-files", [py, str(ROOT / "scripts" / "no_md.py")], ROOT),
+        CheckSpec("build-laws", [py, str(ROOT / "scripts" / "playbook" / "build_laws.py"), "--base", base], ROOT),
         CheckSpec("saas-dept-gate", [py, str(ROOT / "scripts" / "saas_dept_gate.py")], ROOT),
         CheckSpec("stale-overwrite", [py, str(ROOT / "scripts" / "bloat_guard.py"), "--stale-base", base], ROOT),
         CheckSpec("ruff", ["ruff", "check", str(ROOT)], ROOT, optional_tool="ruff"),
@@ -155,7 +157,8 @@ def _step_entry(pid: str, st: dict, files: list[str], ref: str) -> dict:
     has_mig = any(f.startswith("web/supabase/migrations/") for f in files)
     if sid == "MA-10" and not has_mig and isinstance(may_skip, str):
         return {"status": "na", "why": may_skip}
-    if sid == "MA-11" and not (set(files) & JOINUP_FILES) and isinstance(may_skip, str):
+    joinup = any(f in JOINUP_FILES or _path_match(f, APP_ROW) for f in files)
+    if sid == "MA-11" and not joinup and isinstance(may_skip, str):
         return {"status": "na", "why": may_skip}
     if when == "before_merge":
         if sid == "MA-11":
@@ -239,7 +242,7 @@ def print_table(results: list[CheckResult], verbose: bool) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Run fast Stage-0 pre-flight checks for HorseGPT.")
-    p.add_argument("--fix", action="store_true", help="Auto-run scripts/blueprint/catalog_ts.py before checking.")
+    p.add_argument("--fix", action="store_true", help="Make the joined lists before checking.")
     p.add_argument("-v", "--verbose", action="store_true", help="Print full output for passing checks too.")
     p.add_argument("--gen-proof", action="store_true", help="Generate schema-valid .blueprint/proof YAML(s).")
     p.add_argument("--slug", default=None, help="Branch slug for --gen-proof output filename.")

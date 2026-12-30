@@ -39,6 +39,8 @@ jobs:
           for f in web/supabase/migrations/*.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
           done
+      - run: python3 scripts/playbook/proof_sync_test.py  # a new lock can be undone, and older records don't turn the copy job red
+        env: { DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres" }
       - run: python3 scripts/playbook/template_check.py
       - run: python3 scripts/playbook/lock_tool.py check --base "origin/$BASE"
         env: { BASE: "${{ github.base_ref }}" }

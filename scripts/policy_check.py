@@ -1,11 +1,16 @@
 """Policy law: every horsegpt.system_settings and feature_flags key the change files create is listed in
 web/src/core/policy (settings.ts, switches.ts), and the registry names no key the database lacks. Exits 1 on drift.
 A list may be kept in parts: settings.ts spreads settings-<app>.ts into its own list. A part counts only when it is both
-imported and spread there, so a part nothing uses is still reported."""
+imported and spread there, so a part nothing uses is still reported.
+Once the apps have their own files (web/src/apps/<app>/manifest.json), the keys are read from there instead, and count
+only while settings.ts and switches.ts pass the made list on to the site."""
 
 import re
 import sys
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent / "blueprint"))
+from app_lists import has_apps, rules
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 POL = WEB / "src" / "core" / "policy"
@@ -21,6 +26,7 @@ DUMPED = re.compile(
 )
 ENTRY = re.compile(r"^\s*([a-z_0-9]+): \{ table: ", re.M)
 PART = re.compile(r'^import \{ ([A-Z_]+) \} from "\./([a-z]+-[a-z-]+)";$', re.M)
+PARTS = {"settings.ts": "settings", "switches.ts": "switches"}
 FILES = {"system_settings": "settings.ts", "feature_flags": "switches.ts"}
 
 
@@ -33,6 +39,11 @@ def registry_text(fname: str, folder: Path = POL) -> str:
     return "\n".join([text, *((folder / part).read_text() for part in parts)])
 
 
+def registered(fname: str) -> set[str]:
+    """Every key the site knows from one list, whichever way the lists are kept."""
+    return set(rules(PARTS[fname])) if has_apps() else set(ENTRY.findall(registry_text(fname)))
+
+
 def main() -> int:
     db: dict[str, set[str]] = {t: set() for t in FILES}
     for mig in sorted((WEB / "supabase" / "migrations").glob("*.sql")):
@@ -42,7 +53,7 @@ def main() -> int:
             db[table].add(key)
     problems = []
     for table, fname in FILES.items():
-        reg = set(ENTRY.findall(registry_text(fname)))
+        reg = registered(fname)
         problems += [f"{table}.{k}: in the database, missing from core/policy/{fname}" for k in sorted(db[table] - reg)]
         extra = sorted(reg - db[table])
         problems += [f"{table}.{k}: in core/policy/{fname}, never created by a change file" for k in extra]

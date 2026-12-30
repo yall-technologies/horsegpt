@@ -1,12 +1,18 @@
 """Writes web/src/features/catalog.ts: every module on the map (built or not), in build order, with its phase,
 status, settled notes, App Store identity and back-end layers. Generated from ranking.py, order.py, notes.py and
 store.py so nothing is typed twice.
-Usage: python3 scripts/blueprint/catalog_ts.py [--check]   (--check fails if the file is out of date)"""
+Once the apps have their own files (web/src/apps/<app>/manifest.json), web/scripts/apps-registry makes the file from
+those and git leaves it out; this then checks the same rules on them, that every app is still on the map, and that the
+file can be made.
+Usage: python3 scripts/blueprint/catalog_ts.py [--check] [--base origin/main]   (--check fails if the file is out of
+date; the base is what an app may not have dropped off since)"""
 
 import json
 import sys
 from pathlib import Path
 
+from app_lists import APPS as HOME
+from app_lists import WEB, has_apps, left_from, make, manifests, manifests_at
 from notes import NOTES
 from order import DONE, NOT_REFACTORED, PHASES
 from ranking import APPS
@@ -16,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "web/src/features/catalog.ts"
 FEATURES = ROOT / "web/src/features"
 SHARED = {"core", "test-tooling"}  # shared code, not an app a member sees
+# An app taken off the map on purpose, with why. Named here first, in a pull request of its own.
+TAKEN_OFF: dict[str, str] = {}
 
 
 def built(app: str) -> bool:
@@ -65,7 +73,40 @@ def render() -> str:
     )
 
 
+def dropped(base: str) -> list[str]:
+    """Apps that were on the map where this branch left the base, or have a folder, and are on it no more."""
+    on_map = {app for app, m in manifests(WEB).items() if "app" in m}
+    before = manifests_at(left_from(base))
+    if before is None:
+        return [f"git can't read {base}, so nobody knows which apps were on the map"] if on_map else []
+    folders = {p.name for p in (WEB / HOME).glob("*") if p.is_dir()} if on_map else set()
+    gone = {app for app, m in before.items() if "app" in m} | folders
+    return [f'{app}: fell off the app map. {HOME}/{app}/manifest.json needs its "app" part'
+            for app in sorted(gone - on_map - {"core"} - set(TAKEN_OFF))]
+
+
+def check_apps() -> int:
+    """The store and phase rules on the apps' own files, and the made file holds every one of them."""
+    rows = {app: m["app"] for app, m in manifests().items() if "app" in m}
+    stores = {app: row["store"] for app, row in rows.items() if "store" in row}
+    print(approval_summary(stores))
+    known = {phase for phase, _, _ in PHASES} | {"not refactored"}
+    wrong = problems(stores)
+    wrong += [f"{a}: there is no phase {r['phase']!r}" for a, r in rows.items() if r["phase"] not in known]
+    if not wrong:
+        make()
+        text = (WEB / "src/features/catalog.ts").read_text()
+        wrong = [f"{app}: not in web/src/features/catalog.ts" for app in rows if f'{{"id":"{app}"' not in text]
+    print("\n".join(wrong) or f"web/src/features/catalog.ts: made from {len(rows)} modules")
+    return 1 if wrong else 0
+
+
 def main() -> int:
+    if gone := dropped(sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "origin/main"):
+        print("\n".join(gone))
+        return 1
+    if has_apps():
+        return check_apps()
     text = render()
     print(approval_summary())
     if problems():

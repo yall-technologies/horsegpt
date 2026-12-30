@@ -165,10 +165,10 @@ STORE: dict[str, dict] = {
 }
 
 
-def problems() -> list[str]:
+def problems(store: dict[str, dict] = STORE) -> list[str]:
     """Hard rules: lengths, unique names, every visible app has a home path."""
     out, seen = [], {}
-    for app, s in STORE.items():
+    for app, s in store.items():
         for field in ("storeName", "tagline"):
             if len(s[field]) > NAME_MAX:
                 out.append(f"{app}: {field} over {NAME_MAX} letters")
@@ -186,8 +186,8 @@ def problems() -> list[str]:
     return out
 
 
-def approval_summary() -> str:
-    counts = {v: sorted(a for a, s in STORE.items() if s["approval"] == v) for v in APPROVAL_VALUES}
+def approval_summary(store: dict[str, dict] = STORE) -> str:
+    counts = {v: sorted(a for a, s in store.items() if s["approval"] == v) for v in APPROVAL_VALUES}
     lines = [f"approval: {', '.join(f'{len(a)} {v}' for v, a in counts.items())} (nothing is final until approved)"]
     lines += [f"  {v}: {', '.join(a)}" for v, a in counts.items() if a and v != "placeholder"]
     return "\n".join(lines)
