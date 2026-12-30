@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Splits the click tests of one size (phone or laptop) into parts that run side by side, and says afterwards whether
-every test ran. One machine per size went past the 45 minute limit. Used by .github/workflows/web-ci.yml.
-A test file always stays whole, since the tests in one file may build on each other. Each part has its own database and
-app: two parts on one database would trip over each other. To add a part, add its number in both lists in web-ci.yml.
-Usage: click_parts.py pick --part 2 --of 3 all.json      the files of one part, one pattern a line for playwright
+every test ran. Used by .github/workflows/web-ci.yml, which stops a part at 4 minutes: a stopped part is red.
+A test file always stays whole, since the tests in one file may build on each other; only the pictures of changed
+screens, which stand alone, are dealt out one by one. Each part has its own database and app: two parts on one database
+would trip over each other. To add parts, change the size's number and list in web-ci.yml.
+Usage: click_parts.py plan --of 18 --size phone all.json plan/    plan/N.files and plan/N.screens for every part N
        click_parts.py check --result success all.json reports/      red unless each test in all.json ran in one part
 all.json is playwright's own list (--list --reporter=json); reports/ holds the json report of each part."""
 
@@ -14,11 +15,16 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from common import load_yaml
+
 PICTURES = "screens/changed.spec.ts"
-PICTURE_SEC, TEST_SEC = 2, 5  # one test of each kind, measured 2026-12-27; only used to make the parts about even
+PICTURE_TITLE = "picture of "
+PICTURE_SEC, TEST_SEC = 2, 4  # one picture, and one test of a file with no measured time; measured 2026-12-29
+FIRST = 1.5
+TIMES = Path(__file__).with_name("click_times.yaml")
 RAN = ("expected", "flaky")  # flaky: green on its second try, which also passed when one machine ran them all
 MS_PER_MIN = 60_000
-NEAR_LIMIT_MIN = 35  # a part is stopped at 45
+NEAR_LIMIT_MIN = 2.75  # a part is stopped at 4, and setting up takes under one
 SHOWN = 20
 
 
@@ -28,7 +34,7 @@ def tests(report: dict) -> list[dict]:
 
     def walk(suite: dict, above: str) -> None:
         for spec in suite.get("specs") or []:
-            out.extend({"id": spec["id"], "file": spec["file"], "went": t["status"],
+            out.extend({"id": spec["id"], "file": spec["file"], "title": spec["title"], "went": t["status"],
                         "name": f"{spec['file']} › {above}{spec['title']}"} for t in spec["tests"])
         for inner in suite.get("suites") or []:
             walk(inner, f"{above}{inner['title']} › ")
@@ -38,26 +44,29 @@ def tests(report: dict) -> list[dict]:
     return out
 
 
-def split(listed: list[dict], of: int) -> list[list[str]]:
-    """The files of each part: the longest file first, always to the part with the least to do."""
-    cost = Counter()
-    for t in listed:
-        cost[t["file"]] += PICTURE_SEC if t["file"] == PICTURES else TEST_SEC
-    parts, load = [[] for _ in range(of)], [0] * of
-    for file in sorted(cost, key=lambda f: (-cost[f], f)):
+def split(listed: list[dict], of: int, times: dict[str, float]) -> list[list[tuple[str, str]]]:
+    """The work of each part, as (file, screen): the longest first, always to the part with the least to do. The first
+    one counts half as much again, which with a quick set-up leaves time to run a file of a minute again."""
+    counts = Counter((t["file"], t["title"] if t["file"] == PICTURES else "") for t in listed)
+    cost = {w: PICTURE_SEC if w[1] else times.get(w[0], n * TEST_SEC) for w, n in counts.items()}
+    parts, load = [[] for _ in range(of)], [0.0] * of
+    for work in sorted(cost, key=lambda w: (-cost[w], w)):
         least = load.index(min(load))
-        parts[least].append(file)
-        load[least] += cost[file]
+        parts[least].append(work)
+        load[least] += cost[work] * (1 if load[least] else FIRST)
     return [sorted(p) for p in parts]
 
 
-def pick(listed: list[dict], part: int, of: int) -> list[str]:
-    if not 1 <= part <= of:
-        sys.exit(f"click tests: there is no part {part} of {of}")
-    files = split(listed, of)[part - 1]
-    if not files:  # playwright runs everything when it is given no files
-        sys.exit(f"click tests: part {part} of {of} has nothing to run; use fewer parts")
-    return [f"/tests/e2e/{re.escape(f)}$" for f in files]
+def plan(listed: list[dict], of: int, times: dict[str, float]) -> list[tuple[list[str], list[str]]]:
+    """For each part: one pattern a file for playwright, and the changed screens it takes pictures of."""
+    out = []
+    for part, work in enumerate(split(listed, of, times), 1):
+        if not work:  # playwright runs everything when it is given no files
+            sys.exit(f"click tests: part {part} of {of} has nothing to run; use fewer parts")
+        files = sorted({f for f, _ in work})
+        out.append(([f"/tests/e2e/{re.escape(f)}$" for f in files],
+                    [title.removeprefix(PICTURE_TITLE) for _, title in work if title]))
+    return out
 
 
 def problems(result: str, listed: list[dict], reports: dict[str, list[dict]]) -> list[str]:
@@ -87,7 +96,7 @@ def check(result: str, listed: list[dict], folder: Path) -> int:
         took = report["stats"]["duration"] / MS_PER_MIN
         print(f"{name}: {len(reports[name])} tests, {took:.1f} minutes")
         if took > NEAR_LIMIT_MIN:
-            print(f"::warning::{name} took {took:.0f} minutes and is stopped at 45. Add a part in web-ci.yml.")
+            print(f"::warning::{name} took {took:.1f} minutes and is stopped at 4. Add parts in web-ci.yml.")
     went = Counter(t["went"] for done in reports.values() for t in done)
     for name, done in reports.items():
         for t in (t for t in done if t["went"] == "flaky"):
@@ -105,19 +114,22 @@ def check(result: str, listed: list[dict], folder: Path) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     todo = ap.add_subparsers(dest="todo", required=True)
-    one = todo.add_parser("pick")
-    one.add_argument("--part", type=int, required=True)
-    one.add_argument("--of", type=int, required=True)
+    deal = todo.add_parser("plan")
+    deal.add_argument("--of", type=int, required=True)
+    deal.add_argument("--size", required=True)
     whole = todo.add_parser("check")
     whole.add_argument("--result", required=True)
-    for p in (one, whole):
+    for p in (deal, whole):
         p.add_argument("all", type=Path)
-    whole.add_argument("reports", type=Path)
+        p.add_argument("folder", type=Path)
     a = ap.parse_args()
     listed = tests(json.loads(a.all.read_text()))
     if a.todo == "check":
-        return check(a.result, listed, a.reports)
-    print("\n".join(pick(listed, a.part, a.of)))
+        return check(a.result, listed, a.folder)
+    a.folder.mkdir(parents=True, exist_ok=True)
+    for part, (files, screens) in enumerate(plan(listed, a.of, load_yaml(TIMES)[a.size]), 1):
+        (a.folder / f"{part}.files").write_text("\n".join(files) + "\n")
+        (a.folder / f"{part}.screens").write_text(json.dumps(screens))
     return 0
 
 

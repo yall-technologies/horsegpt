@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
+// GitHub's build job sets this: its types job runs the same check beside it. The live build on Vercel never skips it.
+const typesCheckedBeside = process.env.TYPES_CHECKED_BESIDE === "1" && process.env.GITHUB_ACTIONS === "true" && !process.env.VERCEL;
+
 const nextConfig: NextConfig = {
+  typescript: { ignoreBuildErrors: typesCheckedBeside },
   poweredByHeader: false,
   images: { unoptimized: true },
   // heic-convert (server-side HEIC to JPEG for the file reader) loads libheif at run time: keep it out of the bundle.
