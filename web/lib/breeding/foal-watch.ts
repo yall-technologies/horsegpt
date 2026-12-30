@@ -4,6 +4,7 @@
 import type { Countdown } from "./dates";
 
 import { need } from "../../src/core/data/need.ts";
+import { readNumber } from "../read-number.ts";
 export const FOAL_WATCH_SOURCES = [
   { id: "purdue", label: "Purdue Extension: Foaling (VA-26-W)", href: "https://www.extension.purdue.edu/extmedia/VA/VA-26-W.pdf",
     supports: "Milk calcium above 200 ppm, or milk pH 6.4 or lower: foaling likely within 72 hours (97%). Waxing seen 1 to 4 days before foaling. Call your vet if first-stage labor lasts over 2 hours, no progress 15 minutes into second stage (normally 20 to 30 minutes), red bag appears first, or placenta not passed within 3 hours.", checked: "checked 2026-12-16" },
@@ -58,10 +59,8 @@ export function cleanSigns(d: Record<string, unknown> | null | undefined): Signs
 
 /** Numbers typed on the form: null = left blank, NaN = typed but not a believable number. */
 export function typedNumber(raw: string, min: number, max: number): number | null {
-  const s = raw.replace(/,/g, "").trim();
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) && n >= min && n <= max ? n : Number.NaN;
+  const r = readNumber(raw, { min, max });
+  return r.ok ? r.value : r.why === "empty" ? null : Number.NaN;
 }
 
 export const hasAnySign = (s: Signs) =>

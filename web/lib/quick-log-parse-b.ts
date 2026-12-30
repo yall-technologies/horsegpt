@@ -1,5 +1,7 @@
 import { addDays, addMonths, repeatRule } from "./care-dates.ts";
 import { need } from "../src/core/data/need.ts";
+import { TYPED } from "./quick-log-parse-a.ts";
+import { ANY_AMOUNT, WHY_WORDS, readNumber } from "./read-number.ts";
 import { EXAMPLES, type FeedLine, type QClient, type QContext, type QuickResult, fail } from "./quick-log-types.ts";
 import { NUM, STOP, WORD_NUM, cap, findDate, findMoney, hDisplay, isFail, nearly, norm, numOf, pad2, pickHorses } from "./quick-log-find.ts";
 
@@ -33,17 +35,25 @@ export function parseFeed(text: string, ctx: QContext): QuickResult {
   body = body.replace(/^\s*(?:feeding|feed|diet|gets?|eats?|ration|fed)\s*[:\-]?\s*/i, " ").replace(/^[\s:,\-]+/, "");
   const wholeTimes = timesIn(body.replace(/,/g, " ")).length && /\b(twice a day|2x a day|two times a day|bid|three times a day|3x a day)\b/i.test(body) ? timesIn(body) : [];
   const split = /\bsplit\b/i.test(body);
-  const parts = body.split(/\s*(?:,|;|\+|\band\b(?=\s+\d|\s+(?:smartpak|a |some ))|\n)\s*/i).map((s) => s.trim()).filter(Boolean);
+  const parts = body.split(/\s*(?:(?<!\d),|,(?!\d)|;|\+|\band\b(?=\s+\d|\s+(?:smartpak|a |some ))|\n)\s*/i).map((s) => s.trim()).filter(Boolean);
   const raw: { time: FeedLine["time"][]; line: Omit<FeedLine, "time"> }[] = [];
   for (const part of parts) {
     let p = " " + part + " ";
     const times = timesIn(p);
     p = p.replace(/\b(?:at|in the|every|each|for)\s+(?:morning|noon|midday|evening|night|bedtime|dinner|breakfast|supper|lunch|afternoon)\b/ig, " ").replace(/\b(?:twice a day|2x a day|2x|two times a day|three times a day|3x a day|bid|split|morning|noon|evening|night|bedtime|breakfast|dinner|supper|a\.?m\.?|p\.?m\.?)\b/ig, " ");
-    const am = new RegExp(`\\b(\\d+(?:\\.\\d+)?|\\d+\\s*\\/\\s*\\d+|a|one|two|three|four|half|1/2)\\s*${UNIT_RE}\\b(?:\\s+of)?`, "i").exec(p);
+    const am = new RegExp(`(?<![\\w]|\\d[.,])((?:\\d+\\s+)?\\d+\\s*\\/\\s*\\d+|[.,]\\d+|${TYPED}|a|one|two|three|four|half)\\s*${UNIT_RE}\\b(?:\\s+of)?`, "i").exec(p);
     let amount: number | null = null, unit: string | null = null;
     if (am) {
       const a = (am[1] ?? "").toLowerCase();
-      amount = a === "half" ? 0.5 : a.includes("/") ? Number(a.split("/")[0]) / Number(a.split("/")[1]) : WORD_NUM[a] ?? Number(a);
+      const frac = /^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(a);
+      if (a === "half") amount = 0.5;
+      else if (frac) amount = Number(frac[1] ?? 0) + Number(frac[2]) / Number(frac[3]);
+      else if (WORD_NUM[a] != null) amount = WORD_NUM[a] ?? null;
+      else {
+        const n = readNumber(a, ANY_AMOUNT);
+        if (!n.ok) return fail("bad_number", WHY_WORDS[n.why], { examples: [(EXAMPLES[4] ?? "")] });
+        amount = n.value;
+      }
       unit = UNIT_NAME[(am[2] ?? "").toLowerCase()] ?? (am[2] ?? "").toLowerCase();
       p = p.replace(am[0], " ");
     }

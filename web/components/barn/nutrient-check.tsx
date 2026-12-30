@@ -7,12 +7,16 @@ import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { check, goalPlan, KEEPERS, MARE_NOTE, monthly, needs, NUTRIENT_SOURCES, supply, TYPICAL_FEEDS, type Feed, type FeedKind, type Keeper } from "@/lib/nutrients";
 import type { Work } from "@/lib/ration";
 import { kgToLb, lbToKg, type WeightUnit } from "@/lib/units";
+import { ANY_AMOUNT, FEED_DAY_LB, HORSE_LB, numberIn, numberProblem, rangeIn, type NumberRange } from "@/lib/read-number";
+import { NumberField } from "@/components/care/number-field";
 import { HorseOptions } from "@/components/horses/horse-options";
 
 type Horse = { id: string; name: string };
 type Row = { key: number; preset: string; name: string; kind: FeedKind; amount: string; dm: string; de: string; cp: string; nsc: string; ca: string; p: string; price: string; pack: string };
 const blank = (key: number): Row => ({ key, preset: "", name: "", kind: "hay", amount: "", dm: "", de: "", cp: "", nsc: "", ca: "", p: "", price: "", pack: "" });
 const n = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
+const PCT: NumberRange = { min: 0, max: 100 }, MCAL: NumberRange = { min: 0, max: 5 }, WEEKS: NumberRange = { min: 1, max: 104, whole: true };
+const RANGES = { dm: PCT, de: MCAL, cp: PCT, nsc: PCT, ca: PCT, p: PCT, pack: ANY_AMOUNT } as const;
 const f1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString("en-US");
 const money = (x: number) => x.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const TONE = { under: "warn", ok: "ok", over: "warn" } as const;
@@ -42,16 +46,22 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
     return { ...r, preset: key, name: t.name.replace(/ \(.*\)$/, ""), kind: t.kind, dm: String(t.dmPct), de: String(t.deMcalLb), cp: String(t.cpPct), nsc: t.nscPct == null ? "" : String(t.nscPct), ca: String(t.caPct), p: String(t.pPct) };
   };
   const upd = (key: number, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  const day = useMemo(() => (unit === "kg" ? rangeIn(FEED_DAY_LB, lbToKg) : FEED_DAY_LB), [unit]);
+  const unclear = useCallback((r: Row) => !!numberProblem(r.amount, day) || (Object.keys(RANGES) as (keyof typeof RANGES)[]).some((k) => !!numberProblem(r[k], RANGES[k])), [day]);
   const feeds: Feed[] = useMemo(() => rows.flatMap((r) => {
-    const amount = n(r.amount), dm = n(r.dm), de = n(r.de), cp = n(r.cp), ca = n(r.ca), p = n(r.p);
-    if (amount == null || amount <= 0 || dm == null || de == null || cp == null || ca == null || p == null) return [];
-    const price = n(r.price), pack = n(r.pack);
-    return [{ name: r.name.trim() || "Feed", kind: r.kind, lbPerDay: toLb(amount), dmPct: dm, deMcalLb: de, cpPct: cp, nscPct: n(r.nsc), caPct: ca, pPct: p, price: price != null && pack ? price : null, packageLb: price != null && pack ? toLb(pack) : null }];
-  }), [rows, toLb]);
-  const incomplete = rows.filter((r) => r.amount.trim() !== "").length - feeds.length;
+    const get = (s: string, range: NumberRange) => { const v = numberIn(s, range); return Number.isNaN(v) ? null : v; };
+    const amount = get(r.amount, day), dm = get(r.dm, PCT), de = get(r.de, MCAL), cp = get(r.cp, PCT), ca = get(r.ca, PCT), p = get(r.p, PCT);
+    if (unclear(r) || amount == null || amount <= 0 || dm == null || de == null || cp == null || ca == null || p == null) return [];
+    const price = n(r.price), pack = get(r.pack, ANY_AMOUNT);
+    return [{ name: r.name.trim() || "Feed", kind: r.kind, lbPerDay: toLb(amount), dmPct: dm, deMcalLb: de, cpPct: cp, nscPct: get(r.nsc, PCT), caPct: ca, pPct: p, price: price != null && pack ? price : null, packageLb: price != null && pack ? toLb(pack) : null }];
+  }), [rows, toLb, day, unclear]);
+  const incomplete = rows.filter((r) => r.amount.trim() !== "" && numberIn(r.amount, day) !== 0).length - feeds.length;
 
   const base = needs(weightLb, work, keeper);
-  const gp = goal === "hold" ? null : goalPlan(weightLb, toLb(Number(target)), Number(weeks), work, keeper);
+  const goalRange = unit === "kg" ? rangeIn(HORSE_LB, lbToKg) : HORSE_LB;
+  const gp = goal === "hold" ? null : goalPlan(weightLb, toLb(numberIn(target, goalRange)), numberIn(weeks, WEEKS), work, keeper);
+  // Nothing is shown as OK while a feed or a goal number is missing or unclear.
+  const held = incomplete > 0 || rows.some(unclear) || (goal !== "hold" && !!(numberProblem(target, goalRange) || numberProblem(weeks, WEEKS)));
   const need = gp && gp.ok ? { ...base, deMcal: gp.deMcal } : base;
   const s = supply(feeds);
   const c = check(need, s, { weightLb, sensitive: sensitive || keeper === "easy" });
@@ -79,11 +89,11 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Goal" htmlFor={`${id}-g`}><Select id={`${id}-g`} value={goal} onChange={(e) => setGoal(e.target.value as typeof goal)}><option value="hold">Keep the weight</option><option value="gain">Gain weight</option><option value="lose">Lose weight</option></Select></Field>
               {goal !== "hold" && <>
-                <Field label={`Target weight (${unit})`} htmlFor={`${id}-t`}><TextInput id={`${id}-t`} type="number" inputMode="decimal" step="any" value={target} onChange={(e) => setTarget(e.target.value)} /></Field>
-                <Field label="Over how many weeks" htmlFor={`${id}-w`}><TextInput id={`${id}-w`} type="number" inputMode="numeric" min={1} max={104} value={weeks} onChange={(e) => setWeeks(e.target.value)} /></Field>
+                <NumberField id={`${id}-t`} label={`Target weight (${unit})`} value={target} set={setTarget} range={goalRange} />
+                <NumberField id={`${id}-w`} label="Over how many weeks" value={weeks} set={setWeeks} range={WEEKS} />
               </>}
             </div>
-            {gp && !gp.ok && target !== "" && <p role="alert">{gp.error}</p>}
+            {gp && !gp.ok && !Number.isNaN(numberIn(target, goalRange)) && <p role="alert">{gp.error}</p>}
             {gp && gp.ok && gp.mode !== "hold" && (
               <div className="text-[15.5px]" aria-live="polite">
                 <p className="font-semibold" data-testid="goal-result">{gp.mode === "gain" ? "Gain" : "Lose"} about {label(Math.abs(gp.kgChange) * 2.2046226218)}: that is about {gp.bcsPoints.low} to {gp.bcsPoints.high} body condition points. Energy target {gp.deMcal} Mcal a day ({gp.extraMcal > 0 ? "+" : ""}{gp.extraMcal} from maintenance).</p>
@@ -104,19 +114,19 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
                   </Field>
                   <Field label="Name" htmlFor={`${id}-n${r.key}`}><TextInput id={`${id}-n${r.key}`} value={r.name} maxLength={120} onChange={(e) => upd(r.key, { name: e.target.value })} placeholder="Coastal hay, Brand X pellets" /></Field>
                   <Field label="Kind" htmlFor={`${id}-kd${r.key}`}><Select id={`${id}-kd${r.key}`} value={r.kind} onChange={(e) => upd(r.key, { kind: e.target.value as FeedKind })}><option value="hay">Hay or forage</option><option value="grain">Grain or concentrate</option><option value="supplement">Supplement</option><option value="other">Other</option></Select></Field>
-                  <Field label={`Amount a day (${unit}, as fed)`} htmlFor={`${id}-a${r.key}`}><TextInput id={`${id}-a${r.key}`} type="number" inputMode="decimal" step="any" min={0} value={r.amount} onChange={(e) => upd(r.key, { amount: e.target.value })} /></Field>
+                  <NumberField id={`${id}-a${r.key}`} label={`Amount a day (${unit}, as fed)`} value={r.amount} set={(v) => upd(r.key, { amount: v })} range={day} />
                 </div>
                 {(r.preset === "" || r.name !== "") && (
                   <details open={r.preset === ""}>
                     <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal">Nutrient numbers (per pound of dry matter, from a hay test or the feed tag)</summary>
                     <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3">
                       {([["dm", "Dry matter % (as fed)"], ["de", "Energy, Mcal per lb"], ["cp", "Protein %"], ["nsc", "Sugar + starch (NSC) %"], ["ca", "Calcium %"], ["p", "Phosphorus %"]] as const).map(([k, lab]) => (
-                        <Field key={k} label={lab} htmlFor={`${id}-${k}${r.key}`}><TextInput id={`${id}-${k}${r.key}`} type="number" inputMode="decimal" step="any" min={0} value={r[k]} onChange={(e) => upd(r.key, { [k]: e.target.value })} /></Field>
+                        <NumberField key={k} id={`${id}-${k}${r.key}`} label={lab} value={r[k]} set={(v) => upd(r.key, { [k]: v })} range={RANGES[k]} />
                       ))}
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <Field label="Price of one bag or bale ($)" htmlFor={`${id}-pr${r.key}`}><TextInput id={`${id}-pr${r.key}`} type="number" inputMode="decimal" step="any" min={0} value={r.price} onChange={(e) => upd(r.key, { price: e.target.value })} /></Field>
-                      <Field label={`What it weighs (${unit})`} htmlFor={`${id}-pk${r.key}`}><TextInput id={`${id}-pk${r.key}`} type="number" inputMode="decimal" step="any" min={0} value={r.pack} onChange={(e) => upd(r.key, { pack: e.target.value })} /></Field>
+                      <NumberField id={`${id}-pk${r.key}`} label={`What it weighs (${unit})`} value={r.pack} set={(v) => upd(r.key, { pack: v })} range={ANY_AMOUNT} />
                     </div>
                   </details>
                 )}
@@ -127,7 +137,9 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
             {incomplete > 0 && <p className="text-[15px] text-muted">{incomplete} {incomplete === 1 ? "feed is" : "feeds are"} not counted yet: it needs an amount and the dry matter, energy, protein, calcium and phosphorus numbers.</p>}
           </div>
 
-          {feeds.length > 0 && (
+          {held && <p role="status" className="notice">Finish or fix the numbers above first. Results stay hidden until every feed is counted.</p>}
+
+          {!held && feeds.length > 0 && (
             <div className="grid gap-3" aria-live="polite" data-testid="nutrient-results">
               <h3 className="text-[17px] font-bold">Supply against what the horse needs</h3>
               <ul className="grid gap-2">
@@ -151,7 +163,7 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
             </div>
           )}
 
-          {feeds.length > 0 && (
+          {!held && feeds.length > 0 && (
             <div className="grid gap-3 border-t border-line pt-4">
               <h3 className="text-[17px] font-bold">Save these feeds to the feed plan</h3>
               {horses.length === 0 ? <p className="text-muted">Add a horse first, then you can save this.</p> : (

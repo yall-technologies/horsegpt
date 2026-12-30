@@ -2,6 +2,8 @@
 // "result" text, e.g. "Temp 100.2°F, pulse 36 bpm, respiration 16/min, weight 1,150 lb".
 // The usual ranges are the ones every vitals screen uses: vitals-spec.ts, or what Admin set.
 import { vitalSpec, type VitalRanges } from "./vitals-spec.ts";
+import { type NumberRead, WHY_WORDS, readNumber } from "./read-number.ts";
+import { cToF, fToC } from "./units.ts";
 
 export type VitalKey = "temp" | "pulse" | "resp" | "weight";
 
@@ -17,6 +19,21 @@ export function parseVital(raw: string | null | undefined): number | null {
   return String(raw ?? "").trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** A number typed into the form now (parseVital above is for text already saved). The temperature may be in °C: under 60 is read that way. */
+export function readVital(key: VitalKey, raw: string | null | undefined): NumberRead {
+  const { min, max } = vitalSpec(key);
+  if (key !== "temp") return readNumber(raw, { min, max });
+  const r = readNumber(raw, { min: fToC(min), max });
+  if (!r.ok) return r;
+  const f = r.value < 60 ? cToF(r.value) : r.value;
+  return f < min ? { ok: false, why: "low" } : f > max ? { ok: false, why: "high" } : r;
+}
+/** What to say under a box: "" while it is empty or fine. */
+export function vitalProblem(key: VitalKey, raw: string | null | undefined): string {
+  const r = readVital(key, raw);
+  return r.ok || r.why === "empty" ? "" : WHY_WORDS[r.why];
+}
+
 /** The usual range in words, for under the box. */
 export function usualWords(key: VitalKey, ranges?: VitalRanges): string {
   const s = vitalSpec(key, "adult", ranges);
@@ -26,8 +43,10 @@ export function usualWords(key: VitalKey, ranges?: VitalRanges): string {
 /** Which entered values fall outside the usual range. */
 export function outOfRange(values: Partial<Record<VitalKey, string>>, ranges?: VitalRanges): { key: VitalKey; label: string; value: number }[] {
   return VITALS.flatMap((v) => {
-    const n = parseVital(values[v.key]), s = vitalSpec(v.key, "adult", ranges);
-    return n !== null && ((s.low != null && n < s.low) || (s.high != null && n > s.high)) ? [{ key: v.key, label: v.label, value: n }] : [];
+    const r = readVital(v.key, values[v.key]), s = vitalSpec(v.key, "adult", ranges);
+    if (!r.ok) return [];
+    const n = r.value, at = v.key === "temp" && n < 60 ? cToF(n) : n;
+    return (s.low != null && at < s.low) || (s.high != null && at > s.high) ? [{ key: v.key, label: v.label, value: n }] : [];
   });
 }
 

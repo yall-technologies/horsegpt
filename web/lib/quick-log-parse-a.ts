@@ -1,10 +1,16 @@
 import { CARE_KINDS } from "./care-kinds.ts";
 import { INTERVALS, rollNext, type Category } from "./due-rules.ts";
-import { checkVital, readEntered, type VitalKey } from "./vitals.ts";
+import { VITALS, checkVital, readEntered, type VitalKey } from "./vitals.ts";
+import { type NumberRange, WHY_WORDS, type WhyNot, rangeIn, readNumber } from "./read-number.ts";
+import { fToC, lbToKg } from "./units.ts";
 import { need } from "../src/core/data/need.ts";
 import { positiveCoggins } from "./coggins-saved.ts";
 import { type CareDraft, EXAMPLES, type QContext, type QuickResult, type RideKind, type VitalFlag, fail } from "./quick-log-types.ts";
 import { type Found, NUM, findDate, findMoney, findNextDue, hDisplay, isFail, numOf, pickHorses } from "./quick-log-find.ts";
+
+// A whole typed number ("1,250", "38,5", "1 250"): a match never starts or stops in the middle of one.
+export const TYPED = "(?<!\\d|\\d[.,]|\\s[.,])(?:\\d{1,3}(?:[ \\u00a0]\\d{3}(?!\\d))+|\\d+)(?:[.,]\\d+)*(?!\\d)";
+const typed = (source: string) => new RegExp(source.replaceAll("NUM", TYPED));
 
 // ---------------------------------------------------------------- vitals
 export const VLABEL: Record<VitalKey, string> = { temp: "Temperature", pulse: "Pulse", resp: "Breathing", weight: "Weight", bcs: "Body score" };
@@ -16,16 +22,25 @@ export function parseVitals(text: string, ctx: QContext): QuickResult {
   const e: { temp?: number; tempUnit?: "F" | "C"; pulse?: number; resp?: number; weight?: number; weightUnit?: "lb" | "kg"; bcs?: number } = {};
   const grab = (re: RegExp): RegExpExecArray | null => { const m = re.exec(t); if (m) t = t.replace(m[0], " "); return m; };
   let m: RegExpExecArray | null;
-  if ((m = grab(/\b(?:bcs|body (?:condition )?score|condition score|body condition)\s*(?:is|of|at|:|=)?\s*(\d(?:\.\d)?)(?:\s*(?:\/|out of|of)\s*9)?\b/))) e.bcs = Number(m[1]);
-  else if ((m = grab(/\b(\d(?:\.\d)?)\s*(?:\/|out of)\s*9\b/))) e.bcs = Number(m[1]);
-  if ((m = grab(new RegExp(`\\b(?:weigh(?:s|ed)?|weight|scale)\\s*(?:is|of|at|:|=)?\\s*(\\d{2,4}(?:\\.\\d+)?)\\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)?\\b`)))) { e.weight = Number(m[1]); e.weightUnit = /^k/.test(m[2] ?? "") ? "kg" : "lb"; }
-  else if ((m = grab(/\b(\d{2,4}(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/))) { e.weight = Number(m[1]); e.weightUnit = /^k/.test((m[2] ?? "")) ? "kg" : "lb"; }
-  if ((m = grab(/\b(?:pulse|heart ?rate|hr|beats)\s*(?:is|of|at|:|=)?\s*(\d{1,3})\b/)) || (m = grab(/\b(\d{1,3})\s*(?:bpm|beats)\b/))) e.pulse = Number(m[1]);
-  if ((m = grab(/\b(?:resp(?:iration|irations|iratory rate)?|rr|breath(?:s|ing)?(?: rate)?)\s*(?:is|of|at|:|=)?\s*(\d{1,3})\b/)) || (m = grab(/\b(\d{1,3})\s*(?:breaths|resp)\b/))) e.resp = Number(m[1]);
-  // temperature: "temp 99.8", "99.8", "37.5 c", "99.8°F"
-  if ((m = grab(/\b(?:temp(?:erature)?|t)\s*(?:is|of|at|:|=)?\s*(\d{2,3}(?:\.\d+)?)\s*°?\s*(f|c)?\b/))) { e.temp = Number(m[1]); if (m[2]) e.tempUnit = m[2].toUpperCase() as "F" | "C"; }
-  else if ((m = grab(/\b(\d{2,3}(?:\.\d+)?)\s*°\s*(f|c)?/)) || (m = grab(/\b(\d{2,3}(?:\.\d+)?)\s*(f|c|fahrenheit|celsius)\b/))) { e.temp = Number(m[1]); e.tempUnit = /^c/.test(m[2] ?? "") ? "C" : /^f/.test(m[2] ?? "") ? "F" : undefined; }
-  else if ((m = grab(/\b((?:9\d|10\d)\.\d)\b/)) || (m = grab(/\b(3[5-9]\.\d|4[0-2]\.\d)\b/))) { e.temp = Number(m[1]); }
+  let bad: WhyNot | null = null;
+  const value = (s: string | undefined, range: NumberRange) => { const r = readNumber(s, range); if (r.ok) return r.value; bad ??= r.why; return undefined; };
+  if ((m = grab(typed("\\b(?:bcs|body (?:condition )?score|condition score|body condition)\\s*(?:is|of|at|:|=)?\\s*(NUM)(?:\\s*(?:\\/|out of|of)\\s*9)?\\b")))
+    || (m = grab(typed("\\b(NUM)\\s*(?:\\/|out of)\\s*9\\b")))) e.bcs = value(m[1], VITALS.bcs);
+  if ((m = grab(typed("\\b(?:weigh(?:s|ed)?|weight|scale)\\s*(?:is|of|at|:|=)?\\s*(NUM)\\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)?\\b")))
+    || (m = grab(typed("\\b(?=\\d[.,\\s]?\\d)(NUM)\\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\\b")))) {
+    e.weightUnit = /^k/.test(m[2] ?? "") ? "kg" : "lb";
+    e.weight = value(m[1], e.weightUnit === "kg" ? rangeIn(VITALS.weight, lbToKg) : VITALS.weight);
+  }
+  const pulse = { ...VITALS.pulse, whole: true }, resp = { ...VITALS.resp, whole: true };
+  if ((m = grab(typed("\\b(?:pulse|heart ?rate|hr|beats)\\s*(?:is|of|at|:|=)?\\s*(NUM)\\b"))) || (m = grab(typed("\\b(NUM)\\s*(?:bpm|beats)\\b")))) e.pulse = value(m[1], pulse);
+  if ((m = grab(typed("\\b(?:resp(?:iration|irations|iratory rate)?|rr|breath(?:s|ing)?(?: rate)?)\\s*(?:is|of|at|:|=)?\\s*(NUM)\\b"))) || (m = grab(typed("\\b(NUM)\\s*(?:breaths|resp)\\b")))) e.resp = value(m[1], resp);
+  // temperature: "temp 99.8", "99.8", "37.5 c", "38,5", "99.8°F". With no unit said it may be either.
+  const temp = (s: string | undefined) => value(s, e.tempUnit === "C" ? rangeIn(VITALS.temp, fToC) : e.tempUnit === "F" ? VITALS.temp : { min: fToC(VITALS.temp.min), max: VITALS.temp.max });
+  const unitOf = (u: string | undefined) => (/^c/.test(u ?? "") ? "C" : /^f/.test(u ?? "") ? "F" : undefined);
+  if ((m = grab(typed("\\b(?:temp(?:erature)?|t)\\s*(?:is|of|at|:|=)?\\s*(NUM)\\s*°?\\s*(f|c)?\\b")))
+    || (m = grab(typed("\\b(NUM)\\s*°\\s*(f|c)?"))) || (m = grab(typed("\\b(NUM)\\s*(f|c|fahrenheit|celsius)\\b")))) { e.tempUnit = unitOf(m[2]); e.temp = temp(m[1]); }
+  else if ((m = grab(typed("\\b(?=(?:9\\d|10\\d|3[5-9]|4[0-2])[.,]\\d(?![.,]?\\d))(NUM)\\b")))) e.temp = temp(m[1]);
+  if (bad) return fail("bad_number", WHY_WORDS[bad], { examples: EXAMPLES.slice(0, 1) });
   if (e.temp != null && !e.tempUnit && e.temp < 60) e.tempUnit = "C";
   // body score when nothing else gave one but a lone digit follows the horse ("Dobe 5")
   if (e.bcs == null && e.temp == null && e.pulse == null && e.resp == null && e.weight == null) return fail("unclear", "I didn't find a number I know. Try like this:", { examples: EXAMPLES.slice(0, 1) });
@@ -52,7 +67,9 @@ export function parseVitals(text: string, ctx: QContext): QuickResult {
 export const RIDE_KIND_LABEL: Record<RideKind, string> = { ride: "Ride", lesson: "Lesson", trail: "Trail ride", workout: "Workout", pattern: "Pattern work", fitness: "Rider fitness" };
 /** How long: "20 minutes", "45 min", "1 hr", "an hour and a half", "1.5 hours", "half an hour", "1h 15m", "hour and 15". */
 export function findMinutes(text: string): Found<number | null> {
-  let t = " " + text + " ";
+  // "1,5 hours" is one and a half; "1,250 minutes" is thousands. Only numbers right before a time word.
+  let t = " " + text.replace(/\d+(?:,\d+)+(?=\s*(?:(?:and|&) a half|hours?|hrs?|h|minutes?|mins?|m)\b)/gi,
+    (n) => (/^[1-9]\d{0,2}(,\d{3})+$/.test(n) ? n.replace(/,/g, "") : /^\d+,\d+$/.test(n) ? n.replace(",", ".") : "")) + " ";
   let total = 0, found = false;
   const take = (re: RegExp, f: (m: RegExpExecArray) => number) => { const m = re.exec(t); if (m) { total += f(m); found = true; t = t.replace(m[0], " "); } return !!m; };
   take(/\bhalf an? hours?\b/i, () => 30);

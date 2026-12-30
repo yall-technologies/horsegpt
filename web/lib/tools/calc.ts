@@ -2,8 +2,19 @@
 // Every number here is a standard, published rule of thumb. Sources are named next to each one.
 // Results are estimates: the screens say so and point to the vet or the product label where it matters.
 import { CM_PER_IN, IN_PER_HAND, KG_PER_LB, M3_PER_YD3, M_PER_FT } from "../units-system.ts";
+import { HORSE_LB, TUBE_LB, type NumberRange } from "../read-number.ts";
 
 const ok = (v: number) => Number.isFinite(v) && v > 0;
+const zeroUp = (v: number) => Number.isFinite(v) && v >= 0;
+const within = (v: number, r: NumberRange) => Number.isFinite(v) && v >= (r.min ?? 0) && v <= (r.max ?? Infinity);
+
+/** What the tape, height and footing boxes can hold. */
+export const TAPE_IN: NumberRange = { min: 30, max: 110 };
+export const HEIGHT_IN: NumberRange = { min: 1, max: 120 };
+export const ARENA_FT: NumberRange = { min: 1, max: 2000 };
+export const DEPTH_IN: NumberRange = { min: 0.1, max: 36 };
+export const DEPTH_CM: NumberRange = { min: 0.1, max: 90 };
+export const DENSITY: NumberRange = { min: 0.1, max: 5 };
 
 // ---- Weight tape -------------------------------------------------------------------------------------
 // Heart girth and body length formula: weight (lb) = girth (in)² × length (in) ÷ 330.
@@ -14,8 +25,7 @@ const ok = (v: number) => Number.isFinite(v) && v > 0;
 // formula 330" on extension.psu.edu or extension.umn.edu). Adult horses only; not foals or young ponies.
 export const WEIGHT_TAPE_DIVISOR = 330;
 export function weightTapeLb(girthIn: number, lengthIn: number): number | null {
-  if (!ok(girthIn) || !ok(lengthIn)) return null;
-  if (girthIn < 30 || girthIn > 110 || lengthIn < 30 || lengthIn > 110) return null;
+  if (!within(girthIn, TAPE_IN) || !within(lengthIn, TAPE_IN)) return null;
   return (girthIn * girthIn * lengthIn) / WEIGHT_TAPE_DIVISOR;
 }
 export const weightTapeFromCm = (girthCm: number, lengthCm: number) => weightTapeLb(girthCm / CM_PER_IN, lengthCm / CM_PER_IN);
@@ -44,7 +54,7 @@ export const hennekeFor = (score: number) => HENNEKE.find((h) => h.score === Mat
 export const HAY_MIN_PCT = 1.5;
 export const HAY_MAX_PCT = 2.5;
 export function feedPerDay(weightLb: number, pct = 2): { min: number; max: number; chosen: number; perFeeding2: number; perFeeding3: number } | null {
-  if (!ok(weightLb) || weightLb > 3500 || !(pct >= 0.5 && pct <= 4)) return null;
+  if (!within(weightLb, HORSE_LB) || !(pct >= 0.5 && pct <= 4)) return null;
   const chosen = (weightLb * pct) / 100;
   return { min: (weightLb * HAY_MIN_PCT) / 100, max: (weightLb * HAY_MAX_PCT) / 100, chosen, perFeeding2: chosen / 2, perFeeding3: chosen / 3 };
 }
@@ -57,7 +67,7 @@ export const WATER_GAL_PER_100LB = { low: 0.5, high: 1 } as const;
 export type WaterLoad = "rest" | "hot_or_work" | "hard";
 const WATER_FACTOR: Record<WaterLoad, number> = { rest: 1, hot_or_work: 1.5, hard: 2 };
 export function waterGallons(weightLb: number, load: WaterLoad = "rest"): { low: number; high: number } | null {
-  if (!ok(weightLb) || weightLb > 3500) return null;
+  if (!within(weightLb, HORSE_LB)) return null;
   const f = WATER_FACTOR[load] ?? 1;
   return { low: (weightLb / 100) * WATER_GAL_PER_100LB.low * f, high: (weightLb / 100) * WATER_GAL_PER_100LB.high * f };
 }
@@ -67,11 +77,13 @@ export const WATER_LB_PER_GAL = 8.34;
 // Paste tubes are labelled "one tube treats up to N lb" with a dial or ring marked in weight steps.
 // We work out how many tubes and where to set the ring, rounding UP so the horse is never under-dosed
 // (under-dosing helps worms become resistant). The product label always wins.
-export function dewormerDose(weightLb: number, tubeTreatsLb: number, markStepLb = 250): {
+export function dewormerDose(weightLb: number, tubeTreatsLb: number, markStepLb?: number): {
   tubes: number; fullTubes: number; ringAt: number | null; setFor: number; fraction: number;
 } | null {
-  if (!ok(weightLb) || !ok(tubeTreatsLb) || weightLb > 3500 || tubeTreatsLb > 3000) return null;
-  const step = ok(markStepLb) ? markStepLb : 250;
+  if (!within(weightLb, HORSE_LB) || !within(tubeTreatsLb, TUBE_LB)) return null;
+  // Left out means the usual 250 lb marks. A step that was given but makes no sense gets no dose.
+  if (markStepLb !== undefined && (!ok(markStepLb) || markStepLb > tubeTreatsLb)) return null;
+  const step = markStepLb ?? 250;
   const setFor = Math.ceil(weightLb / step) * step;
   const fraction = setFor / tubeTreatsLb;
   const fullTubes = Math.floor(fraction + 1e-9);
@@ -97,10 +109,11 @@ export type Hitch = "bumper" | "gooseneck";
 export function trailerCheck(i: {
   horses: number[]; trailerLb: number; tackLb: number; waterGal: number; otherLb: number; towRatingLb: number; hitch: Hitch;
 }): { total: number; horsesLb: number; waterLb: number; spare: number; pctOfRating: number; status: "over" | "tight" | "ok"; tongueLow: number; tongueHigh: number } | null {
-  if (!ok(i.towRatingLb) || !(i.trailerLb >= 0)) return null;
-  const horsesLb = i.horses.filter((h) => ok(h)).reduce((a, b) => a + b, 0);
-  const waterLb = Math.max(0, i.waterGal || 0) * WATER_LB_PER_GAL;
-  const total = horsesLb + i.trailerLb + Math.max(0, i.tackLb || 0) + waterLb + Math.max(0, i.otherLb || 0);
+  // Anything missing or unreadable means no answer: a load is never checked with a part left out.
+  if (!ok(i.towRatingLb) || !ok(i.trailerLb) || ![i.tackLb, i.waterGal, i.otherLb].every(zeroUp) || !i.horses.every((h) => within(h, HORSE_LB))) return null;
+  const horsesLb = i.horses.reduce((a, b) => a + b, 0);
+  const waterLb = i.waterGal * WATER_LB_PER_GAL;
+  const total = horsesLb + i.trailerLb + i.tackLb + waterLb + i.otherLb;
   const pct = (total / i.towRatingLb) * 100;
   const [lo, hi] = i.hitch === "gooseneck" ? [0.15, 0.25] : [0.1, 0.15];
   return {

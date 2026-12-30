@@ -10,6 +10,8 @@ import type { Item } from "@/lib/data/inventory";
 import { FormDialog, Note } from "./kit";
 
 const num = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US");
+/** A saved amount back into its box. 1.125 gets a 0 on the end so it can't be taken for one thousand. */
+const kept = (n: number | null | undefined) => (n == null ? "" : String(n).replace(/^([1-9]\d{0,2}\.\d{3})$/, "$10"));
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Feed, hay, supply and medicine stock: days left from the feed plans, reorder point, shopping list, deliveries, counts, price, lot and expiry. */
@@ -135,7 +137,7 @@ export function StockBoard({ items, today }: { items: Item[]; today: string }) {
           <>
             <input type="hidden" name="id" value={mode.item.id} />
             <Field label={`How many ${mode.item.unit ?? ""} are there now`.replace("  ", " ")} htmlFor="ct-qty" hint={`The list says ${num(mode.item.onHand)}. Counts are kept so you can see how fast you really use it.`}>
-              <TextInput id="ct-qty" name="qty" type="number" inputMode="decimal" min={0} step="any" required autoFocus aria-describedby="ct-qty-hint" />
+              <TextInput id="ct-qty" name="qty" inputMode="decimal" maxLength={14} autoComplete="off" required autoFocus aria-describedby="ct-qty-hint" />
             </Field>
           </>
         )}
@@ -154,13 +156,13 @@ function StockFields({ s }: { s: Item | null }) {
         <Field label="Counted in" htmlFor="st-unit"><TextInput id="st-unit" name="unit" maxLength={20} defaultValue={s?.unit ?? ""} placeholder="lb, bales, tubes" /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="On hand" htmlFor="st-on"><TextInput id="st-on" name="on_hand" type="number" inputMode="decimal" min={0} step="any" required defaultValue={s?.onHand ?? ""} /></Field>
-        <Field label="Use per day by hand" htmlFor="st-use" hint="Counted along with the feed plans if ticked below"><TextInput id="st-use" name="use" type="number" inputMode="decimal" min={0} step="any" defaultValue={s?.manualUse ?? ""} aria-describedby="st-use-hint" /></Field>
+        <Field label="On hand" htmlFor="st-on"><TextInput id="st-on" name="on_hand" inputMode="decimal" maxLength={14} autoComplete="off" required defaultValue={kept(s?.onHand)} /></Field>
+        <Field label="Use per day by hand" htmlFor="st-use" hint="Counted along with the feed plans if ticked below"><TextInput id="st-use" name="use" inputMode="decimal" maxLength={14} autoComplete="off" defaultValue={kept(s?.manualUse)} aria-describedby="st-use-hint" /></Field>
       </div>
       <label className="flex min-h-12 cursor-pointer items-center gap-2 text-[16px]"><input type="checkbox" name="useFeed" className="h-5 w-5" defaultChecked={s?.useFeed ?? true} />Also count what the feed plans use each day</label>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Reorder when days left is" htmlFor="st-re" hint="0 to 365"><TextInput id="st-re" name="reorder" type="number" inputMode="numeric" min={0} max={365} defaultValue={s?.reorderDays ?? 7} aria-describedby="st-re-hint" /></Field>
-        <Field label="Pack size" htmlFor="st-pack" hint="For example 50 for a 50 lb bag"><TextInput id="st-pack" name="pack" type="number" inputMode="decimal" min={0} step="any" defaultValue={s?.pack ?? ""} aria-describedby="st-pack-hint" /></Field>
+        <Field label="Pack size" htmlFor="st-pack" hint="For example 50 for a 50 lb bag"><TextInput id="st-pack" name="pack" inputMode="decimal" maxLength={14} autoComplete="off" defaultValue={kept(s?.pack)} aria-describedby="st-pack-hint" /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Price per unit ($)" htmlFor="st-price"><TextInput id="st-price" name="price" type="number" inputMode="decimal" min={0} step="any" defaultValue={s?.price ?? ""} /></Field>
@@ -179,7 +181,7 @@ function ReceiveFields({ s }: { s: Item }) {
   return (
     <>
       <input type="hidden" name="id" value={s.id} />
-      <Field label={`How much came in${s.unit ? ` (${s.unit})` : ""}`} htmlFor="rc-qty"><TextInput id="rc-qty" name="qty" type="number" inputMode="decimal" min={0} step="any" required autoFocus /></Field>
+      <Field label={`How much came in${s.unit ? ` (${s.unit})` : ""}`} htmlFor="rc-qty"><TextInput id="rc-qty" name="qty" inputMode="decimal" maxLength={14} autoComplete="off" required autoFocus /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Price per unit ($)" htmlFor="rc-price" hint="Or the total below"><TextInput id="rc-price" name="price" type="number" inputMode="decimal" min={0} step="any" defaultValue={s.price ?? ""} aria-describedby="rc-price-hint" /></Field>
         <Field label="Total bill ($)" htmlFor="rc-total"><TextInput id="rc-total" name="total" type="number" inputMode="decimal" min={0} step="any" /></Field>

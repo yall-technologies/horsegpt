@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { numberIn, numberProblem } from "@/lib/read-number";
 import { foalMilestones, isDay, plusDays } from "@/lib/breeding/dates";
 import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
 import { addBreedingEvent, addBreedingRecord, addFoalAnimal, closeBreedingEvents, updateBreeding } from "@/lib/data/breeding";
@@ -69,7 +70,9 @@ export async function addFoalMilestoneAction(_: BreedingResult, f: FormData): Pr
     const on = str(f, "on", 10) || today;
     if (!isDay(on) || on > plusDays(today, 1)) return { ok: false, message: "Pick the day (today or earlier)." };
     const igg = num(f, "igg", 0, 5000);
-    const weight = num(f, "weight_lb", 20, 2500);
+    const typedLb = str(f, "weight_lb", 20), lbRange = { min: 20, max: 2500 };
+    if (numberProblem(typedLb, lbRange)) return { ok: false, message: numberProblem(typedLb, lbRange) };
+    const weight = typedLb ? numberIn(typedLb, lbRange) : null;
     const height = num(f, "height_hands", 6, 19);
     if ([igg, weight, height].some((v) => Number.isNaN(v))) return { ok: false, message: "Check the numbers: IgG in mg/dL, weight in pounds, height in hands (like 12.2)." };
     if (milestone === "growth" && weight == null && height == null) return { ok: false, message: "Add a weight or a height." };
@@ -108,7 +111,7 @@ export async function logSignsAction(_: BreedingResult, f: FormData): Promise<Br
       s.udder = (u || null) as Signs["udder"]; s.milk = (m || null) as Signs["milk"];
       s.waxed = f.get("waxed") === "on"; s.relaxed = f.get("relaxed") === "on"; s.restless = f.get("restless") === "on";
       const ca = typedNumber(str(f, "calcium_ppm", 10), 0, 2000), ph = typedNumber(str(f, "ph", 10), 5, 8.5), t = typedNumber(str(f, "temp_f", 10), 90, 108);
-      if (Number.isNaN(ca)) return { ok: false, message: "Calcium (or the hardness strip) should be a number of ppm, like 300." };
+      if (Number.isNaN(ca)) return { ok: false, message: numberProblem(str(f, "calcium_ppm", 10), { min: 0, max: 2000 }) };
       if (Number.isNaN(ph)) return { ok: false, message: "Milk pH should be a number between 5 and 8.5, like 6.4." };
       if (Number.isNaN(t)) return { ok: false, message: "Temperature should be in °F, like 100.5." };
       s.calcium_ppm = ca; s.ph = ph; s.temp_f = t;

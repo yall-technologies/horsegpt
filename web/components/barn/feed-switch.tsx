@@ -7,6 +7,7 @@ import { Button, Card } from "@core/ui";
 import { FEED_KINDS, type FeedPlan } from "@/lib/barn-shared";
 import { FEED_SOURCES, GRADUAL_MAX, GRADUAL_MIN, gradualPlan, feedLineWords } from "@/lib/feed-deep";
 import { Note } from "./kit";
+import { ANY_AMOUNT, numberIn, numberProblem } from "@/lib/read-number";
 
 import { need } from "@core/data/need";
 import { HorseOptions } from "@/components/horses/horse-options";
@@ -26,7 +27,8 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
   const [unit, setUnit] = useState("");
   const [start, setStart] = useState(today);
   const [result, run, pending] = useActionState<ActionResult | null, FormData>(gradualAction, null);
-  const amt = Number(amount || old?.amount || 0);
+  const amt = amount ? numberIn(amount, ANY_AMOUNT) : Number(old?.amount || 0);
+  const problem = numberProblem(amount, ANY_AMOUNT);
   const plan = old && amt > 0 ? gradualPlan({ days, start, from: { kind: old.kind, product: old.product, amount: old.amount ?? 0, unit: old.unit }, to: { kind, product: product || "New feed", amount: amt, unit: unit || old.unit } }) : null;
   if (horses.length === 0) return <p className="text-muted">Add a horse and a feed plan first.</p>;
   return (
@@ -47,7 +49,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
             <Field label="Kind" htmlFor="sw-kind"><Select id="sw-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Full amount of new feed" htmlFor="sw-amt" hint="What the horse gets once the switch is done"><TextInput id="sw-amt" name="amount" type="number" inputMode="decimal" min={0} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={old?.amount != null ? String(old.amount) : ""} /></Field>
+            <Field label="Full amount of new feed" htmlFor="sw-amt" hint="What the horse gets once the switch is done"><TextInput id="sw-amt" name="amount" inputMode="decimal" maxLength={14} autoComplete="off" required value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={old?.amount != null ? String(old.amount) : ""} />{problem && <p role="alert" className="text-[15px] font-semibold text-error">{problem}</p>}</Field>
             <Field label="Unit" htmlFor="sw-unit"><TextInput id="sw-unit" name="unit" maxLength={20} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={old?.unit ?? "lb"} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">

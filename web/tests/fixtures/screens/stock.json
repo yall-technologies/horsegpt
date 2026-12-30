@@ -1,0 +1,8 @@
+{
+  "/stock/[id]": {
+    "make": [
+      "insert into horsegpt.stock_animals (owner_id, tag, kind) select :member, 'Sample 12', 'cattle' where not exists (select 1 from horsegpt.stock_animals where owner_id = :member and tag = 'Sample 12')"
+    ],
+    "address": "select '/stock/' || id from horsegpt.stock_animals where owner_id = :member and tag = 'Sample 12' limit 1"
+  }
+}

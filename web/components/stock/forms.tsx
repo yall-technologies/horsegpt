@@ -45,7 +45,7 @@ export function StockForm({ stock }: { stock?: Stock }) {
           <TextInput id={`${id}-born`} name="born" type="month" defaultValue={stock?.born_on?.slice(0, 7) ?? ""} aria-describedby={`${id}-born-hint`} />
         </Field>
         <Field label="Color" htmlFor={`${id}-color`}><TextInput id={`${id}-color`} name="color" maxLength={40} defaultValue={stock?.color ?? ""} autoComplete="off" /></Field>
-        <Field label="Weight (lb)" htmlFor={`${id}-w`}><TextInput id={`${id}-w`} name="weight" inputMode="numeric" maxLength={5} defaultValue={stock?.weight_lb ?? ""} /></Field>
+        <Field label="Weight (lb)" htmlFor={`${id}-w`}><TextInput id={`${id}-w`} name="weight" inputMode="decimal" maxLength={14} defaultValue={stock?.weight_lb ?? ""} /></Field>
         <Field label="Most runs a day" htmlFor={`${id}-max`} hint="You get a rest warning past this.">
           <TextInput id={`${id}-max`} name="maxRuns" type="number" min={1} max={100} defaultValue={stock?.max_runs_per_day ?? 8} aria-describedby={`${id}-max-hint`} />
         </Field>

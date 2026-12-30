@@ -5,6 +5,12 @@
 // Ponies: shorter strides by size. Landing plus take-off is counted as one stride length for them too.
 // Source: the USHJA/USEF hunter course-design distance charts (usef.org, ushja.org), widely reprinted.
 import { M_PER_FT } from "../units.ts";
+import type { NumberRange } from "../read-number.ts";
+
+/** What the course walk boxes can hold, in feet (steps are a count). */
+export const DISTANCE_FT: NumberRange = { min: 1, max: 400 };
+export const WALK_STEPS: NumberRange = { min: 1, max: 400, whole: true };
+export const STEP_FT: NumberRange = { min: 0.5, max: 10 };
 
 export type StrideSize = "horse" | "large_pony" | "medium_pony" | "small_pony";
 export const STRIDE_FT: Record<StrideSize, { stride: number; label: string }> = {

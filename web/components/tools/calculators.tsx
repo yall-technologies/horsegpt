@@ -3,12 +3,14 @@ import { useId, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { cx } from "@core/ui/cx";
 import { SaveToHorse, useToolHorse, weightText } from "./horse-link";
-import { HENNEKE, dewormerDose, feedPerDay, heightAll, waterGallons, weightTapeFromCm, weightTapeLb, type WaterLoad } from "@/lib/tools/calc";
-import { cmToIn, formatHeight, formatVolumeL, formatWeight, galToL, kgToLb, lbToKg, num, parseHands, weightUnit, type Units } from "@/lib/units-system";
+import { NumberField } from "@/components/care/number-field";
+import { HORSE_LB, TUBE_LB, TUBE_MARK_LB, numberIn, rangeIn } from "@/lib/read-number";
+import { HEIGHT_IN, HENNEKE, TAPE_IN, dewormerDose, feedPerDay, heightAll, waterGallons, weightTapeFromCm, weightTapeLb, type WaterLoad } from "@/lib/tools/calc";
+import { cmToIn, formatHeight, formatVolumeL, formatWeight, galToL, inToCm, kgToLb, lbToKg, num, parseHands, weightUnit, type Units } from "@/lib/units-system";
 
 // The barn calculators. Each one: clear inputs, an explained answer that updates as you type, and where the
 // number comes from. Weights and lengths follow the member's units.
-import { Answer, Big, Grid, Num, Source, n } from "./calc-parts";
+import { Answer, Big, Grid, Num, Source, weightRange } from "./calc-parts";
 export { FoalingCalc, FootingCalc, TrailerCalc } from "./calculators-more";
 
 // ---- weight tape -------------------------------------------------------------------------------------
@@ -17,13 +19,14 @@ export function WeightCalc({ units }: { units: Units }) {
   const [g, setG] = useState("");
   const [l, setL] = useState("");
   const u = units === "metric" ? "cm" : "in";
-  const lb = units === "metric" ? weightTapeFromCm(n(g), n(l)) : weightTapeLb(n(g), n(l));
+  const tape = units === "metric" ? rangeIn(TAPE_IN, inToCm) : TAPE_IN;
+  const lb = units === "metric" ? weightTapeFromCm(numberIn(g, tape), numberIn(l, tape)) : weightTapeLb(numberIn(g, tape), numberIn(l, tape));
   const horse = useToolHorse();
   return (
     <div className="grid gap-4">
       <Grid>
-        <Num id={`${id}-g`} label="Heart girth" unit={u} value={g} set={setG} hint="Tape all the way round, just behind the elbow and over the withers. Read it as the horse breathes out." />
-        <Num id={`${id}-l`} label="Body length" unit={u} value={l} set={setL} hint="Point of the shoulder straight back to the point of the buttock." />
+        <Num id={`${id}-g`} label="Heart girth" unit={u} value={g} set={setG} range={tape} hint="Tape all the way round, just behind the elbow and over the withers. Read it as the horse breathes out." />
+        <Num id={`${id}-l`} label="Body length" unit={u} value={l} set={setL} range={tape} hint="Point of the shoulder straight back to the point of the buttock." />
       </Grid>
       <Answer empty={`Type both measurements in ${units === "metric" ? "centimetres" : "inches"} to see the weight.`}>
         {lb && <>
@@ -80,13 +83,14 @@ export function FeedCalc({ units }: { units: Units }) {
   const horse = useToolHorse();
   const [w, setW] = useState(weightText(horse, units));
   const [pct, setPct] = useState("2");
-  const lb = units === "metric" ? kgToLb(n(w)) : n(w);
-  const r = feedPerDay(lb, n(pct));
+  const range = weightRange(HORSE_LB, units);
+  const lb = units === "metric" ? kgToLb(numberIn(w, range)) : numberIn(w, range);
+  const r = feedPerDay(lb, +pct);
   const fw = (v: number) => formatWeight(v, units, 1);
   return (
     <div className="grid gap-4">
       <Grid>
-        <Num id={`${id}-w`} label="Body weight" unit={weightUnit(units)} value={w} set={setW} hint="Use the weight tape tool if you don't know it." />
+        <Num id={`${id}-w`} label="Body weight" unit={weightUnit(units)} value={w} set={setW} range={range} hint="Use the weight tape tool if you don't know it." />
         <Field label="Percent of body weight a day" htmlFor={`${id}-p`} hint="2% suits most horses. Easy keepers nearer 1.5%, hard keepers and hard work up to 2.5%.">
           <Select id={`${id}-p`} value={pct} onChange={(e) => setPct(e.target.value)} aria-describedby={`${id}-p-hint`}>
             {["1.5", "1.75", "2", "2.25", "2.5"].map((p) => <option key={p} value={p}>{p}%</option>)}
@@ -111,13 +115,14 @@ export function WaterCalc({ units }: { units: Units }) {
   const horse = useToolHorse();
   const [w, setW] = useState(weightText(horse, units));
   const [load, setLoad] = useState<WaterLoad>("rest");
-  const lb = units === "metric" ? kgToLb(n(w)) : n(w);
+  const range = weightRange(HORSE_LB, units);
+  const lb = units === "metric" ? kgToLb(numberIn(w, range)) : numberIn(w, range);
   const r = waterGallons(lb, load);
   const v = (gal: number) => formatVolumeL(galToL(gal), units, 0);
   return (
     <div className="grid gap-4">
       <Grid>
-        <Num id={`${id}-w`} label="Body weight" unit={weightUnit(units)} value={w} set={setW} />
+        <Num id={`${id}-w`} label="Body weight" unit={weightUnit(units)} value={w} set={setW} range={range} />
         <Field label="Weather and work" htmlFor={`${id}-l`}>
           <Select id={`${id}-l`} value={load} onChange={(e) => setLoad(e.target.value as WaterLoad)}>
             <option value="rest">Cool weather, light work</option>
@@ -146,21 +151,23 @@ export function DewormerCalc({ units }: { units: Units }) {
   const [tube, setTube] = useState("");
   const [step, setStep] = useState(units === "metric" ? "100" : "250");
   const toLb = (v: number) => (units === "metric" ? kgToLb(v) : v);
-  const r = dewormerDose(toLb(n(w)), toLb(n(tube)), toLb(n(step)));
+  const [wRange, tRange, sRange] = [HORSE_LB, TUBE_LB, TUBE_MARK_LB].map((x) => weightRange(x, units));
+  const tubeLb = toLb(numberIn(tube, tRange)), stepLb = toLb(numberIn(step, sRange));
+  const r = dewormerDose(toLb(numberIn(w, wRange)), tubeLb, stepLb);
   const fw = (lb: number) => formatWeight(lb, units);
   return (
     <div className="grid gap-4">
       <Grid>
-        <Num id={`${id}-w`} label="Horse's weight" unit={weightUnit(units)} value={w} set={setW} />
-        <Num id={`${id}-t`} label="One tube treats up to" unit={weightUnit(units)} value={tube} set={setTube} hint="Printed on the box or tube, for example 'one syringe treats up to 1,250 lb'." />
-        <Num id={`${id}-s`} label="Marks on the plunger every" unit={weightUnit(units)} value={step} set={setStep} hint="The weight steps on the dial or ring. Often 250 lb (or 100 kg)." />
+        <Num id={`${id}-w`} label="Horse's weight" unit={weightUnit(units)} value={w} set={setW} range={wRange!} />
+        <Num id={`${id}-t`} label="One tube treats up to" unit={weightUnit(units)} value={tube} set={setTube} range={tRange!} hint="Printed on the box or tube, for example 'one syringe treats up to 1,250 lb'." />
+        <Num id={`${id}-s`} label="Marks on the plunger every" unit={weightUnit(units)} value={step} set={setStep} range={sRange!} hint="The weight steps on the dial or ring. Often 250 lb (or 100 kg)." />
       </Grid>
-      <Answer empty="Type the horse's weight and what one tube treats.">
+      <Answer tone={stepLb > tubeLb ? "warn" : "ok"} empty={stepLb > tubeLb ? "The marks can't be more than what one whole tube treats. Check the tube." : "Type the horse's weight, what one tube treats and the marks on the plunger."}>
         {r && <>
-          <Big>{r.tubes > 1 ? `${r.tubes} tubes` : "1 tube"}: dose for {fw(r.setFor)}</Big>
+          <Big><span>{r.tubes}</span> <span>{r.tubes > 1 ? "tubes: dose for" : "tube: dose for"}</span> <span>{fw(r.setFor)}</span></Big>
           <p>
-            {r.fullTubes > 0 && <>Give {r.fullTubes} full {r.fullTubes === 1 ? "tube" : "tubes"}{r.ringAt ? ", then " : "."}</>}
-            {r.ringAt && <>set the ring on {r.fullTubes > 0 ? "the next" : "the"} tube to the {fw(r.ringAt)} mark.</>}
+            {r.fullTubes > 0 && <><span>Full tubes to give:</span> <span>{r.fullTubes}.</span> </>}
+            {r.ringAt && <><span>{r.fullTubes > 0 ? "Set the ring on the next tube to this mark:" : "Set the ring on the tube to this mark:"}</span> <span>{fw(r.ringAt)}</span></>}
           </p>
           <p className="mt-1">We round up to the next mark: under-dosing leaves worms alive and helps them become resistant. Always follow the label and your vet&rsquo;s worming plan (a fecal egg count tells you who really needs it).</p>
         </>}
@@ -176,7 +183,8 @@ export function HeightCalc({ units }: { units: Units }) {
   const id = useId();
   const [from, setFrom] = useState<"hands" | "in" | "cm">(units === "metric" ? "cm" : "hands");
   const [v, setV] = useState("");
-  const inches = from === "hands" ? parseHands(v) : from === "in" ? n(v) : cmToIn(n(v));
+  const range = from === "cm" ? rangeIn(HEIGHT_IN, inToCm) : HEIGHT_IN;
+  const inches = from === "hands" ? parseHands(v) : from === "in" ? numberIn(v, range) : cmToIn(numberIn(v, range));
   const h = inches ? heightAll(inches) : null;
   return (
     <div className="grid gap-4">
@@ -186,9 +194,11 @@ export function HeightCalc({ units }: { units: Units }) {
             <option value="hands">Hands (like 15.2)</option><option value="in">Inches</option><option value="cm">Centimetres</option>
           </Select>
         </Field>
-        <Field label="Height at the withers" htmlFor={`${id}-v`} hint={from === "hands" ? "15.2 means 15 hands 2 inches. The number after the dot is 0, 1, 2 or 3." : undefined}>
-          <TextInput id={`${id}-v`} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} aria-describedby={from === "hands" ? `${id}-v-hint` : undefined} />
-        </Field>
+        {from === "hands" ? (
+          <Field label="Height at the withers" htmlFor={`${id}-v`} hint="15.2 means 15 hands 2 inches. The number after the dot is 0, 1, 2 or 3.">
+            <TextInput id={`${id}-v`} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} aria-describedby={`${id}-v-hint`} />
+          </Field>
+        ) : <NumberField id={`${id}-v`} label="Height at the withers" value={v} set={setV} range={range} />}
       </Grid>
       <Answer empty={from === "hands" && v && !h ? "In hands, the number after the dot is inches and only goes 0 to 3 (15.4 would be 16.0)." : "Type a height to convert it."} tone={from === "hands" && v && !h ? "warn" : "ok"}>
         {h && <>

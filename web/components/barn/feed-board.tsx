@@ -16,6 +16,8 @@ import { HorseOptions } from "@/components/horses/horse-options";
 export type BoardInfo = { fedBy: Record<string, string>; late: string[]; changes: Record<string, { text: string; tone: string }[]> };
 
 type Horse = { id: string; name: string };
+/** A saved amount back into its box. 1.125 gets a 0 on the end so it can't be taken for one thousand. */
+const kept = (n: number | null | undefined) => (n == null ? "" : String(n).replace(/^([1-9]\d{0,2}\.\d{3})$/, "$10"));
 const line = (i: FeedLine) => `${i.amount != null ? `${i.amount}${i.unit ? ` ${i.unit}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;
 
 /** The whole-barn feed board: each feeding, each horse, what it gets, one tap to tick it. */
@@ -128,7 +130,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
             <Field label="Kind" htmlFor="ch-kind"><Select id="ch-kind" name="kind" defaultValue={changing.kind}>{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
             <Field label="What" htmlFor="ch-product"><TextInput id="ch-product" name="product" required maxLength={120} defaultValue={changing.product} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Amount" htmlFor="ch-amount"><TextInput id="ch-amount" name="amount" type="number" inputMode="decimal" min={0} step="any" defaultValue={changing.amount ?? ""} /></Field>
+              <Field label="Amount" htmlFor="ch-amount"><TextInput id="ch-amount" name="amount" inputMode="decimal" maxLength={14} autoComplete="off" defaultValue={kept(changing.amount)} /></Field>
               <Field label="Unit" htmlFor="ch-unit"><TextInput id="ch-unit" name="unit" maxLength={20} defaultValue={changing.unit ?? ""} /></Field>
             </div>
             <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="soaked" defaultChecked={changing.soaked} className="h-5 w-5" />Soaked</label>
@@ -145,7 +147,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
             </div>
             <Field label="What" htmlFor="fd-product"><TextInput id="fd-product" name="product" required maxLength={120} placeholder="For example: Coastal hay" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Amount" htmlFor="fd-amount"><TextInput id="fd-amount" name="amount" type="number" inputMode="decimal" min={0} step="any" /></Field>
+              <Field label="Amount" htmlFor="fd-amount"><TextInput id="fd-amount" name="amount" inputMode="decimal" maxLength={14} autoComplete="off" /></Field>
               <Field label="Unit" htmlFor="fd-unit"><TextInput id="fd-unit" name="unit" maxLength={20} placeholder="lb, flakes, scoops" /></Field>
             </div>
             <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="soaked" className="h-5 w-5" />Soaked</label>

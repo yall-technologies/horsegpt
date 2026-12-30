@@ -7,6 +7,8 @@ import { addAlert, addFootLog, addLaminitisCheck, addReading, deleteAlert, delet
 import { countySpot, healthLists } from "@features/horse-health/server";
 import { isState } from "@core/config/states";
 import { getTz } from "@core/config/tz";
+import { WHY_WORDS, rangeIn, readNumber } from "@/lib/read-number";
+import { lbToKg } from "@/lib/units";
 import { checkVital, readEntered, VITALS, ageGroupFor, callVetNow, examFlags, type VitalKey } from "@/lib/vitals";
 import { laminitisCheck, savedWords, obelFor, FEET_CALM, feetLeftOut, footFlags, FEET, type FootLog } from "@/lib/laminitis";
 
@@ -29,7 +31,9 @@ export async function saveVitalsAction(_: ActionResult, f: FormData): Promise<Ac
     if (!horse) return { ok: false, message: "That horse isn't on your list." };
     const date = str(f, "date", 10) || today;
     if (!isYmd(date) || date > addDays(today, 1)) return { ok: false, message: "Pick the day you took the reading. It can't be in the future." };
-    const nums = { temp: numOrUndef(f, "temp"), pulse: numOrUndef(f, "pulse"), resp: numOrUndef(f, "resp"), weight: numOrUndef(f, "weight"), bcs: numOrUndef(f, "bcs") };
+    const weight = readNumber(str(f, "weight", 20), str(f, "weightUnit", 2) === "kg" ? rangeIn(VITALS.weight, lbToKg) : VITALS.weight);
+    if (!weight.ok && weight.why !== "empty") return { ok: false, message: WHY_WORDS[weight.why] };
+    const nums = { temp: numOrUndef(f, "temp"), pulse: numOrUndef(f, "pulse"), resp: numOrUndef(f, "resp"), weight: weight.ok ? weight.value : undefined, bcs: numOrUndef(f, "bcs") };
     if (Object.values(nums).some((n) => Number.isNaN(n))) return { ok: false, message: "Use numbers only, like 100.4 or 36." };
     const exam = {
       gut: { ul: str(f, "gut_ul", 10), ur: str(f, "gut_ur", 10), ll: str(f, "gut_ll", 10), lr: str(f, "gut_lr", 10) },

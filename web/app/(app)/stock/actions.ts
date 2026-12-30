@@ -5,6 +5,7 @@ import { addHealth, addStock, addUse, deleteRow, deleteStock, updateStock, type 
 import { STOCK_KINDS, STOCK_SEXES, STOCK_STATUSES, STOCK_USES, isOneOf } from "@/lib/stock-use";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { WHY_WORDS, readNumber } from "@/lib/read-number";
 
 // Writes from the stock screens. Each returns plain words for the form to show.
 export type FormResult = { ok: boolean; message: string } | null;
@@ -17,7 +18,7 @@ function readStock(f: FormData): StockIn | string {
   const useFor = str(f, "useFor", 20);
   const sex = str(f, "sex", 12);
   const born = str(f, "born", 10);
-  const weight = str(f, "weight", 5);
+  const weight = str(f, "weight", 20);
   const max = Number(str(f, "maxRuns", 3) || 8);
   if (!tag) return "Type its tag or ear tag number.";
   if (!isOneOf(STOCK_KINDS, kind)) return "Pick what kind of animal it is.";
@@ -27,10 +28,11 @@ function readStock(f: FormData): StockIn | string {
   if (sex && !isOneOf(STOCK_SEXES, sex)) return "Pick its sex.";
   const bornOn = /^\d{4}-\d{2}$/.test(born) ? `${born}-01` : born;
   if (bornOn && !isYmd(bornOn)) return "Pick the month it was born, or leave it empty.";
-  if (weight && !(Number(weight) > 0 && Number(weight) <= 4000)) return "Weight is in pounds, 1 to 4,000.";
+  const lb = weight ? readNumber(weight, { min: 1, max: 4000 }) : null;
+  if (lb && !lb.ok) return WHY_WORDS[lb.why];
   if (!Number.isInteger(max) || max < 1 || max > 100) return "Most runs a day is a number from 1 to 100.";
   return { tag, kind, kind_other: kind === "other" ? kindOther : null, use_for: useFor || null, sex: sex || null, born_on: bornOn || null, color: str(f, "color", 40) || null,
-    weight_lb: weight ? Math.round(Number(weight)) : null, notes: str(f, "notes", 2000) || null, max_runs_per_day: max, for_sale: f.get("forSale") === "on" };
+    weight_lb: lb ? Math.round(lb.value) : null, notes: str(f, "notes", 2000) || null, max_runs_per_day: max, for_sale: f.get("forSale") === "on" };
 }
 
 export async function addStockAction(_: FormResult, f: FormData): Promise<FormResult> {

@@ -1,11 +1,14 @@
 "use client";
 import type { ReactNode } from "react";
-import { Field, TextInput } from "@/components/care/fields";
+import { NumberField } from "@/components/care/number-field";
+import { rangeIn, type NumberRange } from "@/lib/read-number";
+import { lbToKg, type Units } from "@/lib/units-system";
 import { cx } from "@core/ui/cx";
 
-export const n = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(/,/g, "")));
+/** A weight range (kept in pounds) in the member's unit. */
+export const weightRange = (r: NumberRange, units: Units) => (units === "metric" ? rangeIn(r, lbToKg) : r);
 
-export function Answer({ children, empty, tone = "ok" }: { children?: ReactNode; empty: string; tone?: "ok" | "warn" | "bad" }) {
+export function Answer({ children, empty, tone = "ok" }: { children?: ReactNode; empty: ReactNode; tone?: "ok" | "warn" | "bad" }) {
   return (
     <div role="status" aria-live="polite" data-testid="calc-answer"
       className={cx("rounded-[14px] border p-4",
@@ -18,13 +21,8 @@ export const Big = ({ children }: { children: ReactNode }) => <p className="num 
 export const Source = ({ children }: { children: ReactNode }) => <p className="text-[14px] text-muted">Where this comes from: {children}</p>;
 export const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
 
-export function Num({ id, label, value, set, unit, hint, step = "any", min = "0" }: {
-  id: string; label: string; value: string; set: (v: string) => void; unit?: string; hint?: string; step?: string; min?: string;
+export function Num({ id, label, value, set, range, unit, hint }: {
+  id: string; label: string; value: string; set: (v: string) => void; range: NumberRange; unit?: string; hint?: string;
 }) {
-  return (
-    <Field label={unit ? `${label} (${unit})` : label} htmlFor={id} hint={hint}>
-      <TextInput id={id} inputMode="decimal" type="number" step={step} min={min} value={value} onChange={(e) => set(e.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined} />
-    </Field>
-  );
+  return <NumberField id={id} label={unit ? `${label} (${unit})` : label} value={value} set={set} range={range} hint={hint} />;
 }

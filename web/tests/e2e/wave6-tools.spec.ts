@@ -51,6 +51,11 @@ test("use a calculator: weight tape, then hay per day", async ({ page }) => {
   await page.getByLabel("Horse 2 weight (lb)").fill("1000");
   await page.getByLabel("Empty trailer weight (lb)").fill("4500");
   await page.getByLabel("Truck's towing rating (lb)").fill("9000");
+  await expect(page.getByTestId("calc-answer")).toContainText("Still missing:");
+  await expect(page.getByTestId("calc-answer")).not.toContainText("Within the rating");
+  await page.getByLabel("Tack, hay and gear (lb)").fill("0");
+  await page.getByLabel("Water in tanks (gallons)").fill("0");
+  await page.getByLabel("Anything else in the trailer (lb)").fill("0");
   await expect(page.getByTestId("calc-answer")).toContainText("Within the rating");
   await page.getByLabel("Tack, hay and gear (lb)").fill("2500");
   await expect(page.getByTestId("calc-answer")).toContainText("Over the limit");

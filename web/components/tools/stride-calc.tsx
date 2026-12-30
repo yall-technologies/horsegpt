@@ -1,8 +1,10 @@
 "use client";
 import { useId, useState } from "react";
-import { Field, Select, TextInput } from "@/components/care/fields";
+import { Field } from "@/components/care/fields";
 import { cx } from "@core/ui/cx";
-import { STRIDE_FT, metersToFeet, strideCount, type StrideSize } from "@/lib/tools/strides";
+import { numberIn, rangeIn } from "@/lib/read-number";
+import { Num } from "./calc-parts";
+import { DISTANCE_FT, STEP_FT, STRIDE_FT, WALK_STEPS, metersToFeet, strideCount, type StrideSize } from "@/lib/tools/strides";
 import { ftToM, num, type Units } from "@/lib/units-system";
 
 // Course walk: type the distance (or count your walking steps) and see the strides.
@@ -14,8 +16,9 @@ export function StrideCalc({ units }: { units: Units }) {
   const [steps, setSteps] = useState("");
   const [step, setStep] = useState(metric ? "1" : "3");
   const [size, setSize] = useState<StrideSize>("horse");
-  const v = (s: string) => (s.trim() ? Number(s) : NaN);
-  const raw = how === "measured" ? v(dist) : v(steps) * v(step);
+  const distRange = metric ? rangeIn(DISTANCE_FT, ftToM) : DISTANCE_FT;
+  const stepRange = metric ? rangeIn(STEP_FT, ftToM) : STEP_FT;
+  const raw = how === "measured" ? numberIn(dist, distRange) : numberIn(steps, WALK_STEPS) * numberIn(step, stepRange);
   const ft = metric ? metersToFeet(raw) : raw;
   const r = strideCount(ft, size);
   const len = (f: number) => (metric ? `${num(ftToM(f), 1)} m` : `${num(f, 1)} ft`);
@@ -32,15 +35,11 @@ export function StrideCalc({ units }: { units: Units }) {
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         {how === "measured" ? (
-          <Field label={`Distance between the fences (${metric ? "m" : "ft"})`} htmlFor={`${id}-d`} hint="From the back of the first fence to the front of the next, on the line you'll ride.">
-            <TextInput id={`${id}-d`} type="number" inputMode="decimal" min="0" step="any" value={dist} onChange={(e) => setDist(e.target.value)} aria-describedby={`${id}-d-hint`} />
-          </Field>
+          <Num id={`${id}-d`} label="Distance between the fences" unit={metric ? "m" : "ft"} value={dist} set={setDist} range={distRange} hint="From the back of the first fence to the front of the next, on the line you'll ride." />
         ) : (
           <>
-            <Field label="Number of walking steps" htmlFor={`${id}-s`}><TextInput id={`${id}-s`} type="number" inputMode="numeric" min="0" value={steps} onChange={(e) => setSteps(e.target.value)} /></Field>
-            <Field label={`Your step length (${metric ? "m" : "ft"})`} htmlFor={`${id}-l`} hint={metric ? "Many riders practise a 1 m step. Measure yours once with a tape." : "Many riders practise a 3 ft step (4 steps = one 12 ft stride). Measure yours once."}>
-              <TextInput id={`${id}-l`} type="number" inputMode="decimal" min="0" step="any" value={step} onChange={(e) => setStep(e.target.value)} aria-describedby={`${id}-l-hint`} />
-            </Field>
+            <Num id={`${id}-s`} label="Number of walking steps" value={steps} set={setSteps} range={WALK_STEPS} />
+            <Num id={`${id}-l`} label="Your step length" unit={metric ? "m" : "ft"} value={step} set={setStep} range={stepRange} hint={metric ? "Many riders practise a 1 m step. Measure yours once with a tape." : "Many riders practise a 3 ft step (4 steps = one 12 ft stride). Measure yours once."} />
           </>
         )}
         <Field label="Horse or pony" htmlFor={`${id}-z`}>

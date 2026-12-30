@@ -5,6 +5,12 @@ import { getTz } from "@core/config/tz";
 import { isDay, plusDays, semenQuality } from "@/lib/breeding/dates";
 import { addBreedingRecord, closeBreedingEvents, deletePlannedCross, getStallion, isMethod, isUuid, myHorses, parseDollars, saveStallionDetails, savePlannedCross, updateBreeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
 import { OFFLINE, mine, num, refresh, str, type BreedingResult } from "./actions-shared";
+import { numberIn, numberProblem, type NumberRange } from "@/lib/read-number";
+
+// Doses and volume: why the number can't be read ("" when it is empty or fine), and the number.
+const why = (f: FormData, k: string, r: NumberRange) => numberProblem(str(f, k, 20), r);
+const amount = (f: FormData, k: string, r: NumberRange) => (str(f, k, 20) ? numberIn(str(f, k, 20), r) : null);
+const VOLUME_ML: NumberRange = { min: 0, max: 500 };
 
 // ---------- Semen order and arrival ----------
 
@@ -21,15 +27,17 @@ export async function semenAction(_: BreedingResult, f: FormData): Promise<Breed
     if (!isDay(on) || on > plusDays(today, 1)) return { ok: false, message: "Pick the day (today or earlier)." };
     const motility = num(f, "motility_pct", 0, 100);
     const conc = num(f, "concentration", 0, 2000);
-    const vol = num(f, "volume_ml", 0, 500);
+    const bad = why(f, "volume_ml", VOLUME_ML) || why(f, "doses", { min: 0, max: 50 });
+    if (bad) return { ok: false, message: bad };
+    const vol = amount(f, "volume_ml", VOLUME_ML), doses = amount(f, "doses", { min: 0, max: 50 });
     const temp = num(f, "arrival_temp_f", -320, 120);
-    if ([motility, conc, vol, temp].some((v) => Number.isNaN(v))) return { ok: false, message: "Check the numbers: motility 0 to 100%, concentration in million per mL, volume in mL, temperature in °F." };
+    if ([motility, conc, temp].some((v) => Number.isNaN(v))) return { ok: false, message: "Check the numbers: motility 0 to 100%, concentration in million per mL, volume in mL, temperature in °F." };
     const kind = b.method === "frozen" ? "frozen" : "fresh_cooled";
     const q = step === "arrived" ? semenQuality({ kind, motilityPct: motility, concentrationMPerMl: conc, volumeMl: vol, arrivalTempF: temp }) : null;
     const r = await addBreedingRecord({
       animalId: holder, kind: step === "arrived" ? "semen_shipment" : "semen_order", on, tz,
       title: step === "arrived" ? "Semen arrived" : "Semen ordered",
-      details: { breeding_id: b.id, side: "mare", carrier: str(f, "carrier", 80) || null, tracking: str(f, "tracking", 80) || null, doses: num(f, "doses", 0, 50),
+      details: { breeding_id: b.id, side: "mare", carrier: str(f, "carrier", 80) || null, tracking: str(f, "tracking", 80) || null, doses,
         motility_pct: motility, concentration_m_per_ml: conc, volume_ml: vol, arrival_temp_f: temp, quality: q?.level ?? null, findings: str(f, "notes", 1000) || null },
     });
     if (!r.ok) return { ok: false, message: r.error };
@@ -138,9 +146,10 @@ export async function stallionRecordAction(_: BreedingResult, f: FormData): Prom
     if (!isDay(on) || on > plusDays(today, 1)) return { ok: false, message: "Pick the day (today or earlier)." };
     const motility = num(f, "motility_pct", 0, 100);
     const conc = num(f, "concentration", 0, 2000);
-    const vol = num(f, "volume_ml", 0, 500);
-    const doses = num(f, "doses", 0, 100);
-    if ([motility, conc, vol, doses].some((v) => Number.isNaN(v))) return { ok: false, message: "Check the numbers: motility 0 to 100%, concentration in million per mL, volume in mL." };
+    const bad = why(f, "volume_ml", VOLUME_ML) || why(f, "doses", { min: 0, max: 100 });
+    if (bad) return { ok: false, message: bad };
+    const vol = amount(f, "volume_ml", VOLUME_ML), doses = amount(f, "doses", { min: 0, max: 100 });
+    if ([motility, conc].some((v) => Number.isNaN(v))) return { ok: false, message: "Check the numbers: motility 0 to 100%, concentration in million per mL, volume in mL." };
     const breedingId = str(f, "breeding", 40);
     const shipment = step === "shipment";
     const r = await addBreedingRecord({

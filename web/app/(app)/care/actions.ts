@@ -1,5 +1,6 @@
 "use server";
-import { vitalsText } from "@/lib/vitals-form";
+import { VITALS, readVital, vitalsText, type VitalKey } from "@/lib/vitals-form";
+import { WHY_WORDS } from "@/lib/read-number";
 import { revalidatePath } from "next/cache";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
@@ -51,7 +52,13 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   if (animalId && !(await getHorse(animalId))) return { ok: false, message: "That horse isn't on your list." };
   const details: CareDetails = filledBoxes(f, boxesOf(k));
   if (kind === "vitals") {
-    const text = vitalsText({ temp: str(f, "v_temp", 7), pulse: str(f, "v_pulse", 7), resp: str(f, "v_resp", 7), weight: str(f, "v_weight", 7) });
+    const read: Partial<Record<VitalKey, string>> = {};
+    for (const { key } of VITALS) {
+      const r = readVital(key, str(f, `v_${key}`, 20));
+      if (r.ok) read[key] = String(r.value);
+      else if (r.why !== "empty") return { ok: false, message: WHY_WORDS[r.why] };
+    }
+    const text = vitalsText(read);
     if (text) details.result = text;
   }
   const costRaw = str(f, "cost", 12).replace(/[$,]/g, "");

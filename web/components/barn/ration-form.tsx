@@ -1,7 +1,9 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { rationToPlanAction, type ActionResult } from "@/app/(app)/barn/actions";
-import { Field, Select, TextInput } from "@/components/care/fields";
+import { Field, Select } from "@/components/care/fields";
+import { NumberField } from "@/components/care/number-field";
+import { HORSE_LB, numberIn, rangeIn } from "@/lib/read-number";
 import { Button, Icon } from "@core/ui";
 import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { RATION_SOURCES, ration, WORK, type Range, type Work } from "@/lib/ration";
@@ -28,17 +30,17 @@ export function RationForm({ horses, unit }: { horses: Horse[]; unit: WeightUnit
   const [at, setAt] = useState("0.5");
   const [note, setNote] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
-  const entered = Number(weight);
+  const range = unit === "kg" ? rangeIn(HORSE_LB, lbToKg) : HORSE_LB;
+  const entered = numberIn(weight, range);
   const lb = unit === "kg" ? kgToLb(entered) : entered;
-  const r = weight.trim() === "" ? null : ration({ weightLb: lb, work, hot, meals });
+  const r = Number.isNaN(entered) ? null : ration({ weightLb: lb, work, hot, meals });
   const w = WORK.find((x) => x.key === work)!;
   return (
     <div className="grid max-w-3xl gap-5">
       <form className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-6" onSubmit={(e) => e.preventDefault()} aria-label="Horse details">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label={`Body weight (${unit})`} htmlFor={`${id}-w`} hint={<>{unit === "lb" ? "A weight tape is close enough. A mature horse is often 900 to 1,200 lb." : "A weight tape is close enough."} <Link href="/tools/weight">Estimate weight from a tape</Link></>}>
-            <TextInput id={`${id}-w`} type="number" inputMode="decimal" min={1} step="any" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={unit === "lb" ? "1000" : "450"} />
-          </Field>
+          <NumberField id={`${id}-w`} label={`Body weight (${unit})`} value={weight} set={setWeight} range={range} placeholder={unit === "lb" ? "1000" : "450"}
+            hint={<>{unit === "lb" ? "A weight tape is close enough. A mature horse is often 900 to 1,200 lb." : "A weight tape is close enough."} <Link href="/tools/weight">Estimate weight from a tape</Link></>} />
           <Field label="How hard does the horse work?" htmlFor={`${id}-k`} hint={w.hint}>
             <Select id={`${id}-k`} value={work} onChange={(e) => setWork(e.target.value as Work)}>{WORK.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</Select>
           </Field>

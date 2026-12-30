@@ -1,18 +1,23 @@
 "use client";
 import { useId, useState } from "react";
 import Link from "next/link";
-import { Field, Select, TextInput } from "@/components/care/fields";
+import { Field, Select } from "@/components/care/fields";
+import { NumberField } from "@/components/care/number-field";
+import { numberIn } from "@/lib/read-number";
 import { Badge } from "@core/ui";
 import { bcsFromAreas, BODY_SOURCES, CNS, cnsAdvice, estimateWeight, HENNEKE, HENNEKE_AREAS, MEASURE_STEPS, type AgeBand, type HennekeArea } from "@/lib/body-measure";
 
 const f = (n: number) => n.toLocaleString("en-US");
+// Wide, so estimateWeight can say what is wrong with a measurement that is only off.
+const TAPE = { min: 5, max: 400 };
 const card = "grid content-start gap-3 rounded-[16px] border border-line bg-card p-4 md:p-6";
 
 function WeightTape({ unit }: { unit: "lb" | "kg" }) {
   const id = useId();
   const [u, setU] = useState<"in" | "cm">(unit === "kg" ? "cm" : "in");
   const [g, setG] = useState(""); const [l, setL] = useState(""); const [band, setBand] = useState<AgeBand>("adult");
-  const r = g.trim() === "" || l.trim() === "" ? null : estimateWeight(Number(g), Number(l), u, band);
+  const girth = numberIn(g, TAPE), length = numberIn(l, TAPE);
+  const r = Number.isNaN(girth) || Number.isNaN(length) ? null : estimateWeight(girth, length, u, band);
   return (
     <section aria-label="Weight tape" className={card} id="weight">
       <h2 className="text-[19px]">Weight tape</h2>
@@ -20,8 +25,8 @@ function WeightTape({ unit }: { unit: "lb" | "kg" }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Measure in" htmlFor={`${id}-u`}><Select id={`${id}-u`} value={u} onChange={(e) => setU(e.target.value as "in" | "cm")}><option value="in">Inches</option><option value="cm">Centimeters</option></Select></Field>
         <Field label="Age" htmlFor={`${id}-b`} hint="Foals under 6 months and miniatures: a tape does not work well. Ask your vet."><Select id={`${id}-b`} value={band} onChange={(e) => setBand(e.target.value as AgeBand)}><option value="adult">Mature horse (2 years and up)</option><option value="yearling">Yearling</option><option value="weanling">Weanling</option></Select></Field>
-        <Field label={`Heart girth (${u})`} htmlFor={`${id}-g`}><TextInput id={`${id}-g`} type="number" inputMode="decimal" step="any" value={g} onChange={(e) => setG(e.target.value)} placeholder={u === "in" ? "72" : "183"} /></Field>
-        <Field label={`Body length (${u})`} htmlFor={`${id}-l`}><TextInput id={`${id}-l`} type="number" inputMode="decimal" step="any" value={l} onChange={(e) => setL(e.target.value)} placeholder={u === "in" ? "64" : "163"} /></Field>
+        <NumberField id={`${id}-g`} label={`Heart girth (${u})`} value={g} set={setG} range={TAPE} placeholder={u === "in" ? "72" : "183"} />
+        <NumberField id={`${id}-l`} label={`Body length (${u})`} value={l} set={setL} range={TAPE} placeholder={u === "in" ? "64" : "163"} />
       </div>
       {r && (r.ok ? (
         <div className="grid gap-2 rounded-[12px] border border-line bg-side p-3" aria-live="polite">

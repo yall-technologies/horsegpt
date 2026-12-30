@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { FEED_KINDS, PLACE_KINDS, STOCK_KINDS, TACK_KINDS, TIMES } from "@/lib/barn-shared";
 import { planItems, ration, WORK, type Work } from "@/lib/ration";
+import { ANY_AMOUNT, WHY_WORDS, numberIn, numberProblem, readNumber } from "@/lib/read-number";
 import { addFeedItem, allDone, barnOf, deleteRow, ensurePlan, feedTick, moveHorse, saveChecklist, savePlace, saveStock, saveTack, saveTurnout, tick } from "@/lib/data/barn";
 import { getHorse } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
@@ -93,12 +94,13 @@ export const feedTickAction = async (plan: string, on: boolean, ateAll: boolean 
 });
 export const addFeedItemAction = async (_: ActionResult | null, f: FormData) => wrap(async () => {
   const horse = str(f, "horse", 40), time = str(f, "time", 10), kind = str(f, "kind", 12), product = str(f, "product", 120);
-  const amount = numOrNull(str(f, "amount", 8));
+  const typed = str(f, "amount", 20), read = typed ? readNumber(typed, ANY_AMOUNT) : null;
+  if (read && !read.ok) return bad(WHY_WORDS[read.why]);
+  const amount = read ? read.value : null;
   if (!isUuid(horse) || !(await getHorse(horse))) return bad("Pick a horse.");
   if (!(TIMES as readonly string[]).includes(time)) return bad("Pick a feeding time.");
   if (!(FEED_KINDS as readonly string[]).includes(kind)) return bad("Pick what kind of feed it is.");
   if (!product) return bad("Say what the horse gets, for example \"Coastal hay\".");
-  if (amount != null && (amount < 0 || amount > 100000)) return bad("The amount should be 0 or more.");
   const p = await ensurePlan(horse, time);
   if (!p.ok) return bad(p.error);
   const r = await addFeedItem(p.id, { kind, product, amount, unit: str(f, "unit", 20) || null, soaked: f.get("soaked") === "on" });
@@ -109,12 +111,14 @@ export const deleteFeedItemAction = async (id: string) => wrap(async () => (!isU
 // ---- stock
 export const saveStockAction = async (_: ActionResult | null, f: FormData) => wrap(async () => {
   const name = str(f, "name", 120), kind = str(f, "kind", 14);
-  const onHand = numOrNull(str(f, "on_hand", 10)), use = numOrNull(str(f, "use", 10));
+  const have = str(f, "on_hand", 20), daily = str(f, "use", 20);
+  const why = numberProblem(have, ANY_AMOUNT) || numberProblem(daily, ANY_AMOUNT);
+  if (why) return bad(why);
+  const onHand = have ? numberIn(have, ANY_AMOUNT) : null, use = daily ? numberIn(daily, ANY_AMOUNT) : null;
   const reorder = numOrNull(str(f, "reorder", 4)) ?? 7;
   if (!name) return bad("Give it a name, for example \"Coastal hay\".");
   if (!(STOCK_KINDS as readonly string[]).includes(kind)) return bad("Pick what kind of supply it is.");
-  if (onHand == null || onHand < 0) return bad("How much is on hand? Enter 0 or more.");
-  if (use != null && use < 0) return bad("Use per day should be 0 or more.");
+  if (onHand == null) return bad("How much is on hand? Enter 0 or more.");
   if (!Number.isInteger(reorder) || reorder < 0 || reorder > 365) return bad("Warn me when days left is a whole number from 0 to 365.");
   const id = str(f, "id", 40);
   const r = await saveStock(id || null, { name, kind, unit: str(f, "unit", 20) || null, onHand, usePerDay: use, reorderDays: reorder, notes: str(f, "notes", 500) || null });

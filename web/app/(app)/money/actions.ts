@@ -12,6 +12,7 @@ import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/sched
 import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
 import { parseMoney } from "@/lib/csv-results";
 import { getTz } from "@core/config/tz";
+import { WHY_WORDS, readNumber } from "@/lib/read-number";
 
 import { need } from "@core/data/need";
 // Writes for the money screens. Each returns plain words the screen shows (and reads out).
@@ -101,8 +102,9 @@ export async function addMileageAction(_: MoneyResult, f: FormData): Promise<Mon
     const today = todayIn(await getTz());
     const date = str(f, "date", 10) || today;
     if (!isYmd(date) || date > addDays(today, 1)) return { ok: false, message: "Pick the day you drove. It can't be in the future." };
-    const miles = parseMoney(str(f, "miles", 10));
-    if (miles == null || Number.isNaN(miles) || !(miles > 0) || miles > 5000) return { ok: false, message: "Enter the miles as a number more than 0, like 120. For a round trip, enter the whole trip." };
+    const read = readNumber(str(f, "miles", 20), { min: 0.1, max: 5000 });
+    if (!read.ok) return { ok: false, message: read.why === "empty" ? "Enter the miles as a number more than 0, like 120. For a round trip, enter the whole trip." : WHY_WORDS[read.why] };
+    const miles = read.value;
     const rate = parseMoney(str(f, "rate", 8));
     if (rate == null || Number.isNaN(rate) || !(rate > 0) || rate > 300) return { ok: false, message: `Enter the rate in cents a mile. The IRS 2026 business rate is ${MILEAGE_RATE_CENTS_2026}.` };
     const cents = mileageCents(miles, rate);
