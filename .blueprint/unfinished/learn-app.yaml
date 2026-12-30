@@ -1,0 +1,6 @@
+# Claim only: this file is dropped before the Learn work is joined.
+piece: Learn (SaddleAcademy)
+state: working
+started: 2026-12-30 06:36 UTC
+builds_on: per-app settings folders (6d32ceea), which are reviewed but not on main yet, so the code follows once they are
+from: [c5175d817, 64299a390, e8b858216]
