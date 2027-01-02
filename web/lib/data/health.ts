@@ -2,6 +2,7 @@ import "server-only";
 import { toReading, type Reading, type VitalDetails } from "@/lib/vitals";
 import { getTz } from "@core/config/tz";
 import { ymdIn } from "@/lib/care-dates";
+import { toFootLog } from "@/lib/foot-log";
 import { toSavedCheck, type FootLog, type SavedCheck } from "@/lib/laminitis";
 import type { AlertView } from "@/lib/outbreak";
 import { db, savedError, type Saved } from "@core/data/db";
@@ -260,19 +261,6 @@ export async function addLaminitisCheck(horseId: string, date: string, d: Record
 }
 
 export type FootLogRow = { id: string; date: string; feet: FootLog; note?: string };
-const PULSES = ["normal", "strong", "bounding"], HEATS = ["normal", "warm", "hot"];
-export function toFootLog(d: Record<string, unknown> | null | undefined): FootLog | null {
-  if (!d || d.tool !== "foot_log" || !d.feet || typeof d.feet !== "object") return null;
-  const out: FootLog = {};
-  for (const k of ["lf", "rf", "lh", "rh"] as const) {
-    const f = (d.feet as Record<string, { pulse?: unknown; heat?: unknown } | undefined>)[k];
-    if (!f) continue;
-    const pulse = PULSES.includes(String(f.pulse)) ? (f.pulse as "normal" | "strong" | "bounding") : undefined;
-    const heat = HEATS.includes(String(f.heat)) ? (f.heat as "normal" | "warm" | "hot") : undefined;
-    if (pulse || heat) out[k] = { pulse, heat };
-  }
-  return Object.keys(out).length ? out : null;
-}
 export async function listFootLogs(horseId: string): Promise<Loaded<FootLogRow>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };

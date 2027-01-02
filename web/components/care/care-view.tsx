@@ -43,7 +43,7 @@ export async function CareView({ horse, tab, basePath, add, year, all, filter = 
   const years = [...new Set(c.records.map((r) => r.date.slice(0, 4)))].sort().reverse();
   const shownYear = year && years.includes(year) ? year : years[0];
   const timeline = c.records.filter((r) => r.date.startsWith(shownYear ?? "----"));
-  const horseOpt = c.horses.map((h) => ({ id: h.id, name: names.get(h.id)! }));
+  const horseOpt = c.horses.filter((h) => !h.past || h.id === horse.id).map((h) => ({ id: h.id, name: names.get(h.id)! }));
   const details = [horse.barnName && horse.barnName !== horse.name ? horse.name : null, horse.breed, horse.color, horse.foalYear ? `foaled ${horse.foalYear}` : null].filter(Boolean);
 
   return (

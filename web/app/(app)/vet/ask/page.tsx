@@ -4,13 +4,13 @@ import { AskVetForm } from "@/components/health/ask-vet-form";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 
 export const metadata: Metadata = { title: "Ask my vet" };
 
 // For owners who are not vets: give your vet access to chosen horses' health records, and/or ask them to send your records.
 export default async function AskVetPage() {
-  const h = await listHorses();
+  const h = await listCurrentHorses();
   return (
     <div className="mx-auto grid max-w-[720px] gap-5">
       <p><Link href="/vet" className="inline-flex min-h-11 items-center">Back to Vet practice</Link></p>

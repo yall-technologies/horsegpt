@@ -4,7 +4,7 @@ import { CogginsScan } from "@/components/health/coggins-scan";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { COGGINS_STATE_NOTE } from "@/lib/vaccines";
 
 export const metadata: Metadata = { title: "Scan a Coggins" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Scan a Coggins" };
 // Photo or PDF of a Coggins -> the AI reads the test date, result and numbers -> the member checks and saves.
 export default async function CogginsPage({ searchParams }: { searchParams: Promise<{ horse?: string }> }) {
   const { horse } = await searchParams;
-  const horses = await listHorses();
+  const horses = await listCurrentHorses(horse);
   const list = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
   const fixed = list.find((h) => h.id === horse);
   return (

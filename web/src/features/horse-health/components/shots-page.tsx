@@ -3,7 +3,7 @@ import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { todayIn } from "@/lib/care-dates";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { listShotRecords } from "@/lib/data/shots";
 import { SOURCES as PARASITE_SOURCES } from "@/lib/parasite";
 import { shotsFor } from "@/lib/shots-view";
@@ -22,7 +22,7 @@ const YEAR = "yyyy".length;
 
 /** Core and risk-based vaccines for each horse, how long the Coggins counts, and deworming by fecal egg count. */
 export async function ShotsPage() {
-  const [tz, horses, recs, rules, lists] = await Promise.all([getTz(), listHorses(), listShotRecords(), shotRules(), healthLists()]);
+  const [tz, horses, recs, rules, lists] = await Promise.all([getTz(), listCurrentHorses(), listShotRecords(), shotRules(), healthLists()]);
   const today = todayIn(tz), core = rules.vaccines.filter((v) => v.core).map((v) => v.name), { eggs } = rules;
   const sources = [...lists.sources.vaccine, ...PARASITE_SOURCES.map((s) => ({ label: s.label, url: s.url, checkedOn: null }))];
   const form = <ShotForm horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} vaccines={rules.vaccines} cogginsMonths={rules.cogginsMonths} />;
