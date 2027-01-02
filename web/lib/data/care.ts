@@ -18,6 +18,7 @@ import { stampCached } from "@core/data/stamp";
 export type Horse = {
   id: string; name: string; barnName: string | null; breed: string | null; sex: string | null;
   color: string | null; foalYear: number | null; registryRef: string | null;
+  /** Marked sold: its records stay, but it is off the lists of horses to look after. */ past?: boolean;
 };
 /** The name people use around the barn, then the registered name. */
 export const callName = (h: Pick<Horse, "name" | "barnName">) => h.barnName?.trim() || h.name;
@@ -33,9 +34,9 @@ export type CareRecord = {
   version?: number; createdBy?: string; nextDueOn?: string | null; expiresOn?: string | null; filePaths?: string[]; onlyMe?: boolean;
 };
 
-type HorseRow = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
+type HorseRow = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null; sale_status?: string | null };
 const toHorse = (r: HorseRow): Horse => ({
-  id: r.id, name: r.name, barnName: r.barn_name, breed: r.breed, sex: r.sex, color: r.color, foalYear: r.foal_year, registryRef: r.registry_ref,
+  id: r.id, name: r.name, barnName: r.barn_name, breed: r.breed, sex: r.sex, color: r.color, foalYear: r.foal_year, registryRef: r.registry_ref, past: r.sale_status === "sold",
 });
 
 /** The horses the member owns or looks after, by call name. */
@@ -46,12 +47,18 @@ export const listHorses = cache(async (): Promise<Loaded<Horse>> => {
   const ids = loaded((care.data ?? []) as { animal_id: string }[], care.error, "listHorses my_care_horses");
   if (!ids.rows.length) return { rows: [], failed: ids.failed };
   const { data, error } = await sb.from("animals")
-    .select("id,name,barn_name,breed,sex,color,foal_year,registry_ref")
+    .select("id,name,barn_name,breed,sex,color,foal_year,registry_ref,sale_status")
     .in("id", ids.rows.map((r) => r.animal_id).slice(0, 1000)).is("hidden_at", null).limit(1000);
   const out = loaded((data ?? []) as HorseRow[], error, "listHorses");
   const rows = out.rows.map(toHorse).sort((a, b) => callName(a).localeCompare(callName(b)));
   return { rows, failed: out.failed };
 });
+
+/** The horses still being looked after: the ones marked sold are left out, except the one a page was opened for. */
+export async function listCurrentHorses(keep?: string | null): Promise<Loaded<Horse>> {
+  const all = await listHorses();
+  return { ...all, rows: all.rows.filter((h) => !h.past || h.id === keep) };
+}
 
 export async function getHorse(id: string): Promise<Horse | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

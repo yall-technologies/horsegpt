@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmergencyCard, type CardHorse } from "@/components/health/emergency-card";
 import { PageHeader } from "@core/ui/page-header";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { listReadingsForHorses } from "@/lib/data/health";
 import { healthLists } from "@features/horse-health/server";
 import { AGE_GROUPS, ageGroupFor, baselineOf, series, vitalSpec, type VitalKey } from "@/lib/vitals";
@@ -14,7 +14,7 @@ const ROWS: { key: VitalKey; label: string; unit: string }[] = [
 ];
 
 export default async function CardPage() {
-  const [{ rows }, { vitals: ranges }] = await Promise.all([listHorses(), healthLists()]), horses = rows.slice(0, 20);
+  const [{ rows }, { vitals: ranges }] = await Promise.all([listCurrentHorses(), healthLists()]), horses = rows.slice(0, 20);
   const year = new Date().getFullYear();
   const reads = await listReadingsForHorses(horses.map((h) => h.id));
   const cards: CardHorse[] = horses.map((h) => {

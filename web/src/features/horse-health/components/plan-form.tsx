@@ -7,7 +7,7 @@ import { FOLLOW_VET, templateByKey, templateDefaults, type MedTemplate } from "@
 import { Button } from "@core/ui/button";
 import { startMedicineAction } from "../actions/start-medicine";
 import { labelSourcesOf } from "../domain/lists";
-import { DOSES_MAX, EVERY_MAX, type Stage } from "../domain/stages";
+import { DOSES_MAX, EVERY_MAX, type Slot, type Stage } from "../domain/stages";
 import { DoseTimes } from "./dose-times";
 import { HorseTicks } from "./horse-ticks";
 import { PlanStages, type StageBoxes } from "./plan-stages";
@@ -16,9 +16,9 @@ const toStage = (s: StageBoxes): Stage => ({ dose: Number(s.dose) || null, doses
 const ROUTES = [["", "Not sure"], ["oral", "By mouth"], ["im", "Shot in the muscle"], ["iv", "Into the vein"], ["sq", "Under the skin"], ["topical", "On the skin"], ["joint", "Into a joint"], ["eye", "In the eye"], ["other", "Other"]] as const;
 
 /** Start a medicine: fill in from a label or by hand, for one or many horses, in one step or several, and see every dose before saving. */
-export function PlanForm({ horses, defaultHorseId, today, medicines, stagesMax }: { horses: { id: string; name: string }[]; defaultHorseId?: string; today: string; medicines: MedTemplate[]; stagesMax: number }) {
+export function PlanForm({ horses, defaultHorseId, first, medicines, stagesMax }: { horses: { id: string; name: string }[]; defaultHorseId?: string; first: Slot; medicines: MedTemplate[]; stagesMax: number }) {
   const id = useId();
-  const [v, setV] = useState({ drug: "", dose: "", unit: "", route: "", doses: "7", every: "24", date: today, time: "07:00", notes: "" });
+  const [v, setV] = useState({ drug: "", dose: "", unit: "", route: "", doses: "7", every: "24", ...first, notes: "" });
   const [tpl, setTpl] = useState("");
   const [later, setLater] = useState<StageBoxes[]>([]);
   const [picked, setPicked] = useState<string[]>(defaultHorseId ? [defaultHorseId] : []);

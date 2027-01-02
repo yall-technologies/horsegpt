@@ -1,6 +1,6 @@
 import "server-only";
 import { dayShort, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { listDoses } from "@/lib/data/health";
 import { listInventory } from "@/lib/data/inventory";
 import { givenDoses, recentGiven } from "@/lib/data/medicine";
@@ -21,7 +21,7 @@ const CLEAR_DAYS = 120, NEXT_SHOWN = 3;
 /** Plans (one horse, or every horse) with their doses, who gave each, missed flags, the next few doses, what's on hand, and competition clearance. */
 export async function planViews(horseId: string | null): Promise<{ plans: PlanView[]; state: Loaded<unknown>["state"]; failed: boolean; horses: { id: string; name: string }[] }> {
   const tz = await getTz(), today = todayIn(tz), now = Date.now();
-  const [horsesRes, plansRes, lists, numbers] = await Promise.all([listHorses(), readPlans(horseId), healthLists(), healthNumbers()]);
+  const [horsesRes, plansRes, lists, numbers] = await Promise.all([listCurrentHorses(horseId), readPlans(horseId), healthLists(), healthNumbers()]);
   const horses = horsesRes.rows.map((h) => ({ id: h.id, name: callName(h) })), names = new Map(horses.map((h) => [h.id, h.name]));
   const plans = plansRes.rows.filter((p) => names.has(p.animalId));
   const [{ doses, failed }, given, stock, recent] = await Promise.all([listDoses(plans), givenDoses([...new Set(plans.map((p) => p.animalId))]), listInventory(), recentGiven(CLEAR_DAYS)]);

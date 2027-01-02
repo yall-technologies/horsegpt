@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { isYmd, todayIn } from "@/lib/care-dates";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { US_STATES, isState } from "@/lib/travel/states";
 import { getTz } from "@core/config/tz";
 import { Button, ButtonLink } from "@core/ui/button";
@@ -19,7 +19,7 @@ import { linesFor } from "./trip-papers";
 
 /** Every horse's Coggins and certificate, checked against where you're going and when. */
 export async function PapersPage({ from, to, on }: { from?: string; to?: string; on?: string }) {
-  const [tz, horses, lists, numbers] = await Promise.all([getTz(), listHorses(), healthLists(), healthNumbers()]);
+  const [tz, horses, lists, numbers] = await Promise.all([getTz(), listCurrentHorses(), healthLists(), healthNumbers()]);
   const today = todayIn(tz), day = isYmd(on) && on >= today ? on : today;
   const trip = { on: day, from: isState(from) ? from : null, to: isState(to) ? [to] : [] };
   const papers = await papersFor(horses.rows.map((h) => h.id));

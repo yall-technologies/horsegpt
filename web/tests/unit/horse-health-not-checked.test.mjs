@@ -14,7 +14,7 @@ screens({
   "@core/ui/badge": bare("Badge"), "@core/ui/icons": bare("Icon"), "@core/ui/button": bare("Button", "ButtonLink"), "@core/ui/page-header": bare("PageHeader"),
   "@core/ui/empty-state": bare("EmptyState"), "@core/ui/error-state": "export const ErrorState=(p)=>p.title;", "@/components/care/fields": bare("Field", "Select", "TextInput"),
   "./keep-ready": bare("KeepReady"), "./ask-form": bare("AskForm"),
-  "@/lib/data/care": "export const callName=(h)=>h.name,listHorses=async()=>({rows:[{id:'h',name:'Sample'}],failed:false}),getHorse=async(id)=>({id,name:'Sample'});",
+  "@/lib/data/care": "export const callName=(h)=>h.name,listCurrentHorses=async()=>({rows:[{id:'h',name:'Sample'}],failed:false}),getHorse=async(id)=>({id,name:'Sample'});",
   "../data/call": "export const ask=async()=>({rows:globalThis.open});", "../data/asks": "export const myAsks=async()=>({rows:[]});",
   "../data/switches": "export const healthSwitches=async()=>({openGroups:true,asks:false});",
   "../data/viewer": "export const viewerOf=async()=>({me:'me',owns:false}),seesHealth=async()=>false;",

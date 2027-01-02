@@ -26,7 +26,7 @@ globalThis.FormData = class { get() { return null; } };
 const { PlanForm } = await import("../../src/features/horse-health/components/plan-form.tsx");
 
 const HORSES = [{ id: "a", name: "Dash" }, { id: "b", name: "Scout" }];
-function draw() { globalThis.state.at = 0; return PlanForm({ horses: HORSES, defaultHorseId: "a", today: "2026-12-29", medicines: [], stagesMax: 3 }); }
+function draw() { globalThis.state.at = 0; return PlanForm({ horses: HORSES, defaultHorseId: "a", first: { date: "2026-12-29", time: "07:00" }, medicines: [], stagesMax: 3 }); }
 const all = (el) => (Array.isArray(el) ? el.flatMap(all) : el?.props ? [el, ...all(el.props.children)] : []);
 const find = (what) => all(draw()).find(what);
 const sure = () => Boolean(find((e) => e.props.name === "sure"));

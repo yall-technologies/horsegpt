@@ -25,7 +25,7 @@ test("a watch counts its first day as day 1 and says when it's over", () => {
 const plan = (o) => ({ id: "p", horseId: "h", horseName: "Sample", drug: "Bute", finished: false, missed: 0, supply: null, count: { planId: "p", given: 0 }, ...o });
 test("urgent things come first, one refill for one bottle, and my own asks don't nag me", () => {
   const low = { left: 1, needed: 4, low: true };
-  const got = needsYou({ plans: [plan({ id: "a", supply: low }), plan({ id: "b", supply: low }), plan({ id: "c", missed: 2 }), plan({ id: "d", missed: 1, finished: true })],
+  const got = needsYou({ papers: new Map(), calls: [], plans: [plan({ id: "a", supply: low }), plan({ id: "b", supply: low }), plan({ id: "c", missed: 2 }), plan({ id: "d", missed: 1, finished: true })],
     asks: [{ id: "1", mine: false, status: "waiting", asker: "Pat", horse: "Sample" }, { id: "2", mine: true, status: "waiting" }, { id: "3", mine: false, status: "no" }],
     notes: [{ id: "n", writer_name: "Dr. Sample", health_shares: { animal_id: "h" } }, { id: "gone", writer_name: "x", health_shares: { animal_id: "z" } }], alerts: [], names: new Map([["h", "Sample"]]) });
   assert.deepEqual(got.map((n) => n.key), ["missed-c", "refill-a", "ask-1", "note-n"]);

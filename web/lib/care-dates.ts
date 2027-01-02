@@ -20,6 +20,11 @@ export function timeIn(d: Date | string, tz: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(d));
 }
 
+/** "19:05" in the time zone, as a time box wants it. */
+export function hmIn(d: Date | string, tz: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(d));
+}
+
 /** A wall-clock date and time in a time zone, as a UTC ISO string. */
 export function zonedToUtc(ymd: string, hm: string | null, tz: string): string {
   const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number);

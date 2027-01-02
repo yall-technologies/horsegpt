@@ -1,5 +1,6 @@
 import "server-only";
-import { addCareRecord, listHorses, callName } from "@/lib/data/care";
+import { positiveHorses, withoutOldCoggins } from "@/lib/coggins-due";
+import { addCareRecord, listCurrentHorses, callName } from "@/lib/data/care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import { addDays, todayIn, ymdIn, zonedToUtc } from "@/lib/care-dates";
@@ -20,15 +21,15 @@ const BY_CATEGORY: Partial<Record<Category, { area: "vaccines" | "farrier" | "de
 };
 export const canLog = (c: Category) => c in BY_CATEGORY;
 
-export async function lastRecords(): Promise<LastRecord[]> {
+export async function lastRecords(): Promise<(LastRecord & { result: unknown })[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
-  const [horses, r] = await Promise.all([listHorses(), loadRows<{ animal_id: string; kind: string; occurred_on: string; next_due_on: string | null; expires_on: string | null; title: string | null; details: Record<string, unknown> | null }>(
+  const [horses, r] = await Promise.all([listCurrentHorses(), loadRows<{ animal_id: string; kind: string; occurred_on: string; next_due_on: string | null; expires_on: string | null; title: string | null; details: Record<string, unknown> | null }>(
     sb.from("care_records").select("animal_id,kind,occurred_on,next_due_on,expires_on,title,details").in("kind", ["vaccine", "deworm", "coggins", "farrier", "dental"]).order("occurred_on", { ascending: false }).limit(LAST_RECORD_LIMIT))]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const cat: Record<string, Category> = { vaccine: "vaccine", deworm: "deworm", coggins: "coggins", farrier: "farrier", dental: "dental" };
   return r.rows.filter((x) => names.has(x.animal_id)).map((x) => ({ horseId: x.animal_id, horseName: names.get(x.animal_id)!, category: cat[x.kind] ?? "other", kind: String(x.details?.vaccine_key ?? x.kind),
-    on: x.occurred_on, nextDueOn: x.next_due_on, expiresOn: x.expires_on, title: x.title ?? "" }));
+    on: x.occurred_on, nextDueOn: x.next_due_on, expiresOn: x.expires_on, title: x.title ?? "", result: x.details?.result }));
 }
 
 export type DueRowData = DueItem & { startsAt: string | null; allDay: boolean };
@@ -36,9 +37,11 @@ export async function dueList(): Promise<{ items: DueRowData[]; failed: boolean;
   const tz = await getTz();
   const today = todayIn(tz);
   const rules = await loadDaysheetRules();
-  const [cal, last, horses] = await Promise.all([listCalendar(today, addDays(today, rules.dueHorizonDays), tz, {}, { includeOverdue: true }), lastRecords(), listHorses()]);
+  const [cal, last, horses] = await Promise.all([listCalendar(today, addDays(today, rules.dueHorizonDays), tz, {}, { includeOverdue: true }), lastRecords(), listCurrentHorses()]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
-  const items = buildDueList(cal.rows.map((o) => ({ id: o.id, animalId: o.animalId, area: o.area, kind: o.kind, title: o.title, on: o.on, startsAt: o.startsAt, occursAt: o.occursAt, next: o.next, sourceKind: o.sourceKind, allDay: o.allDay })), last, names, today, rules);
+  const mine = cal.rows.filter((o) => { const on = o.animalIds.length ? o.animalIds : o.animalId ? [o.animalId] : []; return !on.length || horses.failed || on.some((id) => names.has(id)); });
+  const positive = positiveHorses(last.filter((r) => r.category === "coggins"));
+  const items = buildDueList(withoutOldCoggins(mine, positive).map((o) => ({ id: o.id, animalId: o.animalId, area: o.area, kind: o.kind, title: o.title, on: o.on, startsAt: o.startsAt, occursAt: o.occursAt, next: o.next, sourceKind: o.sourceKind, allDay: o.allDay })), last.filter((r) => r.category !== "coggins" || !positive.has(r.horseId)), names, today, rules);
   const meta = new Map(cal.rows.map((o) => [`c:${o.id}:${o.on}`, o]));
   return { items: items.map((i) => ({ ...i, startsAt: meta.get(i.key)?.startsAt ?? null, allDay: meta.get(i.key)?.allDay ?? true })), failed: cal.failed, today, tz };
 }

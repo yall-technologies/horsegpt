@@ -11,7 +11,7 @@ screens({
   "../actions/give-dose": "export const giveDoseAction=async()=>({ok:false,ask:true,message:'Too soon.'});", "../actions/tick-dose": "export const tickDoseAction=async()=>null;",
   "./calendar": "export const calendarRangeCached=async()=>({state:'ok',rows:[]});",
   "@core/config/tz": "export const getTz=async()=>'UTC';",
-  "@/lib/data/care": "export const callName=(h)=>h.name,listHorses=async()=>({rows:[{id:'h',name:'Sample'}]});",
+  "@/lib/data/care": "export const callName=(h)=>h.name,listCurrentHorses=async()=>({rows:[{id:'h',name:'Sample'}]});",
   "@/lib/data/medicine": "export const givenDoses=async()=>new Map(),recentGiven=async()=>({rows:globalThis.log});",
   "@/lib/data/inventory": "export const listInventory=async()=>({rows:[]});",
   "../data/numbers": "export const healthNumbers=async()=>({health_refill_doses:2});",

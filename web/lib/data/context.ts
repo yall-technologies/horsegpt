@@ -1,4 +1,5 @@
 import "server-only";
+import { positiveHorses, withoutOldCoggins } from "@/lib/coggins-due";
 import { addDays, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { callName, listCareRecords, listHelperAnswers, listHorses } from "./care";
@@ -15,9 +16,10 @@ export async function careContext(opts: { days?: number; horseId?: string } = {}
     listCalendar(today, addDays(today, opts.days ?? 365), tz, opts.horseId ? { horseIds: [opts.horseId] } : {}, { includeOverdue: true }),
     listHelperAnswers(),
   ]);
+  const tests = records.rows.flatMap((r) => (r.kind === "coggins" && r.animalId ? [{ horseId: r.animalId, on: r.date, result: r.details.result }] : []));
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   return {
-    tz, today, horses: horses.rows, names, records: records.rows, items: items.rows, answers: answers.rows,
+    tz, today, horses: horses.rows, names, records: records.rows, items: withoutOldCoggins(items.rows, positiveHorses(tests)), answers: answers.rows,
     failed: horses.failed || records.failed || items.failed,
   };
 }

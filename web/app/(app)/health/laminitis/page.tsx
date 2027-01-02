@@ -9,7 +9,7 @@ import { Badge } from "@core/ui/badge";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { callName, listHorses } from "@/lib/data/care";
+import { callName, listCurrentHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
 import { ENDO_GUIDE, FEET_CALM, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, feetLeftOut, dayFeet, obelFor, testReminder } from "@/lib/laminitis";
 import { footNotesLately } from "@/lib/vet-now";
@@ -26,7 +26,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const tz = await getTz();
   const today = todayIn(tz);
-  const herd = await listHorses(), horses = herd.rows;
+  const herd = await listCurrentHorses(sp.horse), horses = herd.rows;
   const horse = horses.find((h) => h.id === sp.horse) ?? horses[0] ?? null;
   const [checks, logs] = horse ? await Promise.all([listLaminitisChecks(horse.id), listFootLogs(horse.id)]) : [{ rows: [], state: "ok" as const }, { rows: [], state: "ok" as const }];
   const lastTest = checks.rows.map((c) => c.endocrineTestedOn).filter((d): d is string => !!d).sort().pop() ?? null;

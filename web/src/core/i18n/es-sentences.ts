@@ -18,6 +18,8 @@ const FEET_SAY: Record<string, string> = {
   "a bit stronger or warmer. Check again in a few hours and tomorrow.": "un poco más fuerte o más caliente. Vuelve a revisar en unas horas y mañana.",
 };
 
+const SAVED: Record<string, string> = { Vitals: "Signos vitales guardados", "Laminitis check": "Revisión de laminitis guardada", "Foot check": "Revisión de cascos guardada" };
+
 /** One medicine's name: never runs on into the next warning. */
 const ONE = "(?:(?!Already on ).)+?";
 
@@ -37,6 +39,12 @@ const RULES: Rule[] = [
   rule(`^Latest check \\((${DAY})\\):$`, (on) => `Última revisión (${day(on ?? "")}):`),
   rule(`^Not checked again since (${DAY})$`, (on) => `Sin volver a revisar desde el ${day(on ?? "")}`),
   rule(`^(${Object.keys(FEET).join("|")}): (${Object.keys(FEET_SAY).map((s) => s.replace(/\./g, "\\.")).join("|")})$`, (foot, said) => `${FEET[foot ?? ""]}: ${FEET_SAY[said ?? ""]}`),
+  // the health home page's "needs you" lines (features/horse-health/domain/needs-you.ts)
+  rule("^(.+): call your vet$", (horse) => `${horse}: llama a tu veterinario`),
+  rule("^(.+): positive Coggins test$", (horse) => `${horse}: prueba de Coggins positiva`),
+  rule(`^The test on (${DAY}) was positive\\. This horse can't travel or show\\. Call your vet now and your state's animal health office\\.$`, (on) => `La prueba del ${day(on ?? "")} salió positiva. Este caballo no puede viajar ni competir. Llama a tu veterinario ahora y a la oficina estatal de salud animal.`),
+  rule(`^(Vitals|Laminitis check|Foot check) saved on (${DAY})\\.$`, (what, on) => `${SAVED[what ?? ""]} el ${day(on ?? "")}.`),
+  rule(`^(.+): (\\d+) more days? \\(clear on (${DAY})\\)\\.$`, (drug, n, on) => `${drug}: ${n === "1" ? "falta 1 día" : `faltan ${n} días`} (libre el ${day(on ?? "")}).`),
   // a Coggins just saved that says positive (lib/coggins-saved.ts)
   rule(`^Saved: (.+)'s Coggins, tested (${DAY})\\.$`, (horse, on) => `Se guardó: Coggins de ${horse}, prueba del ${day(on ?? "")}.`),
   rule("^It reads POSITIVE: call your vet now; a positive horse can't travel or show\\.$", () => "Dice POSITIVO: llama a tu veterinario ahora; un caballo positivo no puede viajar ni competir."),

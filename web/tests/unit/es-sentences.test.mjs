@@ -53,3 +53,11 @@ test("what a member typed stays as it is", () => {
 test("the screen's Spanish switch uses these sentences", () => {
   assert.match(readFileSync(new URL("../../src/features/app-shell/components/dom-translate.tsx", import.meta.url), "utf8"), /dict\[key\] \?\? spanishSentence\(key\)/);
 });
+test("what needs you on the health home page, and the day a horse is clear", () => {
+  assert.equal(es("Sample Pepper: call your vet"), "Sample Pepper: llama a tu veterinario");
+  assert.equal(es("Sample Pepper: positive Coggins test"), "Sample Pepper: prueba de Coggins positiva");
+  assert.equal(es("The test on Jan 2, 2027 was positive. This horse can't travel or show. Call your vet now and your state's animal health office."), "La prueba del 2 ene 2027 salió positiva. Este caballo no puede viajar ni competir. Llama a tu veterinario ahora y a la oficina estatal de salud animal.");
+  assert.equal(es("Laminitis check saved on Jan 2, 2027."), "Revisión de laminitis guardada el 2 ene 2027.");
+  assert.equal(es("Phenylbutazone: 1 more day (clear on Jan 5, 2027)."), "Phenylbutazone: falta 1 día (libre el 5 ene 2027).");
+  assert.equal(es("Phenylbutazone: 7 more days (clear on Jan 5, 2027)."), "Phenylbutazone: faltan 7 días (libre el 5 ene 2027).");
+});

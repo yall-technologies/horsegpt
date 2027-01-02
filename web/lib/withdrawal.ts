@@ -1,6 +1,6 @@
 // "Days until clear" for competition. Only drugs with a published USEF detection time are here. Everything else says
 // "ask your vet". These are not rules and not a defense: USEF says so itself, and every horse is different.
-import { addDays, daysBetween } from "./care-dates.ts";
+import { addDays, daysBetween, longDate } from "./care-dates.ts";
 
 export const USEF_SOURCE = {
   id: "usef-guidelines", label: "USEF Drugs and Medications Guidelines: How Long Drugs Remain Detectable", url: "https://usef.org/forms-pubs/2Zp2C_YKs4s/drugs-medications-guidelines",
@@ -79,5 +79,5 @@ export function clearance(drugName: string, lastGivenYmd: string | null, today: 
   const daysLeft = Math.max(0, daysBetween(today, clearOn));
   const clear = daysLeft === 0;
   return { known: true, label: w.label, days: w.days, clearOn, daysLeft, clear,
-    message: w.days === 0 ? noWait(w) : clear ? `${w.label}: ${w.days} days have passed since the last dose.` : `${w.label}: ${daysLeft} more day${daysLeft === 1 ? "" : "s"} (clear on ${clearOn}).` };
+    message: w.days === 0 ? noWait(w) : clear ? `${w.label}: ${w.days} days have passed since the last dose.` : `${w.label}: ${daysLeft} more day${daysLeft === 1 ? "" : "s"} (clear on ${longDate(clearOn)}).` };
 }
